@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -162,22 +163,28 @@ export default function FiscalMemoriesPage(props: Props) {
                 className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--fiscal-memories mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>حافظه‌های مالیاتی و اعتبارنامه‌ها</>}
-                                    description={<>{props.workspace.name} · شناسه‌ها به‌صورت رمز‌شده نگهداری
-                                        می‌شوند و کلید خصوصی نباید وارد Lenya شود.</>}
-                                    backAction={<>
-                <Link
-                                        href={
-                                            '/workspaces/' +
-                                            props.workspace.id +
-                                            '/tax-invoices'
-                                        }
-                                        className="text-sm text-muted-foreground hover:underline"
-                                    >
-                                        بازگشت به صورتحساب‌های الکترونیکی
-                                    </Link>
-                </>}
-                                ></PageContextHeader>
+                    title={<>حافظه‌های مالیاتی و اعتبارنامه‌ها</>}
+                    description={
+                        <>
+                            {props.workspace.name} · شناسه‌ها به‌صورت رمز‌شده
+                            نگهداری می‌شوند و کلید خصوصی نباید وارد Lenya شود.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/tax-invoices'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به صورتحساب‌های الکترونیکی
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm md:p-6 dark:border-slate-800 dark:bg-slate-900/70">
                     <div className="mb-4 space-y-1">

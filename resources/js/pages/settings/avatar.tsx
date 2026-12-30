@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { Head, router, usePage } from '@inertiajs/react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Check, Lock, Sparkles } from 'lucide-react';
 
 import FlameLivingAvatar from '@/components/ai/flame-living-avatar';
@@ -101,7 +102,6 @@ export default function AvatarSettings() {
             />
 
             <div className="lenya-avatar-settings" dir={direction}>
-
                 <section
                     className="lenya-avatar-preview"
                     aria-label={translate(locale, 'avatar.preview.aria')}

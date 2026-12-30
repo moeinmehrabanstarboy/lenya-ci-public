@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { formatPersianDate } from '@/lib/persian-calendar';
+import { PageContextHeader } from '@/components/page-context-header';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import MediaDropzone from '@/components/media/media-dropzone';
 
 type MediaAsset = {
@@ -106,19 +107,23 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                 className="admin-growth-page admin-growth-page--media space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>کتابخانه رسانه</>}
-                                    description={<>فایل‌های خصوصی، متادیتا، هش یکپارچگی و مهلت نگهداری.</>}
-                                    backAction={<>
-                <Link
-                                        href="/admin/growth/content"
-                                        className="rounded-lg border px-4 py-2 text-sm font-semibold"
-                                    >
-                                        بازگشت به استودیوی محتوا
-                                    </Link>
-                </>}
-                                    eyebrow={<>LENYA GROWTH / MEDIA</>}
-                                    dataTourTarget="admin-growth-media-overview"
-                                ></PageContextHeader>
+                    title={<>کتابخانه رسانه</>}
+                    description={
+                        <>فایل‌های خصوصی، متادیتا، هش یکپارچگی و مهلت نگهداری.</>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth/content"
+                                className="rounded-lg border px-4 py-2 text-sm font-semibold"
+                            >
+                                بازگشت به استودیوی محتوا
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / MEDIA</>}
+                    dataTourTarget="admin-growth-media-overview"
+                ></PageContextHeader>
 
                 <section
                     aria-label="ظرفیت فضای بارگذاری سرور"

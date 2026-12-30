@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { formatPersianDateTime } from '@/lib/persian-calendar';
+import { PageContextHeader } from '@/components/page-context-header';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     ArrowLeft,
     Award,
@@ -107,62 +108,68 @@ export default function LenyaClub({
             >
                 <PageContextHeader
                     title={<>به Lenya Club خوش آمدی</>}
-                    description={<>هر تجربه معتبر، یک قدم به سطح بعدی نزدیک‌ترت
-                                می‌کند. پیشرفتت به حساب خودت متصل است و به اشتراک
-                                یا عضویت در Workspace وابسته نیست.</>}
-                    
+                    description={
+                        <>
+                            هر تجربه معتبر، یک قدم به سطح بعدی نزدیک‌ترت می‌کند.
+                            پیشرفتت به حساب خودت متصل است و به اشتراک یا عضویت
+                            در Workspace وابسته نیست.
+                        </>
+                    }
                 >
-                <section className="relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-6 shadow-sm sm:p-8">
-                    {<>
-<div className="pointer-events-none absolute -top-20 -left-16 size-64 rounded-full bg-primary/10 blur-3xl" />
-                    <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
-                        <div className="max-w-2xl">
-                            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-background/70 px-3 py-1.5 text-xs font-bold text-primary">
-                                <Sparkles className="size-4" /> فضای شخصی رشد و
-                                تجربه
-                            </div>
-                            
-                            
-                            <div className="mt-5 flex flex-wrap gap-3">
-                                <Link
-                                    href="/missions"
-                                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                >
-                                    مشاهده مأموریت‌ها{' '}
-                                    <ArrowLeft className="size-4" />
-                                </Link>
-                                <Link
-                                    href="/settings/avatar"
-                                    className="inline-flex h-11 items-center gap-2 rounded-xl border bg-background/80 px-4 text-sm font-semibold transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                >
-                                    شخصیت شعله <Flame className="size-4" />
-                                </Link>
-                            </div>
-                        </div>
-                        <div className="grid min-w-0 grid-cols-2 gap-3 sm:min-w-[280px]">
-                            <div className="rounded-2xl border bg-background/75 p-4 backdrop-blur">
-                                <Trophy className="mb-3 size-5 text-amber-500" />
-                                <p className="text-xs text-muted-foreground">
-                                    سطح فعلی
-                                </p>
-                                <p className="mt-1 text-xl font-black">
-                                    {profile.currentLevel?.title ?? 'جوانه'}
-                                </p>
-                            </div>
-                            <div className="rounded-2xl border bg-background/75 p-4 backdrop-blur">
-                                <Zap className="mb-3 size-5 text-primary" />
-                                <p className="text-xs text-muted-foreground">
-                                    XP کل
-                                </p>
-                                <p className="mt-1 text-xl font-black tabular-nums">
-                                    {number(profile.totalXp)}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-</>}
-                </section>
-            </PageContextHeader>
+                    <section className="relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-6 shadow-sm sm:p-8">
+                        {
+                            <>
+                                <div className="pointer-events-none absolute -top-20 -left-16 size-64 rounded-full bg-primary/10 blur-3xl" />
+                                <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
+                                    <div className="max-w-2xl">
+                                        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-background/70 px-3 py-1.5 text-xs font-bold text-primary">
+                                            <Sparkles className="size-4" /> فضای
+                                            شخصی رشد و تجربه
+                                        </div>
+
+                                        <div className="mt-5 flex flex-wrap gap-3">
+                                            <Link
+                                                href="/missions"
+                                                className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            >
+                                                مشاهده مأموریت‌ها{' '}
+                                                <ArrowLeft className="size-4" />
+                                            </Link>
+                                            <Link
+                                                href="/settings/avatar"
+                                                className="inline-flex h-11 items-center gap-2 rounded-xl border bg-background/80 px-4 text-sm font-semibold transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            >
+                                                شخصیت شعله{' '}
+                                                <Flame className="size-4" />
+                                            </Link>
+                                        </div>
+                                    </div>
+                                    <div className="grid min-w-0 grid-cols-2 gap-3 sm:min-w-[280px]">
+                                        <div className="rounded-2xl border bg-background/75 p-4 backdrop-blur">
+                                            <Trophy className="mb-3 size-5 text-amber-500" />
+                                            <p className="text-xs text-muted-foreground">
+                                                سطح فعلی
+                                            </p>
+                                            <p className="mt-1 text-xl font-black">
+                                                {profile.currentLevel?.title ??
+                                                    'جوانه'}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-2xl border bg-background/75 p-4 backdrop-blur">
+                                            <Zap className="mb-3 size-5 text-primary" />
+                                            <p className="text-xs text-muted-foreground">
+                                                XP کل
+                                            </p>
+                                            <p className="mt-1 text-xl font-black tabular-nums">
+                                                {number(profile.totalXp)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        }
+                    </section>
+                </PageContextHeader>
                 {!enabled && (
                     <div
                         role="status"

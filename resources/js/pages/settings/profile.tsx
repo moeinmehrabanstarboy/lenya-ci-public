@@ -144,7 +144,6 @@ export default function Profile() {
             />
 
             <div className="space-y-6" dir={direction}>
-
                 {mustVerifyEmail && !auth.user.email_verified_at && (
                     <section
                         className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4"

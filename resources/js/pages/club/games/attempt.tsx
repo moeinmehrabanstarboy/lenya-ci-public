@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     ArrowRight,
     ArrowLeft,
     CheckCircle2,
@@ -62,23 +63,29 @@ export default function LenyaClubGameAttempt({ attempt, game }: Props) {
                 className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>{attempt.scenario.title}</>}
-                                    description={<>{attempt.scenario.description}</>}
-                                    backAction={<>
-                <Link
-                                        href={'/club/games/' + game.key}
-                                        className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-                                    >
-                                        <ArrowRight className="size-4" /> بازگشت به بازی
-                                    </Link>
-                </>}
-                                    eyebrow={<>{game.title} ·{' '}
-                                        {attempt.scenario.difficulty === 'easy'
-                                            ? 'آسان'
-                                            : attempt.scenario.difficulty === 'medium'
-                                              ? 'متوسط'
-                                              : 'پیشرفته'}</>}
-                                ></PageContextHeader>
+                    title={<>{attempt.scenario.title}</>}
+                    description={<>{attempt.scenario.description}</>}
+                    backAction={
+                        <>
+                            <Link
+                                href={'/club/games/' + game.key}
+                                className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight className="size-4" /> بازگشت به بازی
+                            </Link>
+                        </>
+                    }
+                    eyebrow={
+                        <>
+                            {game.title} ·{' '}
+                            {attempt.scenario.difficulty === 'easy'
+                                ? 'آسان'
+                                : attempt.scenario.difficulty === 'medium'
+                                  ? 'متوسط'
+                                  : 'پیشرفته'}
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <Card className="overflow-hidden">
                     <CardHeader className="border-b bg-muted/20">

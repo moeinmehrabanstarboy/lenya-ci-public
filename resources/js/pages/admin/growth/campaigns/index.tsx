@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import MediaDropzone from '@/components/media/media-dropzone';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -243,19 +244,23 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                 className="admin-growth-page admin-growth-page--campaigns space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>مدیریت کمپین‌ها</>}
-                                    description={<>ساخت کمپین، ثبت UTM و پایش عملکرد واقعی کانال‌ها.</>}
-                                    backAction={<>
-                                        <Link
-                                        href="/admin/growth"
-                                        className="rounded-lg border px-4 py-2 text-sm"
-                                    >
-                                        بازگشت به داشبورد
-                                    </Link>
-                                    </>}
-                                    eyebrow={<>LENYA GROWTH / CAMPAIGNS</>}
-                                    dataTourTarget="admin-growth-campaigns-overview"
-                                ></PageContextHeader>
+                    title={<>مدیریت کمپین‌ها</>}
+                    description={
+                        <>ساخت کمپین، ثبت UTM و پایش عملکرد واقعی کانال‌ها.</>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-lg border px-4 py-2 text-sm"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / CAMPAIGNS</>}
+                    dataTourTarget="admin-growth-campaigns-overview"
+                ></PageContextHeader>
                 <form
                     onSubmit={submit}
                     data-lenya-tour-target="admin-growth-campaigns-create"

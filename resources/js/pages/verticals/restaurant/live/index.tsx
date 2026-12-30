@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import type { FormDataConvertible } from '@inertiajs/core';
+import { PageContextHeader } from '@/components/page-context-header';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Coffee, Plus, RefreshCw, Utensils } from 'lucide-react';
 
@@ -1136,81 +1137,90 @@ export default function RestaurantLiveOperations() {
                 className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8 [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-ring [&_input:focus-visible]:ring-offset-2 [&_input:focus-visible]:outline-none [&_select:focus-visible]:ring-2 [&_select:focus-visible]:ring-ring [&_select:focus-visible]:ring-offset-2 [&_select:focus-visible]:outline-none"
             >
                 <PageContextHeader
-                                    title={<>{pageTitle}</>}
-                                    description={<>{workspace.name} · {branch.name} · ارز سازمان:{' '}
-                                            {workspace.currency}</>}
-                                    dataTourTarget="restaurant-overview"
-                                    actions={<>
-                <div>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            
-                                            <Badge variant="outline">
-                                                {props.canManage
-                                                    ? 'متصل به سرور · دسترسی مدیریت'
-                                                    : 'متصل به سرور · فقط مشاهده'}
-                                            </Badge>
-                                        </div>
-                                        
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <Link href="/dashboard">خانه Lenya</Link>
-                                        </Button>
-                                        <WorkspaceBranchSwitcher
-                                            workspaceId={workspace.id}
-                                            currentBranchId={branch.id}
-                                            vertical="restaurant"
-                                            branches={props.availableBranches}
-                                        />
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <Link href={base + '/menu'}>منو</Link>
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <Link href={base + '/floor'}>سالن و میزها</Link>
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <Link href={base + '/billing'}>صورتحساب</Link>
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => router.reload()}
-                                        >
-                                            <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
-                                        </Button>
-                                        <Button type="button" variant="outline" asChild>
-                                            <Link href={base + '/reservations'}>
-                                                رزرو میز و صف انتظار
-                                            </Link>
-                                        </Button>
-                                        <Button type="button" variant="outline" asChild>
-                                            <Link href={base + '/orders'}>
-                                                صف آشپزخانه (KDS)
-                                            </Link>
-                                        </Button>
-                                    </div>
-                </>}
-                                ></PageContextHeader>
+                    title={<>{pageTitle}</>}
+                    description={
+                        <>
+                            {workspace.name} · {branch.name} · ارز سازمان:{' '}
+                            {workspace.currency}
+                        </>
+                    }
+                    dataTourTarget="restaurant-overview"
+                    actions={
+                        <>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        {props.canManage
+                                            ? 'متصل به سرور · دسترسی مدیریت'
+                                            : 'متصل به سرور · فقط مشاهده'}
+                                    </Badge>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href="/dashboard">خانه Lenya</Link>
+                                </Button>
+                                <WorkspaceBranchSwitcher
+                                    workspaceId={workspace.id}
+                                    currentBranchId={branch.id}
+                                    vertical="restaurant"
+                                    branches={props.availableBranches}
+                                />
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/menu'}>منو</Link>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/floor'}>
+                                        سالن و میزها
+                                    </Link>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/billing'}>
+                                        صورتحساب
+                                    </Link>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => router.reload()}
+                                >
+                                    <RefreshCw className="size-4" /> تازه‌سازی
+                                    اطلاعات
+                                </Button>
+                                <Button type="button" variant="outline" asChild>
+                                    <Link href={base + '/reservations'}>
+                                        رزرو میز و صف انتظار
+                                    </Link>
+                                </Button>
+                                <Button type="button" variant="outline" asChild>
+                                    <Link href={base + '/orders'}>
+                                        صف آشپزخانه (KDS)
+                                    </Link>
+                                </Button>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p

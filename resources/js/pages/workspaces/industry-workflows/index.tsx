@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     ArrowRight,
     ClipboardList,
     Pencil,
@@ -698,33 +699,33 @@ export default function IndustryWorkflowsIndex({
                 className="workspace-command-page mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                    title={<>
-{definition.title}
-</>}
-                    description={<>
-{definition.description}
-</>}
-                    eyebrow={<>
-Lenya · {definition.workflowTitle}
-</>}
-                    backAction={<>
-<Button variant="outline" asChild>
-                            <Link href="/dashboard">
-                            <ArrowRight
-                                className="ml-2 size-4"
-                                aria-hidden="true"
-                            />
-                            بازگشت به داشبورد
-                        </Link>
-                        </Button>
-</>}
-                    actions={<>
-<Button variant="outline" asChild>
-                            <Link href={`/workspaces/${workspace.id}/branches/${branch.id}/industry-workflows/reports`}>
-                                گزارش‌های عملیاتی
-                            </Link>
-                        </Button>
-</>}
+                    title={<>{definition.title}</>}
+                    description={<>{definition.description}</>}
+                    eyebrow={<>Lenya · {definition.workflowTitle}</>}
+                    backAction={
+                        <>
+                            <Button variant="outline" asChild>
+                                <Link href="/dashboard">
+                                    <ArrowRight
+                                        className="ml-2 size-4"
+                                        aria-hidden="true"
+                                    />
+                                    بازگشت به داشبورد
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                    actions={
+                        <>
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={`/workspaces/${workspace.id}/branches/${branch.id}/industry-workflows/reports`}
+                                >
+                                    گزارش‌های عملیاتی
+                                </Link>
+                            </Button>
+                        </>
+                    }
                 >
                     <p className="text-xs text-muted-foreground">
                         {workspace.name} · {branch.name}

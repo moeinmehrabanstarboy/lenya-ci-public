@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     ArrowLeft,
     Boxes,
     ChartNoAxesCombined,
@@ -58,30 +59,29 @@ export default function LenyaClubGameShow({
                 <PageContextHeader
                     title={<>{game.title}</>}
                     description={<>{game.subtitle}</>}
-                    backAction={<>
-<Link
-                    href="/club/games"
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-                >
-                    <ArrowLeft className="size-4" /> همه بازی‌ها
-                </Link>
-</>}
+                    backAction={
+                        <>
+                            <Link
+                                href="/club/games"
+                                className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowLeft className="size-4" /> همه بازی‌ها
+                            </Link>
+                        </>
+                    }
                     eyebrow={<>تمرین تعاملی Lenya Club</>}
                 >
                     <div className="relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-6 sm:p-8">
-<div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                        <span className="flex size-16 items-center justify-center rounded-2xl border bg-background/80 text-primary">
-                            <Icon className="size-8" />
-                        </span>
-                        <div>
-                            
-                            
-                            
-                            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-                                {game.description}
-                            </p>
+                        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                            <span className="flex size-16 items-center justify-center rounded-2xl border bg-background/80 text-primary">
+                                <Icon className="size-8" />
+                            </span>
+                            <div>
+                                <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
+                                    {game.description}
+                                </p>
+                            </div>
                         </div>
-                    </div>
                     </div>
                 </PageContextHeader>
 

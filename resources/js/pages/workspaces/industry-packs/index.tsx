@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import type { FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import type { FormEvent } from 'react';
 import {
     ArrowRight,
     CheckCircle2,
@@ -197,22 +198,24 @@ export default function WorkspaceIndustryPackIndex({
                 className="workspace-command-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>بسته صنفی فضای کاری</>}
-                                    description={<>{workspace.name}</>}
-                                    backAction={<>
-                <Button variant="outline" asChild>
-                                        <Link href="/dashboard">
-                                            <ArrowRight
-                                                className="ml-2 size-4"
-                                                aria-hidden="true"
-                                            />
-                                            بازگشت
-                                        </Link>
-                                    </Button>
-                </>}
-                                    eyebrow={<>Lenya · Workspace OS</>}
-                                    dataTourTarget="industry-pack-overview"
-                                ></PageContextHeader>
+                    title={<>بسته صنفی فضای کاری</>}
+                    description={<>{workspace.name}</>}
+                    backAction={
+                        <>
+                            <Button variant="outline" asChild>
+                                <Link href="/dashboard">
+                                    <ArrowRight
+                                        className="ml-2 size-4"
+                                        aria-hidden="true"
+                                    />
+                                    بازگشت
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                    eyebrow={<>Lenya · Workspace OS</>}
+                    dataTourTarget="industry-pack-overview"
+                ></PageContextHeader>
 
                 <OrganizationSection
                     tourTarget="industry-pack-status"
@@ -472,7 +475,7 @@ export default function WorkspaceIndustryPackIndex({
 
                 {pack.optionalModules.length > 0 && (
                     <OrganizationSection
-                    tourTarget="industry-pack-optional-modules"
+                        tourTarget="industry-pack-optional-modules"
                         title="ماژول‌های اختیاری"
                         description="این قابلیت‌ها در صورت نیاز قابل فعال یا غیرفعال‌سازی هستند. ماژول‌های الزامی بسته همیشه فعال می‌مانند."
                     >

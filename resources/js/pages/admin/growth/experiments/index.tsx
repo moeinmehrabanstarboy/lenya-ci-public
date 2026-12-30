@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState } from 'react';
 
 type Variant = { key: string; name: string; allocation: number };
 type Experiment = {
@@ -122,19 +123,25 @@ export default function GrowthExperiments({ experiments }: Props) {
                 className="admin-growth-page admin-growth-page--experiments space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>آزمایش و بهینه‌سازی A/B</>}
-                                    description={<>تخصیص پایدار بازدیدکننده، ثبت تبدیل و مقایسه نسخه‌ها.</>}
-                                    backAction={<>
-                                        <Link
-                                        href="/admin/growth"
-                                        className="rounded-lg border px-4 py-2 text-sm"
-                                    >
-                                        بازگشت به داشبورد
-                                    </Link>
-                                    </>}
-                                    eyebrow={<>LENYA GROWTH / EXPERIMENTS</>}
-                                    dataTourTarget="admin-growth-experiments-overview"
-                                ></PageContextHeader>
+                    title={<>آزمایش و بهینه‌سازی A/B</>}
+                    description={
+                        <>
+                            تخصیص پایدار بازدیدکننده، ثبت تبدیل و مقایسه نسخه‌ها.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-lg border px-4 py-2 text-sm"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / EXPERIMENTS</>}
+                    dataTourTarget="admin-growth-experiments-overview"
+                ></PageContextHeader>
                 <section className="grid gap-4 rounded-2xl border bg-card p-5 md:grid-cols-[1.2fr_1fr_1fr]">
                     <div className="md:col-span-3">
                         <h2 className="font-black">برنامه‌ریز حجم نمونه A/B</h2>

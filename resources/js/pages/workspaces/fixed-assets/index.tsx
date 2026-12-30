@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     ArrowRight,
     Building2,
     ClipboardList,
@@ -1573,27 +1574,32 @@ export default function WorkspaceFixedAssets({
                 className="workspace-command-page workspace-command-page--finance financial-command-page mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                    title={<>
-مدیریت دارایی‌های ثابت
-</>}
-                    description={<>
-دفتر ثبت تجهیزات و اموال، نگهداری تاریخچه
-                                جابه‌جایی، مسئول تحویل و تغییر وضعیت در فضای کاری{' '}
-                                {workspace.name}.
-</>}
-                    backAction={<>
-<Link
-                        href={
-                            '/workspaces/' + workspace.id + '/financial-reports'
-                        }
-                        className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به گزارش مالی
-                    </Link>
-</>}
-                    actions={<>
-<Button
+                    title={<>مدیریت دارایی‌های ثابت</>}
+                    description={
+                        <>
+                            دفتر ثبت تجهیزات و اموال، نگهداری تاریخچه جابه‌جایی،
+                            مسئول تحویل و تغییر وضعیت در فضای کاری{' '}
+                            {workspace.name}.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/financial-reports'
+                                }
+                                className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight className="size-4" />
+                                بازگشت به گزارش مالی
+                            </Link>
+                        </>
+                    }
+                    actions={
+                        <>
+                            <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => openAssetScanner('lookup')}
@@ -1601,13 +1607,14 @@ export default function WorkspaceFixedAssets({
                                 <ScanLine aria-hidden="true" />
                                 یافتن دارایی با اسکن
                             </Button>
-<Badge
+                            <Badge
                                 variant="outline"
                                 className="rounded-full px-3 py-1"
                             >
                                 نسخه عملیاتی ۱
                             </Badge>
-</>}
+                        </>
+                    }
                 >
                     <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs leading-6 text-muted-foreground">
                         این نسخه دفتر ثبت و کنترل عملیاتی دارایی است. محاسبه

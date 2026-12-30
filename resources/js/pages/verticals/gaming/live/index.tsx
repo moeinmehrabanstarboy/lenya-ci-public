@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState, type FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState, type FormEvent } from 'react';
 import {
     ArrowLeft,
     Clock3,
@@ -945,89 +946,109 @@ export default function GamingLiveOperations() {
                 className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>{pageTitle}</>}
-                                    description={<>{workspace.name} · {branch.name} · ارز{' '}
-                                            {workspace.currency} · زمان نشست از ساعت سرور</>}
-                                    dataTourTarget="gaming-overview"
-                                    actions={<>
-                <div>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            
-                                            <Badge variant="outline">
-                                                {props.canManageConfiguration
-                                                    ? 'متصل به سرور · دسترسی مدیریت'
-                                                    : props.canManage
-                                                      ? 'متصل به سرور · دسترسی عملیات'
-                                                      : 'متصل به سرور · فقط مشاهده'}
-                                            </Badge>
-                                        </div>
-                                        
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <Link href="/dashboard">خانه Lenya</Link>
-                                        </Button>
-                                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
-                                        <WorkspaceBranchSwitcher
-                                            workspaceId={workspace.id}
-                                            currentBranchId={branch.id}
-                                            vertical="gaming"
-                                            branches={props.branches}
-                                        />
-                                        <Button
-                                            size="sm"
-                                            type="button"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <Link href={base + '/sessions'}>نشست‌ها</Link>
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            type="button"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <Link href={base + '/stations'}>ایستگاه‌ها</Link>
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            type="button"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <Link href={base + '/tariffs'}>تعرفه‌ها</Link>
-                                        </Button>
-                                        <Button type="button" variant="outline" asChild>
-                                            <Link href={base + '/reservations'}>
-                                                رزرو ایستگاه
-                                            </Link>
-                                        </Button>
-                                        <Button type="button" variant="outline" asChild>
-                                            <Link href={base + '/waitlist'}>صف انتظار</Link>
-                                        </Button>
-                                        {props.canViewReports && (
-                                            <Button type="button" variant="outline" asChild>
-                                                <Link href={base + '/reports'}>
-                                                    گزارش‌های گیم‌نت
-                                                </Link>
-                                            </Button>
-                                        )}
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => router.reload()}
-                                        >
-                                            <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
-                                        </Button>
-                                    </div>
-                </>}
-                                ></PageContextHeader>
+                    title={<>{pageTitle}</>}
+                    description={
+                        <>
+                            {workspace.name} · {branch.name} · ارز{' '}
+                            {workspace.currency} · زمان نشست از ساعت سرور
+                        </>
+                    }
+                    dataTourTarget="gaming-overview"
+                    actions={
+                        <>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        {props.canManageConfiguration
+                                            ? 'متصل به سرور · دسترسی مدیریت'
+                                            : props.canManage
+                                              ? 'متصل به سرور · دسترسی عملیات'
+                                              : 'متصل به سرور · فقط مشاهده'}
+                                    </Badge>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href="/dashboard">خانه Lenya</Link>
+                                </Button>
+                                <VerticalHomeLink
+                                    href={base}
+                                    label="داشبورد گیم‌نت"
+                                />
+                                <WorkspaceBranchSwitcher
+                                    workspaceId={workspace.id}
+                                    currentBranchId={branch.id}
+                                    vertical="gaming"
+                                    branches={props.branches}
+                                />
+                                <Button
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/sessions'}>
+                                        نشست‌ها
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/stations'}>
+                                        ایستگاه‌ها
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/tariffs'}>
+                                        تعرفه‌ها
+                                    </Link>
+                                </Button>
+                                <Button type="button" variant="outline" asChild>
+                                    <Link href={base + '/reservations'}>
+                                        رزرو ایستگاه
+                                    </Link>
+                                </Button>
+                                <Button type="button" variant="outline" asChild>
+                                    <Link href={base + '/waitlist'}>
+                                        صف انتظار
+                                    </Link>
+                                </Button>
+                                {props.canViewReports && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        asChild
+                                    >
+                                        <Link href={base + '/reports'}>
+                                            گزارش‌های گیم‌نت
+                                        </Link>
+                                    </Button>
+                                )}
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => router.reload()}
+                                >
+                                    <RefreshCw className="size-4" /> تازه‌سازی
+                                    اطلاعات
+                                </Button>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p

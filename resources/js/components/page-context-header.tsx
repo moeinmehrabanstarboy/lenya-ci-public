@@ -38,7 +38,6 @@ type PageContextHeaderContextValue = {
 const PageContextHeaderContext =
     createContext<PageContextHeaderContextValue | null>(null);
 
-
 function areValuesEquivalent(left: unknown, right: unknown): boolean {
     if (Object.is(left, right)) return true;
 
@@ -94,9 +93,7 @@ export function PageContextHeaderProvider({
 }: {
     children: ReactNode;
 }) {
-    const [registered, setRegistered] = useState<RegisteredHeader | null>(
-        null,
-    );
+    const [registered, setRegistered] = useState<RegisteredHeader | null>(null);
 
     const register = useCallback(
         (owner: string, header: PageContextHeaderConfig | null) => {
@@ -108,12 +105,30 @@ export function PageContextHeaderProvider({
                 if (
                     current?.owner === owner &&
                     areValuesEquivalent(current.header.title, header.title) &&
-                    areValuesEquivalent(current.header.description, header.description) &&
-                    areValuesEquivalent(current.header.backHref, header.backHref) &&
-                    areValuesEquivalent(current.header.backLabel, header.backLabel) &&
-                    areValuesEquivalent(current.header.backAction, header.backAction) &&
-                    areValuesEquivalent(current.header.eyebrow, header.eyebrow) &&
-                    areValuesEquivalent(current.header.dataTourTarget, header.dataTourTarget) &&
+                    areValuesEquivalent(
+                        current.header.description,
+                        header.description,
+                    ) &&
+                    areValuesEquivalent(
+                        current.header.backHref,
+                        header.backHref,
+                    ) &&
+                    areValuesEquivalent(
+                        current.header.backLabel,
+                        header.backLabel,
+                    ) &&
+                    areValuesEquivalent(
+                        current.header.backAction,
+                        header.backAction,
+                    ) &&
+                    areValuesEquivalent(
+                        current.header.eyebrow,
+                        header.eyebrow,
+                    ) &&
+                    areValuesEquivalent(
+                        current.header.dataTourTarget,
+                        header.dataTourTarget,
+                    ) &&
                     areValuesEquivalent(current.header.actions, header.actions)
                 ) {
                     return current;
@@ -181,51 +196,65 @@ export function PageContextHeader({
             dataTourTarget,
             actions,
         });
-    }, [register, owner, title, description, backHref, backLabel, backAction, eyebrow, dataTourTarget, actions]);
+    }, [
+        register,
+        owner,
+        title,
+        description,
+        backHref,
+        backLabel,
+        backAction,
+        eyebrow,
+        dataTourTarget,
+        actions,
+    ]);
 
     const BackIcon = direction === 'rtl' ? ArrowRight : ArrowLeft;
 
     return (
         <>
-        {register ? null : <header className="lenya-page-header-fallback space-y-3">
-            {backAction ? (
-                <div className="lenya-nav-page-back">{backAction}</div>
-            ) : backHref ? (
-                <Link
-                    href={backHref}
-                    className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
-                >
-                    <BackIcon className="size-4" aria-hidden="true" />
-                    {backLabel ?? (direction === 'rtl' ? 'بازگشت' : 'Back')}
-                </Link>
-            ) : null}
-            <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0 space-y-1">
-                    {eyebrow ? (
-                        <span className="text-xs font-semibold text-muted-foreground">
-                            {eyebrow}
-                        </span>
+            {register ? null : (
+                <header className="lenya-page-header-fallback space-y-3">
+                    {backAction ? (
+                        <div className="lenya-nav-page-back">{backAction}</div>
+                    ) : backHref ? (
+                        <Link
+                            href={backHref}
+                            className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
+                        >
+                            <BackIcon className="size-4" aria-hidden="true" />
+                            {backLabel ??
+                                (direction === 'rtl' ? 'بازگشت' : 'Back')}
+                        </Link>
                     ) : null}
-                    <h1
-                        data-lenya-tour-target={dataTourTarget}
-                        className="text-2xl font-bold tracking-tight"
-                    >
-                        {title}
-                    </h1>
-                    {description ? (
-                        <p className="text-sm leading-6 text-muted-foreground">
-                            {description}
-                        </p>
-                    ) : null}
-                </div>
-                {actions ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                        {actions}
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0 space-y-1">
+                            {eyebrow ? (
+                                <span className="text-xs font-semibold text-muted-foreground">
+                                    {eyebrow}
+                                </span>
+                            ) : null}
+                            <h1
+                                data-lenya-tour-target={dataTourTarget}
+                                className="text-2xl font-bold tracking-tight"
+                            >
+                                {title}
+                            </h1>
+                            {description ? (
+                                <p className="text-sm leading-6 text-muted-foreground">
+                                    {description}
+                                </p>
+                            ) : null}
+                        </div>
+                        {actions ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                                {actions}
+                            </div>
+                        ) : null}
                     </div>
-                ) : null}
-            </div>
-        </header>}
-        {children}
+                </header>
+            )}
+            {children}
         </>
     );
 }

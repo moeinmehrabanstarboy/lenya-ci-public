@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import WorkspaceIntegrationCredentialsController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceIntegrationCredentialsController';
+import { PageContextHeader } from '@/components/page-context-header';
+import WorkspaceIntegrationCredentialsController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceIntegrationCredentialsController';
 import WorkspaceIntegrationHealthController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceIntegrationHealthController';
 import type { FormEvent } from 'react';
 import {
@@ -78,26 +79,29 @@ export default function IntegrationCredentials({
                 className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8"
             >
                 <PageContextHeader
-                                    title={<>اعتبارنامه‌های یکپارچگی</>}
-                                    description={<>{workspace.name}</>}
-                                    actions={<>
-                <div className="flex items-start gap-3">
-                                        <div className="rounded-2xl border bg-muted p-3">
-                                            <KeyRound className="size-5" />
-                                        </div>
-                                        
-                                    </div>
-                                    <Link
-                                        href={WorkspaceIntegrationHealthController.index.url({
-                                            workspace: workspace.id,
-                                        })}
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
-                                    >
-                                        <ArrowLeft className="size-4" />
-                                        سلامت اتصال‌ها
-                                    </Link>
-                </>}
-                                ></PageContextHeader>
+                    title={<>اعتبارنامه‌های یکپارچگی</>}
+                    description={<>{workspace.name}</>}
+                    actions={
+                        <>
+                            <div className="flex items-start gap-3">
+                                <div className="rounded-2xl border bg-muted p-3">
+                                    <KeyRound className="size-5" />
+                                </div>
+                            </div>
+                            <Link
+                                href={WorkspaceIntegrationHealthController.index.url(
+                                    {
+                                        workspace: workspace.id,
+                                    },
+                                )}
+                                className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
+                            >
+                                <ArrowLeft className="size-4" />
+                                سلامت اتصال‌ها
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="rounded-2xl border bg-card p-5">
                     <div className="flex items-start gap-3">

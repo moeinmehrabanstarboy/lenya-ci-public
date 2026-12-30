@@ -1,6 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { formatPersianDateTime } from '@/lib/persian-calendar';
+import { PageContextHeader } from '@/components/page-context-header';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     Award,
     BadgeCheck,
@@ -637,10 +638,12 @@ export default function LenyaClubAdmin({
                 className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>مرکز مدیریت Lenya Club</>}
-                                    description={<>تنظیم سطح‌ها، سقف XP و مشاهده شاخص‌های تجمیعی باشگاه.</>}
-                                    eyebrow={<>مدیریت پلتفرم لنیا</>}
-                                ></PageContextHeader>
+                    title={<>مرکز مدیریت Lenya Club</>}
+                    description={
+                        <>تنظیم سطح‌ها، سقف XP و مشاهده شاخص‌های تجمیعی باشگاه.</>
+                    }
+                    eyebrow={<>مدیریت پلتفرم لنیا</>}
+                ></PageContextHeader>
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                     {[
                         {

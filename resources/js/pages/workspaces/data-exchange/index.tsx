@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import type { FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
@@ -290,12 +291,16 @@ export default function DataExchangeIndex({
                 className="workspace-command-page workspace-command-page--data-exchange mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>مرکز ورود و خروج داده</>}
-                                    description={<>{workspace.name} · فایل‌ها در فضای خصوصی نگهداری می‌شوند.
-                                        فایل منبع و جزئیات ردیف‌ها حداکثر ۹۰ روز پس از تکمیل یا
-                                        آخرین فعالیت نگهداری و سپس خودکار پاک می‌شوند؛ خلاصه
-                                        تاریخچه باقی می‌ماند.</>}
-                                ></PageContextHeader>
+                    title={<>مرکز ورود و خروج داده</>}
+                    description={
+                        <>
+                            {workspace.name} · فایل‌ها در فضای خصوصی نگهداری
+                            می‌شوند. فایل منبع و جزئیات ردیف‌ها حداکثر ۹۰ روز پس
+                            از تکمیل یا آخرین فعالیت نگهداری و سپس خودکار پاک
+                            می‌شوند؛ خلاصه تاریخچه باقی می‌ماند.
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {flash?.success ? (
                     <p

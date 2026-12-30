@@ -115,7 +115,9 @@ export default function WorkspaceFinancialReport({
                     actions={
                         <div className="flex flex-wrap items-center gap-2">
                             <Link
-                                href={'/workspaces/' + workspace.id + '/budgets'}
+                                href={
+                                    '/workspaces/' + workspace.id + '/budgets'
+                                }
                                 className="inline-flex min-h-10 items-center rounded-xl border px-3 text-sm font-semibold text-primary transition hover:bg-muted"
                             >
                                 {translate(

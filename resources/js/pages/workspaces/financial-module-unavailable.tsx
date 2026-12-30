@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, Building2, Wallet } from 'lucide-react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { ArrowRight, Building2, Wallet } from 'lucide-react';
 
 type Props = {
     workspace: {
@@ -31,10 +32,10 @@ export default function FinancialModuleUnavailablePage({
                 className="financial-command-page mx-auto max-w-3xl space-y-5 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>{moduleTitle}</>}
-                                    description={<>نوع فضای کاری و پیش‌نیازهای ماژول مالی</>}
-                                    eyebrow={<>{workspace.name}</>}
-                                ></PageContextHeader>
+                    title={<>{moduleTitle}</>}
+                    description={<>نوع فضای کاری و پیش‌نیازهای ماژول مالی</>}
+                    eyebrow={<>{workspace.name}</>}
+                ></PageContextHeader>
 
                 <section className="space-y-4">
                     <div className="flex items-start gap-3">

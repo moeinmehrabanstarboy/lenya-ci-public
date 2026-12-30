@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     formatLocaleDate,
     localeDirection,
     normalizeLocale,
@@ -171,37 +172,37 @@ export default function GrowthDashboard({
                 className="admin-growth-page space-y-8 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>{translate(locale, 'growth.dashboard.heading')}</>}
-                                    description={<>{translate(
-                                                    locale,
-                                                    'growth.dashboard.description',
-                                                )}</>}
-                                    eyebrow={<>{translate(locale, 'growth.dashboard.eyebrow')}</>}
-                                    dataTourTarget="admin-growth-overview"
+                    title={<>{translate(locale, 'growth.dashboard.heading')}</>}
+                    description={
+                        <>{translate(locale, 'growth.dashboard.description')}</>
+                    }
+                    eyebrow={
+                        <>{translate(locale, 'growth.dashboard.eyebrow')}</>
+                    }
+                    dataTourTarget="admin-growth-overview"
+                >
+                    <div className="admin-growth-header relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
+                        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <span className="admin-growth-status rounded-full border px-4 py-2 text-sm">
+                                    {translate(
+                                        locale,
+                                        'growth.dashboard.liveStatus',
+                                    )}
+                                </span>
+                                <Link
+                                    href="/admin/growth/plans"
+                                    className="admin-growth-action rounded-full border px-4 py-2 text-sm font-semibold transition"
                                 >
-                                    <div className="admin-growth-header relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
-                <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-                                        
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            <span className="admin-growth-status rounded-full border px-4 py-2 text-sm">
-                                                {translate(
-                                                    locale,
-                                                    'growth.dashboard.liveStatus',
-                                                )}
-                                            </span>
-                                            <Link
-                                                href="/admin/growth/plans"
-                                                className="admin-growth-action rounded-full border px-4 py-2 text-sm font-semibold transition"
-                                            >
-                                                {translate(
-                                                    locale,
-                                                    'growth.dashboard.plansLink',
-                                                )}
-                                            </Link>
-                                        </div>
-                                    </div>
-                                    </div>
-                                </PageContextHeader>
+                                    {translate(
+                                        locale,
+                                        'growth.dashboard.plansLink',
+                                    )}
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
+                </PageContextHeader>
 
                 <section
                     aria-label={translate(

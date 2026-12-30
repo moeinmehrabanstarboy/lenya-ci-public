@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { formatPersianDateTime } from '@/lib/persian-calendar';
+import { PageContextHeader } from '@/components/page-context-header';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { useEffect, useState } from 'react';
 import {
     BadgeCheck,
@@ -950,19 +951,25 @@ export default function MissionsAdminIndex({
                 className="mx-auto w-full max-w-7xl space-y-7 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>مأموریت‌ها و پاداش‌ها</>}
-                                    description={<>تعریف مأموریت، بررسی درخواست‌ها و تبدیل امتیاز به
-                                            دسترسی واقعی.</>}
-                                    eyebrow={<>مدیریت پلتفرم لنیا</>}
-                                    actions={<>
-                <Button asChild variant="outline">
-                                        <Link href="/admin/growth/missions/users">
-                                            <Users className="ml-2 size-4" />
-                                            کاربران و کیف امتیاز
-                                        </Link>
-                                    </Button>
-                </>}
-                                ></PageContextHeader>
+                    title={<>مأموریت‌ها و پاداش‌ها</>}
+                    description={
+                        <>
+                            تعریف مأموریت، بررسی درخواست‌ها و تبدیل امتیاز به
+                            دسترسی واقعی.
+                        </>
+                    }
+                    eyebrow={<>مدیریت پلتفرم لنیا</>}
+                    actions={
+                        <>
+                            <Button asChild variant="outline">
+                                <Link href="/admin/growth/missions/users">
+                                    <Users className="ml-2 size-4" />
+                                    کاربران و کیف امتیاز
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {[
                         {

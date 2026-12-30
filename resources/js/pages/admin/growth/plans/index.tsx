@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import type { FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import type { FormEvent } from 'react';
 
 type AvailableModule = { key: string; label: string };
 type PlanConfiguration = {
@@ -774,21 +775,27 @@ export default function GrowthPlans({
                 className="admin-growth-page admin-growth-page--plans space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>مدیریت پلن‌ها و ظرفیت‌ها</>}
-                                    description={<>ظرفیت مشترک فضاهای کسب‌وکاری و دسترسی ماژول‌ها را از
-                                            یک مرجع مرکزی مدیریت کنید. هر پلن برای فضاهای تجاری،
-                                            صنعتی و پیمانکاری از همین سهمیه استفاده می‌کند.</>}
-                                    backAction={<>
-                <Link
-                                        href="/admin/growth"
-                                        className="rounded-lg border px-4 py-2 text-sm"
-                                    >
-                                        بازگشت به مرکز رشد
-                                    </Link>
-                </>}
-                                    eyebrow={<>LENYA BILLING / PLAN CONTROL</>}
-                                    dataTourTarget="admin-growth-plans-overview"
-                                ></PageContextHeader>
+                    title={<>مدیریت پلن‌ها و ظرفیت‌ها</>}
+                    description={
+                        <>
+                            ظرفیت مشترک فضاهای کسب‌وکاری و دسترسی ماژول‌ها را از
+                            یک مرجع مرکزی مدیریت کنید. هر پلن برای فضاهای تجاری،
+                            صنعتی و پیمانکاری از همین سهمیه استفاده می‌کند.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-lg border px-4 py-2 text-sm"
+                            >
+                                بازگشت به مرکز رشد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA BILLING / PLAN CONTROL</>}
+                    dataTourTarget="admin-growth-plans-overview"
+                ></PageContextHeader>
 
                 <section className="rounded-2xl border bg-muted/30 p-4 text-sm leading-7">
                     قیمت و شناسه‌های درگاه را فقط مطابق توافق تجاری ثبت کنید.

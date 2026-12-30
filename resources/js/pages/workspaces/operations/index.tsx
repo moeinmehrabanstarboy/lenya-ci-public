@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState, type ReactNode } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState, type ReactNode } from 'react';
 import {
     Activity,
     ArrowDownUp,
@@ -328,30 +329,36 @@ export default function OperationsDashboard() {
                 className="operations-dashboard-page mx-auto max-w-7xl min-w-0 space-y-6 pb-10"
             >
                 <PageContextHeader
-                                    title={<>نمای کلی عملیات</>}
-                                    description={<>{workspace.name} · داده‌های واقعی فضای کاری با رعایت
-                                            دسترسی شعب</>}
-                                    dataTourTarget="operations-overview-overview"
-                                    actions={<>
-                <div className="space-y-1">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            
-                                            <Badge variant="secondary">
-                                                {props.canManage
-                                                    ? 'دسترسی مدیریت'
-                                                    : 'فقط مشاهده'}
-                                            </Badge>
-                                            {props.canManageInventory && (
-                                                <Badge variant="outline">مدیریت موجودی</Badge>
-                                            )}
-                                        </div>
-                                        
-                                    </div>
-                                    <Badge variant="outline">
-                                        اتصال زنده به عملیات Workspace
+                    title={<>نمای کلی عملیات</>}
+                    description={
+                        <>
+                            {workspace.name} · داده‌های واقعی فضای کاری با رعایت
+                            دسترسی شعب
+                        </>
+                    }
+                    dataTourTarget="operations-overview-overview"
+                    actions={
+                        <>
+                            <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="secondary">
+                                        {props.canManage
+                                            ? 'دسترسی مدیریت'
+                                            : 'فقط مشاهده'}
                                     </Badge>
-                </>}
-                                ></PageContextHeader>
+                                    {props.canManageInventory && (
+                                        <Badge variant="outline">
+                                            مدیریت موجودی
+                                        </Badge>
+                                    )}
+                                </div>
+                            </div>
+                            <Badge variant="outline">
+                                اتصال زنده به عملیات Workspace
+                            </Badge>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <Card
                     className="operations-dashboard-guide overflow-hidden"

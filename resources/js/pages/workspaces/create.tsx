@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ArrowRight, Building2, Check, ChevronLeft, Save } from 'lucide-react';
 
@@ -84,12 +85,7 @@ type CreatePageProps = {
     locale?: string;
 };
 
-const steps = [
-    'انتخاب کسب‌وکار',
-    'هویت سازمان',
-    'اطلاعات تکمیلی',
-    'بازبینی',
-];
+const steps = ['انتخاب کسب‌وکار', 'هویت سازمان', 'اطلاعات تکمیلی', 'بازبینی'];
 const emptyOrganization: BusinessForm['organization'] = {
     name: '',
     legal_name: '',
@@ -501,8 +497,7 @@ export default function CreateBusinessWorkspace() {
                     ].some((key) => first.includes(key))
                 )
                     setActiveStep(1);
-                else
-                    setActiveStep(2);
+                else setActiveStep(2);
 
                 window.requestAnimationFrame(() => {
                     document
@@ -524,35 +519,42 @@ export default function CreateBusinessWorkspace() {
             <Head title="ایجاد فضای کسب‌وکار" />
             <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--finance workspace-onboarding-page mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 overflow-x-clip p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--finance workspace-onboarding-page mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-5 overflow-x-clip p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>راه‌اندازی فضای کسب‌وکار</>}
-                                    description={<>ابتدا نوع فعالیت را پیدا کنید؛ اطلاعات تکمیلی را می‌توانید در مرحله بعد
-                                        وارد کنید و هر زمان لازم بود تغییر دهید.</>}
-                                    backAction={<>
-                <Button
-                                        variant="ghost"
-                                        asChild
-                                        className="workspace-onboarding-back mb-3"
-                                    >
-                                        <Link href={dashboard()}>
-                                            <ArrowRight
-                                                aria-hidden="true"
-                                                className="ml-2 size-4"
-                                            />
-                                            بازگشت به داشبورد
-                                        </Link>
-                                    </Button>
-                </>}
-                                >
-                                    <div className="workspace-onboarding-hero">
-                <span className="workspace-onboarding-eyebrow">
-                                        <Building2 aria-hidden="true" className="size-4" />{' '}
-                                        راه‌اندازی مرحله‌به‌مرحله
-                                    </span>
-                                    </div>
-                                </PageContextHeader>
+                    title={<>راه‌اندازی فضای کسب‌وکار</>}
+                    description={
+                        <>
+                            ابتدا نوع فعالیت را پیدا کنید؛ اطلاعات تکمیلی را
+                            می‌توانید در مرحله بعد وارد کنید و هر زمان لازم بود
+                            تغییر دهید.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Button
+                                variant="ghost"
+                                asChild
+                                className="workspace-onboarding-back mb-3"
+                            >
+                                <Link href={dashboard()}>
+                                    <ArrowRight
+                                        aria-hidden="true"
+                                        className="ml-2 size-4"
+                                    />
+                                    بازگشت به داشبورد
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                >
+                    <div className="workspace-onboarding-hero">
+                        <span className="workspace-onboarding-eyebrow">
+                            <Building2 aria-hidden="true" className="size-4" />{' '}
+                            راه‌اندازی مرحله‌به‌مرحله
+                        </span>
+                    </div>
+                </PageContextHeader>
 
                 <WorkspaceQuotaNotice
                     planName={subscription?.plan.name}
@@ -651,7 +653,8 @@ export default function CreateBusinessWorkspace() {
                                     <details
                                         aria-label="پیش‌نمایش بسته صنفی"
                                         className="rounded-xl border bg-card p-4 shadow-sm"
-                                     open={!selectedPack.platform_compatible}>
+                                        open={!selectedPack.platform_compatible}
+                                    >
                                         <summary className="flex flex-wrap items-start justify-between gap-3">
                                             <div className="min-w-0 space-y-1">
                                                 <p className="text-xs font-medium text-muted-foreground">
@@ -668,7 +671,10 @@ export default function CreateBusinessWorkspace() {
                                             <span className="shrink-0 rounded-full border px-3 py-1 text-xs font-medium">
                                                 نسخه {selectedPack.version}
                                             </span>
-                                        <span className="workspace-profile-details-hint">مشاهده و شخصی‌سازی امکانات</span></summary>
+                                            <span className="workspace-profile-details-hint">
+                                                مشاهده و شخصی‌سازی امکانات
+                                            </span>
+                                        </summary>
                                         <p className="mt-3 text-sm leading-7 text-muted-foreground">
                                             {selectedPack.description}
                                         </p>

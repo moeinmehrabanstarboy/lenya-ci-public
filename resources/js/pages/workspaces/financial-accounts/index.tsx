@@ -391,8 +391,7 @@ export default function WorkspaceFinancialAccounts({
                 <PageContextHeader
                     title="حساب‌های مالی"
                     description={
-                        workspace.name +
-                        ' ـ مدیریت صندوق‌ها، حساب‌ها و کیف پول‌ها'
+                        workspace.name + ' ـ مدیریت صندوق‌ها، حساب‌ها و کیف پول‌ها'
                     }
                     backHref="/dashboard"
                     backLabel="بازگشت به داشبورد"

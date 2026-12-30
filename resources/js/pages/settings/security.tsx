@@ -237,7 +237,6 @@ export default function Security(props: Props) {
             />
 
             <div dir={direction} className="space-y-8">
-
                 <div className="space-y-6">
                     <Heading
                         variant="small"

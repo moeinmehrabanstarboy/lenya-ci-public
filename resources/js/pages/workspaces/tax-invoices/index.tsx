@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -192,33 +193,45 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                 className="financial-command-page financial-command-page--tax mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>سامانه صورتحساب الکترونیکی</>}
-                                    description={<>{props.workspace.name} · پروفایل مؤدی، پایانه و وضعیت صف
-                                        صورتحساب‌ها</>}
-                                    backAction={<>
-                <Link
-                                        href={'/workspaces/' + props.workspace.id + '/ledger'}
-                                        className="text-sm text-muted-foreground hover:underline"
-                                    >
-                                        بازگشت به دفترکل
-                                    </Link>
-                </>}
-                                    dataTourTarget="financial-tax-invoices-overview"
-                                    actions={<>
-                <div>
-                                        <Link
-                                            href={
-                                                '/workspaces/' +
-                                                props.workspace.id +
-                                                '/tax-invoices/fiscal-memories'
-                                            }
-                                            className="text-sm font-medium text-primary hover:underline"
-                                        >
-                                            مدیریت حافظه‌های مالیاتی و اعتبارنامه‌ها
-                                        </Link>
-                                    </div>
-                </>}
-                                ></PageContextHeader>
+                    title={<>سامانه صورتحساب الکترونیکی</>}
+                    description={
+                        <>
+                            {props.workspace.name} · پروفایل مؤدی، پایانه و
+                            وضعیت صف صورتحساب‌ها
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/ledger'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به دفترکل
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="financial-tax-invoices-overview"
+                    actions={
+                        <>
+                            <div>
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/tax-invoices/fiscal-memories'
+                                    }
+                                    className="text-sm font-medium text-primary hover:underline"
+                                >
+                                    مدیریت حافظه‌های مالیاتی و اعتبارنامه‌ها
+                                </Link>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
                 {!props.canManage && (
                     <p className="finance-permission-notice" role="status">
                         این بخش در حالت مشاهده است. برای ایجاد پروفایل مؤدی یا

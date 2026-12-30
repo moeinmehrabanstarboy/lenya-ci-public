@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import WorkspaceIntegrationHealthController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceIntegrationHealthController';
+import { PageContextHeader } from '@/components/page-context-header';
+import WorkspaceIntegrationHealthController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceIntegrationHealthController';
 import WorkspaceCommerceSettlementController from '@/actions/App/Http/Controllers/Workspaces/WorkspaceCommerceSettlementController';
 import type { ReactNode } from 'react';
 import {
@@ -95,37 +96,43 @@ export default function CommerceSettlements({
                 className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8"
             >
                 <PageContextHeader
-                                    title={<>تطبیق تسویه کانال‌های فروش</>}
-                                    description={<>شواهد تسویه Provider با فروش، بازپرداخت و واریز
-                                                بانکی تطبیق داده می‌شوند. ثبت این شواهد به‌تنهایی
-                                                سند درآمد یا هزینهٔ جدید ایجاد نمی‌کند.</>}
-                                    eyebrow={<>{workspace.name}</>}
-                                    actions={<>
-                <div className="flex items-start gap-3">
-                                        <div className="rounded-2xl border bg-muted p-3">
-                                            <ReceiptText className="size-5" />
-                                        </div>
-                                        <div>
-                                            
-                                            
-                                            
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                خلاصه مربوط به کل دامنهٔ دسترسی شماست؛ فهرست
-                                                جزئیات، ۱۰۰ بستهٔ اخیر را نمایش می‌دهد.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <Link
-                                        href={WorkspaceIntegrationHealthController.index.url({
-                                            workspace: workspace.id,
-                                        })}
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
-                                    >
-                                        <ArrowLeft className="size-4" />
-                                        سلامت اتصال‌ها
-                                    </Link>
-                </>}
-                                ></PageContextHeader>
+                    title={<>تطبیق تسویه کانال‌های فروش</>}
+                    description={
+                        <>
+                            شواهد تسویه Provider با فروش، بازپرداخت و واریز
+                            بانکی تطبیق داده می‌شوند. ثبت این شواهد به‌تنهایی سند
+                            درآمد یا هزینهٔ جدید ایجاد نمی‌کند.
+                        </>
+                    }
+                    eyebrow={<>{workspace.name}</>}
+                    actions={
+                        <>
+                            <div className="flex items-start gap-3">
+                                <div className="rounded-2xl border bg-muted p-3">
+                                    <ReceiptText className="size-5" />
+                                </div>
+                                <div>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        خلاصه مربوط به کل دامنهٔ دسترسی شماست؛
+                                        فهرست جزئیات، ۱۰۰ بستهٔ اخیر را نمایش
+                                        می‌دهد.
+                                    </p>
+                                </div>
+                            </div>
+                            <Link
+                                href={WorkspaceIntegrationHealthController.index.url(
+                                    {
+                                        workspace: workspace.id,
+                                    },
+                                )}
+                                className="inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm transition hover:bg-muted"
+                            >
+                                <ArrowLeft className="size-4" />
+                                سلامت اتصال‌ها
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="grid gap-3 sm:grid-cols-3">
                     <Metric

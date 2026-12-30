@@ -1,6 +1,7 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     Bell,
     CreditCard,
     ShieldCheck,
@@ -67,11 +68,13 @@ export default function NotificationSettings({
             <PageContextHeader
                 eyebrow={translate(locale, 'settings.layout.title')}
                 title={translate(locale, 'notificationsSettings.page.title')}
-                description={translate(locale, 'notificationsSettings.page.description')}
+                description={translate(
+                    locale,
+                    'notificationsSettings.page.description',
+                )}
                 dataTourTarget="notification-settings-overview"
             />
             <div className="space-y-7" dir={direction}>
-
                 <form onSubmit={submit} className="space-y-4">
                     <section
                         data-lenya-tour-target="notification-settings-options"

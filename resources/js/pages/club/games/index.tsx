@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     ArrowLeft,
     Boxes,
     ChartNoAxesCombined,
@@ -40,11 +41,21 @@ export default function LenyaClubGamesIndex({ games }: Props) {
                 className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>بازی‌های آموزشی</>}
-                                    description={<>همه سناریوها تمرینی و مستقل هستند؛ هیچ تصمیمی موجودی
-                                        واقعی، حسابداری یا اطلاعات Workspace تو را تغییر نمی‌دهد.</>}
-                                    eyebrow={<><Sparkles className="size-4" /> یادگیری در قالب تجربه</>}
-                                ></PageContextHeader>
+                    title={<>بازی‌های آموزشی</>}
+                    description={
+                        <>
+                            همه سناریوها تمرینی و مستقل هستند؛ هیچ تصمیمی موجودی
+                            واقعی، حسابداری یا اطلاعات Workspace تو را تغییر
+                            نمی‌دهد.
+                        </>
+                    }
+                    eyebrow={
+                        <>
+                            <Sparkles className="size-4" /> یادگیری در قالب
+                            تجربه
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="grid gap-4 lg:grid-cols-2">
                     {games.map((game) => {

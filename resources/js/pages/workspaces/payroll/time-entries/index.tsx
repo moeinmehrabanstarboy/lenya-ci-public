@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState, type FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState, type FormEvent } from 'react';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
@@ -152,20 +153,30 @@ export default function WorkspacePayrollTimeEntriesPage() {
                 className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>کارکرد، مرخصی، غیبت و اضافه‌کاری</>}
-                                    description={<>ثبت و تأیید ورودی‌های زمانی پرسنل؛ این داده‌ها تا زمان
-                                        سیاست نسخه‌دار و تأییدشده محاسبه مرخصی، غیبت و اضافه‌کاری
-                                        هنوز فعال نشده است؛ وجود هرکدام از این ورودی‌های
-                                        تأییدشده، محاسبه دوره حقوق را متوقف می‌کند.</>}
-                                    backAction={<>
-                <Link
-                                        href={'/workspaces/' + props.workspace.id + '/payroll'}
-                                        className="text-sm text-muted-foreground hover:underline"
-                                    >
-                                        بازگشت به حقوق و دستمزد
-                                    </Link>
-                </>}
-                                ></PageContextHeader>
+                    title={<>کارکرد، مرخصی، غیبت و اضافه‌کاری</>}
+                    description={
+                        <>
+                            ثبت و تأیید ورودی‌های زمانی پرسنل؛ این داده‌ها تا زمان
+                            سیاست نسخه‌دار و تأییدشده محاسبه مرخصی، غیبت و
+                            اضافه‌کاری هنوز فعال نشده است؛ وجود هرکدام از این
+                            ورودی‌های تأییدشده، محاسبه دوره حقوق را متوقف می‌کند.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/payroll'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به حقوق و دستمزد
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {props.flash?.success && (
                     <p role="status" className="rounded-lg border p-3 text-sm">

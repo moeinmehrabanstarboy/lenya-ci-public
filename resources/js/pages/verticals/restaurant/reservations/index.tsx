@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import type { FormDataConvertible } from '@inertiajs/core';
+import { PageContextHeader } from '@/components/page-context-header';
+import type { FormDataConvertible } from '@inertiajs/core';
 
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
@@ -423,36 +424,43 @@ export default function RestaurantReservations() {
                 className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>رزرو میز و صف انتظار</>}
-                                    description={<>{workspace.name} · {branch.name} · منطقه زمانی{' '}
-                                            {timezone}</>}
-                                    backAction={<>
-                <Link
-                                            href={base}
-                                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                                        >
-                                            بازگشت به عملیات رستوران
-                                        </Link>
-                </>}
-                                    dataTourTarget="restaurant-reservations-overview"
-                                    actions={<>
-                <div>
-                                        
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            
-                                            <Badge variant="outline">متصل به سرور</Badge>
-                                        </div>
-                                        
-                                    </div>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() => router.reload()}
-                                    >
-                                        <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
-                                    </Button>
-                </>}
-                                ></PageContextHeader>
+                    title={<>رزرو میز و صف انتظار</>}
+                    description={
+                        <>
+                            {workspace.name} · {branch.name} · منطقه زمانی{' '}
+                            {timezone}
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={base}
+                                className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                بازگشت به عملیات رستوران
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="restaurant-reservations-overview"
+                    actions={
+                        <>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        متصل به سرور
+                                    </Badge>
+                                </div>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => router.reload()}
+                            >
+                                <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p

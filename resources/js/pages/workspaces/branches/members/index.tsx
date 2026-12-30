@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
     ArrowRight,
@@ -401,41 +402,62 @@ export default function BranchMembersPage({
                 className="workspace-branch-members-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>{translate(locale, 'branchMembers.heading', {
-                                                branch: branch.name,
-                                            })}</>}
-                                    description={<>{translate(locale, 'branchMembers.description')}</>}
-                                    eyebrow={<>{translate(locale, 'branchMembers.branchCode', {
-                                                code: branch.code,
-                                            })}</>}
-                                    dataTourTarget="workspace-overview"
-                                    actions={<>
-                <div>
-                                        <Link
-                                            href="/dashboard"
-                                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                                        >
-                                            <ArrowRight aria-hidden="true" className="size-4" />
-                                            {translate(locale, 'branchMembers.backDashboard')}
-                                        </Link>
-                                        
-                                        
-                                        
-                                    </div>
-                                    <Button type="button" variant="outline" asChild>
-                                        <Link
-                                            href={
-                                                '/workspaces/' +
-                                                branch.workspace_id +
-                                                '/branches'
-                                            }
-                                        >
-                                            <Users aria-hidden="true" className="ml-2 size-4" />
-                                            {translate(locale, 'branchMembers.backBranches')}
-                                        </Link>
-                                    </Button>
-                </>}
-                                ></PageContextHeader>
+                    title={
+                        <>
+                            {translate(locale, 'branchMembers.heading', {
+                                branch: branch.name,
+                            })}
+                        </>
+                    }
+                    description={
+                        <>{translate(locale, 'branchMembers.description')}</>
+                    }
+                    eyebrow={
+                        <>
+                            {translate(locale, 'branchMembers.branchCode', {
+                                code: branch.code,
+                            })}
+                        </>
+                    }
+                    dataTourTarget="workspace-overview"
+                    actions={
+                        <>
+                            <div>
+                                <Link
+                                    href="/dashboard"
+                                    className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                                >
+                                    <ArrowRight
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    {translate(
+                                        locale,
+                                        'branchMembers.backDashboard',
+                                    )}
+                                </Link>
+                            </div>
+                            <Button type="button" variant="outline" asChild>
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        branch.workspace_id +
+                                        '/branches'
+                                    }
+                                >
+                                    <Users
+                                        aria-hidden="true"
+                                        className="ml-2 size-4"
+                                    />
+                                    {translate(
+                                        locale,
+                                        'branchMembers.backBranches',
+                                    )}
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {canManage && (
                     <BusinessTaskSection

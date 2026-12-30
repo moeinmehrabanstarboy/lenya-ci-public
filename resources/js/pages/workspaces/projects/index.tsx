@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     ArrowRight,
     ArrowUpRight,
     BriefcaseBusiness,
@@ -525,60 +526,66 @@ export default function ProjectsIndex() {
                 className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>{translate(
-                                                    locale,
-                                                    'projects.directory.heading',
-                                                )}</>}
-                                    description={<>{translate(locale, 'projects.directory.summary', {
-                                                workspace: workspace.name,
-                                            })}</>}
-                                    dataTourTarget="project-directory-overview"
-                                    actions={<>
-                <div className="space-y-2">
-                                        <Link
-                                            href="/dashboard"
-                                            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                                        >
-                                            <ArrowRight className="size-4" />
-                                            {translate(
-                                                locale,
-                                                'projects.directory.backToWorkspaces',
-                                            )}
-                                        </Link>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <BriefcaseBusiness className="size-6 text-primary" />
-                                            
-                                            <Badge
-                                                variant={
-                                                    props.canManage ? 'default' : 'secondary'
-                                                }
-                                            >
-                                                {props.canManage
-                                                    ? translate(
-                                                          locale,
-                                                          'projects.directory.manageAccess',
-                                                      )
-                                                    : translate(
-                                                          locale,
-                                                          'projects.directory.viewOnly',
-                                                      )}
-                                            </Badge>
-                                        </div>
-                                        
-                                    </div>
-                                    {props.canViewFinance && (
-                                        <Button asChild variant="outline">
-                                            <Link href={base + '/reports/period'}>
-                                                <ReceiptText className="me-2 size-4" />
-                                                {translate(
-                                                    locale,
-                                                    'projects.directory.periodReport',
-                                                )}
-                                            </Link>
-                                        </Button>
+                    title={
+                        <>{translate(locale, 'projects.directory.heading')}</>
+                    }
+                    description={
+                        <>
+                            {translate(locale, 'projects.directory.summary', {
+                                workspace: workspace.name,
+                            })}
+                        </>
+                    }
+                    dataTourTarget="project-directory-overview"
+                    actions={
+                        <>
+                            <div className="space-y-2">
+                                <Link
+                                    href="/dashboard"
+                                    className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                                >
+                                    <ArrowRight className="size-4" />
+                                    {translate(
+                                        locale,
+                                        'projects.directory.backToWorkspaces',
                                     )}
-                </>}
-                                ></PageContextHeader>
+                                </Link>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <BriefcaseBusiness className="size-6 text-primary" />
+
+                                    <Badge
+                                        variant={
+                                            props.canManage
+                                                ? 'default'
+                                                : 'secondary'
+                                        }
+                                    >
+                                        {props.canManage
+                                            ? translate(
+                                                  locale,
+                                                  'projects.directory.manageAccess',
+                                              )
+                                            : translate(
+                                                  locale,
+                                                  'projects.directory.viewOnly',
+                                              )}
+                                    </Badge>
+                                </div>
+                            </div>
+                            {props.canViewFinance && (
+                                <Button asChild variant="outline">
+                                    <Link href={base + '/reports/period'}>
+                                        <ReceiptText className="me-2 size-4" />
+                                        {translate(
+                                            locale,
+                                            'projects.directory.periodReport',
+                                        )}
+                                    </Link>
+                                </Button>
+                            )}
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {props.flash?.success && (
                     <p

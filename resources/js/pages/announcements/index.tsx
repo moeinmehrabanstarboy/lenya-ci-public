@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useEffect, useState, type FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
     AlertTriangle,
     Archive,
@@ -387,109 +388,120 @@ export default function AnnouncementsIndex({
                 lang={locale}
             >
                 <PageContextHeader
-                    title={<>{translate(
-                                        locale,
-                                        'announcements.page.heading',
-                                    )}</>}
-                    description={<>{translate(
-                                        locale,
-                                        'announcements.page.description',
-                                    )}</>}
-                    eyebrow={<>{translate(
-                                        locale,
-                                        'announcements.page.eyebrow',
-                                    )}</>}
+                    title={
+                        <>{translate(locale, 'announcements.page.heading')}</>
+                    }
+                    description={
+                        <>
+                            {translate(
+                                locale,
+                                'announcements.page.description',
+                            )}
+                        </>
+                    }
+                    eyebrow={
+                        <>{translate(locale, 'announcements.page.eyebrow')}</>
+                    }
                     dataTourTarget="announcements-overview"
-                    
                 >
-                <section className="relative overflow-hidden rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
-                    {<>
-<div className="absolute -top-16 -left-12 size-48 rounded-full bg-primary/10 blur-3xl" />
-                    <div className="relative flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                            <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                                <Bell className="size-7" />
-                            </span>
-                            
-                        </div>
-                        {!setupRequired && unreadCount > 0 && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="gap-2"
-                                disabled={
-                                    markingAllRead ||
-                                    markingAnnouncementId !== null ||
-                                    bulkProcessing ||
-                                    bulkArchiveProcessing
-                                }
-                                aria-busy={markingAllRead}
-                                onClick={markAllRead}
-                            >
-                                <CheckCheck className="size-4" />
-                                {translate(
-                                    locale,
-                                    'announcements.page.action.markAllRead',
-                                )}
-                            </Button>
-                        )}
-                    </div>
-                    {readActionStatus ? (
-                        <p
-                            role={
-                                readActionStatus.endsWith('error')
-                                    ? 'alert'
-                                    : 'status'
-                            }
-                            aria-live="polite"
-                            className="rounded-xl border px-4 py-3 text-sm"
-                        >
-                            {translate(
-                                locale,
-                                readActionStatus === 'single-success'
-                                    ? 'notifications.markRead.success'
-                                    : readActionStatus === 'single-error'
-                                      ? 'notifications.markRead.error'
-                                      : readActionStatus === 'all-success'
-                                        ? 'notifications.markAllRead.success'
-                                        : readActionStatus === 'all-error'
-                                          ? 'notifications.markAllRead.error'
-                                          : readActionStatus ===
-                                              'archive-success'
-                                            ? 'announcements.page.archive.success'
-                                            : readActionStatus ===
-                                                'archive-error'
-                                              ? 'announcements.page.archive.error'
-                                              : readActionStatus ===
-                                                  'restore-success'
-                                                ? 'announcements.page.restore.success'
-                                                : 'announcements.page.restore.error',
-                            )}
-                        </p>
-                    ) : null}
-                    <div className="relative mt-6 flex flex-wrap gap-2 text-xs">
-                        <span className="rounded-full bg-primary/10 px-3 py-1.5 font-bold text-primary">
-                            {translate(
-                                locale,
-                                'announcements.page.unreadCount',
-                                {
-                                    count: numberFormatter.format(unreadCount),
-                                },
-                            )}
-                        </span>
-                        <span className="rounded-full bg-muted px-3 py-1.5 font-semibold text-muted-foreground">
-                            {translate(
-                                locale,
-                                'announcements.page.totalCount',
-                                {
-                                    count: numberFormatter.format(inbox.total),
-                                },
-                            )}
-                        </span>
-                    </div>
-</>}
-                </section>
-            </PageContextHeader>
+                    <section className="relative overflow-hidden rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
+                        {
+                            <>
+                                <div className="absolute -top-16 -left-12 size-48 rounded-full bg-primary/10 blur-3xl" />
+                                <div className="relative flex flex-wrap items-center justify-between gap-4">
+                                    <div className="flex items-center gap-4">
+                                        <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                            <Bell className="size-7" />
+                                        </span>
+                                    </div>
+                                    {!setupRequired && unreadCount > 0 && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="gap-2"
+                                            disabled={
+                                                markingAllRead ||
+                                                markingAnnouncementId !==
+                                                    null ||
+                                                bulkProcessing ||
+                                                bulkArchiveProcessing
+                                            }
+                                            aria-busy={markingAllRead}
+                                            onClick={markAllRead}
+                                        >
+                                            <CheckCheck className="size-4" />
+                                            {translate(
+                                                locale,
+                                                'announcements.page.action.markAllRead',
+                                            )}
+                                        </Button>
+                                    )}
+                                </div>
+                                {readActionStatus ? (
+                                    <p
+                                        role={
+                                            readActionStatus.endsWith('error')
+                                                ? 'alert'
+                                                : 'status'
+                                        }
+                                        aria-live="polite"
+                                        className="rounded-xl border px-4 py-3 text-sm"
+                                    >
+                                        {translate(
+                                            locale,
+                                            readActionStatus ===
+                                                'single-success'
+                                                ? 'notifications.markRead.success'
+                                                : readActionStatus ===
+                                                    'single-error'
+                                                  ? 'notifications.markRead.error'
+                                                  : readActionStatus ===
+                                                      'all-success'
+                                                    ? 'notifications.markAllRead.success'
+                                                    : readActionStatus ===
+                                                        'all-error'
+                                                      ? 'notifications.markAllRead.error'
+                                                      : readActionStatus ===
+                                                          'archive-success'
+                                                        ? 'announcements.page.archive.success'
+                                                        : readActionStatus ===
+                                                            'archive-error'
+                                                          ? 'announcements.page.archive.error'
+                                                          : readActionStatus ===
+                                                              'restore-success'
+                                                            ? 'announcements.page.restore.success'
+                                                            : 'announcements.page.restore.error',
+                                        )}
+                                    </p>
+                                ) : null}
+                                <div className="relative mt-6 flex flex-wrap gap-2 text-xs">
+                                    <span className="rounded-full bg-primary/10 px-3 py-1.5 font-bold text-primary">
+                                        {translate(
+                                            locale,
+                                            'announcements.page.unreadCount',
+                                            {
+                                                count: numberFormatter.format(
+                                                    unreadCount,
+                                                ),
+                                            },
+                                        )}
+                                    </span>
+                                    <span className="rounded-full bg-muted px-3 py-1.5 font-semibold text-muted-foreground">
+                                        {translate(
+                                            locale,
+                                            'announcements.page.totalCount',
+                                            {
+                                                count: numberFormatter.format(
+                                                    inbox.total,
+                                                ),
+                                            },
+                                        )}
+                                    </span>
+                                </div>
+                            </>
+                        }
+                    </section>
+                </PageContextHeader>
 
                 <div
                     data-lenya-tour-target="announcements-inbox"
@@ -498,422 +510,484 @@ export default function AnnouncementsIndex({
                 >
                     {!setupRequired && (
                         <section className="rounded-2xl border bg-card p-4 shadow-sm">
-                        <form
-                            role="search"
-                            aria-label={translate(
-                                locale,
-                                'announcements.page.search.label',
-                            )}
-                            onSubmit={submitSearch}
-                            className="flex flex-col gap-3 sm:flex-row"
-                        >
-                            <div className="relative min-w-0 flex-1">
-                                <Search
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                                />
-                                <label
-                                    htmlFor="announcement-search"
-                                    className="sr-only"
-                                >
-                                    {translate(
-                                        locale,
-                                        'announcements.page.search.label',
-                                    )}
-                                </label>
-                                <Input
-                                    id="announcement-search"
-                                    value={searchQuery}
-                                    onChange={(event) =>
-                                        setSearchQuery(event.target.value)
-                                    }
-                                    maxLength={120}
-                                    placeholder={translate(
-                                        locale,
-                                        'announcements.page.search.placeholder',
-                                    )}
-                                    className="h-11 ps-10"
-                                />
-                            </div>
-                            <Button type="submit" className="gap-2" disabled={isFilterLoading}>
-                                <Search className="size-4" aria-hidden="true" />
-                                {translate(
+                            <form
+                                role="search"
+                                aria-label={translate(
                                     locale,
-                                    'announcements.page.search.submit',
+                                    'announcements.page.search.label',
                                 )}
-                            </Button>
-                        </form>
-                        <div
-                            className="mt-3 flex flex-wrap gap-2"
-                            role="group"
-                            aria-label={translate(
-                                locale,
-                                'announcements.page.view.aria',
-                            )}
-                        >
-                            {(['all', 'unread', 'archived'] as const).map(
-                                (view) => (
-                                    <Button
-                                        key={view}
-                                        type="button"
-                                        size="sm"
-                                        variant={
-                                            filters.view === view
-                                                ? 'default'
-                                                : 'outline'
-                                        }
-                                        aria-pressed={filters.view === view}
-                                        disabled={isFilterLoading}
-                                        onClick={() => updateView(view)}
-
-                                        className="min-h-11"
+                                onSubmit={submitSearch}
+                                className="flex flex-col gap-3 sm:flex-row"
+                            >
+                                <div className="relative min-w-0 flex-1">
+                                    <Search
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                                    />
+                                    <label
+                                        htmlFor="announcement-search"
+                                        className="sr-only"
                                     >
                                         {translate(
                                             locale,
-                                            'announcements.page.view.' + view,
+                                            'announcements.page.search.label',
                                         )}
-                                    </Button>
-                                ),
-                            )}
-                        </div>
-                        <div className="mt-4 flex flex-col gap-1.5 sm:max-w-xs">
-                            <label
-                                htmlFor="announcement-category-filter"
-                                className="text-sm font-semibold"
-                            >
-                                {translate(
-                                    locale,
-                                    'announcements.page.category.label',
-                                )}
-                            </label>
-                            <select
-                                id="announcement-category-filter"
-                                value={categoryFilter}
-                                disabled={isFilterLoading}
-                                onChange={(event) =>
-                                    updateCategory(
-                                        event.target
-                                            .value as AnnouncementCategoryFilter,
-                                    )
-                                }
-                                className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                                <option value="all">
+                                    </label>
+                                    <Input
+                                        id="announcement-search"
+                                        value={searchQuery}
+                                        onChange={(event) =>
+                                            setSearchQuery(event.target.value)
+                                        }
+                                        maxLength={120}
+                                        placeholder={translate(
+                                            locale,
+                                            'announcements.page.search.placeholder',
+                                        )}
+                                        className="h-11 ps-10"
+                                    />
+                                </div>
+                                <Button
+                                    type="submit"
+                                    className="gap-2"
+                                    disabled={isFilterLoading}
+                                >
+                                    <Search
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
                                     {translate(
                                         locale,
-                                        'announcements.page.category.all',
+                                        'announcements.page.search.submit',
                                     )}
-                                </option>
-                                {(
-                                    [
-                                        'product',
-                                        'workspace',
-                                        'billing',
-                                        'security',
-                                    ] as const
-                                ).map((category) => (
-                                    <option key={category} value={category}>
+                                </Button>
+                            </form>
+                            <div
+                                className="mt-3 flex flex-wrap gap-2"
+                                role="group"
+                                aria-label={translate(
+                                    locale,
+                                    'announcements.page.view.aria',
+                                )}
+                            >
+                                {(['all', 'unread', 'archived'] as const).map(
+                                    (view) => (
+                                        <Button
+                                            key={view}
+                                            type="button"
+                                            size="sm"
+                                            variant={
+                                                filters.view === view
+                                                    ? 'default'
+                                                    : 'outline'
+                                            }
+                                            aria-pressed={filters.view === view}
+                                            disabled={isFilterLoading}
+                                            onClick={() => updateView(view)}
+
+                                            className="min-h-11"
+                                        >
+                                            {translate(
+                                                locale,
+                                                'announcements.page.view.' +
+                                                    view,
+                                            )}
+                                        </Button>
+                                    ),
+                                )}
+                            </div>
+                            <div className="mt-4 flex flex-col gap-1.5 sm:max-w-xs">
+                                <label
+                                    htmlFor="announcement-category-filter"
+                                    className="text-sm font-semibold"
+                                >
+                                    {translate(
+                                        locale,
+                                        'announcements.page.category.label',
+                                    )}
+                                </label>
+                                <select
+                                    id="announcement-category-filter"
+                                    value={categoryFilter}
+                                    disabled={isFilterLoading}
+                                    onChange={(event) =>
+                                        updateCategory(
+                                            event.target
+                                                .value as AnnouncementCategoryFilter,
+                                        )
+                                    }
+                                    className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                    <option value="all">
                                         {translate(
                                             locale,
-                                            'notifications.category.' +
-                                                category,
+                                            'announcements.page.category.all',
                                         )}
                                     </option>
-                                ))}
-                            </select>
-                        </div>
-                    </section>
-                )}
+                                    {(
+                                        [
+                                            'product',
+                                            'workspace',
+                                            'billing',
+                                            'security',
+                                        ] as const
+                                    ).map((category) => (
+                                        <option key={category} value={category}>
+                                            {translate(
+                                                locale,
+                                                'notifications.category.' +
+                                                    category,
+                                            )}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </section>
+                    )}
 
-                {!setupRequired && bulkSelectableAnnouncementIds.length > 0 ? (
-                    <BulkActionToolbar
-                        selectedCount={selectedCount}
-                        totalCount={bulkSelectableAnnouncementIds.length}
-                        allSelected={allSelected}
-                        onToggleAll={toggleAll}
-                        onClear={clear}
-                        limitReached={
-                            selectionLimitReached &&
-                            bulkSelectableAnnouncementIds.length > selectedCount
-                        }
-                        limitReachedLabel={translate(
-                            locale,
-                            'bulkAction.selection.limitReached',
-                            { count: numberFormatter.format(maxSelection) },
-                        )}
-                        selectionLabel={translate(
-                            locale,
-                            'announcements.page.bulk.selected',
-                            { count: numberFormatter.format(selectedCount) },
-                        )}
-                        totalLabel={translate(
-                            locale,
-                            'announcements.page.bulk.available',
-                            {
-                                count: numberFormatter.format(
-                                    bulkSelectableAnnouncementIds.length,
-                                ),
-                            },
-                        )}
-                        clearLabel={translate(
-                            locale,
-                            'announcements.page.bulk.clear',
-                        )}
-                        ariaLabel={translate(
-                            locale,
-                            'announcements.page.bulk.toolbar',
-                        )}
-                        selectAllAriaLabel={translate(
-                            locale,
-                            'announcements.page.bulk.selectAll',
-                        )}
-                    >
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={
-                                selectedCount === 0 ||
-                                bulkProcessing ||
-                                bulkArchiveProcessing
+                    {!setupRequired &&
+                    bulkSelectableAnnouncementIds.length > 0 ? (
+                        <BulkActionToolbar
+                            selectedCount={selectedCount}
+                            totalCount={bulkSelectableAnnouncementIds.length}
+                            allSelected={allSelected}
+                            onToggleAll={toggleAll}
+                            onClear={clear}
+                            limitReached={
+                                selectionLimitReached &&
+                                bulkSelectableAnnouncementIds.length >
+                                    selectedCount
                             }
-                            onClick={prepareBulkMarkRead}
-
-                            className="min-h-11"
-                        >
-                            <CheckCheck aria-hidden="true" className="size-4" />
-                            {translate(
+                            limitReachedLabel={translate(
                                 locale,
-                                'announcements.page.bulk.markSelectedRead',
+                                'bulkAction.selection.limitReached',
+                                { count: numberFormatter.format(maxSelection) },
                             )}
-                        </Button>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={
-                                selectedCount === 0 ||
-                                bulkProcessing ||
-                                bulkArchiveProcessing
-                            }
-                            onClick={prepareBulkArchive}
-
-                            className="min-h-11"
-                        >
-                            <Archive aria-hidden="true" className="size-4" />
-                            {translate(
+                            selectionLabel={translate(
                                 locale,
-                                'announcements.page.bulk.archiveSelected',
+                                'announcements.page.bulk.selected',
+                                {
+                                    count: numberFormatter.format(
+                                        selectedCount,
+                                    ),
+                                },
                             )}
-                        </Button>
-                    </BulkActionToolbar>
-                ) : null}
+                            totalLabel={translate(
+                                locale,
+                                'announcements.page.bulk.available',
+                                {
+                                    count: numberFormatter.format(
+                                        bulkSelectableAnnouncementIds.length,
+                                    ),
+                                },
+                            )}
+                            clearLabel={translate(
+                                locale,
+                                'announcements.page.bulk.clear',
+                            )}
+                            ariaLabel={translate(
+                                locale,
+                                'announcements.page.bulk.toolbar',
+                            )}
+                            selectAllAriaLabel={translate(
+                                locale,
+                                'announcements.page.bulk.selectAll',
+                            )}
+                        >
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    selectedCount === 0 ||
+                                    bulkProcessing ||
+                                    bulkArchiveProcessing
+                                }
+                                onClick={prepareBulkMarkRead}
 
-                {bulkResult ? (
-                    <section
-                        role={bulkResult.failed > 0 ? 'alert' : 'status'}
-                        className="announcement-bulk-result rounded-2xl border bg-card p-4"
-                    >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h2 className="font-bold">
-                                {translate(
-                                    locale,
-                                    'announcements.page.bulk.resultTitle',
-                                )}
-                            </h2>
-                            <span className="text-xs text-muted-foreground">
-                                {translate(
-                                    locale,
-                                    'announcements.page.bulk.requested',
-                                    {
-                                        count: numberFormatter.format(
-                                            bulkResult.requested,
-                                        ),
-                                    },
-                                )}
-                            </span>
-                        </div>
-                        <div className="mt-2 flex flex-wrap gap-3 text-sm">
-                            <span>
-                                {translate(
-                                    locale,
-                                    bulkResult.action === 'archive'
-                                        ? 'announcements.page.bulk.archived'
-                                        : 'announcements.page.bulk.updated',
-                                    {
-                                        count: numberFormatter.format(
-                                            bulkResult.updated,
-                                        ),
-                                    },
-                                )}
-                            </span>
-                            <span>
-                                {translate(
-                                    locale,
-                                    'announcements.page.bulk.unchanged',
-                                    {
-                                        count: numberFormatter.format(
-                                            bulkResult.unchanged,
-                                        ),
-                                    },
-                                )}
-                            </span>
-                            <span>
-                                {translate(
-                                    locale,
-                                    'announcements.page.bulk.failed',
-                                    {
-                                        count: numberFormatter.format(
-                                            bulkResult.failed,
-                                        ),
-                                    },
-                                )}
-                            </span>
-                        </div>
-                        <ul className="mt-3 grid gap-2 text-sm">
-                            {bulkResult.items.map((item) => (
-                                <li
-                                    key={item.announcementId}
-                                    className="flex flex-wrap justify-between gap-2 border-t border-border/70 pt-2"
-                                >
-                                    <span className="font-medium">
-                                        {item.title}
-                                    </span>
-                                    <span className="text-muted-foreground">
-                                        {item.message}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                ) : null}
-
-                {setupRequired && (
-                    <section
-                        role="status"
-                        className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm"
-                    >
-                        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
-                        <div className="min-w-0">
-                            <h2 className="font-extrabold">
-                                {translate(
-                                    locale,
-                                    'announcements.page.setup.title',
-                                )}
-                            </h2>
-                            <p className="mt-1 leading-7 text-muted-foreground">
-                                {translate(
-                                    locale,
-                                    'announcements.page.setup.description',
-                                )}
-                            </p>
-                            <code
-                                dir="ltr"
-                                className="mt-3 inline-block rounded-lg border bg-muted px-3 py-2 font-mono text-xs"
+                                className="min-h-11"
                             >
-                                php artisan migrate
-                            </code>
-                        </div>
-                    </section>
-                )}
+                                <CheckCheck
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                                {translate(
+                                    locale,
+                                    'announcements.page.bulk.markSelectedRead',
+                                )}
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    selectedCount === 0 ||
+                                    bulkProcessing ||
+                                    bulkArchiveProcessing
+                                }
+                                onClick={prepareBulkArchive}
 
-                {!setupRequired && inbox.data.length > 0 ? (
-                    <div className="space-y-3" aria-busy={isFilterLoading}>
-                        {inbox.data.map((item) => {
-                            const unread = !item.read_at;
-                            const archived = item.archived_at !== null;
+                                className="min-h-11"
+                            >
+                                <Archive
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                                {translate(
+                                    locale,
+                                    'announcements.page.bulk.archiveSelected',
+                                )}
+                            </Button>
+                        </BulkActionToolbar>
+                    ) : null}
 
-                            return (
-                                <article
-                                    key={item.id}
-                                    className={
-                                        'lenya-announcement-card flex min-h-[16rem] items-stretch sm:min-h-[15rem] gap-3 rounded-2xl border bg-card p-4 shadow-sm transition-colors duration-200 sm:gap-4' +
-                                        (unread ? ' is-unread' : ' is-read') +
-                                        (archived ? ' is-archived' : '')
-                                    }
+                    {bulkResult ? (
+                        <section
+                            role={bulkResult.failed > 0 ? 'alert' : 'status'}
+                            className="announcement-bulk-result rounded-2xl border bg-card p-4"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h2 className="font-bold">
+                                    {translate(
+                                        locale,
+                                        'announcements.page.bulk.resultTitle',
+                                    )}
+                                </h2>
+                                <span className="text-xs text-muted-foreground">
+                                    {translate(
+                                        locale,
+                                        'announcements.page.bulk.requested',
+                                        {
+                                            count: numberFormatter.format(
+                                                bulkResult.requested,
+                                            ),
+                                        },
+                                    )}
+                                </span>
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-3 text-sm">
+                                <span>
+                                    {translate(
+                                        locale,
+                                        bulkResult.action === 'archive'
+                                            ? 'announcements.page.bulk.archived'
+                                            : 'announcements.page.bulk.updated',
+                                        {
+                                            count: numberFormatter.format(
+                                                bulkResult.updated,
+                                            ),
+                                        },
+                                    )}
+                                </span>
+                                <span>
+                                    {translate(
+                                        locale,
+                                        'announcements.page.bulk.unchanged',
+                                        {
+                                            count: numberFormatter.format(
+                                                bulkResult.unchanged,
+                                            ),
+                                        },
+                                    )}
+                                </span>
+                                <span>
+                                    {translate(
+                                        locale,
+                                        'announcements.page.bulk.failed',
+                                        {
+                                            count: numberFormatter.format(
+                                                bulkResult.failed,
+                                            ),
+                                        },
+                                    )}
+                                </span>
+                            </div>
+                            <ul className="mt-3 grid gap-2 text-sm">
+                                {bulkResult.items.map((item) => (
+                                    <li
+                                        key={item.announcementId}
+                                        className="flex flex-wrap justify-between gap-2 border-t border-border/70 pt-2"
+                                    >
+                                        <span className="font-medium">
+                                            {item.title}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            {item.message}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    ) : null}
+
+                    {setupRequired && (
+                        <section
+                            role="status"
+                            className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm"
+                        >
+                            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
+                            <div className="min-w-0">
+                                <h2 className="font-extrabold">
+                                    {translate(
+                                        locale,
+                                        'announcements.page.setup.title',
+                                    )}
+                                </h2>
+                                <p className="mt-1 leading-7 text-muted-foreground">
+                                    {translate(
+                                        locale,
+                                        'announcements.page.setup.description',
+                                    )}
+                                </p>
+                                <code
+                                    dir="ltr"
+                                    className="mt-3 inline-block rounded-lg border bg-muted px-3 py-2 font-mono text-xs"
                                 >
-                                    <div className="flex shrink-0 pt-1">
-                                        <Checkbox
-                                            checked={selectedIds.includes(
-                                                item.id,
-                                            )}
-                                            disabled={
-                                                !unread ||
-                                                archived ||
-                                                item.category === 'security' ||
-                                                archiveProcessingId !== null ||
-                                                (selectionLimitReached &&
-                                                    !selectedIds.includes(
-                                                        item.id,
-                                                    )) ||
-                                                bulkProcessing ||
-                                                bulkArchiveProcessing
-                                            }
-                                            onCheckedChange={(checked) =>
-                                                toggle(
+                                    php artisan migrate
+                                </code>
+                            </div>
+                        </section>
+                    )}
+
+                    {!setupRequired && inbox.data.length > 0 ? (
+                        <div className="space-y-3" aria-busy={isFilterLoading}>
+                            {inbox.data.map((item) => {
+                                const unread = !item.read_at;
+                                const archived = item.archived_at !== null;
+
+                                return (
+                                    <article
+                                        key={item.id}
+                                        className={
+                                            'lenya-announcement-card flex min-h-[16rem] items-stretch gap-3 rounded-2xl border bg-card p-4 shadow-sm transition-colors duration-200 sm:min-h-[15rem] sm:gap-4' +
+                                            (unread
+                                                ? ' is-unread'
+                                                : ' is-read') +
+                                            (archived ? ' is-archived' : '')
+                                        }
+                                    >
+                                        <div className="flex shrink-0 pt-1">
+                                            <Checkbox
+                                                checked={selectedIds.includes(
                                                     item.id,
-                                                    checked === true,
-                                                )
-                                            }
-                                            aria-label={translate(
-                                                locale,
-                                                'announcements.page.bulk.selectItem',
-                                                { title: item.title },
-                                            )}
-                                        />
-                                    </div>
-                                    <span className="mt-1 flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        {unread ? (
-                                            <Bell className="size-5" />
-                                        ) : (
-                                            <CircleCheck className="size-5" />
-                                        )}
-                                    </span>
-                                    <div className="flex min-w-0 flex-1 flex-col">
-                                        <div className="min-h-[6.25rem]">
-                                            <h2 className="min-h-[3rem] break-words font-extrabold leading-6">
-                                                {item.title}
-                                            </h2>
-                                            <div className="mt-1 flex min-h-[3rem] flex-wrap items-center gap-2">
-                                                <span className="whitespace-nowrap rounded-full bg-muted px-2.5 py-1 text-[0.65rem] font-semibold text-muted-foreground">
-                                                    {translate(
-                                                        locale,
-                                                        'notifications.category.' +
-                                                            item.category,
-                                                    )}
-                                                </span>
-                                                {unread ? (
-                                                    <span className="whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-[0.65rem] font-extrabold text-primary">
-                                                        {translate(
-                                                            locale,
-                                                            'announcements.page.status.new',
-                                                        )}
-                                                    </span>
-                                                ) : (
-                                                    <span className="whitespace-nowrap text-[0.65rem] font-semibold text-muted-foreground">
-                                                        {translate(
-                                                            locale,
-                                                            'announcements.page.status.read',
-                                                        )}
-                                                    </span>
                                                 )}
-                                            </div>
+                                                disabled={
+                                                    !unread ||
+                                                    archived ||
+                                                    item.category ===
+                                                        'security' ||
+                                                    archiveProcessingId !==
+                                                        null ||
+                                                    (selectionLimitReached &&
+                                                        !selectedIds.includes(
+                                                            item.id,
+                                                        )) ||
+                                                    bulkProcessing ||
+                                                    bulkArchiveProcessing
+                                                }
+                                                onCheckedChange={(checked) =>
+                                                    toggle(
+                                                        item.id,
+                                                        checked === true,
+                                                    )
+                                                }
+                                                aria-label={translate(
+                                                    locale,
+                                                    'announcements.page.bulk.selectItem',
+                                                    { title: item.title },
+                                                )}
+                                            />
                                         </div>
-                                        <p className="mt-2 min-h-[5.25rem] break-words whitespace-pre-wrap text-sm leading-7 text-muted-foreground">
-                                            {item.body}
-                                        </p>
-                                        <time
-                                            className="mt-3 block min-h-5 text-xs leading-5 text-muted-foreground"
-                                            dateTime={item.created_at}
-                                        >
-                                            {formatLocaleDateTime(
-                                                item.created_at,
-                                                locale,
+                                        <span className="mt-1 flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                            {unread ? (
+                                                <Bell className="size-5" />
+                                            ) : (
+                                                <CircleCheck className="size-5" />
                                             )}
-                                        </time>
-                                    </div>
-                                    <div className="flex w-11 shrink-0 flex-col gap-1 sm:w-32">
-                                        {unread && !archived ? (
+                                        </span>
+                                        <div className="flex min-w-0 flex-1 flex-col">
+                                            <div className="min-h-[6.25rem]">
+                                                <h2 className="min-h-[3rem] leading-6 font-extrabold break-words">
+                                                    {item.title}
+                                                </h2>
+                                                <div className="mt-1 flex min-h-[3rem] flex-wrap items-center gap-2">
+                                                    <span className="rounded-full bg-muted px-2.5 py-1 text-[0.65rem] font-semibold whitespace-nowrap text-muted-foreground">
+                                                        {translate(
+                                                            locale,
+                                                            'notifications.category.' +
+                                                                item.category,
+                                                        )}
+                                                    </span>
+                                                    {unread ? (
+                                                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.65rem] font-extrabold whitespace-nowrap text-primary">
+                                                            {translate(
+                                                                locale,
+                                                                'announcements.page.status.new',
+                                                            )}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-[0.65rem] font-semibold whitespace-nowrap text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'announcements.page.status.read',
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <p className="mt-2 min-h-[5.25rem] text-sm leading-7 break-words whitespace-pre-wrap text-muted-foreground">
+                                                {item.body}
+                                            </p>
+                                            <time
+                                                className="mt-3 block min-h-5 text-xs leading-5 text-muted-foreground"
+                                                dateTime={item.created_at}
+                                            >
+                                                {formatLocaleDateTime(
+                                                    item.created_at,
+                                                    locale,
+                                                )}
+                                            </time>
+                                        </div>
+                                        <div className="flex w-11 shrink-0 flex-col gap-1 sm:w-32">
+                                            {unread && !archived ? (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-11 w-full justify-center gap-1.5 px-2 sm:justify-start"
+                                                    disabled={
+                                                        markingAllRead ||
+                                                        markingAnnouncementId !==
+                                                            null ||
+                                                        archiveProcessingId !==
+                                                            null ||
+                                                        bulkProcessing ||
+                                                        bulkArchiveProcessing
+                                                    }
+                                                    aria-busy={
+                                                        markingAnnouncementId ===
+                                                        item.id
+                                                    }
+                                                    onClick={() =>
+                                                        markAnnouncementRead(
+                                                            item,
+                                                        )
+                                                    }
+                                                >
+                                                    <CheckCheck className="size-4 shrink-0" />
+                                                    <span className="hidden whitespace-nowrap sm:inline">
+                                                        {translate(
+                                                            locale,
+                                                            'announcements.page.action.markRead',
+                                                        )}
+                                                    </span>
+                                                </Button>
+                                            ) : (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="h-11 w-full shrink-0"
+                                                />
+                                            )}
                                             <Button
                                                 type="button"
                                                 variant="ghost"
@@ -928,170 +1002,136 @@ export default function AnnouncementsIndex({
                                                     bulkProcessing ||
                                                     bulkArchiveProcessing
                                                 }
-                                                aria-busy={
-                                                    markingAnnouncementId ===
-                                                    item.id
-                                                }
-                                                onClick={() =>
-                                                    markAnnouncementRead(item)
-                                                }
-                                            >
-                                                <CheckCheck className="size-4 shrink-0" />
-                                                <span className="hidden whitespace-nowrap sm:inline">
-                                                    {translate(
-                                                        locale,
-                                                        'announcements.page.action.markRead',
-                                                    )}
-                                                </span>
-                                            </Button>
-                                        ) : (
-                                            <span
-                                                aria-hidden="true"
-                                                className="h-11 w-full shrink-0"
-                                            />
-                                        )}
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-11 w-full justify-center gap-1.5 px-2 sm:justify-start"
-                                            disabled={
-                                                markingAllRead ||
-                                                markingAnnouncementId !==
-                                                    null ||
-                                                archiveProcessingId !== null ||
-                                                bulkProcessing ||
-                                                bulkArchiveProcessing
-                                            }
-                                            aria-label={translate(
-                                                locale,
-                                                archived
-                                                    ? 'announcements.page.action.restore'
-                                                    : 'announcements.page.action.archive',
-                                            )}
-                                            aria-busy={
-                                                archiveProcessingId === item.id
-                                            }
-                                            onClick={() =>
-                                                updateAnnouncementArchive(
-                                                    item,
-                                                    !archived,
-                                                )
-                                            }
-                                        >
-                                            {archived ? (
-                                                <RotateCcw
-                                                    className="size-4 shrink-0"
-                                                    aria-hidden="true"
-                                                />
-                                            ) : (
-                                                <Archive
-                                                    className="size-4 shrink-0"
-                                                    aria-hidden="true"
-                                                />
-                                            )}
-                                            <span className="hidden whitespace-nowrap sm:inline">
-                                                {translate(
+                                                aria-label={translate(
                                                     locale,
                                                     archived
                                                         ? 'announcements.page.action.restore'
                                                         : 'announcements.page.action.archive',
                                                 )}
-                                            </span>
-                                        </Button>
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </div>
-                ) : !setupRequired ? (
-                    <div className="rounded-3xl border border-dashed bg-card px-6 py-16 text-center">
-                        <Inbox className="mx-auto size-10 text-muted-foreground/40" />
-                        <h2 className="mt-4 font-extrabold">
-                            {translate(
-                                locale,
-                                filters.q !== ''
-                                    ? 'announcements.page.empty.search.title'
-                                    : filters.view === 'archived'
-                                      ? 'announcements.page.empty.archive.title'
-                                      : 'announcements.page.empty.title',
-                            )}
-                        </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {translate(
-                                locale,
-                                filters.q !== ''
-                                    ? 'announcements.page.empty.search.description'
-                                    : filters.view === 'archived'
-                                      ? 'announcements.page.empty.archive.description'
-                                      : 'announcements.page.empty.description',
-                            )}
-                        </p>
-                    </div>
-                ) : null}
-
-                {!setupRequired && inbox.links.length > 3 && (
-                    <nav
-                        className="flex justify-center gap-2"
-                        aria-label={translate(
-                            locale,
-                            'announcements.page.pagination.aria',
-                        )}
-                    >
-                        {inbox.links
-                            .filter((link) => {
-                                const label = link.label
-                                    .replace(/&laquo;|&raquo;/g, '')
-                                    .replace(/<[^>]*>/g, '')
-                                    .trim()
-                                    .toLocaleLowerCase(locale);
-
-                                return (
-                                    label.includes(previousLabel) ||
-                                    label.includes(nextLabel)
-                                );
-                            })
-                            .map((link) => {
-                                const label = link.label
-                                    .replace(/&laquo;|&raquo;/g, '')
-                                    .replace(/<[^>]*>/g, '')
-                                    .trim()
-                                    .toLocaleLowerCase(locale);
-                                const isPrevious =
-                                    label.includes(previousLabel);
-
-                                return (
-                                    <Button
-                                        key={link.label}
-                                        variant="outline"
-                                        size="sm"
-                                        aria-label={translate(
-                                            locale,
-                                            isPrevious
-                                                ? 'announcements.page.pagination.previous'
-                                                : 'announcements.page.pagination.next',
-                                        )}
-                                        disabled={!link.url}
-                                        onClick={() =>
-                                            link.url &&
-                                            router.visit(link.url, {
-                                                preserveScroll: true,
-                                            })
-                                        }
-
-                                        className="min-h-11"
-                                    >
-                                        {translate(
-                                            locale,
-                                            isPrevious
-                                                ? 'announcements.page.pagination.previous'
-                                                : 'announcements.page.pagination.next',
-                                        )}
-                                    </Button>
+                                                aria-busy={
+                                                    archiveProcessingId ===
+                                                    item.id
+                                                }
+                                                onClick={() =>
+                                                    updateAnnouncementArchive(
+                                                        item,
+                                                        !archived,
+                                                    )
+                                                }
+                                            >
+                                                {archived ? (
+                                                    <RotateCcw
+                                                        className="size-4 shrink-0"
+                                                        aria-hidden="true"
+                                                    />
+                                                ) : (
+                                                    <Archive
+                                                        className="size-4 shrink-0"
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                                <span className="hidden whitespace-nowrap sm:inline">
+                                                    {translate(
+                                                        locale,
+                                                        archived
+                                                            ? 'announcements.page.action.restore'
+                                                            : 'announcements.page.action.archive',
+                                                    )}
+                                                </span>
+                                            </Button>
+                                        </div>
+                                    </article>
                                 );
                             })}
-                    </nav>
-                )}
+                        </div>
+                    ) : !setupRequired ? (
+                        <div className="rounded-3xl border border-dashed bg-card px-6 py-16 text-center">
+                            <Inbox className="mx-auto size-10 text-muted-foreground/40" />
+                            <h2 className="mt-4 font-extrabold">
+                                {translate(
+                                    locale,
+                                    filters.q !== ''
+                                        ? 'announcements.page.empty.search.title'
+                                        : filters.view === 'archived'
+                                          ? 'announcements.page.empty.archive.title'
+                                          : 'announcements.page.empty.title',
+                                )}
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                {translate(
+                                    locale,
+                                    filters.q !== ''
+                                        ? 'announcements.page.empty.search.description'
+                                        : filters.view === 'archived'
+                                          ? 'announcements.page.empty.archive.description'
+                                          : 'announcements.page.empty.description',
+                                )}
+                            </p>
+                        </div>
+                    ) : null}
+
+                    {!setupRequired && inbox.links.length > 3 && (
+                        <nav
+                            className="flex justify-center gap-2"
+                            aria-label={translate(
+                                locale,
+                                'announcements.page.pagination.aria',
+                            )}
+                        >
+                            {inbox.links
+                                .filter((link) => {
+                                    const label = link.label
+                                        .replace(/&laquo;|&raquo;/g, '')
+                                        .replace(/<[^>]*>/g, '')
+                                        .trim()
+                                        .toLocaleLowerCase(locale);
+
+                                    return (
+                                        label.includes(previousLabel) ||
+                                        label.includes(nextLabel)
+                                    );
+                                })
+                                .map((link) => {
+                                    const label = link.label
+                                        .replace(/&laquo;|&raquo;/g, '')
+                                        .replace(/<[^>]*>/g, '')
+                                        .trim()
+                                        .toLocaleLowerCase(locale);
+                                    const isPrevious =
+                                        label.includes(previousLabel);
+
+                                    return (
+                                        <Button
+                                            key={link.label}
+                                            variant="outline"
+                                            size="sm"
+                                            aria-label={translate(
+                                                locale,
+                                                isPrevious
+                                                    ? 'announcements.page.pagination.previous'
+                                                    : 'announcements.page.pagination.next',
+                                            )}
+                                            disabled={!link.url}
+                                            onClick={() =>
+                                                link.url &&
+                                                router.visit(link.url, {
+                                                    preserveScroll: true,
+                                                })
+                                            }
+
+                                            className="min-h-11"
+                                        >
+                                            {translate(
+                                                locale,
+                                                isPrevious
+                                                    ? 'announcements.page.pagination.previous'
+                                                    : 'announcements.page.pagination.next',
+                                            )}
+                                        </Button>
+                                    );
+                                })}
+                        </nav>
+                    )}
                 </div>
             </main>
 

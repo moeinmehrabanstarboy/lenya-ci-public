@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { formatPersianDate } from '@/lib/persian-calendar';
+import { PageContextHeader } from '@/components/page-context-header';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import {
     Activity,
     ArrowLeft,
@@ -259,67 +260,73 @@ export default function PlatformAdminDashboard({
             <Head title="مدیریت کل لنیا" />
             <main className="admin-console" dir="rtl">
                 <PageContextHeader
-                                    title={<>مرکز مدیریت کل لنیا</>}
-                                    description={<>نمای متمرکز وضعیت پلتفرم، حساب‌ها، فضاهای کاری و
-                                            ابزارهای مدیریتی؛ همه‌چیز از یک نقطه قابل پیگیری است.</>}
+                    title={<>مرکز مدیریت کل لنیا</>}
+                    description={
+                        <>
+                            نمای متمرکز وضعیت پلتفرم، حساب‌ها، فضاهای کاری و
+                            ابزارهای مدیریتی؛ همه‌چیز از یک نقطه قابل پیگیری است.
+                        </>
+                    }
+                >
+                    <div className="admin-console-hero">
+                        <div className="admin-console-hero-copy">
+                            <span className="admin-console-eyebrow">
+                                <ShieldCheck
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                                LENYA / PLATFORM CONTROL CENTER
+                            </span>
+
+                            <div
+                                className="admin-console-hero-actions"
+                                data-lenya-tour-target="admin-shortcuts"
+                            >
+                                <Link
+                                    href="/admin/intelligence"
+                                    className="admin-console-primary-action"
                                 >
-                                    <div className="admin-console-hero">
-                <div className="admin-console-hero-copy">
-                                        <span className="admin-console-eyebrow">
-                                            <ShieldCheck
-                                                aria-hidden="true"
-                                                className="size-4"
-                                            />
-                                            LENYA / PLATFORM CONTROL CENTER
-                                        </span>
-                                        
-                                        
-                                        <div
-                                            className="admin-console-hero-actions"
-                                            data-lenya-tour-target="admin-shortcuts"
-                                        >
-                                            <Link
-                                                href="/admin/intelligence"
-                                                className="admin-console-primary-action"
-                                            >
-                                                ورود به مرکز هوشمندی
-                                                <BrainCircuit
-                                                    aria-hidden="true"
-                                                    className="size-4"
-                                                />
-                                            </Link>
-                                            <Link
-                                                href="/admin/growth"
-                                                className="admin-console-primary-action"
-                                            >
-                                                ورود به مرکز رشد
-                                                <ArrowUpLeft
-                                                    aria-hidden="true"
-                                                    className="size-4"
-                                                />
-                                            </Link>
-                                            <span className="admin-console-environment">
-                                                <span aria-hidden="true" />
-                                                محیط {environment}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className="admin-console-hero-mark" aria-hidden="true">
-                                        <div className="admin-console-hero-orbit">
-                                            <span className="admin-console-hero-orbit-core">
-                                                <ShieldCheck className="size-9" />
-                                            </span>
-                                            <span className="admin-console-orbit-dot admin-console-orbit-dot--one" />
-                                            <span className="admin-console-orbit-dot admin-console-orbit-dot--two" />
-                                            <span className="admin-console-orbit-dot admin-console-orbit-dot--three" />
-                                        </div>
-                                        <div className="admin-console-hero-caption">
-                                            <strong>LENYA</strong>
-                                            <span>PLATFORM ADMIN</span>
-                                        </div>
-                                    </div>
-                                    </div>
-                                </PageContextHeader>
+                                    ورود به مرکز هوشمندی
+                                    <BrainCircuit
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                </Link>
+                                <Link
+                                    href="/admin/growth"
+                                    className="admin-console-primary-action"
+                                >
+                                    ورود به مرکز رشد
+                                    <ArrowUpLeft
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                </Link>
+                                <span className="admin-console-environment">
+                                    <span aria-hidden="true" />
+                                    محیط {environment}
+                                </span>
+                            </div>
+                        </div>
+                        <div
+                            className="admin-console-hero-mark"
+                            aria-hidden="true"
+                        >
+                            <div className="admin-console-hero-orbit">
+                                <span className="admin-console-hero-orbit-core">
+                                    <ShieldCheck className="size-9" />
+                                </span>
+                                <span className="admin-console-orbit-dot admin-console-orbit-dot--one" />
+                                <span className="admin-console-orbit-dot admin-console-orbit-dot--two" />
+                                <span className="admin-console-orbit-dot admin-console-orbit-dot--three" />
+                            </div>
+                            <div className="admin-console-hero-caption">
+                                <strong>LENYA</strong>
+                                <span>PLATFORM ADMIN</span>
+                            </div>
+                        </div>
+                    </div>
+                </PageContextHeader>
 
                 <section
                     className="admin-console-section"

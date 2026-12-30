@@ -2081,7 +2081,9 @@ export function AppTopNavigation({
                                     )}
                                     <span>
                                         {pageContextHeader.backLabel ??
-                                            (direction === 'rtl' ? 'بازگشت' : 'Back')}
+                                            (direction === 'rtl'
+                                                ? 'بازگشت'
+                                                : 'Back')}
                                     </span>
                                 </Link>
                             ) : null}
@@ -2092,7 +2094,9 @@ export function AppTopNavigation({
                                     </span>
                                 ) : null}
                                 <h1
-                                    data-lenya-tour-target={pageContextHeader.dataTourTarget}
+                                    data-lenya-tour-target={
+                                        pageContextHeader.dataTourTarget
+                                    }
                                     className="lenya-nav-page-heading-title"
                                 >
                                     {pageContextHeader.title}
@@ -2122,7 +2126,9 @@ export function AppTopNavigation({
                                     </span>
                                 )}
                                 <WorkspaceSwitcher
-                                    currentWorkspaceId={tenancy.currentWorkspaceId}
+                                    currentWorkspaceId={
+                                        tenancy.currentWorkspaceId
+                                    }
                                     workspaces={tenancy.workspaces ?? []}
                                 />
                             </div>

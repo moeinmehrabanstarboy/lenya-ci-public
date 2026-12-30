@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { Head } from '@inertiajs/react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { Head } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowUpLeft,
@@ -124,12 +125,20 @@ export default function LenyaClubFlameLab({
                 className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>آزمایشگاه هوشمند شعله</>}
-                                    description={<>برای تبلیغات، معرفی محصول، نام‌گذاری و تصمیم‌های روزمره
-                                        کسب‌وکار با شعله گفت‌وگو کن. مکالمه این بخش در محدوده
-                                        خصوصی حساب کاربری آغاز می‌شود.</>}
-                                    eyebrow={<><Sparkles className="size-4" /> فضای شخصی ایده‌پردازی</>}
-                                ></PageContextHeader>
+                    title={<>آزمایشگاه هوشمند شعله</>}
+                    description={
+                        <>
+                            برای تبلیغات، معرفی محصول، نام‌گذاری و تصمیم‌های
+                            روزمره کسب‌وکار با شعله گفت‌وگو کن. مکالمه این بخش در
+                            محدوده خصوصی حساب کاربری آغاز می‌شود.
+                        </>
+                    }
+                    eyebrow={
+                        <>
+                            <Sparkles className="size-4" /> فضای شخصی ایده‌پردازی
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="grid gap-4 xl:grid-cols-[0.8fr_1.2fr]">
                     <div className="space-y-4">

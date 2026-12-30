@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import type { FormDataConvertible } from '@inertiajs/core';
+import { PageContextHeader } from '@/components/page-context-header';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Layers3, Plus, Search, Tag, Warehouse } from 'lucide-react';
 
@@ -769,19 +770,25 @@ export default function StoreVariants() {
                 className="workspace-command-page workspace-command-page--store mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>تنوع و قیمت‌گذاری کالا</>}
-                                    description={<>{props.workspace.name} · داده‌های واقعی کاتالوگ،
-                                            انبار و فهرست قیمت</>}
-                                    actions={<>
-                <Badge variant="outline">
-                                        {props.canManageCatalog
-                                            ? 'مدیریت کاتالوگ و قیمت‌نامه'
-                                            : props.canManagePriceLists
-                                              ? 'مدیریت قیمت‌نامه شعبه'
-                                              : 'فقط مشاهده'}
-                                    </Badge>
-                </>}
-                                ></PageContextHeader>
+                    title={<>تنوع و قیمت‌گذاری کالا</>}
+                    description={
+                        <>
+                            {props.workspace.name} · داده‌های واقعی کاتالوگ،
+                            انبار و فهرست قیمت
+                        </>
+                    }
+                    actions={
+                        <>
+                            <Badge variant="outline">
+                                {props.canManageCatalog
+                                    ? 'مدیریت کاتالوگ و قیمت‌نامه'
+                                    : props.canManagePriceLists
+                                      ? 'مدیریت قیمت‌نامه شعبه'
+                                      : 'فقط مشاهده'}
+                            </Badge>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p

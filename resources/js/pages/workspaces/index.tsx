@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     ArrowLeftRight,
     Building2,
     Check,
@@ -77,50 +78,81 @@ export default function WorkspaceDirectory() {
 
             <main className="space-y-6" dir={direction}>
                 <PageContextHeader
-                                    title={<>{translate(locale, 'workspace.directory.heading')}</>}
-                                    description={<>{translate(locale, 'workspace.directory.description')}</>}
-                                    dataTourTarget="workspace-overview"
-                                    actions={<>
-                <div className="min-w-0">
-                                        <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Layers3 className="size-4" aria-hidden="true" />
-                                            {translate(locale, 'workspace.directory.brand')}
-                                        </div>
-                                        
-                                        
-                                    </div>
-                                    <div
-                                        className="flex flex-wrap items-center gap-2"
-                                        data-lenya-tour-target="workspace-actions"
-                                    >
-                                        <div className="inline-flex min-h-10 items-center gap-2 self-start rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground sm:self-auto">
-                                            <span>
-                                                {workspaces.length.toLocaleString(
-                                                    locale === 'fa' ? 'fa-IR' : locale,
-                                                )}
-                                            </span>
-                                            <span>{translate(locale, 'workspace.directory.available')}</span>
-                                        </div>
-                                        {props.tenancy?.isTenantOwner && (
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                className="min-h-11"
-                                                onClick={() => router.visit('/tenant/members')}
-                                            >
-                                                <Users className="size-4" aria-hidden="true" />
-                                                {translate(locale, 'tenant.members.title')}
-                                            </Button>
+                    title={
+                        <>{translate(locale, 'workspace.directory.heading')}</>
+                    }
+                    description={
+                        <>
+                            {translate(
+                                locale,
+                                'workspace.directory.description',
+                            )}
+                        </>
+                    }
+                    dataTourTarget="workspace-overview"
+                    actions={
+                        <>
+                            <div className="min-w-0">
+                                <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
+                                    <Layers3
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {translate(
+                                        locale,
+                                        'workspace.directory.brand',
+                                    )}
+                                </div>
+                            </div>
+                            <div
+                                className="flex flex-wrap items-center gap-2"
+                                data-lenya-tour-target="workspace-actions"
+                            >
+                                <div className="inline-flex min-h-10 items-center gap-2 self-start rounded-full bg-muted px-3 text-xs font-medium text-muted-foreground sm:self-auto">
+                                    <span>
+                                        {workspaces.length.toLocaleString(
+                                            locale === 'fa' ? 'fa-IR' : locale,
                                         )}
-                                    </div>
-                </>}
-                                ></PageContextHeader>
+                                    </span>
+                                    <span>
+                                        {translate(
+                                            locale,
+                                            'workspace.directory.available',
+                                        )}
+                                    </span>
+                                </div>
+                                {props.tenancy?.isTenantOwner && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="min-h-11"
+                                        onClick={() =>
+                                            router.visit('/tenant/members')
+                                        }
+                                    >
+                                        <Users
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        {translate(
+                                            locale,
+                                            'tenant.members.title',
+                                        )}
+                                    </Button>
+                                )}
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {workspaces.length > 0 ? (
                     <section
                         className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-                        aria-label={translate(locale, 'workspace.directory.listLabel')}
+                        aria-label={translate(
+                            locale,
+                            'workspace.directory.listLabel',
+                        )}
                         data-lenya-tour-target="workspace-list"
                     >
                         {workspaces.map((workspace) => {
@@ -128,7 +160,10 @@ export default function WorkspaceDirectory() {
                             const switching = switchingId === workspace.id;
                             const roleKey = `workspace.card.role.${workspace.role}`;
                             const localizedRole = translate(locale, roleKey);
-                            const roleLabel = localizedRole === roleKey ? workspace.role : localizedRole;
+                            const roleLabel =
+                                localizedRole === roleKey
+                                    ? workspace.role
+                                    : localizedRole;
                             const Icon =
                                 workspace.type === 'personal'
                                     ? CircleUserRound
@@ -154,7 +189,13 @@ export default function WorkspaceDirectory() {
                                                 {workspace.tenantName}
                                             </p>
                                             <p className="mt-2 text-xs text-muted-foreground">
-                                                {translate(locale, workspace.type === 'personal' ? 'workspace.personal' : 'workspace.business')}
+                                                {translate(
+                                                    locale,
+                                                    workspace.type ===
+                                                        'personal'
+                                                        ? 'workspace.personal'
+                                                        : 'workspace.business',
+                                                )}
                                                 {' · '}
                                                 {roleLabel}
                                             </p>
@@ -162,13 +203,19 @@ export default function WorkspaceDirectory() {
                                         {active && (
                                             <span
                                                 className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary"
-                                                aria-label={translate(locale, 'workspace.directory.active')}
+                                                aria-label={translate(
+                                                    locale,
+                                                    'workspace.directory.active',
+                                                )}
                                             >
                                                 <Check
                                                     className="size-3"
                                                     aria-hidden="true"
                                                 />
-                                                {translate(locale, 'workspace.directory.active')}
+                                                {translate(
+                                                    locale,
+                                                    'workspace.directory.active',
+                                                )}
                                             </span>
                                         )}
                                     </div>
@@ -187,16 +234,25 @@ export default function WorkspaceDirectory() {
                                         }
                                     >
                                         {switching ? (
-                                            translate(locale, 'workspace.directory.switching')
+                                            translate(
+                                                locale,
+                                                'workspace.directory.switching',
+                                            )
                                         ) : active ? (
-                                            translate(locale, 'workspace.directory.current')
+                                            translate(
+                                                locale,
+                                                'workspace.directory.current',
+                                            )
                                         ) : (
                                             <>
                                                 <ArrowLeftRight
                                                     className="size-4"
                                                     aria-hidden="true"
                                                 />
-                                                {translate(locale, 'workspace.directory.switch')}
+                                                {translate(
+                                                    locale,
+                                                    'workspace.directory.switch',
+                                                )}
                                             </>
                                         )}
                                     </Button>
@@ -211,10 +267,16 @@ export default function WorkspaceDirectory() {
                             aria-hidden="true"
                         />
                         <h2 className="mt-3 text-base font-semibold">
-                            {translate(locale, 'workspace.directory.emptyTitle')}
+                            {translate(
+                                locale,
+                                'workspace.directory.emptyTitle',
+                            )}
                         </h2>
                         <p className="mx-auto mt-2 max-w-lg text-sm leading-7 text-muted-foreground">
-                            {translate(locale, 'workspace.directory.emptyDescription')}
+                            {translate(
+                                locale,
+                                'workspace.directory.emptyDescription',
+                            )}
                         </p>
                         <Button
                             type="button"
@@ -222,7 +284,10 @@ export default function WorkspaceDirectory() {
                             variant="outline"
                             onClick={() => router.visit('/dashboard')}
                         >
-                            {translate(locale, 'workspace.directory.backToDashboard')}
+                            {translate(
+                                locale,
+                                'workspace.directory.backToDashboard',
+                            )}
                         </Button>
                     </section>
                 )}

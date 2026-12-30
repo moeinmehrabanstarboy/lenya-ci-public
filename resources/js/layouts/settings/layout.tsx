@@ -32,7 +32,11 @@ const sidebarNavItems: NavItem[] = [
         href: '/settings/privacy',
         icon: null,
     },
-    { title: 'settings.nav.notifications', href: '/settings/notifications', icon: Bell },
+    {
+        title: 'settings.nav.notifications',
+        href: '/settings/notifications',
+        icon: Bell,
+    },
     {
         title: 'settings.nav.feedback',
         href: '/settings/feedback',
@@ -52,12 +56,19 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const direction = localeDirection(locale);
 
     return (
-        <div lang={locale} dir={direction} className="lenya-settings-shell px-4 py-6">
+        <div
+            lang={locale}
+            dir={direction}
+            className="lenya-settings-shell px-4 py-6"
+        >
             <div className="lenya-settings-layout flex flex-col lg:flex-row lg:gap-12">
                 <aside className="lenya-settings-sidebar w-full max-w-xl lg:w-48">
                     <nav
                         className="lenya-settings-nav flex flex-col space-y-1 space-x-0"
-                        aria-label={translate(locale, 'settings.layout.navAria')}
+                        aria-label={translate(
+                            locale,
+                            'settings.layout.navAria',
+                        )}
                     >
                         {sidebarNavItems.map((item, index) => {
                             const active = isCurrentOrParentUrl(item.href);

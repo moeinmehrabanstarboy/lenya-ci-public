@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useEffect, useState } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -216,18 +217,28 @@ export default function PayrollContractRevisionsPage(props: Props) {
                 className="workspace-command-page workspace-command-page--payroll mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>اصلاح و تمدید قرارداد</>}
-                                    description={<>{props.workspace.name} · ثبت نسخه جدید قرارداد بدون
-                                        بازنویسی نسخه قبلی</>}
-                                    backAction={<>
-                <Link
-                                        href={'/workspaces/' + props.workspace.id + '/payroll'}
-                                        className="text-sm text-muted-foreground hover:underline"
-                                    >
-                                        بازگشت به حقوق و دستمزد
-                                    </Link>
-                </>}
-                                ></PageContextHeader>
+                    title={<>اصلاح و تمدید قرارداد</>}
+                    description={
+                        <>
+                            {props.workspace.name} · ثبت نسخه جدید قرارداد بدون
+                            بازنویسی نسخه قبلی
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/payroll'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به حقوق و دستمزد
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="rounded-xl border p-4 text-sm leading-7">
                     <h2 className="font-semibold">قاعده ثبت اصلاحیه</h2>

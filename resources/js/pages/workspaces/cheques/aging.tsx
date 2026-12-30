@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import InputError from '@/components/input-error';
+import { PageContextHeader } from '@/components/page-context-header';
+import InputError from '@/components/input-error';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { normalizeLocale, translate } from '@/lib/locale';
 import type { FormEvent } from 'react';
@@ -296,31 +297,41 @@ export default function ChequeAgingPage() {
                 className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--cheques mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>گزارش سررسید و مطالبات چک</>}
-                                    description={<>مبنای گزارش: {props.asOf} · مبالغ هر ارز جداگانه محاسبه
-                                        شده‌اند.</>}
-                                    backAction={<>
-                <Link
-                                        href={'/workspaces/' + props.workspace.id + '/cheques'}
-                                        className="text-sm text-muted-foreground hover:underline"
-                                    >
-                                        بازگشت به دفتر چک‌ها
-                                    </Link>
-                </>}
-                                >
-                                    <div className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
-                <Link
-                                        href={
-                                            '/workspaces/' +
-                                            props.workspace.id +
-                                            '/cheques/aging/export'
-                                        }
-                                        className="inline-flex rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"
-                                    >
-                                        دریافت گزارش CSV
-                                    </Link>
-                                    </div>
-                                </PageContextHeader>
+                    title={<>گزارش سررسید و مطالبات چک</>}
+                    description={
+                        <>
+                            مبنای گزارش: {props.asOf} · مبالغ هر ارز جداگانه
+                            محاسبه شده‌اند.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/cheques'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به دفتر چک‌ها
+                            </Link>
+                        </>
+                    }
+                >
+                    <div className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/cheques/aging/export'
+                            }
+                            className="inline-flex rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"
+                        >
+                            دریافت گزارش CSV
+                        </Link>
+                    </div>
+                </PageContextHeader>
                 <BusinessTaskSection
                     className="cheque-working-calendar-card"
                     title="تقویم کاری و تعطیلات فضای کاری"

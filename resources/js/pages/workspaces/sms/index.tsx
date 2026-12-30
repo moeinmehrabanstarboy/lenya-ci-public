@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import type { FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
@@ -437,21 +438,23 @@ export default function SmsIndex({
                 className="workspace-command-page workspace-command-page--sms mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>پنل پیامک</>}
-                                    description={<>{workspace.name}</>}
-                                    actions={<>
-                <Link
-                                        href={
-                                            '/workspaces/' +
-                                            workspace.id +
-                                            '/integrations/health'
-                                        }
-                                        className="inline-flex items-center rounded-lg border px-3 py-2 text-sm hover:bg-muted"
-                                    >
-                                        سلامت یکپارچگی‌ها
-                                    </Link>
-                </>}
-                                ></PageContextHeader>
+                    title={<>پنل پیامک</>}
+                    description={<>{workspace.name}</>}
+                    actions={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/integrations/health'
+                                }
+                                className="inline-flex items-center rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                            >
+                                سلامت یکپارچگی‌ها
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
                 {flash?.success ? (
                     <p
                         role="status"

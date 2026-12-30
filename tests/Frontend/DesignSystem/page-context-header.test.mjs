@@ -13,33 +13,61 @@ const navigationCss = read('resources/css/app-navigation.css');
 const financialBalances = read(
     'resources/js/pages/workspaces/financial-balances/index.tsx',
 );
-const fixedAssets = read('resources/js/pages/workspaces/fixed-assets/index.tsx');
+const fixedAssets = read(
+    'resources/js/pages/workspaces/fixed-assets/index.tsx',
+);
 const settingsAppearance = read('resources/js/pages/settings/appearance.tsx');
 const settingsAvatar = read('resources/js/pages/settings/avatar.tsx');
 const settingsFeedback = read('resources/js/pages/settings/feedback.tsx');
-const settingsNotifications = read('resources/js/pages/settings/notifications.tsx');
+const settingsNotifications = read(
+    'resources/js/pages/settings/notifications.tsx',
+);
 const settingsPrivacy = read('resources/js/pages/settings/privacy.tsx');
 const settingsProfile = read('resources/js/pages/settings/profile.tsx');
 const settingsSecurity = read('resources/js/pages/settings/security.tsx');
-const adminGrowthAnnouncements = read('resources/js/pages/admin/growth/announcements/index.tsx');
+const adminGrowthAnnouncements = read(
+    'resources/js/pages/admin/growth/announcements/index.tsx',
+);
 const announcementsPage = read('resources/js/pages/announcements/index.tsx');
 const clubPage = read('resources/js/pages/club/index.tsx');
 const invitationPage = read('resources/js/pages/invitations/show.tsx');
-const financialAccounts = read('resources/js/pages/workspaces/financial-accounts/index.tsx');
-const financialAnalytics = read('resources/js/pages/workspaces/financial-analytics/index.tsx');
-const financialReceivables = read('resources/js/pages/workspaces/financial-receivables/index.tsx');
-const financialReports = read('resources/js/pages/workspaces/financial-reports/index.tsx');
-const financialPayables = read('resources/js/pages/workspaces/financial-payables/index.tsx');
+const financialAccounts = read(
+    'resources/js/pages/workspaces/financial-accounts/index.tsx',
+);
+const financialAnalytics = read(
+    'resources/js/pages/workspaces/financial-analytics/index.tsx',
+);
+const financialReceivables = read(
+    'resources/js/pages/workspaces/financial-receivables/index.tsx',
+);
+const financialReports = read(
+    'resources/js/pages/workspaces/financial-reports/index.tsx',
+);
+const financialPayables = read(
+    'resources/js/pages/workspaces/financial-payables/index.tsx',
+);
 
 void test('page context registration compares JSX structure without rerender loops', () => {
     assert.match(pageContext, /function areValuesEquivalent\(/);
-    assert.match(pageContext, /isValidElement\(left\) && isValidElement\(right\)/);
-    assert.match(pageContext, /areValuesEquivalent\(current\.header\.title, header\.title\)/);
-    assert.match(pageContext, /areValuesEquivalent\(current\.header\.actions, header\.actions\)/);
+    assert.match(
+        pageContext,
+        /isValidElement\(left\) && isValidElement\(right\)/,
+    );
+    assert.match(
+        pageContext,
+        /areValuesEquivalent\(current\.header\.title, header\.title\)/,
+    );
+    assert.match(
+        pageContext,
+        /areValuesEquivalent\(current\.header\.actions, header\.actions\)/,
+    );
 });
 
 void test('page context header registration is scoped to its mounted page and cleans up safely', () => {
-    assert.match(pageContext, /createContext<PageContextHeaderContextValue \| null>\(null\)/);
+    assert.match(
+        pageContext,
+        /createContext<PageContextHeaderContextValue \| null>\(null\)/,
+    );
     assert.match(pageContext, /const owner = useId\(\)/);
     assert.match(pageContext, /return \(\) => register\(owner, null\)/);
     assert.match(pageContext, /current\?\.owner === owner \? null : current/);
@@ -59,16 +87,25 @@ void test('the shared navbar reserves balanced start, centered title and end act
 });
 
 void test('compact context layout adapts to mobile and respects reduced-motion preferences', () => {
-    assert.match(navigationCss, /\.lenya-app-nav-context-inner--page\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*auto\)\s+minmax\(0,\s*1fr\)/);
+    assert.match(
+        navigationCss,
+        /\.lenya-app-nav-context-inner--page\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*auto\)\s+minmax\(0,\s*1fr\)/,
+    );
     assert.match(navigationCss, /@media\s*\(max-width:\s*767px\)/);
-    assert.match(navigationCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.lenya-nav-page-back/);
+    assert.match(
+        navigationCss,
+        /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.lenya-nav-page-back/,
+    );
 });
 
 void test('financial balance header moves to shared navigation without changing its back destination', () => {
     assert.match(financialBalances, /<PageContextHeader/);
     assert.match(financialBalances, /title="دارایی‌های غیرنقدی و بدهی‌ها"/);
     assert.match(financialBalances, /backLabel="بازگشت به دفترکل"/);
-    assert.match(financialBalances, /'\/workspaces\/' \+ props\.workspace\.id \+ '\/ledger'/);
+    assert.match(
+        financialBalances,
+        /'\/workspaces\/' \+ props\.workspace\.id \+ '\/ledger'/,
+    );
     assert.doesNotMatch(financialBalances, /<header className="space-y-2">/);
 });
 
@@ -78,31 +115,52 @@ void test('fixed asset actions move into the context row while the accounting po
     assert.match(fixedAssets, /openAssetScanner\('lookup'\)/);
     assert.match(fixedAssets, /بازگشت به گزارش مالی/);
     assert.match(fixedAssets, /این نسخه دفتر ثبت و کنترل عملیاتی دارایی است/);
-    assert.doesNotMatch(fixedAssets, /<header className="relative isolate overflow-hidden rounded-3xl/);
+    assert.doesNotMatch(
+        fixedAssets,
+        /<header className="relative isolate overflow-hidden rounded-3xl/,
+    );
 });
 
 void test('financial overview headers use the shared navigation while preserving tour anchors and primary links', () => {
     assert.match(financialAccounts, /<PageContextHeader/);
-    assert.match(financialAccounts, /dataTourTarget="financial-accounts-overview"/);
-    assert.match(financialAccounts, /href={'\/workspaces\/' \+ workspace\.id \+ '\/ledger'}/);
+    assert.match(
+        financialAccounts,
+        /dataTourTarget="financial-accounts-overview"/,
+    );
+    assert.match(
+        financialAccounts,
+        /href={'\/workspaces\/' \+ workspace\.id \+ '\/ledger'}/,
+    );
     assert.match(financialAnalytics, /<PageContextHeader/);
     assert.match(financialAnalytics, /مدیریت نرخ‌های تبدیل ارز/);
     assert.match(financialReceivables, /<PageContextHeader/);
-    assert.match(financialReceivables, /dataTourTarget="financial-receivables-overview"/);
+    assert.match(
+        financialReceivables,
+        /dataTourTarget="financial-receivables-overview"/,
+    );
     assert.match(financialReports, /<PageContextHeader/);
-    assert.match(financialReports, /dataTourTarget="financial-reports-overview"/);
+    assert.match(
+        financialReports,
+        /dataTourTarget="financial-reports-overview"/,
+    );
     assert.match(financialReports, /workspace\.financialReport\.manageBudgets/);
 });
 
 void test('payables navigation and refresh action are relocated without losing the page tour anchor', () => {
     assert.match(financialPayables, /<PageContextHeader/);
-    assert.match(financialPayables, /dataTourTarget="financial-payables-overview"/);
+    assert.match(
+        financialPayables,
+        /dataTourTarget="financial-payables-overview"/,
+    );
     assert.match(financialPayables, /router\.reload\(\)/);
     assert.match(financialPayables, /financial-receivables/);
     assert.match(financialPayables, /bank-reconciliation/);
     assert.match(financialPayables, /financial-analytics/);
     assert.match(financialPayables, /financial-balances/);
-    assert.doesNotMatch(financialPayables, /data-lenya-tour-target="financial-payables-overview"/);
+    assert.doesNotMatch(
+        financialPayables,
+        /data-lenya-tour-target="financial-payables-overview"/,
+    );
 });
 
 void test('shared header supports preserved back actions, eyebrow metadata and remaining page content', () => {
@@ -113,7 +171,6 @@ void test('shared header supports preserved back actions, eyebrow metadata and r
     assert.match(topNavigation, /pageContextHeader\.backAction/);
     assert.match(topNavigation, /pageContextHeader\.eyebrow/);
 });
-
 
 void test('all authenticated settings pages publish their page heading in the shared navigation', () => {
     for (const page of [
@@ -144,8 +201,17 @@ void test('settings content retains its section headings after moving the page h
 void test('remaining account pages preserve hero and invitation content outside navbar actions', () => {
     assert.match(adminGrowthAnnouncements, /<PageContextHeader/);
     assert.match(adminGrowthAnnouncements, /سوابق ارسال/);
-    assert.match(announcementsPage, /<PageContextHeader[\s\S]*?<section className="relative overflow-hidden rounded-\[1.7rem\]/);
-    assert.match(clubPage, /<PageContextHeader[\s\S]*?<section className="relative overflow-hidden rounded-\[2rem\]/);
-    assert.match(invitationPage, /<PageContextHeader[\s\S]*?<section className="w-full space-y-6 rounded-xl/);
+    assert.match(
+        announcementsPage,
+        /<PageContextHeader[\s\S]*?<section className="relative overflow-hidden rounded-\[1.7rem\]/,
+    );
+    assert.match(
+        clubPage,
+        /<PageContextHeader[\s\S]*?<section className="relative overflow-hidden rounded-\[2rem\]/,
+    );
+    assert.match(
+        invitationPage,
+        /<PageContextHeader[\s\S]*?<section className="w-full space-y-6 rounded-xl/,
+    );
     assert.match(invitationPage, /پذیرش دعوت و عضویت/);
 });

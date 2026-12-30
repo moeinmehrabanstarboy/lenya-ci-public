@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import type { FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import type { FormEvent } from 'react';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
@@ -269,38 +270,42 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                 className="financial-command-page financial-command-page--tax-submission mx-auto max-w-5xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>تاریخچه صورتحساب #{item.id}</>}
-                                    description={<>{props.workspace.name}</>}
-                                    backAction={<>
-                <Link
-                                        href={
-                                            '/workspaces/' +
-                                            props.workspace.id +
-                                            '/tax-invoices'
-                                        }
-                                        className="text-sm text-muted-foreground hover:underline"
-                                    >
-                                        بازگشت به صورتحساب‌های مالیاتی
-                                    </Link>
-                </>}
-                                    actions={<>
-                {props.canDownloadSnapshot ? (
-                                        <a
-                                            href={
-                                                '/workspaces/' +
-                                                props.workspace.id +
-                                                '/tax-invoices/submissions/' +
-                                                item.id +
-                                                '/internal-snapshot'
-                                            }
-                                            download
-                                            className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
-                                        >
-                                            دریافت Snapshot داخلی JSON
-                                        </a>
-                                    ) : null}
-                </>}
-                                ></PageContextHeader>
+                    title={<>تاریخچه صورتحساب #{item.id}</>}
+                    description={<>{props.workspace.name}</>}
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/tax-invoices'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به صورتحساب‌های مالیاتی
+                            </Link>
+                        </>
+                    }
+                    actions={
+                        <>
+                            {props.canDownloadSnapshot ? (
+                                <a
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/tax-invoices/submissions/' +
+                                        item.id +
+                                        '/internal-snapshot'
+                                    }
+                                    download
+                                    className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                                >
+                                    دریافت Snapshot داخلی JSON
+                                </a>
+                            ) : null}
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
                     <div>

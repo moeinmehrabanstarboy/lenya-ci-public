@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import type { FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import type { FormEvent } from 'react';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 
 import InputError from '@/components/input-error';
@@ -79,30 +80,33 @@ export default function PayrollComponentsPage({
                 dir="rtl"
             >
                 <PageContextHeader
-                                    title={<>کاتالوگ مولفه‌های حقوق</>}
-                                    description={<>{workspace.name} · تعریف یکپارچه مزایا و کسورات</>}
-                                    backAction={<>
-                <Link
-                                            href={'/workspaces/' + workspace.id + '/payroll'}
-                                            className="mb-2 inline-flex items-center gap-2 text-sm text-muted-foreground"
-                                        >
-                                            <ArrowLeft className="size-4" />
-                                            بازگشت به حقوق و دستمزد
-                                        </Link>
-                </>}
-                                >
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                                        
-                                        
-                                        
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            در محاسبه حقوق، کد و مبلغ از ورودی گرفته می‌شود؛ شمول
-                                            مالیات و بیمه از همین کاتالوگ تعیین می‌شود.
-                                        </p>
-                                    </div>
-                                    </div>
-                                </PageContextHeader>
+                    title={<>کاتالوگ مولفه‌های حقوق</>}
+                    description={
+                        <>{workspace.name} · تعریف یکپارچه مزایا و کسورات</>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' + workspace.id + '/payroll'
+                                }
+                                className="mb-2 inline-flex items-center gap-2 text-sm text-muted-foreground"
+                            >
+                                <ArrowLeft className="size-4" />
+                                بازگشت به حقوق و دستمزد
+                            </Link>
+                        </>
+                    }
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                در محاسبه حقوق، کد و مبلغ از ورودی گرفته می‌شود؛
+                                شمول مالیات و بیمه از همین کاتالوگ تعیین می‌شود.
+                            </p>
+                        </div>
+                    </div>
+                </PageContextHeader>
 
                 {canManage && (
                     <BusinessTaskSection

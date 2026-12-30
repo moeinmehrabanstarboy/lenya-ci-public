@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import AppLayout from '@/layouts/app-layout';
+import { PageContextHeader } from '@/components/page-context-header';
+import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 
 type DeletionRequest = {
@@ -80,11 +81,15 @@ export default function AccountDeletionRequestsIndex({ requests }: Props) {
             <Head title="درخواست‌های بررسی حذف حساب" />
             <main className="mx-auto w-full max-w-6xl space-y-6 p-4" dir="rtl">
                 <PageContextHeader
-                                    title={<>درخواست‌های بررسی حذف حساب</>}
-                                    description={<>تأیید دستی به معنی حذف فوری نیست. پیش از هر ناشناس‌سازی
-                                        یا پاک‌سازی، مالکیت‌ها، سوابق مالی و داده‌های مشترک باید
-                                        جداگانه تعیین تکلیف شوند.</>}
-                                ></PageContextHeader>
+                    title={<>درخواست‌های بررسی حذف حساب</>}
+                    description={
+                        <>
+                            تأیید دستی به معنی حذف فوری نیست. پیش از هر
+                            ناشناس‌سازی یا پاک‌سازی، مالکیت‌ها، سوابق مالی و
+                            داده‌های مشترک باید جداگانه تعیین تکلیف شوند.
+                        </>
+                    }
+                ></PageContextHeader>
                 <div className="space-y-3">
                     {requests.data.map((item) => (
                         <section

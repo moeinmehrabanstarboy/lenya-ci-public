@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { formatPersianDate } from '@/lib/persian-calendar';
+import { PageContextHeader } from '@/components/page-context-header';
+import { formatPersianDate } from '@/lib/persian-calendar';
 import { Download, ExternalLink, QrCode, Trash2 } from 'lucide-react';
 
 import AppLayout from '@/layouts/app-layout';
@@ -55,11 +56,20 @@ export default function LenyaClubQr({ codes, selected }: Props) {
                 className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>سازنده QR</>}
-                                    description={<>برای لینک، اطلاعات تماس یا متن دلخواه QR بساز؛ رنگ‌ها را
-                                        تنظیم کن و خروجی برداری SVG را با کیفیت بالا دریافت کن.</>}
-                                    eyebrow={<><QrCode className="size-4" /> ابزار خلاقانه فضای شخصی</>}
-                                ></PageContextHeader>
+                    title={<>سازنده QR</>}
+                    description={
+                        <>
+                            برای لینک، اطلاعات تماس یا متن دلخواه QR بساز؛ رنگ‌ها
+                            را تنظیم کن و خروجی برداری SVG را با کیفیت بالا
+                            دریافت کن.
+                        </>
+                    }
+                    eyebrow={
+                        <>
+                            <QrCode className="size-4" /> ابزار خلاقانه فضای شخصی
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
                     <Card>

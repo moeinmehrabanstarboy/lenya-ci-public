@@ -1,6 +1,7 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState, type FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
@@ -128,10 +129,14 @@ export default function ApiTokensIndex({
                 className="workspace-command-page workspace-command-page--api-tokens mx-auto max-w-5xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>مدیریت API Token</>}
-                                    description={<>هر توکن فقط به همین Workspace متصل است و به Scopeهای
-                                        انتخاب‌شده محدود می‌شود.</>}
-                                ></PageContextHeader>
+                    title={<>مدیریت API Token</>}
+                    description={
+                        <>
+                            هر توکن فقط به همین Workspace متصل است و به Scopeهای
+                            انتخاب‌شده محدود می‌شود.
+                        </>
+                    }
+                ></PageContextHeader>
                 {flash?.success ? (
                     <p
                         role="status"

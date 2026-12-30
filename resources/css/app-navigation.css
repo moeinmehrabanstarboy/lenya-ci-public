@@ -1055,12 +1055,11 @@
     }
 }
 
-
 /* Compact page context: actions, page title/back navigation and workspace controls. */
 .lenya-app-nav-context-inner--page {
     display: grid;
     min-height: 3.75rem;
-    grid-template-areas: "actions heading workspace";
+    grid-template-areas: 'actions heading workspace';
     grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
     align-items: center;
     column-gap: 1rem;
@@ -1215,7 +1214,6 @@
     }
 }
 
-
 .lenya-nav-page-heading-eyebrow {
     max-width: 100%;
     overflow: hidden;
@@ -1259,7 +1257,6 @@
         padding-inline: 0.35rem;
     }
 }
-
 
 /* Back links moved into the compact navigation should not retain page-header margins. */
 .lenya-nav-page-back :where(a, button) {

@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     ArrowRight,
     Boxes,
     Clock3,
@@ -842,35 +843,43 @@ export default function ManufacturingOrderPage() {
                 className="workspace-command-page workspace-command-page--manufacturing mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>{order.order_number}</>}
-                                    description={<>{order.product_name} · سفارش برنامه‌ریزی‌شده برای{' '}
-                                        {order.planned_quantity}</>}
-                                    backAction={<>
-                <Link
-                                        href={base}
-                                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                                    >
-                                        <ArrowRight className="size-4" />
-                                        بازگشت به تولید
-                                    </Link>
-                </>}
-                                    dataTourTarget="manufacturing-order-overview"
-                                    actions={<>
-                <div className="flex flex-wrap items-center gap-2">
-                                        <Factory className="size-6 text-primary" />
-                                        
-                                        <Badge
-                                            variant={
-                                                order.status === 'completed'
-                                                    ? 'default'
-                                                    : 'secondary'
-                                            }
-                                        >
-                                            {statusLabels[order.status] ?? order.status}
-                                        </Badge>
-                                    </div>
-                </>}
-                                ></PageContextHeader>
+                    title={<>{order.order_number}</>}
+                    description={
+                        <>
+                            {order.product_name} · سفارش برنامه‌ریزی‌شده برای{' '}
+                            {order.planned_quantity}
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={base}
+                                className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight className="size-4" />
+                                بازگشت به تولید
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="manufacturing-order-overview"
+                    actions={
+                        <>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Factory className="size-6 text-primary" />
+
+                                <Badge
+                                    variant={
+                                        order.status === 'completed'
+                                            ? 'default'
+                                            : 'secondary'
+                                    }
+                                >
+                                    {statusLabels[order.status] ?? order.status}
+                                </Badge>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {props.flash?.success && (
                     <p

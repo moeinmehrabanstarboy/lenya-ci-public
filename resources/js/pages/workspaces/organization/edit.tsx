@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, Save } from 'lucide-react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { ArrowRight, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -401,36 +402,40 @@ export default function EditOrganization({ workspace, organization }: Props) {
                 className="workspace-command-page workspace-command-page--organization workspace-organization-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>تنظیمات سازمان</>}
-                                    description={<>فضای کاری: {workspace.name}</>}
-                                    backAction={<>
-                <Button variant="outline" asChild>
-                                        <Link href="/dashboard">
-                                            <ArrowRight
-                                                aria-hidden="true"
-                                                className="ml-2 size-4"
-                                            />
-                                            بازگشت
-                                        </Link>
-                                    </Button>
-                </>}
-                                    dataTourTarget="workspace-organization-overview"
-                                    actions={<>
-                <div>
-                                        
-                                        
-                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                            اطلاعات هویتی، تماس، نشانی و تنظیمات محلی سازمان را
-                                            مدیریت کنید.
-                                        </p>
-                                    </div>
-                                    <Button variant="outline" asChild>
-                                        <Link href={`/workspaces/${workspace.id}/branding`}>
-                                            هویت برند
-                                        </Link>
-                                    </Button>
-                </>}
-                                ></PageContextHeader>
+                    title={<>تنظیمات سازمان</>}
+                    description={<>فضای کاری: {workspace.name}</>}
+                    backAction={
+                        <>
+                            <Button variant="outline" asChild>
+                                <Link href="/dashboard">
+                                    <ArrowRight
+                                        aria-hidden="true"
+                                        className="ml-2 size-4"
+                                    />
+                                    بازگشت
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                    dataTourTarget="workspace-organization-overview"
+                    actions={
+                        <>
+                            <div>
+                                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                    اطلاعات هویتی، تماس، نشانی و تنظیمات محلی
+                                    سازمان را مدیریت کنید.
+                                </p>
+                            </div>
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={`/workspaces/${workspace.id}/branding`}
+                                >
+                                    هویت برند
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <form
                     id="organization-update-form"

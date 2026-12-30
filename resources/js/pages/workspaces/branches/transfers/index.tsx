@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useMemo, useState } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { hasGs1SupplementalMetadata } from '@/lib/universal-scanner-core.mjs';
@@ -875,43 +876,63 @@ export default function BranchTransfersPage({
                 className="workspace-branch-transfers-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>{translate(locale, 'branchTransferPage.heading')}</>}
-                                    description={<>{translate(locale, 'branchTransferPage.subtitle', {
-                                                branch: branch.name,
-                                            })}</>}
-                                    backAction={<>
-                <Link
-                                            href={'/workspaces'}
-                                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                                        >
-                                            <ArrowRight aria-hidden="true" className="size-4" />
-                                            {translate(locale, 'branchTransferPage.back')}
-                                        </Link>
-                </>}
-                                    eyebrow={<>{translate(
-                                                locale,
-                                                'branchTransferPage.branchCode',
-                                                { code: branch.code },
-                                            )}</>}
-                                    dataTourTarget="workspace-overview"
-                                    actions={<>
-                <Button type="button" variant="outline" asChild>
-                                        <Link
-                                            href={
-                                                '/workspaces/' +
-                                                branch.workspace_id +
-                                                '/branches'
-                                            }
-                                        >
-                                            <ArrowLeftRight
-                                                aria-hidden="true"
-                                                className="me-2 size-4"
-                                            />
-                                            {translate(locale, 'branchTransferPage.branches')}
-                                        </Link>
-                                    </Button>
-                </>}
-                                ></PageContextHeader>
+                    title={
+                        <>{translate(locale, 'branchTransferPage.heading')}</>
+                    }
+                    description={
+                        <>
+                            {translate(locale, 'branchTransferPage.subtitle', {
+                                branch: branch.name,
+                            })}
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={'/workspaces'}
+                                className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                                {translate(locale, 'branchTransferPage.back')}
+                            </Link>
+                        </>
+                    }
+                    eyebrow={
+                        <>
+                            {translate(
+                                locale,
+                                'branchTransferPage.branchCode',
+                                { code: branch.code },
+                            )}
+                        </>
+                    }
+                    dataTourTarget="workspace-overview"
+                    actions={
+                        <>
+                            <Button type="button" variant="outline" asChild>
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        branch.workspace_id +
+                                        '/branches'
+                                    }
+                                >
+                                    <ArrowLeftRight
+                                        aria-hidden="true"
+                                        className="me-2 size-4"
+                                    />
+                                    {translate(
+                                        locale,
+                                        'branchTransferPage.branches',
+                                    )}
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p

@@ -84,7 +84,6 @@ export default function PrivacySettings({
                 description={translate(locale, 'privacy.heading.description')}
             />
             <div className="space-y-7" dir={direction}>
-
                 <section
                     className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6"
                     data-lenya-tour-target="account-privacy-consent"

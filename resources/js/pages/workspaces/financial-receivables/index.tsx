@@ -61,10 +61,66 @@ type Payment = {
     accountExchangeRate: string | null;
 };
 
-type CreditNoteApplication = { id: number; targetReceivableNumber: string; amount: string; sourceBaseAmount: string; receivableBaseAmount: string; fxDifference: string; currency: string; reason: string; journalEntryId: number; createdAt: string };
-type CreditNoteRefund = { id: number; amount: string; sourceBaseAmount: string; refundBaseAmount: string; fxDifference: string; exchangeRate: string; currency: string; reason: string; financialAccountName: string; journalEntryId: number; reversalJournalEntryId: number | null; reversalReason: string | null; reversedAt: string | null; createdAt: string };
-type CreditNote = { id: number; number: string; amount: string; appliedAmount: string; refundAmount: string; refundAccountCurrency: string | null; refundAccountAmount: string | null; customerCreditAmount: string; availableCustomerCreditAmount: string; refundedAmount: string; applications: CreditNoteApplication[]; refunds: CreditNoteRefund[]; currency: string; reason: string; createdAt: string; journalEntryId: number };
-type AvailableCredit = { id: number; sourceReceivableId: number; sourceReceivableNumber: string; number: string; customerPartyId: number; currency: string; availableAmount: string; availableBaseAmount: string; maxApplyAmount: string; reason: string; createdAt: string; branchId: number | null };
+type CreditNoteApplication = {
+    id: number;
+    targetReceivableNumber: string;
+    amount: string;
+    sourceBaseAmount: string;
+    receivableBaseAmount: string;
+    fxDifference: string;
+    currency: string;
+    reason: string;
+    journalEntryId: number;
+    createdAt: string;
+};
+type CreditNoteRefund = {
+    id: number;
+    amount: string;
+    sourceBaseAmount: string;
+    refundBaseAmount: string;
+    fxDifference: string;
+    exchangeRate: string;
+    currency: string;
+    reason: string;
+    financialAccountName: string;
+    journalEntryId: number;
+    reversalJournalEntryId: number | null;
+    reversalReason: string | null;
+    reversedAt: string | null;
+    createdAt: string;
+};
+type CreditNote = {
+    id: number;
+    number: string;
+    amount: string;
+    appliedAmount: string;
+    refundAmount: string;
+    refundAccountCurrency: string | null;
+    refundAccountAmount: string | null;
+    customerCreditAmount: string;
+    availableCustomerCreditAmount: string;
+    refundedAmount: string;
+    applications: CreditNoteApplication[];
+    refunds: CreditNoteRefund[];
+    currency: string;
+    reason: string;
+    createdAt: string;
+    journalEntryId: number;
+};
+type AvailableCredit = {
+    id: number;
+    sourceReceivableId: number;
+    sourceReceivableNumber: string;
+    number: string;
+    customerPartyId: number;
+    currency: string;
+    availableAmount: string;
+    availableBaseAmount: string;
+    maxApplyAmount: string;
+    reason: string;
+    createdAt: string;
+    branchId: number | null;
+};
 type Receivable = {
     id: number;
     number: string;
@@ -120,16 +176,35 @@ export default function FinancialReceivablesPage() {
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
     const paymentAttempts = useRef<PaymentAttemptMap>({});
-    const creditApplicationAttempts = useRef<Record<string, { signature: string; idempotencyKey: string }>>({});
-    const creditRefundAttempts = useRef<Record<string, { signature: string; idempotencyKey: string }>>({});
-    const [creditRefundAccounts, setCreditRefundAccounts] = useState<Record<number, string>>({});
-    const [creditRefundAmounts, setCreditRefundAmounts] = useState<Record<number, string>>({});
-    const [creditRefundReasons, setCreditRefundReasons] = useState<Record<number, string>>({});
-    const creditRefundReversalAttempts = useRef<Record<number, { reason: string; idempotencyKey: string }>>({});
-    const [creditRefundReversalReasons, setCreditRefundReversalReasons] = useState<Record<number, string>>({});
-    const [creditSelections, setCreditSelections] = useState<Record<number, string>>({});
-    const [creditAmounts, setCreditAmounts] = useState<Record<number, string>>({});
-    const [creditReasons, setCreditReasons] = useState<Record<number, string>>({});
+    const creditApplicationAttempts = useRef<
+        Record<string, { signature: string; idempotencyKey: string }>
+    >({});
+    const creditRefundAttempts = useRef<
+        Record<string, { signature: string; idempotencyKey: string }>
+    >({});
+    const [creditRefundAccounts, setCreditRefundAccounts] = useState<
+        Record<number, string>
+    >({});
+    const [creditRefundAmounts, setCreditRefundAmounts] = useState<
+        Record<number, string>
+    >({});
+    const [creditRefundReasons, setCreditRefundReasons] = useState<
+        Record<number, string>
+    >({});
+    const creditRefundReversalAttempts = useRef<
+        Record<number, { reason: string; idempotencyKey: string }>
+    >({});
+    const [creditRefundReversalReasons, setCreditRefundReversalReasons] =
+        useState<Record<number, string>>({});
+    const [creditSelections, setCreditSelections] = useState<
+        Record<number, string>
+    >({});
+    const [creditAmounts, setCreditAmounts] = useState<Record<number, string>>(
+        {},
+    );
+    const [creditReasons, setCreditReasons] = useState<Record<number, string>>(
+        {},
+    );
 
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const [paymentErrors, setPaymentErrors] = useState<
@@ -509,8 +584,14 @@ export default function FinancialReceivablesPage() {
 
     function applyCustomerCredit(item: Receivable) {
         const creditNoteId = Number(creditSelections[item.id] ?? '');
-        const credit = item.availableCredits.find((candidate) => candidate.id === creditNoteId);
-        const amount = (creditAmounts[item.id] ?? credit?.maxApplyAmount ?? '').trim();
+        const credit = item.availableCredits.find(
+            (candidate) => candidate.id === creditNoteId,
+        );
+        const amount = (
+            creditAmounts[item.id] ??
+            credit?.maxApplyAmount ??
+            ''
+        ).trim();
         const reason = (creditReasons[item.id] ?? '').trim();
 
         if (!credit || !amount || busy !== null) {
@@ -525,16 +606,22 @@ export default function FinancialReceivablesPage() {
         const attemptKey = item.id + ':' + credit.id;
         const signature = amount + '|' + reason;
         const previous = creditApplicationAttempts.current[attemptKey];
-        const idempotencyKey = previous?.signature === signature
-            ? previous.idempotencyKey
-            : key();
-        creditApplicationAttempts.current[attemptKey] = { signature, idempotencyKey };
+        const idempotencyKey =
+            previous?.signature === signature ? previous.idempotencyKey : key();
+        creditApplicationAttempts.current[attemptKey] = {
+            signature,
+            idempotencyKey,
+        };
         setBusy(item.id);
 
         router.post(
-            '/workspaces/' + props.workspace.id +
-                '/financial-receivables/' + item.id +
-                '/credit-notes/' + credit.id + '/apply',
+            '/workspaces/' +
+                props.workspace.id +
+                '/financial-receivables/' +
+                item.id +
+                '/credit-notes/' +
+                credit.id +
+                '/apply',
             {
                 amount,
                 reason,
@@ -544,12 +631,26 @@ export default function FinancialReceivablesPage() {
                 preserveScroll: true,
                 onSuccess: () => {
                     delete creditApplicationAttempts.current[attemptKey];
-                    setCreditSelections((current) => ({ ...current, [item.id]: '' }));
-                    setCreditAmounts((current) => ({ ...current, [item.id]: '' }));
-                    setCreditReasons((current) => ({ ...current, [item.id]: '' }));
-                    setNotice('اعتبار مشتری با فاکتور ' + item.number + ' تهاتر شد.');
+                    setCreditSelections((current) => ({
+                        ...current,
+                        [item.id]: '',
+                    }));
+                    setCreditAmounts((current) => ({
+                        ...current,
+                        [item.id]: '',
+                    }));
+                    setCreditReasons((current) => ({
+                        ...current,
+                        [item.id]: '',
+                    }));
+                    setNotice(
+                        'اعتبار مشتری با فاکتور ' + item.number + ' تهاتر شد.',
+                    );
                 },
-                onError: () => setNotice('تهاتر اعتبار انجام نشد؛ مانده اعتبار، مشتری و ارز فاکتور را بررسی کنید.'),
+                onError: () =>
+                    setNotice(
+                        'تهاتر اعتبار انجام نشد؛ مانده اعتبار، مشتری و ارز فاکتور را بررسی کنید.',
+                    ),
                 onFinish: () => setBusy(null),
             },
         );
@@ -557,11 +658,15 @@ export default function FinancialReceivablesPage() {
 
     function refundCustomerCredit(item: Receivable, note: CreditNote) {
         const accountId = creditRefundAccounts[note.id] ?? '';
-        const amount = (creditRefundAmounts[note.id] ?? note.availableCustomerCreditAmount).trim();
+        const amount = (
+            creditRefundAmounts[note.id] ?? note.availableCustomerCreditAmount
+        ).trim();
         const reason = (creditRefundReasons[note.id] ?? '').trim();
 
         if (!accountId || !amount || busy !== null) {
-            setNotice('مبلغ و حساب صندوق/بانک برای بازپرداخت اعتبار را انتخاب کنید.');
+            setNotice(
+                'مبلغ و حساب صندوق/بانک برای بازپرداخت اعتبار را انتخاب کنید.',
+            );
             return;
         }
         if (reason.length > 500) {
@@ -572,16 +677,22 @@ export default function FinancialReceivablesPage() {
         const attemptKey = String(note.id);
         const signature = accountId + '|' + amount + '|' + reason;
         const previous = creditRefundAttempts.current[attemptKey];
-        const idempotencyKey = previous?.signature === signature
-            ? previous.idempotencyKey
-            : key();
-        creditRefundAttempts.current[attemptKey] = { signature, idempotencyKey };
+        const idempotencyKey =
+            previous?.signature === signature ? previous.idempotencyKey : key();
+        creditRefundAttempts.current[attemptKey] = {
+            signature,
+            idempotencyKey,
+        };
         setBusy(item.id);
 
         router.post(
-            '/workspaces/' + props.workspace.id +
-                '/financial-receivables/' + item.id +
-                '/credit-notes/' + note.id + '/refund',
+            '/workspaces/' +
+                props.workspace.id +
+                '/financial-receivables/' +
+                item.id +
+                '/credit-notes/' +
+                note.id +
+                '/refund',
             {
                 amount,
                 financial_account_id: Number(accountId),
@@ -592,50 +703,83 @@ export default function FinancialReceivablesPage() {
                 preserveScroll: true,
                 onSuccess: () => {
                     delete creditRefundAttempts.current[attemptKey];
-                    setCreditRefundAmounts((current) => ({ ...current, [note.id]: '' }));
-                    setCreditRefundReasons((current) => ({ ...current, [note.id]: '' }));
-                    setNotice('بازپرداخت اعتبار ' + note.number + ' ثبت و در دفترکل تسویه شد.');
+                    setCreditRefundAmounts((current) => ({
+                        ...current,
+                        [note.id]: '',
+                    }));
+                    setCreditRefundReasons((current) => ({
+                        ...current,
+                        [note.id]: '',
+                    }));
+                    setNotice(
+                        'بازپرداخت اعتبار ' +
+                            note.number +
+                            ' ثبت و در دفترکل تسویه شد.',
+                    );
                 },
-                onError: () => setNotice('بازپرداخت انجام نشد؛ مانده اعتبار، ارز و حساب صندوق/بانک را بررسی کنید.'),
+                onError: () =>
+                    setNotice(
+                        'بازپرداخت انجام نشد؛ مانده اعتبار، ارز و حساب صندوق/بانک را بررسی کنید.',
+                    ),
                 onFinish: () => setBusy(null),
             },
         );
     }
 
-    function reverseCustomerCreditRefund(item: Receivable, note: CreditNote, refund: CreditNoteRefund) {
+    function reverseCustomerCreditRefund(
+        item: Receivable,
+        note: CreditNote,
+        refund: CreditNoteRefund,
+    ) {
         const reason = (creditRefundReversalReasons[refund.id] ?? '').trim();
         if (reason.length < 5 || reason.length > 500) {
-            setNotice('برای برگشت بازپرداخت، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.');
+            setNotice(
+                'برای برگشت بازپرداخت، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.',
+            );
             return;
         }
         if (busy !== null) return;
 
         const previous = creditRefundReversalAttempts.current[refund.id];
-        const idempotencyKey = previous?.reason === reason
-            ? previous.idempotencyKey
-            : key();
-        creditRefundReversalAttempts.current[refund.id] = { reason, idempotencyKey };
+        const idempotencyKey =
+            previous?.reason === reason ? previous.idempotencyKey : key();
+        creditRefundReversalAttempts.current[refund.id] = {
+            reason,
+            idempotencyKey,
+        };
         setBusy(item.id);
 
         router.post(
-            '/workspaces/' + props.workspace.id +
-                '/financial-receivables/' + item.id +
-                '/credit-notes/' + note.id +
-                '/refunds/' + refund.id + '/reverse',
+            '/workspaces/' +
+                props.workspace.id +
+                '/financial-receivables/' +
+                item.id +
+                '/credit-notes/' +
+                note.id +
+                '/refunds/' +
+                refund.id +
+                '/reverse',
             { reason, idempotency_key: idempotencyKey },
             {
                 preserveScroll: true,
                 onSuccess: () => {
                     delete creditRefundReversalAttempts.current[refund.id];
-                    setCreditRefundReversalReasons((current) => ({ ...current, [refund.id]: '' }));
-                    setNotice('بازپرداخت اعتبار برگشت داده شد؛ سابقه اصلی حفظ و مانده اعتبار بازیابی شد.');
+                    setCreditRefundReversalReasons((current) => ({
+                        ...current,
+                        [refund.id]: '',
+                    }));
+                    setNotice(
+                        'بازپرداخت اعتبار برگشت داده شد؛ سابقه اصلی حفظ و مانده اعتبار بازیابی شد.',
+                    );
                 },
-                onError: () => setNotice('برگشت بازپرداخت انجام نشد؛ وضعیت دوره حسابداری و دلیل برگشت را بررسی کنید.'),
+                onError: () =>
+                    setNotice(
+                        'برگشت بازپرداخت انجام نشد؛ وضعیت دوره حسابداری و دلیل برگشت را بررسی کنید.',
+                    ),
                 onFinish: () => setBusy(null),
             },
         );
     }
-
 
     async function reversePayment(
         item: Receivable,
@@ -826,25 +970,56 @@ export default function FinancialReceivablesPage() {
                         {error}
                     </p>
                 ))}
-                <section aria-labelledby="receivable-aging-title" className="space-y-4 rounded-xl border p-4">
+                <section
+                    aria-labelledby="receivable-aging-title"
+                    className="space-y-4 rounded-xl border p-4"
+                >
                     <div className="space-y-1">
-                        <h2 id="receivable-aging-title" className="font-semibold">گزارش سنی مطالبات</h2>
+                        <h2
+                            id="receivable-aging-title"
+                            className="font-semibold"
+                        >
+                            گزارش سنی مطالبات
+                        </h2>
                         <p className="text-xs text-muted-foreground">
-                            به تاریخ {formatPersianDate(props.agingSummary.asOf)} · ارزش مبنای مانده بر پایه نرخ تاریخی سند
+                            به تاریخ{' '}
+                            {formatPersianDate(props.agingSummary.asOf)} · ارزش
+                            مبنای مانده بر پایه نرخ تاریخی سند
                         </p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                         {[
-                            { label: 'سررسیدنشده', value: props.agingSummary.totalsBase.notDue },
-                            { label: '۱ تا ۳۰ روز', value: props.agingSummary.totalsBase.days1To30 },
-                            { label: '۳۱ تا ۶۰ روز', value: props.agingSummary.totalsBase.days31To60 },
-                            { label: '۶۱ تا ۹۰ روز', value: props.agingSummary.totalsBase.days61To90 },
-                            { label: 'بیش از ۹۰ روز', value: props.agingSummary.totalsBase.over90 },
+                            {
+                                label: 'سررسیدنشده',
+                                value: props.agingSummary.totalsBase.notDue,
+                            },
+                            {
+                                label: '۱ تا ۳۰ روز',
+                                value: props.agingSummary.totalsBase.days1To30,
+                            },
+                            {
+                                label: '۳۱ تا ۶۰ روز',
+                                value: props.agingSummary.totalsBase.days31To60,
+                            },
+                            {
+                                label: '۶۱ تا ۹۰ روز',
+                                value: props.agingSummary.totalsBase.days61To90,
+                            },
+                            {
+                                label: 'بیش از ۹۰ روز',
+                                value: props.agingSummary.totalsBase.over90,
+                            },
                         ].map((item) => (
-                            <div key={item.label} className="rounded-lg bg-muted/40 p-3">
-                                <p className="text-xs text-muted-foreground">{item.label}</p>
+                            <div
+                                key={item.label}
+                                className="rounded-lg bg-muted/40 p-3"
+                            >
+                                <p className="text-xs text-muted-foreground">
+                                    {item.label}
+                                </p>
                                 <p className="mt-1 font-semibold tabular-nums">
-                                    {item.value} {props.agingSummary.baseCurrency}
+                                    {item.value}{' '}
+                                    {props.agingSummary.baseCurrency}
                                 </p>
                             </div>
                         ))}
@@ -869,24 +1044,54 @@ export default function FinancialReceivablesPage() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {props.agingSummary.byCurrency.map((row) => (
-                                        <tr key={row.currency} className="border-b last:border-0">
-                                            <td className="p-2 font-semibold">{row.currency}</td>
-                                            <td className="p-2 tabular-nums">{row.local.notDue} {row.currency}</td>
-                                            <td className="p-2 tabular-nums">{row.local.days1To30} {row.currency}</td>
-                                            <td className="p-2 tabular-nums">{row.local.days31To60} {row.currency}</td>
-                                            <td className="p-2 tabular-nums">{row.local.days61To90} {row.currency}</td>
-                                            <td className="p-2 tabular-nums">{row.local.over90} {row.currency}</td>
-                                            <td className="p-2 font-semibold tabular-nums">{row.local.outstanding} {row.currency}</td>
-                                        </tr>
-                                    ))}
+                                    {props.agingSummary.byCurrency.map(
+                                        (row) => (
+                                            <tr
+                                                key={row.currency}
+                                                className="border-b last:border-0"
+                                            >
+                                                <td className="p-2 font-semibold">
+                                                    {row.currency}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {row.local.notDue}{' '}
+                                                    {row.currency}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {row.local.days1To30}{' '}
+                                                    {row.currency}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {row.local.days31To60}{' '}
+                                                    {row.currency}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {row.local.days61To90}{' '}
+                                                    {row.currency}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {row.local.over90}{' '}
+                                                    {row.currency}
+                                                </td>
+                                                <td className="p-2 font-semibold tabular-nums">
+                                                    {row.local.outstanding}{' '}
+                                                    {row.currency}
+                                                </td>
+                                            </tr>
+                                        ),
+                                    )}
                                 </tbody>
                             </table>
                         </div>
                     )}
                     {props.agingSummary.missingBaseCount > 0 && (
-                        <p role="status" className="rounded-lg border border-amber-500/40 p-3 text-xs text-muted-foreground">
-                            نرخ تاریخی مبنا برای {props.agingSummary.missingBaseCount} سند ارزی ثبت نشده است؛ این موارد در جمع ارز مبنا صفر لحاظ شده‌اند.
+                        <p
+                            role="status"
+                            className="rounded-lg border border-amber-500/40 p-3 text-xs text-muted-foreground"
+                        >
+                            نرخ تاریخی مبنا برای{' '}
+                            {props.agingSummary.missingBaseCount} سند ارزی ثبت
+                            نشده است؛ این موارد در جمع ارز مبنا صفر لحاظ شده‌اند.
                         </p>
                     )}
                 </section>
@@ -1003,138 +1208,388 @@ export default function FinancialReceivablesPage() {
                             {item.creditNotes.length > 0 && (
                                 <details className="rounded-lg border p-3 text-sm">
                                     <summary className="cursor-pointer font-medium">
-                                        اسناد بستانکاری ({item.creditNotes.length})
+                                        اسناد بستانکاری (
+                                        {item.creditNotes.length})
                                     </summary>
                                     <ul className="mt-3 space-y-3">
                                         {item.creditNotes.map((note) => (
-                                            <li key={note.id} className="space-y-1 border-t pt-3">
+                                            <li
+                                                key={note.id}
+                                                className="space-y-1 border-t pt-3"
+                                            >
                                                 <div className="flex flex-wrap justify-between gap-2">
                                                     <span className="font-medium">
-                                                        {note.number} · {note.amount} {note.currency}
+                                                        {note.number} ·{' '}
+                                                        {note.amount}{' '}
+                                                        {note.currency}
                                                     </span>
                                                     <span className="text-xs text-muted-foreground">
-                                                        {formatPersianDateTime(note.createdAt, props.policy.timezone)}
+                                                        {formatPersianDateTime(
+                                                            note.createdAt,
+                                                            props.policy
+                                                                .timezone,
+                                                        )}
                                                     </span>
                                                 </div>
                                                 <p className="text-xs text-muted-foreground">
-                                                    اعمال به دریافتنی: {note.appliedAmount} {note.currency}
-                                                    {' · '}بازپرداخت نقدی: {note.refundAmount} {note.currency}
-                                                    {note.refundAccountAmount !== null && note.refundAccountCurrency !== null && (
-                                                        <>
-                                                            {' · '}ثبت در حساب: {note.refundAccountAmount} {note.refundAccountCurrency}
-                                                        </>
-                                                    )}
-                                                    {' · '}اعتبار مشتری: {note.customerCreditAmount} {note.currency}
+                                                    اعمال به دریافتنی:{' '}
+                                                    {note.appliedAmount}{' '}
+                                                    {note.currency}
+                                                    {' · '}بازپرداخت نقدی:{' '}
+                                                    {note.refundAmount}{' '}
+                                                    {note.currency}
+                                                    {note.refundAccountAmount !==
+                                                        null &&
+                                                        note.refundAccountCurrency !==
+                                                            null && (
+                                                            <>
+                                                                {' · '}ثبت در
+                                                                حساب:{' '}
+                                                                {
+                                                                    note.refundAccountAmount
+                                                                }{' '}
+                                                                {
+                                                                    note.refundAccountCurrency
+                                                                }
+                                                            </>
+                                                        )}
+                                                    {' · '}اعتبار مشتری:{' '}
+                                                    {note.customerCreditAmount}{' '}
+                                                    {note.currency}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {note.reason} · سند دفترکل #{note.journalEntryId}
+                                                    {note.reason} · سند دفترکل #
+                                                    {note.journalEntryId}
                                                 </p>
-                                                {note.customerCreditAmount !== '0.0000' && note.customerCreditAmount !== '0' && (
-                                                    <p className="text-xs text-muted-foreground">
-                                                        اعتبار قابل استفاده: {note.availableCustomerCreditAmount} {note.currency}
-                                                    </p>
-                                                )}
+                                                {note.customerCreditAmount !==
+                                                    '0.0000' &&
+                                                    note.customerCreditAmount !==
+                                                        '0' && (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            اعتبار قابل استفاده:{' '}
+                                                            {
+                                                                note.availableCustomerCreditAmount
+                                                            }{' '}
+                                                            {note.currency}
+                                                        </p>
+                                                    )}
                                                 {note.refunds.length > 0 && (
                                                     <details className="rounded-md bg-muted/40 p-2 text-xs">
                                                         <summary className="cursor-pointer font-medium">
-                                                            سوابق بازپرداخت ({note.refunds.length})
+                                                            سوابق بازپرداخت (
+                                                            {
+                                                                note.refunds
+                                                                    .length
+                                                            }
+                                                            )
                                                         </summary>
                                                         <ul className="mt-2 space-y-2">
-                                                            {note.refunds.map((refund) => (
-                                                                <li key={refund.id} className="border-t pt-2">
-                                                                    <p>
-                                                                        {refund.amount} {refund.currency}
-                                                                        {' · '}{refund.financialAccountName}
-                                                                    </p>
-                                                                    <p className="text-muted-foreground">
-                                                                        ارزش دفتری: {refund.sourceBaseAmount}
-                                                                        {' · '}مبلغ پرداخت‌شده مبنا: {refund.refundBaseAmount}
-                                                                        {' · '}اختلاف ارز: {refund.fxDifference}
-                                                                    </p>
-                                                                    <p className="text-muted-foreground">
-                                                                        {refund.reason} · سند دفترکل #{refund.journalEntryId}
-                                                                        {' · '}{formatPersianDateTime(refund.createdAt, props.policy.timezone)}
-                                                                    </p>
-                                                                    {refund.reversedAt !== null ? (
-                                                                        <p className="mt-1 text-amber-700 dark:text-amber-300">
-                                                                            برگشت‌شده در {formatPersianDateTime(refund.reversedAt, props.policy.timezone)}
-                                                                            {refund.reversalJournalEntryId !== null && ' · سند معکوس #' + refund.reversalJournalEntryId}
-                                                                            {refund.reversalReason !== null && ' · ' + refund.reversalReason}
+                                                            {note.refunds.map(
+                                                                (refund) => (
+                                                                    <li
+                                                                        key={
+                                                                            refund.id
+                                                                        }
+                                                                        className="border-t pt-2"
+                                                                    >
+                                                                        <p>
+                                                                            {
+                                                                                refund.amount
+                                                                            }{' '}
+                                                                            {
+                                                                                refund.currency
+                                                                            }
+                                                                            {
+                                                                                ' · '
+                                                                            }
+                                                                            {
+                                                                                refund.financialAccountName
+                                                                            }
                                                                         </p>
-                                                                    ) : props.canManage ? (
-                                                                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                                                                            <input
-                                                                                maxLength={500}
-                                                                                minLength={5}
-                                                                                className="h-9 min-w-48 flex-1 rounded-md border bg-background px-3 text-xs"
-                                                                                value={creditRefundReversalReasons[refund.id] ?? ''}
-                                                                                onChange={(event) => setCreditRefundReversalReasons((current) => ({ ...current, [refund.id]: event.target.value }))}
-                                                                                placeholder="دلیل برگشت بازپرداخت"
-                                                                            />
-                                                                            <button
-                                                                                type="button"
-                                                                                disabled={busy !== null}
-                                                                                onClick={() => reverseCustomerCreditRefund(item, note, refund)}
-                                                                                className="h-9 rounded-md border px-3 text-xs font-medium disabled:opacity-50"
-                                                                            >
-                                                                                {busy === item.id ? 'در حال ثبت…' : 'برگشت بازپرداخت'}
-                                                                            </button>
-                                                                        </div>
-                                                                    ) : null}
-                                                                </li>
-                                                            ))}
+                                                                        <p className="text-muted-foreground">
+                                                                            ارزش
+                                                                            دفتری:{' '}
+                                                                            {
+                                                                                refund.sourceBaseAmount
+                                                                            }
+                                                                            {
+                                                                                ' · '
+                                                                            }
+                                                                            مبلغ
+                                                                            پرداخت‌شده
+                                                                            مبنا:{' '}
+                                                                            {
+                                                                                refund.refundBaseAmount
+                                                                            }
+                                                                            {
+                                                                                ' · '
+                                                                            }
+                                                                            اختلاف
+                                                                            ارز:{' '}
+                                                                            {
+                                                                                refund.fxDifference
+                                                                            }
+                                                                        </p>
+                                                                        <p className="text-muted-foreground">
+                                                                            {
+                                                                                refund.reason
+                                                                            }{' '}
+                                                                            ·
+                                                                            سند
+                                                                            دفترکل
+                                                                            #
+                                                                            {
+                                                                                refund.journalEntryId
+                                                                            }
+                                                                            {
+                                                                                ' · '
+                                                                            }
+                                                                            {formatPersianDateTime(
+                                                                                refund.createdAt,
+                                                                                props
+                                                                                    .policy
+                                                                                    .timezone,
+                                                                            )}
+                                                                        </p>
+                                                                        {refund.reversedAt !==
+                                                                        null ? (
+                                                                            <p className="mt-1 text-amber-700 dark:text-amber-300">
+                                                                                برگشت‌شده
+                                                                                در{' '}
+                                                                                {formatPersianDateTime(
+                                                                                    refund.reversedAt,
+                                                                                    props
+                                                                                        .policy
+                                                                                        .timezone,
+                                                                                )}
+                                                                                {refund.reversalJournalEntryId !==
+                                                                                    null &&
+                                                                                    ' · سند معکوس #' +
+                                                                                        refund.reversalJournalEntryId}
+                                                                                {refund.reversalReason !==
+                                                                                    null &&
+                                                                                    ' · ' +
+                                                                                        refund.reversalReason}
+                                                                            </p>
+                                                                        ) : props.canManage ? (
+                                                                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                                                                                <input
+                                                                                    maxLength={
+                                                                                        500
+                                                                                    }
+                                                                                    minLength={
+                                                                                        5
+                                                                                    }
+                                                                                    className="h-9 min-w-48 flex-1 rounded-md border bg-background px-3 text-xs"
+                                                                                    value={
+                                                                                        creditRefundReversalReasons[
+                                                                                            refund
+                                                                                                .id
+                                                                                        ] ??
+                                                                                        ''
+                                                                                    }
+                                                                                    onChange={(
+                                                                                        event,
+                                                                                    ) =>
+                                                                                        setCreditRefundReversalReasons(
+                                                                                            (
+                                                                                                current,
+                                                                                            ) => ({
+                                                                                                ...current,
+                                                                                                [refund.id]:
+                                                                                                    event
+                                                                                                        .target
+                                                                                                        .value,
+                                                                                            }),
+                                                                                        )
+                                                                                    }
+                                                                                    placeholder="دلیل برگشت بازپرداخت"
+                                                                                />
+                                                                                <button
+                                                                                    type="button"
+                                                                                    disabled={
+                                                                                        busy !==
+                                                                                        null
+                                                                                    }
+                                                                                    onClick={() =>
+                                                                                        reverseCustomerCreditRefund(
+                                                                                            item,
+                                                                                            note,
+                                                                                            refund,
+                                                                                        )
+                                                                                    }
+                                                                                    className="h-9 rounded-md border px-3 text-xs font-medium disabled:opacity-50"
+                                                                                >
+                                                                                    {busy ===
+                                                                                    item.id
+                                                                                        ? 'در حال ثبت…'
+                                                                                        : 'برگشت بازپرداخت'}
+                                                                                </button>
+                                                                            </div>
+                                                                        ) : null}
+                                                                    </li>
+                                                                ),
+                                                            )}
                                                         </ul>
                                                     </details>
                                                 )}
-                                                {note.availableCustomerCreditAmount !== '0.0000' &&
-                                                    note.availableCustomerCreditAmount !== '0' &&
+                                                {note.availableCustomerCreditAmount !==
+                                                    '0.0000' &&
+                                                    note.availableCustomerCreditAmount !==
+                                                        '0' &&
                                                     props.canManage && (
                                                         <div className="space-y-3 rounded-md border p-3">
                                                             <div>
-                                                                <p className="text-sm font-medium">بازپرداخت اعتبار باقی‌مانده</p>
+                                                                <p className="text-sm font-medium">
+                                                                    بازپرداخت
+                                                                    اعتبار
+                                                                    باقی‌مانده
+                                                                </p>
                                                                 <p className="text-xs text-muted-foreground">
-                                                                    مبلغ تا سقف اعتبار باقی‌مانده قابل پرداخت است؛ کاهش بدهی مشتری و اختلاف تسعیر در دفترکل ثبت می‌شود.
+                                                                    مبلغ تا سقف
+                                                                    اعتبار
+                                                                    باقی‌مانده
+                                                                    قابل پرداخت
+                                                                    است؛ کاهش
+                                                                    بدهی مشتری و
+                                                                    اختلاف تسعیر
+                                                                    در دفترکل
+                                                                    ثبت می‌شود.
                                                                 </p>
                                                             </div>
                                                             <div className="grid gap-3 md:grid-cols-3">
                                                                 <label className="space-y-1 text-xs">
-                                                                    حساب صندوق/بانک
+                                                                    حساب
+                                                                    صندوق/بانک
                                                                     <select
                                                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                                        value={creditRefundAccounts[note.id] ?? ''}
-                                                                        onChange={(event) => setCreditRefundAccounts((current) => ({ ...current, [note.id]: event.target.value }))}
+                                                                        value={
+                                                                            creditRefundAccounts[
+                                                                                note
+                                                                                    .id
+                                                                            ] ??
+                                                                            ''
+                                                                        }
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            setCreditRefundAccounts(
+                                                                                (
+                                                                                    current,
+                                                                                ) => ({
+                                                                                    ...current,
+                                                                                    [note.id]:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                }),
+                                                                            )
+                                                                        }
                                                                     >
-                                                                        <option value="">انتخاب حساب</option>
+                                                                        <option value="">
+                                                                            انتخاب
+                                                                            حساب
+                                                                        </option>
                                                                         {props.accounts
-                                                                            .filter((account) => [
-                                                                                note.currency.toUpperCase(),
-                                                                                props.policy.currency.toUpperCase(),
-                                                                            ].includes(account.currency.toUpperCase()))
-                                                                            .map((account) => (
-                                                                                <option key={account.id} value={account.id}>
-                                                                                    {account.name} · {account.currency}
-                                                                                </option>
-                                                                            ))}
+                                                                            .filter(
+                                                                                (
+                                                                                    account,
+                                                                                ) =>
+                                                                                    [
+                                                                                        note.currency.toUpperCase(),
+                                                                                        props.policy.currency.toUpperCase(),
+                                                                                    ].includes(
+                                                                                        account.currency.toUpperCase(),
+                                                                                    ),
+                                                                            )
+                                                                            .map(
+                                                                                (
+                                                                                    account,
+                                                                                ) => (
+                                                                                    <option
+                                                                                        key={
+                                                                                            account.id
+                                                                                        }
+                                                                                        value={
+                                                                                            account.id
+                                                                                        }
+                                                                                    >
+                                                                                        {
+                                                                                            account.name
+                                                                                        }{' '}
+                                                                                        ·{' '}
+                                                                                        {
+                                                                                            account.currency
+                                                                                        }
+                                                                                    </option>
+                                                                                ),
+                                                                            )}
                                                                     </select>
                                                                 </label>
                                                                 <label className="space-y-1 text-xs">
-                                                                    مبلغ بازپرداخت
+                                                                    مبلغ
+                                                                    بازپرداخت
                                                                     <MoneyInput
-                                                                        value={creditRefundAmounts[note.id] ?? note.availableCustomerCreditAmount}
-                                                                        onValueChange={(value) => setCreditRefundAmounts((current) => ({ ...current, [note.id]: value }))}
-                                                                        currency={note.currency}
+                                                                        value={
+                                                                            creditRefundAmounts[
+                                                                                note
+                                                                                    .id
+                                                                            ] ??
+                                                                            note.availableCustomerCreditAmount
+                                                                        }
+                                                                        onValueChange={(
+                                                                            value,
+                                                                        ) =>
+                                                                            setCreditRefundAmounts(
+                                                                                (
+                                                                                    current,
+                                                                                ) => ({
+                                                                                    ...current,
+                                                                                    [note.id]:
+                                                                                        value,
+                                                                                }),
+                                                                            )
+                                                                        }
+                                                                        currency={
+                                                                            note.currency
+                                                                        }
                                                                         min="0.0001"
-                                                                        max={note.availableCustomerCreditAmount}
+                                                                        max={
+                                                                            note.availableCustomerCreditAmount
+                                                                        }
                                                                         density="compact"
                                                                     />
                                                                 </label>
                                                                 <label className="space-y-1 text-xs">
-                                                                    شرح بازپرداخت
+                                                                    شرح
+                                                                    بازپرداخت
                                                                     <input
-                                                                        maxLength={500}
+                                                                        maxLength={
+                                                                            500
+                                                                        }
                                                                         className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                                        value={creditRefundReasons[note.id] ?? ''}
-                                                                        onChange={(event) => setCreditRefundReasons((current) => ({ ...current, [note.id]: event.target.value }))}
+                                                                        value={
+                                                                            creditRefundReasons[
+                                                                                note
+                                                                                    .id
+                                                                            ] ??
+                                                                            ''
+                                                                        }
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            setCreditRefundReasons(
+                                                                                (
+                                                                                    current,
+                                                                                ) => ({
+                                                                                    ...current,
+                                                                                    [note.id]:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                }),
+                                                                            )
+                                                                        }
                                                                         placeholder="اختیاری"
                                                                     />
                                                                 </label>
@@ -1142,38 +1597,117 @@ export default function FinancialReceivablesPage() {
                                                             <div className="flex justify-end">
                                                                 <button
                                                                     type="button"
-                                                                    disabled={busy !== null || !creditRefundAccounts[note.id]}
-                                                                    onClick={() => refundCustomerCredit(item, note)}
+                                                                    disabled={
+                                                                        busy !==
+                                                                            null ||
+                                                                        !creditRefundAccounts[
+                                                                            note
+                                                                                .id
+                                                                        ]
+                                                                    }
+                                                                    onClick={() =>
+                                                                        refundCustomerCredit(
+                                                                            item,
+                                                                            note,
+                                                                        )
+                                                                    }
                                                                     className="h-10 rounded-md border px-4 text-sm font-medium disabled:opacity-50"
                                                                 >
-                                                                    {busy === item.id ? 'در حال ثبت…' : 'ثبت بازپرداخت اعتبار'}
+                                                                    {busy ===
+                                                                    item.id
+                                                                        ? 'در حال ثبت…'
+                                                                        : 'ثبت بازپرداخت اعتبار'}
                                                                 </button>
                                                             </div>
                                                         </div>
                                                     )}
-                                                {note.applications.length > 0 && (
+                                                {note.applications.length >
+                                                    0 && (
                                                     <details className="rounded-md bg-muted/40 p-2 text-xs">
                                                         <summary className="cursor-pointer font-medium">
-                                                            سوابق تهاتر ({note.applications.length})
+                                                            سوابق تهاتر (
+                                                            {
+                                                                note
+                                                                    .applications
+                                                                    .length
+                                                            }
+                                                            )
                                                         </summary>
                                                         <ul className="mt-2 space-y-2">
-                                                            {note.applications.map((application) => (
-                                                                <li key={application.id} className="border-t pt-2">
-                                                                    <p>
-                                                                        فاکتور {application.targetReceivableNumber}
-                                                                        {' · '}{application.amount} {application.currency}
-                                                                    </p>
-                                                                    <p className="text-muted-foreground">
-                                                                        ارزش دفتری مبدأ: {application.sourceBaseAmount}
-                                                                        {' · '}ارزش دفتری مقصد: {application.receivableBaseAmount}
-                                                                        {' · '}اختلاف ارز: {application.fxDifference}
-                                                                    </p>
-                                                                    <p className="text-muted-foreground">
-                                                                        {application.reason} · سند دفترکل #{application.journalEntryId}
-                                                                        {' · '}{formatPersianDateTime(application.createdAt, props.policy.timezone)}
-                                                                    </p>
-                                                                </li>
-                                                            ))}
+                                                            {note.applications.map(
+                                                                (
+                                                                    application,
+                                                                ) => (
+                                                                    <li
+                                                                        key={
+                                                                            application.id
+                                                                        }
+                                                                        className="border-t pt-2"
+                                                                    >
+                                                                        <p>
+                                                                            فاکتور{' '}
+                                                                            {
+                                                                                application.targetReceivableNumber
+                                                                            }
+                                                                            {
+                                                                                ' · '
+                                                                            }
+                                                                            {
+                                                                                application.amount
+                                                                            }{' '}
+                                                                            {
+                                                                                application.currency
+                                                                            }
+                                                                        </p>
+                                                                        <p className="text-muted-foreground">
+                                                                            ارزش
+                                                                            دفتری
+                                                                            مبدأ:{' '}
+                                                                            {
+                                                                                application.sourceBaseAmount
+                                                                            }
+                                                                            {
+                                                                                ' · '
+                                                                            }
+                                                                            ارزش
+                                                                            دفتری
+                                                                            مقصد:{' '}
+                                                                            {
+                                                                                application.receivableBaseAmount
+                                                                            }
+                                                                            {
+                                                                                ' · '
+                                                                            }
+                                                                            اختلاف
+                                                                            ارز:{' '}
+                                                                            {
+                                                                                application.fxDifference
+                                                                            }
+                                                                        </p>
+                                                                        <p className="text-muted-foreground">
+                                                                            {
+                                                                                application.reason
+                                                                            }{' '}
+                                                                            ·
+                                                                            سند
+                                                                            دفترکل
+                                                                            #
+                                                                            {
+                                                                                application.journalEntryId
+                                                                            }
+                                                                            {
+                                                                                ' · '
+                                                                            }
+                                                                            {formatPersianDateTime(
+                                                                                application.createdAt,
+                                                                                props
+                                                                                    .policy
+                                                                                    .timezone,
+                                                                            )}
+                                                                        </p>
+                                                                    </li>
+                                                                ),
+                                                            )}
                                                         </ul>
                                                     </details>
                                                 )}
@@ -1182,71 +1716,178 @@ export default function FinancialReceivablesPage() {
                                     </ul>
                                 </details>
                             )}
-                            {props.canManage && item.status !== 'paid' && item.availableCredits.length > 0 && (
-                                <div className="space-y-3 rounded-lg border p-3">
-                                    <div>
-                                        <h3 className="text-sm font-semibold">تهاتر اعتبار مشتری</h3>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            فقط اعتبار ثبت‌شده برای همین مشتری و همین ارز قابل استفاده است؛ تهاتر در دفترکل ثبت می‌شود.
-                                        </p>
-                                    </div>
-                                    <div className="grid gap-3 md:grid-cols-3">
-                                        <label className="space-y-1 text-sm">
-                                            سند اعتبار مبدأ
-                                            <select
-                                                className="h-10 w-full rounded-md border bg-background px-3"
-                                                value={creditSelections[item.id] ?? ''}
-                                                onChange={(event) => {
-                                                    const selected = item.availableCredits.find((credit) => credit.id === Number(event.target.value));
-                                                    setCreditSelections((current) => ({ ...current, [item.id]: event.target.value }));
-                                                    setCreditAmounts((current) => ({ ...current, [item.id]: selected?.maxApplyAmount ?? '' }));
-                                                }}
-                                            >
-                                                <option value="">انتخاب سند اعتبار</option>
-                                                {item.availableCredits.map((credit) => (
-                                                    <option key={credit.id} value={credit.id}>
-                                                        {credit.number} · {credit.availableAmount} {credit.currency} · فاکتور {credit.sourceReceivableNumber}
+                            {props.canManage &&
+                                item.status !== 'paid' &&
+                                item.availableCredits.length > 0 && (
+                                    <div className="space-y-3 rounded-lg border p-3">
+                                        <div>
+                                            <h3 className="text-sm font-semibold">
+                                                تهاتر اعتبار مشتری
+                                            </h3>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                فقط اعتبار ثبت‌شده برای همین
+                                                مشتری و همین ارز قابل استفاده
+                                                است؛ تهاتر در دفترکل ثبت می‌شود.
+                                            </p>
+                                        </div>
+                                        <div className="grid gap-3 md:grid-cols-3">
+                                            <label className="space-y-1 text-sm">
+                                                سند اعتبار مبدأ
+                                                <select
+                                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                                    value={
+                                                        creditSelections[
+                                                            item.id
+                                                        ] ?? ''
+                                                    }
+                                                    onChange={(event) => {
+                                                        const selected =
+                                                            item.availableCredits.find(
+                                                                (credit) =>
+                                                                    credit.id ===
+                                                                    Number(
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                    ),
+                                                            );
+                                                        setCreditSelections(
+                                                            (current) => ({
+                                                                ...current,
+                                                                [item.id]:
+                                                                    event.target
+                                                                        .value,
+                                                            }),
+                                                        );
+                                                        setCreditAmounts(
+                                                            (current) => ({
+                                                                ...current,
+                                                                [item.id]:
+                                                                    selected?.maxApplyAmount ??
+                                                                    '',
+                                                            }),
+                                                        );
+                                                    }}
+                                                >
+                                                    <option value="">
+                                                        انتخاب سند اعتبار
                                                     </option>
-                                                ))}
-                                            </select>
-                                        </label>
-                                        <label className="space-y-1 text-sm">
-                                            مبلغ تهاتر
-                                            <MoneyInput
-                                                value={creditAmounts[item.id] ?? item.availableCredits.find((credit) => credit.id === Number(creditSelections[item.id]))?.maxApplyAmount ?? ''}
-                                                onValueChange={(value) => setCreditAmounts((current) => ({ ...current, [item.id]: value }))}
-                                                currency={item.currency}
-                                                min="0.0001"
-                                                max={item.availableCredits.find((credit) => credit.id === Number(creditSelections[item.id]))?.maxApplyAmount ?? '0'}
-                                                density="compact"
-                                            />
-                                        </label>
-                                        <label className="space-y-1 text-sm">
-                                            شرح تهاتر
-                                            <input
-                                                maxLength={500}
-                                                className="h-10 w-full rounded-md border bg-background px-3"
-                                                value={creditReasons[item.id] ?? ''}
-                                                onChange={(event) => setCreditReasons((current) => ({ ...current, [item.id]: event.target.value }))}
-                                                placeholder="اختیاری"
-                                            />
-                                        </label>
+                                                    {item.availableCredits.map(
+                                                        (credit) => (
+                                                            <option
+                                                                key={credit.id}
+                                                                value={
+                                                                    credit.id
+                                                                }
+                                                            >
+                                                                {credit.number}{' '}
+                                                                ·{' '}
+                                                                {
+                                                                    credit.availableAmount
+                                                                }{' '}
+                                                                {
+                                                                    credit.currency
+                                                                }{' '}
+                                                                · فاکتور{' '}
+                                                                {
+                                                                    credit.sourceReceivableNumber
+                                                                }
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                            </label>
+                                            <label className="space-y-1 text-sm">
+                                                مبلغ تهاتر
+                                                <MoneyInput
+                                                    value={
+                                                        creditAmounts[
+                                                            item.id
+                                                        ] ??
+                                                        item.availableCredits.find(
+                                                            (credit) =>
+                                                                credit.id ===
+                                                                Number(
+                                                                    creditSelections[
+                                                                        item.id
+                                                                    ],
+                                                                ),
+                                                        )?.maxApplyAmount ??
+                                                        ''
+                                                    }
+                                                    onValueChange={(value) =>
+                                                        setCreditAmounts(
+                                                            (current) => ({
+                                                                ...current,
+                                                                [item.id]:
+                                                                    value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    currency={item.currency}
+                                                    min="0.0001"
+                                                    max={
+                                                        item.availableCredits.find(
+                                                            (credit) =>
+                                                                credit.id ===
+                                                                Number(
+                                                                    creditSelections[
+                                                                        item.id
+                                                                    ],
+                                                                ),
+                                                        )?.maxApplyAmount ?? '0'
+                                                    }
+                                                    density="compact"
+                                                />
+                                            </label>
+                                            <label className="space-y-1 text-sm">
+                                                شرح تهاتر
+                                                <input
+                                                    maxLength={500}
+                                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                                    value={
+                                                        creditReasons[
+                                                            item.id
+                                                        ] ?? ''
+                                                    }
+                                                    onChange={(event) =>
+                                                        setCreditReasons(
+                                                            (current) => ({
+                                                                ...current,
+                                                                [item.id]:
+                                                                    event.target
+                                                                        .value,
+                                                            }),
+                                                        )
+                                                    }
+                                                    placeholder="اختیاری"
+                                                />
+                                            </label>
+                                        </div>
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <p className="text-xs text-muted-foreground">
+                                                مانده پس از تهاتر به‌صورت خودکار
+                                                کاهش می‌یابد؛ سند اعتبار اصلی حذف
+                                                یا ویرایش نمی‌شود.
+                                            </p>
+                                            <button
+                                                type="button"
+                                                disabled={
+                                                    busy !== null ||
+                                                    !creditSelections[item.id]
+                                                }
+                                                onClick={() =>
+                                                    applyCustomerCredit(item)
+                                                }
+                                                className="h-10 rounded-md border px-4 text-sm font-medium disabled:opacity-50"
+                                            >
+                                                {busy === item.id
+                                                    ? 'در حال ثبت…'
+                                                    : 'ثبت تهاتر اعتبار'}
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <p className="text-xs text-muted-foreground">
-                                            مانده پس از تهاتر به‌صورت خودکار کاهش می‌یابد؛ سند اعتبار اصلی حذف یا ویرایش نمی‌شود.
-                                        </p>
-                                        <button
-                                            type="button"
-                                            disabled={busy !== null || !creditSelections[item.id]}
-                                            onClick={() => applyCustomerCredit(item)}
-                                            className="h-10 rounded-md border px-4 text-sm font-medium disabled:opacity-50"
-                                        >
-                                            {busy === item.id ? 'در حال ثبت…' : 'ثبت تهاتر اعتبار'}
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
+                                )}
                             {props.canManage && item.status !== 'paid' && (
                                 <div className="grid gap-3 rounded-lg bg-muted/40 p-3 md:grid-cols-2">
                                     <label className="space-y-1 text-sm">
@@ -1839,35 +2480,72 @@ export default function FinancialReceivablesPage() {
                                                             </div>
                                                         </form>
                                                     )}
-                                                {props.canManage && payment.reversedAt === null && !payment.chequeLinked && (
-                                                    <div className="flex w-full flex-wrap items-center gap-2">
-                                                        <input
-                                                            type="text"
-                                                            maxLength={500}
-                                                            value={reversalReasons[payment.id] ?? ''}
-                                                            onChange={(event) => setReversalReasons((current) => ({
-                                                                ...current,
-                                                                [payment.id]: event.target.value,
-                                                            }))}
-                                                            placeholder="دلیل برگشت دریافت"
-                                                            aria-label={'دلیل برگشت دریافت ' + payment.id}
-                                                            className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
-                                                        />
-                                                        <button
-                                                            type="button"
-                                                            disabled={busy !== null}
-                                                            onClick={() => reversePayment(item, payment)}
-                                                            className="rounded-md border px-3 py-2 text-sm font-medium disabled:opacity-50"
-                                                        >
-                                                            برگشت دریافت
-                                                        </button>
-                                                    </div>
-                                                )}
-                                                {props.canManage && payment.reversedAt === null && payment.chequeLinked && (
-                                                    <p className="text-xs text-muted-foreground">
-                                                        این دریافت به چک متصل است؛ برگشت آن فقط از بخش مدیریت و برگشت تسویه چک انجام می‌شود.
-                                                    </p>
-                                                )}
+                                                {props.canManage &&
+                                                    payment.reversedAt ===
+                                                        null &&
+                                                    !payment.chequeLinked && (
+                                                        <div className="flex w-full flex-wrap items-center gap-2">
+                                                            <input
+                                                                type="text"
+                                                                maxLength={500}
+                                                                value={
+                                                                    reversalReasons[
+                                                                        payment
+                                                                            .id
+                                                                    ] ?? ''
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setReversalReasons(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [payment.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                placeholder="دلیل برگشت دریافت"
+                                                                aria-label={
+                                                                    'دلیل برگشت دریافت ' +
+                                                                    payment.id
+                                                                }
+                                                                className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                disabled={
+                                                                    busy !==
+                                                                    null
+                                                                }
+                                                                onClick={() =>
+                                                                    reversePayment(
+                                                                        item,
+                                                                        payment,
+                                                                    )
+                                                                }
+                                                                className="rounded-md border px-3 py-2 text-sm font-medium disabled:opacity-50"
+                                                            >
+                                                                برگشت دریافت
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                {props.canManage &&
+                                                    payment.reversedAt ===
+                                                        null &&
+                                                    payment.chequeLinked && (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            این دریافت به چک
+                                                            متصل است؛ برگشت آن
+                                                            فقط از بخش مدیریت و
+                                                            برگشت تسویه چک انجام
+                                                            می‌شود.
+                                                        </p>
+                                                    )}
                                             </li>
                                         ))}
                                     </ul>

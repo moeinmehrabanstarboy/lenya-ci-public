@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useMemo, type FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useMemo, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import InputError from '@/components/input-error';
@@ -196,18 +197,28 @@ export default function DataImportReview({
                 className="workspace-command-page workspace-command-page--data-exchange-import mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>بازبینی فایل ورودی</>}
-                                    description={<>{record.original_name} · {resource.label} ·{' '}
-                                            {preview?.headers.length ?? 0} ستون</>}
-                                    backAction={<>
-                <Link
-                                        href={'/workspaces/' + workspace.id + '/data-exchange'}
-                                        className="text-sm underline underline-offset-4"
-                                    >
-                                        بازگشت به مرکز داده
-                                    </Link>
-                </>}
-                                ></PageContextHeader>
+                    title={<>بازبینی فایل ورودی</>}
+                    description={
+                        <>
+                            {record.original_name} · {resource.label} ·{' '}
+                            {preview?.headers.length ?? 0} ستون
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/data-exchange'
+                                }
+                                className="text-sm underline underline-offset-4"
+                            >
+                                بازگشت به مرکز داده
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {flash?.success ? (
                     <p

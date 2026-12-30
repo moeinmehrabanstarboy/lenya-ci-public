@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState, type FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import InputError from '@/components/input-error';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
@@ -221,32 +222,39 @@ export default function FinancialLegacyFxPage(props: Props) {
             <Head title={'تکمیل نرخ ارز تاریخی ـ ' + props.workspace.name} />
             <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
                 <PageContextHeader
-                                    title={<>تکمیل Snapshot ارز ثبت‌های تاریخی</>}
-                                    description={<>{props.workspace.name} · ارز مبنا{' '}
-                                            {props.baseCurrency} · منطقه زمانی {props.timezone}</>}
-                                    backAction={<>
-                <Link
-                                        href={
-                                            '/workspaces/' +
-                                            props.workspace.id +
-                                            '/financial-reports'
-                                        }
-                                        className="text-sm text-muted-foreground hover:underline"
-                                    >
-                                        بازگشت به گزارش مالی
-                                    </Link>
-                </>}
-                                >
-                                    <div className="space-y-3">
-                <p className="max-w-4xl text-sm leading-7 text-muted-foreground">
-                                        این فرایند دفترکل قطعی را تغییر نمی‌دهد. نرخ باید از جدول
-                                        نرخ‌های ثبت‌شده همین Workspace و معتبر برای تاریخ سند
-                                        انتخاب شود؛ Snapshot فقط به‌صورت الحاقی ثبت می‌شود. اسناد
-                                        واقع در دوره حسابداری بسته برای بازنویسی پذیرفته نمی‌شوند
-                                        و باید در دوره باز با سند تعدیلی اصلاح شوند.
-                                    </p>
-                                    </div>
-                                </PageContextHeader>
+                    title={<>تکمیل Snapshot ارز ثبت‌های تاریخی</>}
+                    description={
+                        <>
+                            {props.workspace.name} · ارز مبنا{' '}
+                            {props.baseCurrency} · منطقه زمانی {props.timezone}
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/financial-reports'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به گزارش مالی
+                            </Link>
+                        </>
+                    }
+                >
+                    <div className="space-y-3">
+                        <p className="max-w-4xl text-sm leading-7 text-muted-foreground">
+                            این فرایند دفترکل قطعی را تغییر نمی‌دهد. نرخ باید از
+                            جدول نرخ‌های ثبت‌شده همین Workspace و معتبر برای تاریخ
+                            سند انتخاب شود؛ Snapshot فقط به‌صورت الحاقی ثبت
+                            می‌شود. اسناد واقع در دوره حسابداری بسته برای
+                            بازنویسی پذیرفته نمی‌شوند و باید در دوره باز با سند
+                            تعدیلی اصلاح شوند.
+                        </p>
+                    </div>
+                </PageContextHeader>
 
                 <BusinessTaskSection
                     title="ثبت‌های ارزی فاقد Snapshot"

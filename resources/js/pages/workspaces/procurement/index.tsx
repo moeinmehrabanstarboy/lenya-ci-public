@@ -1,6 +1,7 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import {
+import { PageContextHeader } from '@/components/page-context-header';
+import {
     CalendarDays,
     ClipboardCheck,
     FileClock,
@@ -1836,96 +1837,98 @@ export default function WorkspaceProcurement({
                 className="workspace-command-page mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>تدارکات سازمانی</>}
-                                    description={<>درخواست واحدها، تأیید مرحله‌ای، مقایسهٔ مستند
-                                                پیشنهادها و تبدیل کنترل‌شده به سفارش خرید در{' '}
-                                                {workspace.name}.</>}
-                                    dataTourTarget="procurement-overview"
+                    title={<>تدارکات سازمانی</>}
+                    description={
+                        <>
+                            درخواست واحدها، تأیید مرحله‌ای، مقایسهٔ مستند
+                            پیشنهادها و تبدیل کنترل‌شده به سفارش خرید در{' '}
+                            {workspace.name}.
+                        </>
+                    }
+                    dataTourTarget="procurement-overview"
+                >
+                    <div className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
+                        <div className="absolute -top-16 -left-12 size-56 rounded-full bg-primary/5 blur-3xl" />
+                        <div className="relative flex flex-wrap items-start justify-between gap-5">
+                            <div className="max-w-3xl">
+                                <Badge
+                                    variant="outline"
+                                    className="mb-3 rounded-full px-3 py-1"
                                 >
-                                    <div className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
-                <div className="absolute -top-16 -left-12 size-56 rounded-full bg-primary/5 blur-3xl" />
-                                    <div className="relative flex flex-wrap items-start justify-between gap-5">
-                                        <div className="max-w-3xl">
-                                            <Badge
-                                                variant="outline"
-                                                className="mb-3 rounded-full px-3 py-1"
-                                            >
-                                                زنجیرهٔ تأمین و خرید
-                                            </Badge>
-                                            
-                                            
-                                        </div>
-                                        <div className="grid min-w-[210px] grid-cols-2 gap-2 rounded-2xl border bg-background/70 p-3 backdrop-blur">
-                                            <div>
-                                                <p className="text-xs text-muted-foreground">
-                                                    درخواست‌ها
-                                                </p>
-                                                <p className="mt-1 text-xl font-bold tabular-nums">
-                                                    {requests.length}
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs text-muted-foreground">
-                                                    در انتظار تأیید
-                                                </p>
-                                                <p className="mt-1 text-xl font-bold tabular-nums">
-                                                    {statusCounts.awaiting_approval ?? 0}
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs text-muted-foreground">
-                                                    تأییدشده
-                                                </p>
-                                                <p className="mt-1 text-xl font-bold tabular-nums">
-                                                    {statusCounts.approved ?? 0}
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xs text-muted-foreground">
-                                                    تبدیل‌شده
-                                                </p>
-                                                <p className="mt-1 text-xl font-bold tabular-nums">
-                                                    {statusCounts.converted ?? 0}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div
-                                        className="relative mt-5 flex flex-wrap items-center gap-2"
-                                        data-lenya-tour-target="procurement-create"
-                                    >
-                                        {permissions.canRequest && (
-                                            <Button
-                                                onClick={() =>
-                                                    setShowNewRequest((visible) => !visible)
-                                                }
-                                            >
-                                                <FilePlus2 className="size-4" />
-                                                {showNewRequest
-                                                    ? 'بستن فرم درخواست'
-                                                    : 'ثبت درخواست خرید'}
-                                            </Button>
-                                        )}
-                                        {permissions.canManagePolicy && (
-                                            <Button
-                                                variant="outline"
-                                                onClick={() =>
-                                                    setShowPolicy((visible) => !visible)
-                                                }
-                                            >
-                                                <ShieldCheck className="size-4" />
-                                                {showPolicy
-                                                    ? 'بستن سیاست تأیید'
-                                                    : 'تنظیم زنجیرهٔ تأیید'}
-                                            </Button>
-                                        )}
-                                        <span className="text-xs text-muted-foreground">
-                                            ارز پایه: {workspace.currency || 'تعریف‌نشده'} · نقش
-                                            شما: {currentRole}
-                                        </span>
-                                    </div>
-                                    </div>
-                                </PageContextHeader>
+                                    زنجیرهٔ تأمین و خرید
+                                </Badge>
+                            </div>
+                            <div className="grid min-w-[210px] grid-cols-2 gap-2 rounded-2xl border bg-background/70 p-3 backdrop-blur">
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        درخواست‌ها
+                                    </p>
+                                    <p className="mt-1 text-xl font-bold tabular-nums">
+                                        {requests.length}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        در انتظار تأیید
+                                    </p>
+                                    <p className="mt-1 text-xl font-bold tabular-nums">
+                                        {statusCounts.awaiting_approval ?? 0}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        تأییدشده
+                                    </p>
+                                    <p className="mt-1 text-xl font-bold tabular-nums">
+                                        {statusCounts.approved ?? 0}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        تبدیل‌شده
+                                    </p>
+                                    <p className="mt-1 text-xl font-bold tabular-nums">
+                                        {statusCounts.converted ?? 0}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div
+                            className="relative mt-5 flex flex-wrap items-center gap-2"
+                            data-lenya-tour-target="procurement-create"
+                        >
+                            {permissions.canRequest && (
+                                <Button
+                                    onClick={() =>
+                                        setShowNewRequest((visible) => !visible)
+                                    }
+                                >
+                                    <FilePlus2 className="size-4" />
+                                    {showNewRequest
+                                        ? 'بستن فرم درخواست'
+                                        : 'ثبت درخواست خرید'}
+                                </Button>
+                            )}
+                            {permissions.canManagePolicy && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                        setShowPolicy((visible) => !visible)
+                                    }
+                                >
+                                    <ShieldCheck className="size-4" />
+                                    {showPolicy
+                                        ? 'بستن سیاست تأیید'
+                                        : 'تنظیم زنجیرهٔ تأیید'}
+                                </Button>
+                            )}
+                            <span className="text-xs text-muted-foreground">
+                                ارز پایه: {workspace.currency || 'تعریف‌نشده'} ·
+                                نقش شما: {currentRole}
+                            </span>
+                        </div>
+                    </div>
+                </PageContextHeader>
 
                 {showPolicy && permissions.canManagePolicy && (
                     <BusinessTaskSection

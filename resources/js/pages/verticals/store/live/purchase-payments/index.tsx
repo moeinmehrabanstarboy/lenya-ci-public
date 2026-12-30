@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useMemo, useState } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useMemo, useState } from 'react';
 import { ArrowRight, CreditCard, RefreshCw } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -336,40 +337,48 @@ export default function StorePurchasePayments() {
                 className="workspace-command-page workspace-command-page--store-payments mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>پرداخت‌های خرید</>}
-                                    description={<>{props.workspace.name} · ثبت پرداخت واقعی به
-                                            تأمین‌کننده از حساب مالی انتخاب‌شده</>}
-                                    backAction={<>
-                <Link
-                                            href={
-                                                '/workspaces/' +
-                                                props.workspace.id +
-                                                '/store/purchases'
-                                            }
-                                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                                        >
-                                            <ArrowRight className="size-4" /> بازگشت به خریدها
-                                        </Link>
-                </>}
-                                    dataTourTarget="purchase-payments-overview"
-                                    actions={<>
-                <div>
-                                        
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            
-                                            <Badge variant="outline">دفترکل مشترک</Badge>
-                                        </div>
-                                        
-                                    </div>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() => router.reload()}
-                                    >
-                                        <RefreshCw className="size-4" /> تازه‌سازی
-                                    </Button>
-                </>}
-                                ></PageContextHeader>
+                    title={<>پرداخت‌های خرید</>}
+                    description={
+                        <>
+                            {props.workspace.name} · ثبت پرداخت واقعی به
+                            تأمین‌کننده از حساب مالی انتخاب‌شده
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/store/purchases'
+                                }
+                                className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight className="size-4" /> بازگشت به
+                                خریدها
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="purchase-payments-overview"
+                    actions={
+                        <>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        دفترکل مشترک
+                                    </Badge>
+                                </div>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => router.reload()}
+                            >
+                                <RefreshCw className="size-4" /> تازه‌سازی
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p

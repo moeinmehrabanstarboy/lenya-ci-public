@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
-
-import { PageContextHeader } from '@/components/page-context-header';import { Button } from '@/components/ui/button';
+import { PageContextHeader } from '@/components/page-context-header';
+import { Button } from '@/components/ui/button';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 type Member = {
@@ -70,29 +70,39 @@ export default function LoyaltyMember({
                 className="workspace-command-page workspace-command-page--loyalty-member mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
                 <PageContextHeader
-                                    title={<>پروفایل باشگاه مشتری</>}
-                                    description={<>{member.name} · {member.member_number} ·{' '}
-                                            {workspace.name}</>}
-                                    backAction={<>
-                <Button asChild type="button" variant="outline">
-                                        <Link href={'/workspaces/' + workspace.id + '/loyalty'}>
-                                            بازگشت به باشگاه
-                                        </Link>
-                                    </Button>
-                </>}
-                                    dataTourTarget="loyalty-member-overview"
+                    title={<>پروفایل باشگاه مشتری</>}
+                    description={
+                        <>
+                            {member.name} · {member.member_number} ·{' '}
+                            {workspace.name}
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Button asChild type="button" variant="outline">
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        workspace.id +
+                                        '/loyalty'
+                                    }
                                 >
-                                    <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                                        
-                                        
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            {member.phone ?? 'بدون تلفن'} ·{' '}
-                                            {member.email ?? 'بدون ایمیل'}
-                                        </p>
-                                    </div>
-                                    </div>
-                                </PageContextHeader>
+                                    بازگشت به باشگاه
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                    dataTourTarget="loyalty-member-overview"
+                >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {member.phone ?? 'بدون تلفن'} ·{' '}
+                                {member.email ?? 'بدون ایمیل'}
+                            </p>
+                        </div>
+                    </div>
+                </PageContextHeader>
 
                 <section
                     className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"

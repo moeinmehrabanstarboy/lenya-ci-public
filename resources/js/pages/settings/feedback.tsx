@@ -1,6 +1,7 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { MessageSquareText, Send, ShieldCheck, Star } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -299,7 +300,6 @@ export default function ProductFeedback({
                 description={translate(locale, 'feedback.heading.description')}
             />
             <div className="space-y-7" dir={direction}>
-
                 {successMessage ? (
                     <div
                         className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm"

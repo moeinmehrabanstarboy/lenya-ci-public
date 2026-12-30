@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
-import { PageContextHeader } from '@/components/page-context-header';import { useState } from 'react';
+import { PageContextHeader } from '@/components/page-context-header';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -237,18 +238,28 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                 className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--cheques mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                                    title={<>یادآوری سررسید چک‌ها</>}
-                                    description={<>{props.workspace.name} · اعلان‌های داخلی برای کاربران مجاز
-                                        همان شعبه</>}
-                                    backAction={<>
-                <Link
-                                        href={'/workspaces/' + props.workspace.id + '/cheques'}
-                                        className="text-sm text-muted-foreground hover:underline"
-                                    >
-                                        بازگشت به دفتر چک‌ها
-                                    </Link>
-                </>}
-                                ></PageContextHeader>
+                    title={<>یادآوری سررسید چک‌ها</>}
+                    description={
+                        <>
+                            {props.workspace.name} · اعلان‌های داخلی برای کاربران
+                            مجاز همان شعبه
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/cheques'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به دفتر چک‌ها
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice || props.flash?.success ? (
                     <p role="status" className="rounded-lg border p-3 text-sm">
