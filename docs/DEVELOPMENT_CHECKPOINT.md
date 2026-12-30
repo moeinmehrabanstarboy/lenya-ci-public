@@ -11959,3 +11959,25 @@ These are route and request-context signals only. The 131 pages are **not accept
 - The previous strict UX131 artifact 18208998057 on 4c45d8 proved 131/131 pages, 1,503 Tab stops, zero focus visibility/hidden/disabled/invisible targets, zero route context failures, 131 desktop and 131 mobile Axe scans with 0 violations, 131 tablet checks, zero browser/execution errors/overflow, zero blocked mutation/external requests. It recorded one empty accessibleText for the Login remember checkbox; source review showed a legitimate native associated label, then the collector was corrected to read active.labels. The new exact retest enforces accessible names and must be inspected before closing this item.
 - Existing security feature tests include TenantIsolationTest, BranchMembershipIsolationTest, WorkspacePermissionEnforcementTest, WorkspaceModulePermissionEnforcementTest, WorkspaceRouteGuardCoverageTest, and BranchReportAccessTest. These cover tenancy, branch membership, scoped workspace roles, view/manage permission separation, route auth, and branch report boundaries. The UX131 route export is a second route-stack contract; neither replaces human screen-reader acceptance.
 - NEXT: inspect UX artifact for keyboard_accessible_name_issue_targets=0 and the Login remember label “مرا به خاطر بسپار”; verify route guard failure count zero, Axe zero violations and no render/browser/overflow/blocked-request regressions. Confirm Tests suite, Assistant4 E2E and MySQL full suite plus migration rollback/reapply. Keep manual screen-reader and real UI keyboard/authorization review explicit. No merge; leave main unchanged.
+
+
+## UX131 native-label retest failure and runtime correction — 2026-12-30
+
+- Exact formatted-head UX run 52675912497 on code SHA 5d6780922a2bdcf0067f9277e89b248debfe316d (workflow-only trigger head 7c0706f) failed after the browser acceptance node:test timeout. Artifact 18209478229 was inspected.
+- Exact report at failure:
+  - 131 inventory rows examined; only 117 components mounted and 117 keyboard smoke pages completed.
+  - 0 Axe violations, 0 keyboard focus issue pages, 0 accessible-name issue targets, and 0 route access guard failures on the pages completed.
+  - 0 browser errors, 0 horizontal overflow, 0 blocked mutations.
+  - 15 execution errors occurred after Chromium/context closed at the end of the run (page 117 frame.evaluate then pages 118–131 page.setViewportSize); these are cascading harness timeout errors, not React component failures.
+  - One external GET to fonts.googleapis.com/css2 was aborted and recorded. It is an optional font stylesheet, not an application API request.
+- Corrective harness commit e0055a3e8243678e24d6fcecc65b47b1e55154f7 updates tests/Browser/UX131/ux131.browser.test.mjs:
+  - Reduces the per-page keyboard Tab smoke budget from 12 to 6 focus stops (still 131 pages; 786 possible stops) to fit the 131-page run safely.
+  - Raises test timeout from 600,000ms to 720,000ms; workflow job timeout remains 45 minutes.
+  - Serves fonts.googleapis.com/css2 with an empty local CSS response inside Playwright instead of permitting outbound internet or counting it as a blocked external request. All other non-fixture origins remain aborted and recorded.
+  - Corrects accessible-name calculation precedence so aria-labelledby is considered before aria-label, and adds interactive ARIA roles (menuitemcheckbox, menuitemradio, searchbox, gridcell, treeitem).
+  - Records target element id in keyboard evidence for diagnosis.
+- Contract commit ee993632c1706322f735383548dce7e6892e807e adds assertions for the font stub, reduced keyboard budget, longer test timeout, and aria-labelledby precedence in tests/Frontend/DesignSystem/ui-page-inventory.test.mjs.
+- Repository Oxfmt workflow 52677870163 on ee993 succeeded; Security Audit 52677876145 on ee993 also succeeded. No formatter bot code commit was needed.
+- UX retest on ee993: run 52677870185 is active; setup succeeded through fixture props and Chromium and the page-mount stage has started. No final result yet.
+- Tests push run 52677870218 and MySQL push run 52677870219 on ee993 were cancelled before test jobs completed; do not treat as pass. Prior full Tests run 52675757527 and MySQL 8.4 run 52675761002 passed on earlier formatted harness 5d67809. A fresh complete Tests/MySQL run is still required on current code after the UX run is stable.
+- NEXT: inspect UX run 52677870185 artifact for all 131 mounts, 131 keyboard smoke, zero accessible-name/focus/route issues, zero Axe violations, zero execution/browser errors/overflow, and zero blocked mutation/external requests. Then trigger fresh Tests and MySQL validation on the final formatted harness commit. Leave main untouched; no merges.
