@@ -473,3 +473,146 @@ await test('runtime Inertia page-to-route mapping covers the exact 131-page scop
         ].join(' '),
     );
 });
+
+await test('UX131 typed browser fixtures preserve safe canonical data for all aliases', () => {
+    const generatedPath = resolve(
+        root,
+        'tests/Browser/UX131/page-props.generated.json',
+    );
+    const generatorPath = resolve(
+        root,
+        'scripts/qa/export-ux131-page-fixtures.mjs',
+    );
+    rmSync(generatedPath, { force: true });
+
+    let fixtureDocument;
+
+    try {
+        const result = spawnSync(process.execPath, [generatorPath], {
+            cwd: root,
+            encoding: 'utf8',
+            timeout: 120_000,
+        });
+
+        assert.equal(result.error, undefined, result.error?.message);
+        assert.equal(
+            result.status,
+            0,
+            [result.stdout, result.stderr].filter(Boolean).join('\\n'),
+        );
+        assert.ok(existsSync(generatedPath));
+
+        fixtureDocument = JSON.parse(readFileSync(generatedPath, 'utf8'));
+    } finally {
+        rmSync(generatedPath, { force: true });
+    }
+
+    assert.equal(fixtureDocument.scope_page_count, 131);
+    assert.equal(Object.keys(fixtureDocument.pages).length, 131);
+
+    const aliases = {
+        'resources/js/pages/verticals/gaming/index.tsx':
+            'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/gaming/services/index.tsx':
+            'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/gaming/sessions/index.tsx':
+            'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/gaming/stations/index.tsx':
+            'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/gaming/tariffs/index.tsx':
+            'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/check-in/index.tsx':
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/folio/index.tsx':
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/housekeeping/index.tsx':
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/index.tsx':
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/rates/index.tsx':
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/reservations/index.tsx':
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/room-types/index.tsx':
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/hospitality/rooms/index.tsx':
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/billing/index.tsx':
+            'resources/js/pages/verticals/restaurant/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/floor/index.tsx':
+            'resources/js/pages/verticals/restaurant/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/index.tsx':
+            'resources/js/pages/verticals/restaurant/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/menu/index.tsx':
+            'resources/js/pages/verticals/restaurant/live/index.tsx',
+    };
+
+    for (const [aliasPath, canonicalPath] of Object.entries(aliases)) {
+        const aliasPage = fixtureDocument.pages[aliasPath];
+        const canonicalPage = fixtureDocument.pages[canonicalPath];
+
+        assert.ok(aliasPage, 'missing generated alias fixture: ' + aliasPath);
+        assert.ok(
+            canonicalPage,
+            'missing generated canonical fixture: ' + canonicalPath,
+        );
+        assert.deepEqual(aliasPage.props, canonicalPage.props);
+        assert.equal(
+            aliasPage.inference,
+            'canonical-alias-fixture:' + canonicalPath,
+        );
+    }
+
+    const gaming =
+        fixtureDocument.pages[
+            'resources/js/pages/verticals/gaming/live/index.tsx'
+        ].props;
+    assert.deepEqual(gaming.stations, []);
+    assert.deepEqual(gaming.sessions, []);
+    assert.deepEqual(gaming.financialAccounts, []);
+
+    const hospitality =
+        fixtureDocument.pages[
+            'resources/js/pages/verticals/hospitality/live/index.tsx'
+        ].props;
+    assert.equal(hospitality.workspace.timezone, 'Asia/Tehran');
+    assert.deepEqual(hospitality.reservations, []);
+    assert.deepEqual(hospitality.tasks, []);
+
+    const restaurant =
+        fixtureDocument.pages[
+            'resources/js/pages/verticals/restaurant/live/index.tsx'
+        ].props;
+    assert.equal(restaurant.restaurantInventory.warehouseId, null);
+    assert.deepEqual(restaurant.restaurantInventory.warehouses, []);
+    assert.deepEqual(restaurant.restaurantInventory.recipes, []);
+
+    const branches =
+        fixtureDocument.pages['resources/js/pages/workspaces/branches/index.tsx']
+            .props;
+    assert.equal(
+        branches.workspace.organization,
+        'سازمان آزمایشی پذیرش UX',
+    );
+
+    const chequeAging =
+        fixtureDocument.pages['resources/js/pages/workspaces/cheques/aging.tsx']
+            .props;
+    assert.deepEqual(
+        chequeAging.workingCalendar.workingDays,
+        [0, 1, 2, 3, 4, 5],
+    );
+    assert.deepEqual(chequeAging.workingCalendar.events, []);
+
+    const recurring =
+        fixtureDocument.pages[
+            'resources/js/pages/verticals/personal-finance/recurring/index.tsx'
+        ].props;
+    assert.equal(recurring.timezoneDefault, 'Asia/Tehran');
+
+    const dataImport =
+        fixtureDocument.pages['resources/js/pages/workspaces/data-exchange/import.tsx']
+            .props;
+    assert.equal(dataImport.rows[0].source_data, '{}');
+    assert.equal(dataImport.rows[0].errors, '{}');
+});
