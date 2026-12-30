@@ -1407,6 +1407,12 @@
 }
 
 /* Keep actions on a single line; compact grouped toolbars stay horizontally composed. */
+/* Normalize every direct action toolbar, including flex-wrap wrappers, to one row. */
+.lenya-page-actions-panel-inner > .flex {
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+}
+
 .lenya-page-actions-panel-inner > * {
     min-width: 0;
     flex: 0 0 auto;
