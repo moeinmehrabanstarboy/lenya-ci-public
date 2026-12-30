@@ -81,3 +81,12 @@
 - Assertion correction commit: bcece4351cda16b579a3a95183db88a8c11821a1. Workflow trigger update commit: e289c30a34c720e70c2be4382135fe8e73dbae48.
 - The corrected test is expected to rerun on the current development head; no pass is claimed until its Actions result is checked.
 - UI code and backend behavior were not changed by this test-only correction.
+
+
+## Growth Agent focused workflow trigger correction — 2026-12-30
+
+- Corrected the focused workflow's branch-list indentation after reviewing the GitHub Actions YAML structure. Both pull_request targeting development and push on development / feature/growth-agent-nonblocking-wait now have properly nested branch arrays.
+- Latest workflow correction commit: ff8ff8d3773f989839cab6085417ae46db3942e8.
+- The earlier focused contract run 52791585345 executed 5 tests: 4 passed, 1 failed only because a regex required a Persian phrase to be contiguous across JSX source lines. The assertion was changed to accept whitespace/newlines in commit bcece4351cda16b579a3a95183db88a8c11821a1.
+- The workflow now triggers on development pushes for a real rerun of that corrected assertion. Its result remains pending until the new Actions run completes.
+- The aggregate frontend quality gate previously failed on three untouched existing syntax errors in Financial, SharedOperations and Dashboard test files; the full contract/build steps in that job were skipped. These unrelated files remain unchanged.
