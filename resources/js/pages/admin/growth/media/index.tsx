@@ -191,7 +191,7 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                         <MediaUploadZone
                             id="growth-media-upload"
                             title="رسانه‌ها را به فضای لنیا اضافه کنید"
-                            description="چند تصویر یا فایل PDF را هم‌زمان انتخاب کنید یا به این کادر بکشید."
+                            description="چند تصویر یا فایل PDF را هم‌زمان انتخاب کنید؛ متن جایگزین و زیرنویس این فرم برای همه فایل‌های انتخابی اعمال می‌شود."
                             accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                             multiple
                             maxFiles={20}
@@ -202,8 +202,10 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                             progress={form.progress?.percentage ?? null}
                             error={
                                 form.errors.files ||
-                                form.errors['files.0'] ||
-                                form.errors.file
+                                form.errors.file ||
+                                (Object.entries(form.errors).find(([key]) =>
+                                    key.startsWith('files.'),
+                                )?.[1] as string | undefined)
                             }
                         />
                     </div>

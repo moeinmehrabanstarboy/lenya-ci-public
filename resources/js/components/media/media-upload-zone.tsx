@@ -27,6 +27,7 @@ type MediaUploadZoneProps = {
     maxFiles?: number;
     maxSizeBytes?: number;
     disabled?: boolean;
+    required?: boolean;
     uploading?: boolean;
     progress?: number | null;
     error?: string | null;
@@ -71,6 +72,7 @@ export default function MediaUploadZone({
     maxFiles = multiple ? 20 : 1,
     maxSizeBytes = 10 * 1024 * 1024,
     disabled = false,
+    required = false,
     uploading = false,
     progress = null,
     error = null,
@@ -168,6 +170,7 @@ export default function MediaUploadZone({
                 type="file"
                 accept={accept}
                 multiple={multiple}
+                required={required}
                 disabled={disabled || uploading}
                 onChange={handleInputChange}
                 aria-describedby={visibleError ? inputId + '-error' : undefined}
