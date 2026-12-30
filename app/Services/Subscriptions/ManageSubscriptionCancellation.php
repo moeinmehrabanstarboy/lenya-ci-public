@@ -103,10 +103,7 @@ class ManageSubscriptionCancellation
                     ]);
                 }
 
-                $providerResponse = Http::asForm()
-                    ->withToken($secret)
-                    ->withHeaders([
-                        // The last immutable cancellation event versions each provider state transition.
+                // The last immutable cancellation event versions each provider state transition.
                 // A retry after a rolled-back local transaction keeps the same key, while
                 // scheduling again after a resume gets a fresh Stripe idempotency key.
                 $cancellationRevision = (int) DB::table('subscription_events')
@@ -120,7 +117,10 @@ class ManageSubscriptionCancellation
                     .'-'.$cancellationRevision
                     .'-'.($subscription->ends_at?->timestamp ?? 'period');
 
-                                'Idempotency-Key' => $providerIdempotencyKey,
+                $providerResponse = Http::asForm()
+                    ->withToken($secret)
+                    ->withHeaders([
+                        'Idempotency-Key' => $providerIdempotencyKey,
                     ])
                     ->timeout(15)
                     ->post('https://api.stripe.com/v1/subscriptions/'.rawurlencode($providerSubscriptionId), [
