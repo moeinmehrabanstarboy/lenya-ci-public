@@ -4907,7 +4907,7 @@ final class WorkspaceIndustryWorkflowService
                     try {
                         $startsOn = CarbonImmutable::parse((string) $membershipDetails['start_date'])->startOfDay();
                         $endsOn = CarbonImmutable::parse((string) $membershipDetails['end_date'])->startOfDay();
-                    } catch (\\Throwable) {
+                    } catch (\Throwable) {
                         return false;
                     }
 
@@ -7532,7 +7532,7 @@ final class WorkspaceIndustryWorkflowService
                     try {
                         $membershipStart = CarbonImmutable::parse((string) $membershipDetails['start_date'])->toDateString();
                         $membershipEnd = CarbonImmutable::parse((string) $membershipDetails['end_date'])->toDateString();
-                    } catch (\\Throwable) {
+                    } catch (\Throwable) {
                         return false;
                     }
 
