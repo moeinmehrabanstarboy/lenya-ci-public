@@ -11,6 +11,7 @@ The following exact branches are currently authorized for active assistant devel
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 3 — Lenya Growth platform acquisition, CRM, campaigns, analytics, experiments and content: `feature/lenya-growth-platform` (owner-assigned 2026-12-11; exact branch and scope only)
 - Owner-assigned Docs loading experience: `feature/docs-nonblocking-loading` (2026-12-30; public Docs navigation waiting feedback, request-scoped Markdown catalog caching, lighter article payloads and scoped tests only).
+- Owner-directed announcements inbox card stability: `feature/announcements-filter-card-stability` (2026-12-30; stable announcement-card geometry and accessible filter loading state only).
 - Owner-directed Growth leads UI refinement: `feature/growth-leads-layout` (owner-assigned 2026-12-30; exact presentation-only scope).
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
 - Jack — Lenya Home and business-specific dashboards (Gaming, Hospitality, Restaurant/Cafe, Store), owner/operator experience, and scoped Gaming customer-payment permission: `feature/lenya-business-dashboards-jack` (owner-assigned 2026-12-12; exact branch and scope only)

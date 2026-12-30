@@ -262,3 +262,27 @@ void test('announcement inbox search and archive remain recipient-scoped and loc
         }
     }
 });
+
+
+void test('announcement inbox cards keep stable geometry while filters load', async () => {
+    const inbox = await read(
+        '../../../resources/js/pages/announcements/index.tsx',
+    );
+
+    assert.match(inbox, /const \[isFilterLoading, setIsFilterLoading\] = useState\(false\)/);
+    assert.match(inbox, /onFinish: \(\) => setIsFilterLoading\(false\)/);
+    assert.match(
+        inbox,
+        /data-lenya-tour-target="announcements-inbox"[\s\S]{0,180}aria-busy=\{isFilterLoading\}/,
+    );
+    assert.match(inbox, /min-h-\[16rem\] items-stretch sm:min-h-\[15rem\]/);
+    assert.match(inbox, /min-h-\[6\.25rem\]/);
+    assert.match(inbox, /flex min-h-\[3rem\] flex-wrap items-center gap-2/);
+    assert.doesNotMatch(inbox, /line-clamp-[23]/);
+    assert.match(inbox, /flex w-11 shrink-0 flex-col gap-1 sm:w-32/);
+    assert.match(
+        inbox,
+        /aria-hidden="true"[\s\S]{0,120}h-11 w-full shrink-0/,
+    );
+    assert.match(inbox, /disabled=\{isFilterLoading\}/);
+});

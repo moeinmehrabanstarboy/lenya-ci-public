@@ -12659,3 +12659,34 @@ NaN
 - Repository Tests and Operations MySQL runs launched on the merge commit were cancelled as development advanced; reruns are queued on the latest head above.
 - Manual WAMP acceptance remains outstanding.
 - `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+
+## Announcements inbox card stability — 2026-12-30
+
+- Feature branch: `feature/announcements-filter-card-stability`, created from `development` HEAD `27571283c722c3f772bd6a4264f29f52534d015d`; no merge or PR.
+- Root cause: the mark-as-read control was conditionally rendered only on unread cards. This changed available content width and caused title/body wrapping to vary across `all` and `unread` results. Variable content lengths compounded the card-height shift.
+- Implemented a fixed two-slot action column (with an accessible-hidden placeholder when mark-as-read is unavailable), responsive card minimum height, reserved title/metadata/body space, and wrapping badges; full announcement titles and bodies remain visible without clamping.
+- Added an Inertia filter-request lifecycle state exposed with `aria-busy`; view/category/search submissions are disabled while the request is active.
+- Added a focused frontend contract for stable card geometry and loading-state hooks.
+- Files changed: `resources/js/pages/announcements/index.tsx`, `tests/Frontend/Announcements/contract.test.mjs`, `AGENTS.md`, `docs/coordination/branch-governance.md`, `docs/DEVELOPMENT_CHECKPOINT.md`, and `docs/announcements-filter-stability/DEVELOPMENT_CHECKPOINT.md`.
+- Exact-head CI for implementation commit `c46bc1abe4d8e99a288935f05b71feebbb37f4d9`: Security Audit succeeded (run [52803569807](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803569807)); Tests run [52803569808](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803569808) remained pending with no jobs started at last check; Operations MySQL run [52803570682](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803570682) remained in progress. No full test/build/browser pass is claimed; local execution was unavailable.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Next: verify formatting, focused announcements contracts, TypeScript/build and available browser checks on this exact branch HEAD; record actual results before any integration proposal.
+
+## Integration and CI continuation — 2026-12-30
+
+- Pull request #191: `feature/announcements-filter-card-stability` → `development`; open, not merged.
+- Branch synchronization is recorded by normal two-parent merge commits:
+  - `5b4c3bef407dcd424ab9f227e5b8bc4eeeaf6030` merged development `7a9866ce1782c1b87c95cca8a73228bb20432853`.
+  - `15b2e5ab92c5e97998e3508a2dd7a03d71dcc6f0` merged development `0341871b6c5bda6b8cfb74499925fe02c300b759`; the concurrently appended root checkpoint was manually reconciled so the Missions checkpoint was preserved.
+- Development currently observed at `27d8235161c6be229f0355ae9208926752f898db`; its two subsequent commits change Missions / BusinessTaskCard paths and do not overlap the announcement implementation or contract test. PR mergeability was reported true; no conflict reported.
+- Exact-head security checks on `15b2e5ab92c5e97998e3508a2dd7a03d71dcc6f0` succeeded: push audit run `52806408615` and PR audit run `52806418373`.
+- Exact-head Tests runs `52806408449` (push) and `52806418343` (PR) were pending at the last observation. Operations MySQL runs `52806408447` and `52806418329` were in progress. No full test/build/browser pass is claimed yet.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+- No merge performed. Next: verify current PR-head Tests and MySQL results; merge PR #191 only after the required checks pass.
+
+## Development sync continuation — 2026-12-30
+
+- A further normal merge commit `created immediately below` reconciles development `c52dc644bafd58ab0e8ae49b8da725daa941048b` into this feature branch after the dashboard-layout checkpoint updates.
+- The only file overlapping the branch delta was `docs/DEVELOPMENT_CHECKPOINT.md`; the latest dashboard checkpoint content is preserved, followed by the two announcement checkpoint sections.
+- The changed application and test paths remain independent of this development update.
+- Pull request #191 remains the sole integration path. No merge is performed until current-head CI is complete.
