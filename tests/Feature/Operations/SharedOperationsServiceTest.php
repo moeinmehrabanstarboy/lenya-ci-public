@@ -1862,6 +1862,7 @@ class SharedOperationsServiceTest extends TestCase
     }
 
     public function test_sales_return_database_guards_preserve_parent_and_immutable_lines(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('حفاظت شواهد مرجوعی فروش در پایگاه داده');
         $operations = app(SharedOperationsService::class);
         $productId = $this->product($owner, $workspace, 'SALE-RETURN-DB-GUARD-01');
@@ -7921,6 +7922,7 @@ class SharedOperationsServiceTest extends TestCase
     }
 
     public function test_purchase_return_supplier_credit_note_reduces_the_matching_payable_and_posts_wac_journal_once(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('اعتبار تأمین‌کننده مرجوعی خرید');
         DB::table('organizations')
             ->update(['currency' => 'USD', 'currency_precision' => 2]);
@@ -8183,6 +8185,7 @@ class SharedOperationsServiceTest extends TestCase
         } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('immutable accounting history', $exception->getMessage());
     public function test_purchase_return_supplier_credit_note_allocates_to_the_selected_receipt(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('تخصیص اعتبار تأمین‌کننده به رسید منتخب');
         $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-RECEIPT-ALLOC-01');
         $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-RECEIPT-ALLOC-WH');
@@ -8288,6 +8291,7 @@ class SharedOperationsServiceTest extends TestCase
             'purchase_order_id' => $purchaseId,
             'ledger_entry_id' => $creditNote->journal_entry_id,
     public function test_purchase_return_credit_note_rejects_a_payable_from_another_supplier(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('اعتبار پرداختنی تأمین‌کننده ناسازگار');
         $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-VENDOR-GUARD-01');
         $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-VENDOR-GUARD-WH');
@@ -8314,6 +8318,7 @@ class SharedOperationsServiceTest extends TestCase
             'product_id' => $productId,
             'quantity' => '1.0000',
     public function test_supplier_credit_note_reconciles_against_remaining_payable_after_partial_settlement(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('تطبیق اعتبار تأمین‌کننده پس از تسویه جزئی');
         $productId = $this->product($owner, $workspace, 'SUPPLIER-CREDIT-PARTIAL-SETTLEMENT');
         $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CREDIT-PARTIAL-WH');
@@ -8401,6 +8406,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertNotNull($reversedPayableCard['creditNotes'][0]['reversedAt']);
             'reversal_journal_entry_id' => $reversalJournalId,
     public function test_customer_credit_note_reversal_restores_receivable_and_is_idempotent(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('برگشت اعتبار مشتری و بازیابی دریافتنی');
             ->update(['currency' => 'USD', 'currency_precision' => 2, 'timezone' => 'UTC']);
         app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
@@ -8511,6 +8517,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertDatabaseHas('financial_receivable_credit_note_reversals', [
             'reversal_journal_entry_id' => $reversalId,
     public function test_supplier_payable_partial_cash_payment_reconciles_to_open_cash_shift(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('تطبیق پرداخت جزئی تأمین‌کننده با شیفت صندوق');
         $productId = $this->product($owner, $workspace, 'CASH-SHIFT-SUPPLIER-PAYABLE');
         $warehouseId = $this->warehouse($owner, $workspace, 'CASH-SHIFT-SUPPLIER-WAREHOUSE');
@@ -8594,6 +8601,7 @@ class SharedOperationsServiceTest extends TestCase
         } finally {
             Carbon::setTestNow();
     public function test_supplier_purchase_cash_refund_reconciles_to_open_cash_shift_and_retries_once(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('بازپرداخت نقدی مرجوعی خرید در شیفت صندوق');
         $productId = $this->product($owner, $workspace, 'SUPPLIER-CASH-REFUND-SHIFT-01');
         $warehouseId = $this->warehouse($owner, $workspace, 'SUPPLIER-CASH-REFUND-SHIFT-WH');
@@ -8635,6 +8643,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('event_key', 'financial.purchase_return.cash_refunded')
             ->where('subject_id', $purchaseReturn->id)
     public function test_branch_finance_manager_cannot_pay_supplier_payables_or_accounts_outside_assigned_branch(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('محدودیت پرداختنی تأمین‌کننده بر اساس شعبه');
         $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه مالی مجاز',
@@ -8712,6 +8721,7 @@ class SharedOperationsServiceTest extends TestCase
             'id' => $payableB,
             'paid_amount' => '0.0000',
     public function test_supplier_payable_partial_payment_preserves_document_fx_and_uses_payment_fx(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('تطبیق نرخ تاریخی سند خرید و نرخ پرداخت تأمین‌کننده');
             ->update([
                 'currency_precision' => 2,
@@ -8775,6 +8785,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('4.8000', Decimal::add('0.0000', (string) $cashLine->amount));
             ->where('idempotency_key', 'supplier-fx-payment-0001')
     public function test_receivable_payment_replay_keeps_original_fx_rate_after_new_revision(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('تثبیت نرخ پرداخت دریافتی در retry چندارزی');
         $productId = $operations->storeProduct($workspace->getKey(), $owner, [
             'idempotency_key' => 'receivable-fx-replay-product-0001',
@@ -8805,6 +8816,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame(1, DB::table('financial_receivable_payments')
             ->where('idempotency_key', 'receivable-fx-replay-payment-0001')
     public function test_cash_shift_reconciliation_includes_external_ledger_movements_without_double_counting_shift_entries(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('تطبیق گردش مستقل با شیفت صندوق');
                 'rounding_mode' => 'half_up',
         app(CurrentTenant::class)->set($tenant);
@@ -8849,6 +8861,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame('8.0000', $debitTotal);
         $this->assertSame('2.0000', $creditTotal);
     public function test_customer_receivable_cash_payment_reconciles_to_open_cash_shift(): void
+    {
         [$owner, $tenant, $workspace] = $this->business('تطبیق دریافت مشتری با شیفت صندوق');
         $productId = $this->product($owner, $workspace, 'CASH-SHIFT-CUSTOMER-RECEIVABLE');
         $warehouseId = $this->warehouse($owner, $workspace, 'CASH-SHIFT-CUSTOMER-WAREHOUSE');
