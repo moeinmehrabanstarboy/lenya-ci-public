@@ -57,7 +57,7 @@
 - Removed the expanded `.dashboard-layout-editor` panel and its edit-mode toggle. Profile selection, compact profile create/delete actions and existing per-account preference storage remain.
 - Reorder and resize handles remain mounted on dashboard cards. Desktop reveal is driven by card hover or keyboard focus; mobile reveal uses a 460ms press-and-hold on a non-interactive card surface. Movement before activation cancels the hold to preserve scrolling.
 - Keyboard reorder with ArrowUp/ArrowDown and touch pointer drag remain available. Width handle still supports pointer drag and click/keyboard activation.
-- Layout changes now auto-save with a 500ms debounce via the existing `/settings/preferences/dashboard-layout` endpoint. No backend, database, routes, permissions or persistence schema changed.
+- Layout changes now auto-save with a 500ms debounce via the existing `/settings/preferences/dashboard-layout` endpoint. No backend, database, routes, permissions or persistence schema changed. Hideable widgets remain manageable through a small per-card visibility control and a compact restore list; the large editor panel stays removed.
 - Added Persian/English/Chinese/French/Russian accessibility labels and touch-activation status announcements; removed obsolete editor-only CSS.
 - Exact-head focused workflow run `52802453838` on `ec0165b392ee4d3c8c45611b5c7a3fbace6ee89c` ran 21 tests: **20 passed, 1 failed**. The only failure was an outdated assertion in `personal-profile-contract.test.mjs` expecting the previous moveUp/moveDown labels. Corrected in commit `de19a1acaebc69a5ee36ba5d936885206f5e5755`; exact-head rerun has not yet been observed.
 - No WAMP/manual browser acceptance has been performed in this session.
