@@ -164,7 +164,6 @@ export default function WorkspacePayrollIndex(props: Props) {
     });
 
     const employeeForm = useForm({
-        employee_code: '',
         full_name: '',
         national_id: '',
         mobile_phone: '',
@@ -176,16 +175,14 @@ export default function WorkspacePayrollIndex(props: Props) {
     });
     const contractForm = useForm({
         employee_id: '',
-        contract_number: '',
         employment_type: 'permanent',
-        job_title: '',
+        job_title: 'همکار',
         department_name: '',
         starts_on: today,
         ends_on: '',
         pay_frequency: 'monthly',
         base_salary: '',
         weekly_working_hours: '',
-        currency: workspace.currency ?? 'IRR',
         branch_id: '',
         cost_center_id: '',
     });
@@ -493,9 +490,9 @@ export default function WorkspacePayrollIndex(props: Props) {
                     <section
                         id="payroll-section-people"
                         aria-labelledby="payroll-section-toggle-people"
-                        className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,.7fr)]"
+                        className="grid gap-6 xl:grid-cols-[minmax(350px,.9fr)_minmax(0,1.1fr)]"
                     >
-                        <div className="space-y-4">
+                        <div className="order-2 space-y-4 xl:order-2">
                             <h2 className="text-lg font-semibold">
                                 فهرست پرسنل
                             </h2>
@@ -622,11 +619,11 @@ export default function WorkspacePayrollIndex(props: Props) {
                         </div>
 
                         {canManage ? (
-                            <div className="space-y-5">
+                            <div className="order-1 space-y-5 xl:order-1">
                                 <BusinessTaskSection
                                     className="payroll-employee-create-card"
                                     title="ثبت پرسنل"
-                                    description="اطلاعات هویتی و شغلی پرسنل را در پرونده حقوق ثبت کنید."
+                                    description="نام پرسنل را وارد کنید؛ اطلاعات تکمیلی در صورت نیاز در دسترس است."
                                 >
                                     <form
                                         onSubmit={(event) => {
@@ -644,31 +641,6 @@ export default function WorkspacePayrollIndex(props: Props) {
                                         }}
                                         className="space-y-4"
                                     >
-                                        <div className="space-y-2">
-                                            <Label htmlFor="payroll-employee-code">
-                                                کد پرسنلی
-                                            </Label>
-                                            <Input
-                                                id="payroll-employee-code"
-                                                required
-                                                value={
-                                                    employeeForm.data
-                                                        .employee_code
-                                                }
-                                                onChange={(event) =>
-                                                    employeeForm.setData(
-                                                        'employee_code',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                            />
-                                            <InputError
-                                                message={
-                                                    employeeForm.errors
-                                                        .employee_code
-                                                }
-                                            />
-                                        </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="payroll-employee-full-name">
                                                 نام و نام خانوادگی
@@ -693,6 +665,37 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 }
                                             />
                                         </div>
+                                            {!props.costCenters.some(
+                                                (item) =>
+                                                    item.branch_id === null,
+                                            ) ? (
+                                                <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm">
+                                                    <p className="text-muted-foreground">
+                                                        مرکز هزینه پیش‌فرضی برای
+                                                        این فضای کاری تعریف نشده
+                                                        است. برای اینکه بتوانید
+                                                        مرکز هزینه مشترک را به
+                                                        پرسنل اختصاص دهید، ابتدا
+                                                        آن را در بخش مراکز هزینه
+                                                        ایجاد کنید.
+                                                    </p>
+                                                    <Link
+                                                        href={
+                                                            '/workspaces/' +
+                                                            workspace.id +
+                                                            '/ledger?return=payroll#cost-centers'
+                                                        }
+                                                        className="mt-2 inline-flex min-h-10 items-center gap-2 font-medium text-primary hover:underline"
+                                                    >
+                                                        مدیریت و ایجاد مرکز
+                                                        هزینه
+                                                        <ArrowRight className="size-4" />
+                                                    </Link>
+                                                </div>
+                                            ) : null}
+                                        <details className="rounded-xl border p-3">
+                                            <summary className="cursor-pointer text-sm font-medium">اطلاعات تکمیلی پرسنل (اختیاری)</summary>
+                                            <div className="mt-4 space-y-4">
                                         <div className="space-y-2">
                                             <Label htmlFor="employee-national-id">
                                                 کد ملی / شناسه هویتی
@@ -881,35 +884,9 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                     ),
                                                 )}
                                             </select>
-                                            {!props.costCenters.some(
-                                                (item) =>
-                                                    item.branch_id === null,
-                                            ) ? (
-                                                <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm">
-                                                    <p className="text-muted-foreground">
-                                                        مرکز هزینه پیش‌فرضی برای
-                                                        این فضای کاری تعریف نشده
-                                                        است. برای اینکه بتوانید
-                                                        مرکز هزینه مشترک را به
-                                                        پرسنل اختصاص دهید، ابتدا
-                                                        آن را در بخش مراکز هزینه
-                                                        ایجاد کنید.
-                                                    </p>
-                                                    <Link
-                                                        href={
-                                                            '/workspaces/' +
-                                                            workspace.id +
-                                                            '/ledger?return=payroll#cost-centers'
-                                                        }
-                                                        className="mt-2 inline-flex min-h-10 items-center gap-2 font-medium text-primary hover:underline"
-                                                    >
-                                                        مدیریت و ایجاد مرکز
-                                                        هزینه
-                                                        <ArrowRight className="size-4" />
-                                                    </Link>
-                                                </div>
-                                            ) : null}
                                         </div>
+                                            </div>
+                                        </details>
                                         <Button
                                             type="submit"
                                             disabled={employeeForm.processing}
@@ -922,7 +899,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                                 <BusinessTaskSection
                                     className="payroll-contract-create-card"
                                     title="ثبت قرارداد کاری"
-                                    description="قرارداد کاری و مبنای حقوق پرسنل را تعریف کنید."
+                                    description="فقط پرسنل، نوع همکاری، مبنای پرداخت و مبلغ را مشخص کنید؛ شماره قرارداد و ارز به‌صورت خودکار ثبت می‌شوند."
                                 >
                                     <form
                                         onSubmit={(event) => {
@@ -935,7 +912,6 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                     preserveScroll: true,
                                                     onSuccess: () =>
                                                         contractForm.reset(
-                                                            'contract_number',
                                                             'job_title',
                                                             'department_name',
                                                             'base_salary',
@@ -986,20 +962,115 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 }
                                             />
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="payroll-contract-number">
-                                                شماره قرارداد
+                                                                                <div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-employment-type">
+                                                نوع همکاری
                                             </Label>
-                                            <Input
-                                                id="payroll-contract-number"
+                                            <select
+                                                id="payroll-contract-employment-type"
                                                 required
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
+                                                value={contractForm.data.employment_type}
+                                                onChange={(event) =>
+                                                    contractForm.setData(
+                                                        'employment_type',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="permanent">تمام‌وقت دائمی</option>
+                                                <option value="part_time">پاره‌وقت</option>
+                                                <option value="fixed_term">مدت‌معین</option>
+                                                <option value="project">پروژه‌ای</option>
+                                                <option value="hourly">ساعتی</option>
+                                                <option value="seasonal">فصلی</option>
+                                                <option value="internship">کارآموزی</option>
+                                            </select>
+                                            <InputError message={contractForm.errors.employment_type} />
+                                        </div>
+<div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-pay-frequency">
+                                                دوره پرداخت قرارداد
+                                            </Label>
+                                            <select
+                                                id="payroll-contract-pay-frequency"
+                                                required
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={
                                                     contractForm.data
-                                                        .contract_number
+                                                        .pay_frequency
                                                 }
                                                 onChange={(event) =>
                                                     contractForm.setData(
-                                                        'contract_number',
+                                                        'pay_frequency',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="monthly">
+                                                    ماهانه
+                                                </option>
+                                                <option value="weekly">
+                                                    هفتگی
+                                                </option>
+                                                <option value="daily">
+                                                    روزانه
+                                                </option>
+                                                <option value="hourly">
+                                                    ساعتی
+                                                </option>
+                                            </select>
+                                            <InputError
+                                                message={
+                                                    contractForm.errors
+                                                        .pay_frequency
+                                                }
+                                            />
+                                            <p className="text-xs leading-5 text-muted-foreground">
+                                                {contractForm.data
+                                                    .pay_frequency === 'hourly'
+                                                    ? 'مبلغ پایه نرخ هر ساعت است و از دقایق حضور تأییدشده محاسبه می‌شود.'
+                                                    : contractForm.data
+                                                            .pay_frequency ===
+                                                        'daily'
+                                                      ? 'نرخ روز ثبت می‌شود، اما محاسبه تا تأیید حداقل زمان روز کاری و ضابطه نیم‌روز/کسرکار متوقف است؛ یک دقیقه حضور، روز کامل محسوب نمی‌شود.'
+                                                      : contractForm.data
+                                                              .pay_frequency ===
+                                                          'weekly'
+                                                        ? 'مبلغ پایه برای یک دوره کامل هفت‌روزه است و برای دوره ناقص تسهیم نمی‌شود.'
+                                                        : 'مبلغ پایه برای یک دوره ماهانه ثبت می‌شود.'}{' '}
+                                                محاسبه مرخصی و اضافه‌کاری تا
+                                                تأیید سیاست معتبر قانونی و
+                                                قراردادی، به‌صورت خودکار اعمال
+                                                نمی‌شود.
+                                            </p>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="payroll-contract-base-salary">
+                                                {contractForm.data
+                                                    .pay_frequency === 'hourly'
+                                                    ? 'نرخ هر ساعت'
+                                                    : contractForm.data
+                                                            .pay_frequency ===
+                                                        'daily'
+                                                      ? 'نرخ هر روز'
+                                                      : contractForm.data
+                                                              .pay_frequency ===
+                                                          'weekly'
+                                                        ? 'نرخ یک دوره هفتگی'
+                                                        : 'حقوق پایه ماهانه'}
+                                            </Label>
+                                            <Input
+                                                id="payroll-contract-base-salary"
+                                                required
+                                                inputMode="decimal"
+                                                value={
+                                                    contractForm.data
+                                                        .base_salary
+                                                }
+                                                onChange={(event) =>
+                                                    contractForm.setData(
+                                                        'base_salary',
                                                         event.target.value,
                                                     )
                                                 }
@@ -1007,17 +1078,20 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             <InputError
                                                 message={
                                                     contractForm.errors
-                                                        .contract_number
+                                                        .base_salary
                                                 }
                                             />
                                         </div>
-                                        <div className="space-y-2">
+                                                                                <details className="rounded-xl border p-3">
+                                            <summary className="cursor-pointer text-sm font-medium">اطلاعات تکمیلی قرارداد (اختیاری)</summary>
+                                            <div className="mt-4 space-y-4">
+<div className="space-y-2">
                                             <Label htmlFor="payroll-contract-job-title">
                                                 عنوان شغلی
                                             </Label>
                                             <Input
                                                 id="payroll-contract-job-title"
-                                                required
+                                                
                                                 value={
                                                     contractForm.data.job_title
                                                 }
@@ -1169,120 +1243,9 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                 />
                                             </div>
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="payroll-contract-pay-frequency">
-                                                دوره پرداخت قرارداد
-                                            </Label>
-                                            <select
-                                                id="payroll-contract-pay-frequency"
-                                                required
-                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
-                                                value={
-                                                    contractForm.data
-                                                        .pay_frequency
-                                                }
-                                                onChange={(event) =>
-                                                    contractForm.setData(
-                                                        'pay_frequency',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                            >
-                                                <option value="monthly">
-                                                    ماهانه
-                                                </option>
-                                                <option value="weekly">
-                                                    هفتگی
-                                                </option>
-                                                <option value="daily">
-                                                    روزانه
-                                                </option>
-                                                <option value="hourly">
-                                                    ساعتی
-                                                </option>
-                                            </select>
-                                            <InputError
-                                                message={
-                                                    contractForm.errors
-                                                        .pay_frequency
-                                                }
-                                            />
-                                            <p className="text-xs leading-5 text-muted-foreground">
-                                                {contractForm.data
-                                                    .pay_frequency === 'hourly'
-                                                    ? 'مبلغ پایه نرخ هر ساعت است و از دقایق حضور تأییدشده محاسبه می‌شود.'
-                                                    : contractForm.data
-                                                            .pay_frequency ===
-                                                        'daily'
-                                                      ? 'نرخ روز ثبت می‌شود، اما محاسبه تا تأیید حداقل زمان روز کاری و ضابطه نیم‌روز/کسرکار متوقف است؛ یک دقیقه حضور، روز کامل محسوب نمی‌شود.'
-                                                      : contractForm.data
-                                                              .pay_frequency ===
-                                                          'weekly'
-                                                        ? 'مبلغ پایه برای یک دوره کامل هفت‌روزه است و برای دوره ناقص تسهیم نمی‌شود.'
-                                                        : 'مبلغ پایه برای یک دوره ماهانه ثبت می‌شود.'}{' '}
-                                                محاسبه مرخصی و اضافه‌کاری تا
-                                                تأیید سیاست معتبر قانونی و
-                                                قراردادی، به‌صورت خودکار اعمال
-                                                نمی‌شود.
-                                            </p>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="payroll-contract-base-salary">
-                                                {contractForm.data
-                                                    .pay_frequency === 'hourly'
-                                                    ? 'نرخ هر ساعت'
-                                                    : contractForm.data
-                                                            .pay_frequency ===
-                                                        'daily'
-                                                      ? 'نرخ هر روز'
-                                                      : contractForm.data
-                                                              .pay_frequency ===
-                                                          'weekly'
-                                                        ? 'نرخ یک دوره هفتگی'
-                                                        : 'حقوق پایه ماهانه'}
-                                            </Label>
-                                            <Input
-                                                id="payroll-contract-base-salary"
-                                                required
-                                                inputMode="decimal"
-                                                value={
-                                                    contractForm.data
-                                                        .base_salary
-                                                }
-                                                onChange={(event) =>
-                                                    contractForm.setData(
-                                                        'base_salary',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                            />
-                                            <InputError
-                                                message={
-                                                    contractForm.errors
-                                                        .base_salary
-                                                }
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="payroll-contract-currency">
-                                                ارز
-                                            </Label>
-                                            <Input
-                                                id="payroll-contract-currency"
-                                                required
-                                                maxLength={3}
-                                                value={
-                                                    contractForm.data.currency
-                                                }
-                                                onChange={(event) =>
-                                                    contractForm.setData(
-                                                        'currency',
-                                                        event.target.value.toUpperCase(),
-                                                    )
-                                                }
-                                            />
-                                        </div>
-                                        <Button
+                                                                                    </div>
+                                        </details>
+<Button
                                             type="submit"
                                             disabled={contractForm.processing}
                                         >
@@ -1388,6 +1351,12 @@ export default function WorkspacePayrollIndex(props: Props) {
                                             >
                                                 <option value="monthly">
                                                     ماهانه
+                                                </option>
+                                                <option value="weekly">
+                                                    هفتگی
+                                                </option>
+                                                <option value="daily">
+                                                    روزانه
                                                 </option>
                                                 <option value="hourly">
                                                     ساعتی
