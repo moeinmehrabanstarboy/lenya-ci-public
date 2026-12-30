@@ -855,7 +855,12 @@ export default function FinancialReceivablesPage() {
                         ))}
                     </div>
                     {props.agingSummary.byCurrency.length > 0 && (
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="جدول سنی مطالبات به تفکیک ارز؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="min-w-full text-right text-sm">
                                 <thead>
                                     <tr className="border-b text-muted-foreground">
