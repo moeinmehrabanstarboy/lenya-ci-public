@@ -69,3 +69,19 @@ On every continuation: re-read this file, re-check the branch ref and compare wi
 ## Exact next action
 
 Implement Stage 2 in the shared primitive style layer: refine Button press/hover/exit feedback, form controls and validation/focus surfaces, then portal surfaces (Select/Dropdown/Dialog/Sheet/Tooltip/Toast) and Card materials. Add focused regression contracts, commit the completed tranche, and refresh both checkpoint documents with the exact resulting SHA and actual Actions status.
+
+
+## Stage 2 — shared primitives (2026-12-30)
+
+- Implementation HEAD before this checkpoint refresh: `51a149488194b33cc2ed43d264655536d2e31021`.
+- Added `resources/css/liquid-glass-components.css` and loaded it after the existing stylesheets from `resources/css/app.css`.
+- Shared Button now has layered specular sheen, refined border/shadow, lift on hover, physical press response, semantic focus ring and reduced-motion behavior without changing its variants or event semantics.
+- Shared inputs, textareas and Select triggers use the control material with hover/focus/invalid/disabled states. The project’s required 44px target contract remains in place.
+- Shared Cards, Dialogs, Sheets, Dropdowns, Select popups, tooltips and Sonner toasts now use role-specific surface/panel/floating materials, layered gradients, specular highlights, shadow depth and backdrop saturation. Dialog/sheet overlays add restrained blur; mobile dialogs respect viewport and safe-area bounds.
+- Checkbox, radio and toggle controls receive bounded press feedback and selected-state depth. No React primitive logic, server validation, permission flow, route, or tenant logic was modified.
+- Added regression assertions to the existing design-system contract for the material selectors, press/focus feedback, invalid states, safe areas, reduced motion and fallback handling.
+- Files changed in Stage 2: `resources/css/liquid-glass-components.css` (new), `resources/css/app.css`, `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`.
+- Stage 2 commits: `bb2a400d4dc358dec9667e4c4fd41104f5bc24a3` (shared primitive styles), `a88de1e0e96ea6361fb4d1641458e9fa43e8e42a` (stylesheet import), `51a149488194b33cc2ed43d264655536d2e31021` (contract coverage).
+- Branch compare: 9 commits ahead, 0 behind the initial development base. Current observed development remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-HEAD Actions at the last poll: tests run `52861654574`, security audit `52861654512`, and MySQL run `52861654496` all pending. No passing result is claimed. Local Node tests, TypeScript, Oxfmt, build and visual browser review have not been run.
+- Next: Stage 3 — refine the shared authenticated shell, header, workspace rail, command/notification surfaces and mobile dock with floating spatial layers, preserving collapse, navigation, workspace-switch and notification behavior.
