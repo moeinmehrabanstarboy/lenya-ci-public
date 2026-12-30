@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL('../../../' + path, import.meta.url)
 void test('shared media dropzone includes multiple selection, safe previews, animated feedback and reduced-motion support', () => {
     const component = read('resources/js/components/media/media-dropzone.tsx');
     const styles = read('resources/css/media-upload.css');
-    for (const token of ['multiple = false', 'maxFiles = 10', 'onFilesChange', 'onDrop', 'acceptsFile', 'URL.createObjectURL', 'URL.revokeObjectURL', 'role="progressbar"', 'aria-live="polite"']) {
+    for (const token of ['multiple = false', 'maxFiles = 10', 'onFilesChange', 'onDrop', 'isAccepted', 'URL.createObjectURL', 'URL.revokeObjectURL', 'role="progressbar"', 'aria-live="polite"']) {
         assert.ok(component.includes(token), token);
     }
     for (const token of ['@keyframes media-upload-queue-in', '@keyframes media-upload-card-in', '@keyframes media-upload-image-in', '.media-dropzone[data-dragging=true]', '@media(prefers-reduced-motion:reduce)']) {
