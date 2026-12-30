@@ -6948,7 +6948,7 @@ class FinancialDocumentService
      * Restrict movement snapshots to the same date, branch and account scope
      * as the ledger query before materializing their exact decimal amounts.
      *
-     * @param list<int>|null $branchScope
+     * @param  list<int>|null  $branchScope
      * @return Collection<int,object>
      */
     /**
@@ -7206,15 +7206,15 @@ class FinancialDocumentService
      * analytics movement rows before folding their exact decimal amounts.
      *
      * @param  list<int>|null  $branchScope
-     * @return \Illuminate\Support\LazyCollection<int,object>
+     * @return LazyCollection<int,object>
      */
     private function scopedWorkspaceBankAccountMovementRows(
-        \Illuminate\Database\Query\Builder $movementRows,
+        Builder $movementRows,
         int $tenantId,
         int $workspaceId,
         ?array $branchScope,
         string $cutoff,
-    ): \Illuminate\Support\LazyCollection {
+    ): LazyCollection {
         // Keep the source reader independent of ledger-line joins. Matching
         // is performed later by the exact journal/account key, avoiding an
         // accidental drop when a source row's account mapping is being repaired.
@@ -7252,7 +7252,7 @@ class FinancialDocumentService
     }
 
     private function scopedBankAccountMovementRows(
-        \Illuminate\Database\Query\Builder $movementRows,
+        Builder $movementRows,
         int $tenantId,
         int $workspaceId,
         int $accountId,
@@ -7296,7 +7296,7 @@ class FinancialDocumentService
      * source amount is read from its original decimal column before arithmetic;
      * SQLite must never be allowed to aggregate these values as floating point.
      *
-     * @param iterable<object> $rows
+     * @param  iterable<object>  $rows
      * @return array<string,string>
      */
     private function bankAccountMovementMap(iterable $rows): array
@@ -8001,6 +8001,7 @@ class FinancialDocumentService
                         }
 
                         $duplicates++;
+
                         continue;
                     }
 
@@ -8945,7 +8946,6 @@ class FinancialDocumentService
                             'reversals.created_at as paid_at',
                         ])
                     : null;
-
 
                 $customerCreditRefundReversal = $accountLineSide === 'debit'
                     ? DB::table('financial_receivable_credit_note_refund_reversals as reversals')

@@ -14,6 +14,7 @@ use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -257,8 +258,8 @@ class FinancialAnalyticsReadToolTest extends TestCase
                 'currency' => 'USD',
             ],
         );
-        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
-        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record(
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageWorkspaceExchangeRates::class)->record(
             $workspace,
             $owner,
             [
