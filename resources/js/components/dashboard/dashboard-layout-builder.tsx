@@ -485,7 +485,9 @@ export default function DashboardLayoutBuilder({
         event.currentTarget.setPointerCapture(event.pointerId);
     };
 
-    const handleWidthPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const handleWidthPointerUp = (
+        event: ReactPointerEvent<HTMLButtonElement>,
+    ) => {
         const drag = resizePointerRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
 
@@ -582,7 +584,9 @@ export default function DashboardLayoutBuilder({
         setDropTargetId(id);
     };
 
-    const handleTouchDragMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const handleTouchDragMove = (
+        event: ReactPointerEvent<HTMLButtonElement>,
+    ) => {
         const drag = pointerDragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
 
@@ -598,7 +602,9 @@ export default function DashboardLayoutBuilder({
         }
     };
 
-    const handleTouchDragEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const handleTouchDragEnd = (
+        event: ReactPointerEvent<HTMLButtonElement>,
+    ) => {
         const drag = pointerDragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
 

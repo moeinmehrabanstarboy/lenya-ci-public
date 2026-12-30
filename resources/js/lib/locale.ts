@@ -8776,7 +8776,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '重新排列或隐藏卡片。布局仅保存在您的账户中。',
         'dashboard.layout.done': '完成编辑',
         'dashboard.layout.customize': '自定义',
-        'dashboard.layout.editorHint': '拖动卡片顶部的四点手柄可移动卡片；拖动或选择侧边手柄可切换卡片宽度。',
+        'dashboard.layout.editorHint':
+            '拖动卡片顶部的四点手柄可移动卡片；拖动或选择侧边手柄可切换卡片宽度。',
         'dashboard.layout.undo': '撤销',
         'forms.validation.required': '{field}不能为空。',
         'forms.validation.email': '请输入有效的电子邮箱地址。',
