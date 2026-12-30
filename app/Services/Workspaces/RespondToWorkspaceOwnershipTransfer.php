@@ -169,12 +169,17 @@ class RespondToWorkspaceOwnershipTransfer
                     'cancelled_at' => now(),
                 ])->save();
 
+                // This is a system cancellation caused by a stale membership or
+                // ownership invariant, not an authorized response by the recipient.
+                // Keep the append-only audit event, but do not attribute it to a
+                // Tenant member whose access has already been revoked.
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    $recipient,
+                    null,
                     'workspace.ownership_transfer.cancelled',
                     (int) $lockedTransfer->getKey(),
+                    ['reason' => 'membership_or_ownership_invariant_failed'],
                 );
 
                 return false;

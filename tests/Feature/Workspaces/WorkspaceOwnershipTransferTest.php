@@ -93,6 +93,13 @@ class WorkspaceOwnershipTransferTest extends TestCase
             $this->fail('An inactive Tenant member must not accept Workspace ownership.');
         } catch (ValidationException) {
             app(CurrentTenant::class)->set($tenant);
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'actor_user_id' => null,
+                'event_key' => 'workspace.ownership_transfer.cancelled',
+                'subject_id' => $transfer->getKey(),
+            ]);
             $this->assertDatabaseHas('workspace_ownership_transfers', [
                 'id' => $transfer->getKey(),
                 'tenant_id' => $tenant->getKey(),
