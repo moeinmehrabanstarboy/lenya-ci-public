@@ -1516,3 +1516,25 @@
         width: min(13rem, 22vw);
     }
 }
+
+
+@media (max-width: 479px) {
+    .lenya-app-nav-main {
+        gap: 0.5rem;
+        padding-inline: 0.5rem;
+    }
+
+    .lenya-app-nav-brand .lenya-app-logo-name {
+        display: none;
+    }
+
+    .lenya-app-nav-main > .ms-auto {
+        gap: 0.35rem;
+    }
+
+    .lenya-app-nav-workspace-switcher {
+        width: 5.5rem;
+        max-width: 5.5rem;
+        flex-basis: 5.5rem;
+    }
+}
