@@ -1946,7 +1946,7 @@ export function AppTopNavigation({
                 <Link
                     href="/dashboard"
                     prefetch
-                    aria-label={translate(locale, 'navigation.goDashboard')}
+                    aria-label={`LENYA WORKSPACE OS — ${translate(locale, 'navigation.goDashboard')}`}
                     className="lenya-app-nav-brand flex shrink-0 items-center gap-2"
                 >
                     <AppLogo />
