@@ -5421,3 +5421,19 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - At that exact poll, feature vs `development` was **1,957 ahead / 2,477 behind**, status **diverged**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. The earlier 1,956/2,475 snapshot predates parallel commits on `development`.
 - PR #180 remained open/unmerged, head `64e62ce995417fd48f7cc78ade2d6e671bc9af6e`, base `main`. No PR target, branch history or protected ref was changed.
 - This follow-up updates only the two checkpoint documents. Validated application code/test head remains `2063e531f8fe41009ebc138220190093392ad7f2`; no code behavior changed and no new test run is claimed for a documentation-only commit.
+
+
+## Integration attempt and conflict gate — 2026-12-30
+
+- User explicitly requested integration and merge. The destination was kept on `development`; `main` was not modified.
+- PR #180 was retargeted from `main` to `development` (metadata change only). It remains open and unmerged.
+- Latest ref poll at this note: feature `56c5b1c649813e18e14f55730ca903733bc1d3da`; `development` `414e9f471eb84aa6937225b78f8ba42d4bc671fa`; `main` `0339f608ea3055254128e7008210a1311838a14d`.
+- Fresh compare: **1,958 ahead / 2,480 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; branch history remains diverged.
+- PR #180 current snapshot: base `development`, head `56c5b1c649813e18e14f55730ca903733bc1d3da`, **358 changed files**, 81,276 additions / 5,787 deletions; GitHub reports `mergeable=false`, `mergeable_state=dirty`.
+- A full tree comparison against the common merge base found 276 files changed only on the feature side, 375 only on the development side, and **79 paths changed differently on both sides** (3 additional shared paths have identical final blob content). These 79 are potential content-conflict paths; this is not a claim that every one is a literal textual conflict.
+- The overlapping set includes core financial controllers/services, financial documents, reconciliation/cheque logic, Data Exchange, operations services, subscriptions/permissions, routes, finance pages and regression tests. Blindly choosing one side would risk losing independent work.
+- No rebase, force-push, cherry-pick, merge commit or direct write to `development` was performed. No code was changed during this integration attempt. `main` remains untouched.
+- The feature-only validation evidence remains: SQLite 2,200 tests / 26,027 assertions / 36 skipped; MySQL 8.4 2,197 passed / 25,625 assertions / 3 skipped; 591 frontend contracts; Static Quality, OpenAPI, build, rollback/reapply and exact-code Security Audit passed. **These results do not validate the combined development + financial tree.**
+- PR Security Audit after retargeting passed, but the full Tests/MySQL workflows have not produced an exact combined-tree result. The current PR base branch advanced after the last stored PR base SHA; recalculate mergeability after conflict resolution.
+- Integration is blocked until the 79 overlapping paths are reconciled without dropping either branch's work, a merge candidate is created, and full SQLite/MySQL/security/frontend/browser validation passes on that exact candidate. The current GitHub-only environment did not provide a checked-out working tree for a local three-way merge/test run.
+- Next: use a full checkout at the current `development` HEAD, perform a real three-way merge of the feature, resolve all conflicts, commit the merge candidate without force-updating either protected ref, validate exact candidate, then merge PR #180 into `development` only after green checks.
