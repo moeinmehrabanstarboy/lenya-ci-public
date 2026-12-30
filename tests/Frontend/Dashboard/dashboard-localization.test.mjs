@@ -145,6 +145,7 @@ void test('dashboard exposes account-pinned operations and navigation progress',
     assert.match(dashboard, /pinnedHrefs=\{uxPreferences\?\.navigation\?\.pinned \?\? \[\]\}/);
     assert.match(dashboard, /const pinnedItems = pinnedHrefs/);
     assert.match(dashboard, /aria-labelledby="dashboard-pinned-operations-title"/);
+    assert.match(dashboard, /data-lenya-tour-target="dashboard-pinned-operations"/);
     assert.match(dashboard, /dashboard\.pinned\.title/);
     assert.match(dashboard, /dashboard\.pinned\.description/);
     assert.match(dashboard, /dashboard\.pinned\.manage/);
