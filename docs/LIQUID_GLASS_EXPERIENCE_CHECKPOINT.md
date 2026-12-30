@@ -5,8 +5,8 @@
 - Working branch: `feature/lenya-liquid-glass-experience`
 - Branch base / latest observed `origin/development` at mission start: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`
 - Latest observed `main` at mission start: `0339f608ea3055254128e7008210a1311838a14d` (not modified).
-- Current branch HEAD at the latest checkpoint refresh: `caef0e8e1527f80b68306bfb09b515fcfe6a66f6` (docs-only checkpoint commit; latest implementation commit is `e51d9389758102bd077d7c28938a45fd50321bb9`).
-- Latest verified compare against current `development`: 40 commits ahead, 6 behind. The mission branch was created directly from base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; no synchronization was attempted.
+- Current branch HEAD before this checkpoint refresh: `31d513aa4d3838f591e5d2a295824459d6b9824a` (CI workflow-only validation commit; latest product implementation commit is `e51d9389758102bd077d7c28938a45fd50321bb9`).
+- Latest verified compare against current `development`: 44 commits ahead, 6 behind. The mission branch was created directly from base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; no synchronization was attempted.
 
 ## Mission status
 
@@ -169,3 +169,16 @@ Continue Stage 7 from the current `feature/lenya-liquid-glass-experience` ref wi
 - The `development-frontend-format` workflow only writes to `development`; it was not run or used for this mission branch. No formatting-only push was made.
 - Outstanding: browser acceptance across the 180 React pages, RTL/LTR, light/dark, desktop/tablet/mobile, touch/keyboard, WCAG 2.2 AA, performance/GPU/memory, and complete final test statuses.
 - Next: refresh the exact-HEAD Actions status; once jobs report, inspect failing/pending steps and repair only verified issues. Run local tests/build/browser checks when a network-enabled checkout/runtime is available.
+
+## Stage 7 — CI expansion and latest validation status (2026-12-30)
+
+- Added branch-gated validation steps to `.github/workflows/tests.yml` on this mission branch only. `npm run types:check` runs after `php artisan wayfinder:generate --with-form`; `vp fmt --check` runs against changed frontend files between mission base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8` and the feature HEAD. This does not write formatter output or push to another branch.
+- CI workflow commits: `80eec299686a61bec1b711e6fa4ec236bfd23920` (add TypeScript/Oxfmt steps), `31d513aa4d3838f591e5d2a295824459d6b9824a` (move TypeScript check after Wayfinder generation).
+- New exact-head `tests` run `52864546406` for `31d513aa4d3838f591e5d2a295824459d6b9824a`: pending at the last poll; no final result yet.
+- Earlier implementation `tests` run `52863356490` for `e51d9389758102bd077d7c28938a45fd50321bb9`: quality job was in progress; full SQLite PHPUnit suite was running, while frontend contracts and build had not started at the last job-step poll.
+- `operations-mysql` run `52863356508` for implementation `e51d9389758102bd077d7c28938a45fd50321bb9`: still in progress; migrations succeeded and the complete Laravel/MySQL suite was still running. Rollback/reapply was pending.
+- `security-audit` run `52863356514` succeeded; Composer and npm dependency audits both completed successfully.
+- No local Node/PHP test, TypeScript, Oxfmt, build or browser run was possible because the available container could not resolve `github.com`. No browser runtime is available in this session. These checks remain pending rather than passed.
+- Reference review: all four gallery URLs specified in the mission were opened. Their surfaced design notes support role-based frosted transparency, reflective highlights, soft shadows, rounded glass controls, layered depth and ambient lighting. Gallery review is not pixel-match validation.
+- Current observed `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither changed. Current feature branch compare: 44 ahead / 6 behind; no sync, merge, rebase or cherry-pick was performed.
+- Exact next action: poll tests run `52864546406` and implementation runs `52863356490` / `52863356508`; review their completed steps/logs, fix verified failures on this feature branch only, and refresh this checkpoint. Complete visual browser/WCAG/performance review when a network-enabled browser environment is available.

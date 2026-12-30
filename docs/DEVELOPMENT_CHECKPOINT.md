@@ -13661,3 +13661,14 @@ NaN
 - `tests.yml` quality job is configured for the SQLite PHPUnit suite, frontend contract suite (including `tests/Frontend/DesignSystem/lenya-design-system.test.mjs` and SPA navigation contracts) and `npm run build`; exact-HEAD execution is still pending.
 - `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; mission branch was last observed 40 ahead / 6 behind. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed or synchronized.
 - Next: inspect exact-HEAD Actions to completion and address verified failures; perform browser, accessibility and performance acceptance when a network-enabled application runtime is available.
+
+## Liquid Glass Experience — CI coverage and reference review — 2026-12-30
+
+- Current branch before this checkpoint refresh: feature/lenya-liquid-glass-experience at `31d513aa4d3838f591e5d2a295824459d6b9824a`; product implementation head remains `e51d9389758102bd077d7c28938a45fd50321bb9`.
+- `.github/workflows/tests.yml` now has branch-gated `npm run types:check` after Wayfinder generation and `vp fmt --check` for mission changes since base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`. The steps are scoped to this Liquid Glass branch and do not write/push formatter output.
+- Workflow commits: `80eec299686a61bec1b711e6fa4ec236bfd23920`, `31d513aa4d3838f591e5d2a295824459d6b9824a`.
+- Latest tests workflow run `52864546406` is pending. Implementation run `52863356490` had the full SQLite PHPUnit suite running, frontend contracts/build had not started at the last poll. MySQL run `52863356508` remained in progress after successful migrations; full suite was running. Security run `52863356514` succeeded (Composer + npm audits). No unfinished suite is counted as passing.
+- Local command-line execution could not reach GitHub because DNS resolution failed for `github.com`; no local Node/PHP/TypeScript/Oxfmt/build/browser checks were run.
+- All four user-specified reference pages were opened and reviewed; their stated visual notes inform translucent, reflective, role-specific glass treatments, but no browser pixel match is claimed.
+- `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch is 44 ahead / 6 behind current development. Neither base branch modified.
+- Next: poll exact-head CI, repair proven issues on this feature branch, then complete visual, accessibility and performance review in an available browser/runtime.
