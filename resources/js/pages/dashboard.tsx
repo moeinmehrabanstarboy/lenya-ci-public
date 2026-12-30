@@ -1283,11 +1283,19 @@ export default function Dashboard() {
                         : 'comfortable'
                 }
             >
-                <DashboardLayoutBuilder
-                    items={dashboardLayoutItems}
-                    initialLayout={uxPreferences?.dashboardLayout}
-                    locale={locale}
-                />
+                <section
+                    aria-label={translate(
+                        locale,
+                        'dashboard.profile.activityAria',
+                    )}
+                    className="min-w-0"
+                >
+                    <DashboardLayoutBuilder
+                        items={dashboardLayoutItems}
+                        initialLayout={uxPreferences?.dashboardLayout}
+                        locale={locale}
+                    />
+                </section>
                 <section
                     className="dashboard-account-bar"
                     aria-label={translate(

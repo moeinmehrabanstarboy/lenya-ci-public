@@ -29,23 +29,38 @@ class StripeWebhookController extends Controller
 
         $event = json_decode($payload, true);
 
-        if (is_array($event) === false || is_string($event['id'] ?? null) === false || is_string($event['type'] ?? null) === false) {
+        if (is_array($event) === false
+            || is_string($event['id'] ?? null) === false
+            || trim($event['id']) === ''
+            || strlen($event['id']) > 255
+            || is_string($event['type'] ?? null) === false
+            || trim($event['type']) === ''
+            || strlen($event['type']) > 120) {
             return response()->json(['message' => 'Invalid event.'], 400);
         }
 
         try {
             DB::transaction(function () use ($event): void {
-                $alreadyProcessed = PaymentWebhookEvent::query()
+                $record = PaymentWebhookEvent::query()
                     ->where('provider', 'stripe')
                     ->where('event_id', $event['id'])
                     ->lockForUpdate()
-                    ->exists();
+                    ->first();
 
-                if ($alreadyProcessed) {
+                // A completed event is idempotent. A legacy/incomplete event
+                // is replayable only with the same signed event type.
+                if ($record !== null && $record->processed_at !== null) {
                     return;
                 }
 
-                $record = PaymentWebhookEvent::query()->create([
+                if ($record !== null && ! hash_equals((string) $record->event_type, (string) $event['type'])) {
+                    throw new \Symfony\Component\HttpKernel\Exception\HttpException(
+                        400,
+                        'Stripe event identity does not match the stored event envelope.',
+                    );
+                }
+
+                $record ??= PaymentWebhookEvent::query()->create([
                     'provider' => 'stripe',
                     'event_id' => $event['id'],
                     'event_type' => $event['type'],
@@ -65,7 +80,20 @@ class StripeWebhookController extends Controller
                         if ($payment !== null) {
                             $invoiceId = $invoice['id'] ?? null;
 
-                            if (is_string($invoiceId) && $invoiceId !== '') {
+                            $invoiceAmount = filter_var(
+                                $invoice['amount_due'] ?? $invoice['total'] ?? null,
+                                FILTER_VALIDATE_INT,
+                            );
+                            $invoiceCurrency = strtoupper((string) ($invoice['currency'] ?? ''));
+                            $invoiceIdentityIsValid = is_string($invoiceId)
+                                && $invoiceId !== ''
+                                && strlen($invoiceId) <= 255;
+                            $invoiceFinancialDataIsValid = $invoiceAmount !== false
+                                && $invoiceAmount > 0
+                                && preg_match('/^[A-Z]{3}$/', $invoiceCurrency) === 1
+                                && $invoiceCurrency === strtoupper((string) $payment->currency);
+
+                            if ($invoiceIdentityIsValid && $invoiceFinancialDataIsValid) {
                                 Payment::query()->firstOrCreate(
                                     ['provider_invoice_id' => $invoiceId],
                                     [
@@ -75,8 +103,8 @@ class StripeWebhookController extends Controller
                                         'provider' => 'stripe',
                                         'provider_subscription_id' => $stripeSubscriptionId,
                                         'status' => 'failed',
-                                        'amount' => (int) ($invoice['amount_due'] ?? $invoice['total'] ?? 0),
-                                        'currency' => strtoupper((string) ($invoice['currency'] ?? $payment->currency)),
+                                        'amount' => (int) $invoiceAmount,
+                                        'currency' => $invoiceCurrency,
                                         'billing_interval' => $payment->billing_interval,
                                         'provider_invoice_number' => $invoice['number'] ?? null,
                                         'hosted_invoice_url' => $invoice['hosted_invoice_url'] ?? null,
@@ -90,6 +118,10 @@ class StripeWebhookController extends Controller
                                         ],
                                     ],
                                 );
+                            } else {
+                                report(new \RuntimeException(
+                                    'Stripe failed invoice data does not match the stored payment currency or required amount/identifier bounds.',
+                                ));
                             }
 
                             $subscription = Subscription::withoutGlobalScopes()
@@ -475,10 +507,16 @@ class StripeWebhookController extends Controller
                 $record->forceFill(['processed_at' => now()])->save();
             });
         } catch (QueryException $exception) {
-            if (PaymentWebhookEvent::query()
+            // A concurrent duplicate delivery is acknowledged only after the
+            // winning transaction has durably marked the event complete.
+            // Legacy/incomplete records must remain retryable after DB errors.
+            $completed = PaymentWebhookEvent::query()
                 ->where('provider', 'stripe')
                 ->where('event_id', $event['id'])
-                ->exists() === false) {
+                ->whereNotNull('processed_at')
+                ->exists();
+
+            if (! $completed) {
                 throw $exception;
             }
         }

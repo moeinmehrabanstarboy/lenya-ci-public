@@ -134,6 +134,7 @@ await test('the personal finance calendar uses Persian months and ISO boundaries
     const calendar = read('app/Support/Calendar/PersianCalendar.php');
 
     assert.match(page, /personalFinance\.reports\.month\./);
+    assert.match(page, /calendar: locale === 'fa' \\? 'persian' : 'gregory'/);
     assert.match(page, /new Intl\.NumberFormat\('fa-IR'\)\.format\(year\)/);
     assert.match(page, /daysInPersianMonth/);
     assert.match(page, /persianToGregorianDate/);

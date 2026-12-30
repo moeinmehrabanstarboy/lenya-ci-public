@@ -390,11 +390,14 @@ class SharedOperationsController extends Controller
             'warehouse_id' => ['required', 'integer'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'idempotency_key' => ['required', 'string', 'max:100'],
+            'source_reference' => ['nullable', 'string', 'max:100'],
+            'discount_reason' => ['nullable', 'string', 'min:5', 'max:255'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.unit_id' => ['nullable', 'integer', 'min:1'],
             'items.*.quantity' => ['required_without:items.*.weight_method', 'nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'items.*.unit_price' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'items.*.discount_percent' => ['nullable', 'numeric', 'gte:0', 'lte:100', 'decimal:0,2'],
             ...$this->weightRules(),
         ];
     }
@@ -462,16 +465,31 @@ class SharedOperationsController extends Controller
             'reason' => ['required', 'string', 'min:2', 'max:180'],
             'refund_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'financial_account_id' => ['nullable', 'integer', 'required_with:refund_amount'],
-            'category_id' => ['nullable', 'integer', 'required_with:refund_amount'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.order_item_id' => ['required', 'integer', 'min:1', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
         ];
     }
 
+    private function purchaseReturnRules(): array
+    {
+        $rules = $this->returnRules();
+        $rules['refund_amount'][] = 'prohibited_with:supplier_credit_note_payable_id';
+        $rules['financial_account_id'][] = 'prohibited_with:supplier_credit_note_payable_id';
+        $rules['supplier_credit_note_payable_id'] = [
+            'nullable',
+            'integer',
+            'min:1',
+            'prohibited_with:refund_amount,financial_account_id',
+        ];
+        $rules['items.*.purchase_receipt_item_id'] = ['nullable', 'integer', 'min:1'];
+
+        return $rules;
+    }
+
     public function returnPurchase(Request $request, int $workspace, int $order): RedirectResponse
     {
-        $this->operations->returnPurchase($workspace, $order, $request->user(), $request->validate($this->returnRules()));
+        $this->operations->returnPurchase($workspace, $order, $request->user(), $request->validate($this->purchaseReturnRules()));
 
         return back()->with('success', 'برگشت خرید ثبت شد.');
     }
@@ -493,6 +511,36 @@ class SharedOperationsController extends Controller
         $this->operations->createSale($workspace, $request->user(), $data);
 
         return back()->with('success', 'پیش‌نویس فروش ایجاد شد.');
+    }
+
+    public function updateSalesDiscountPolicy(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'max_discount_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
+            'minimum_margin_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
+            'approval_level_1_threshold_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
+            'approval_level_2_threshold_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
+        ]);
+
+        $this->operations->updateSalesDiscountPolicy($workspace, $request->user(), $data);
+
+        return back()->with('success', 'سیاست تخفیف، حداقل حاشیه سود و تأیید سفارش فروش به‌روزرسانی شد.');
+    }
+
+    public function approveSaleOrderDiscount(Request $request, int $workspace, int $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:255'],
+        ]);
+
+        $this->operations->approveSaleOrderDiscount(
+            $workspace,
+            $order,
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'مرحله تأیید تخفیف سفارش فروش ثبت شد.');
     }
 
     public function postSale(Request $request, int $workspace, int $order): RedirectResponse
@@ -550,7 +598,10 @@ class SharedOperationsController extends Controller
 
     public function closeShift(Request $request, int $workspace, int $shift): RedirectResponse
     {
-        $data = $request->validate(['closing_amount' => ['required', 'numeric', 'gte:0', 'decimal:0,4']]);
+        $data = $request->validate([
+            'closing_amount' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'discrepancy_reason' => ['nullable', 'string', 'max:500'],
+        ]);
         $this->operations->closeShift($workspace, $shift, $request->user(), $data);
 
         return back()->with('success', 'شیفت صندوق بسته شد.');

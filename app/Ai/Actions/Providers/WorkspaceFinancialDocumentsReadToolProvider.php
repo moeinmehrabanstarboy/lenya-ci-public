@@ -88,7 +88,7 @@ final class WorkspaceFinancialDocumentsReadToolProvider implements ExecutableAiT
                         'items' => [
                             'type' => 'object',
                             'additionalProperties' => false,
-                            'required' => ['number', 'issue_date', 'due_date', 'currency', 'total_amount', 'settled_amount', 'remaining_amount', 'status'],
+                            'required' => ['number', 'issue_date', 'due_date', 'currency', 'total_amount', 'settled_amount', 'credited_amount', 'remaining_amount', 'status'],
                             'properties' => [
                                 'number' => ['type' => 'string', 'maxLength' => 64],
                                 'issue_date' => ['type' => 'string', 'format' => 'date'],
@@ -96,6 +96,7 @@ final class WorkspaceFinancialDocumentsReadToolProvider implements ExecutableAiT
                                 'currency' => ['type' => 'string', 'maxLength' => 3],
                                 'total_amount' => ['type' => 'string', 'maxLength' => 40],
                                 'settled_amount' => ['type' => 'string', 'maxLength' => 40],
+                                'credited_amount' => ['type' => 'string', 'maxLength' => 40],
                                 'remaining_amount' => ['type' => 'string', 'maxLength' => 40],
                                 'status' => ['type' => 'string', 'maxLength' => 20],
                             ],

@@ -18,6 +18,8 @@ class ReverseFinancialTransaction
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly AssertBankAccountingPeriodOpen $bankPeriodGuard,
+        private readonly AssertFinancialAccountingPeriodOpen $accountingPeriodGuard,
     ) {}
 
     public function execute(
@@ -27,6 +29,12 @@ class ReverseFinancialTransaction
         ?string $reason = null,
         bool $allowFinancialDocumentPayment = false,
         bool $allowPayrollRunCorrection = false,
+        bool $allowChequeSettlementReversal = false,
+        bool $allowCustomerCreditRefundReversal = false,
+        bool $allowSupplierCreditNoteReversal = false,
+        bool $allowPurchaseReturnCashRefundReversal = false,
+        bool $allowCustomerCreditNoteReversal = false,
+        bool $allowBusinessPurchasePaymentReversal = false,
     ): LedgerEntry {
         $tenant = $this->currentTenant->require();
 
@@ -38,6 +46,12 @@ class ReverseFinancialTransaction
             $reason,
             $allowFinancialDocumentPayment,
             $allowPayrollRunCorrection,
+            $allowChequeSettlementReversal,
+            $allowCustomerCreditRefundReversal,
+            $allowCustomerCreditNoteReversal,
+            $allowBusinessPurchasePaymentReversal,
+            $allowSupplierCreditNoteReversal,
+            $allowPurchaseReturnCashRefundReversal,
         ): LedgerEntry {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -145,6 +159,73 @@ class ReverseFinancialTransaction
                 }
             }
 
+            $isDocumentPayment = DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('journal_entry_id', $original->getKey())
+                ->exists()
+                || DB::table('financial_receivable_payments')
+                    ->where('journal_entry_id', $original->getKey())
+            if ($isDocumentPayment && ! $allowFinancialDocumentPayment) {
+                throw ValidationException::withMessages([
+                    'entry' => 'پرداخت بدهی/طلب باید از مسیر برگشت اختصاصی همان سند مالی معکوس شود.',
+                ]);
+            // Specialized subledgers maintain additional immutable balances,
+            // source references and downstream reconciliation evidence. A
+            // generic journal reversal would leave those records inconsistent.
+                'financial_payable_credit_notes' => ['journal_entry_id'],
+                'financial_receivable_credit_notes' => ['journal_entry_id'],
+                'financial_receivable_credit_note_applications' => ['journal_entry_id'],
+                'financial_receivable_credit_note_refunds' => ['journal_entry_id'],
+                'financial_receivable_credit_note_refund_reversals' => [
+                'financial_receivable_credit_note_reversals' => [
+                'financial_payable_credit_note_reversals' => [
+                'financial_purchase_return_refunds' => ['journal_entry_id'],
+                'operations_purchase_payments' => ['ledger_entry_id'],
+                // Payroll corrections use this same reversal service as part of
+                // their independently reviewed posting workflow. Only that
+                // internal caller may bypass the payroll-source guards.
+                // ChequeManagementService owns the settlement-reversal workflow:
+                // it records per-allocation reversal evidence, restores each
+                // payable/receivable, updates cheque state and audits the event.
+                // No generic caller can opt into this bypass.
+                if ($allowChequeSettlementReversal && in_array($table, [
+                    'financial_cheque_settlement_allocations',
+                    'financial_bank_cheque_reconciliation_items',
+                ], true)) {
+                    // These rows are the immutable match history for the cheque
+                    // settlement being reversed. The dedicated cheque workflow
+                    // writes a separate reversal event and retains this history.
+                // Customer-credit payouts have their own compensation workflow.
+                // Only that workflow may reverse the payout journal while
+                // retaining the immutable refund evidence row.
+                if ($allowCustomerCreditRefundReversal
+                    && $table === 'financial_receivable_credit_note_refunds') {
+                // A customer credit note is reversed only through its dedicated
+                // receivable/subledger compensation workflow.
+                if ($allowCustomerCreditNoteReversal && in_array($table, [
+                    'financial_receivable_credit_notes',
+                    'operations_sales_returns',
+                    // The dedicated receivable workflow validates the credit-note
+                    // source return before reversing the journal. Both immutable
+                    // rows remain untouched and are retained as audit evidence.
+                // A supplier credit note is referenced by both its immutable
+                // subledger row and the purchase-return source row. The
+                // dedicated payable workflow validates both before reversal.
+                if ($allowSupplierCreditNoteReversal && in_array($table, [
+                    'financial_payable_credit_notes',
+                    'operations_purchase_returns',
+                // Purchase-return cash refunds retain immutable refund/source-return
+                // evidence and any original bank-statement match. The dedicated
+                // compensation workflow posts a separate reversal; it never rewrites
+                // the original reconciliation record.
+                if ($allowPurchaseReturnCashRefundReversal && in_array($table, [
+                    'financial_purchase_return_refunds',
+                    'financial_bank_transactions',
+                // Business purchase payments have a dedicated reversal path
+                // which persists the matching subledger reversal evidence.
+                if ($allowBusinessPurchasePaymentReversal
+                    && $table === 'operations_purchase_payments') {
             if ($original->type === 'reversal') {
                 throw ValidationException::withMessages([
                     'entry' => 'یک ثبت معکوس را نمی‌توان دوباره معکوس کرد.',
@@ -163,8 +244,6 @@ class ReverseFinancialTransaction
                     'entry' => 'این ثبت قبلاً برگشت داده شده است.',
                 ]);
             }
-
-            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
             $lines = $original->lines()
                 ->orderBy('line_number')
@@ -194,10 +273,63 @@ class ReverseFinancialTransaction
             $reason = trim((string) $reason);
 
             if ($reason !== '') {
-                $description .= ' — '.$reason;
+                $separator = ' — ';
+                $remainingLength = max(0, 255 - mb_strlen($description) - mb_strlen($separator));
+                $description .= $separator.mb_substr($reason, 0, $remainingLength);
             }
 
-            $timestamp = now();
+            $timestamp = now()->utc();
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->first(['timezone']);
+
+            // Personal workspaces intentionally have no organization row.
+            // Financial-period checks still run against the same tenant/workspace;
+            // the application timezone is only used for calendar interpretation.
+            $timezone = (string) ($organization->timezone ?? config('app.timezone', 'UTC'));
+
+            $occurredAt = $timestamp->toDateTimeString();
+            $this->accountingPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $occurredAt,
+                $timezone,
+            );
+
+            // Keep the period-close result deterministic for backdated attempts:
+            // permission is checked first, period policy next, and plan write
+            // entitlement still runs before any reversal row is persisted.
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+
+            $financialAccountIds = $lines
+                ->pluck('financial_account_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $bankAccountIds = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('id', $financialAccountIds)
+                ->where('type', 'bank')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+
+            $this->bankPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $bankAccountIds,
+                $occurredAt,
+                $timezone,
+            );
+
             $reversalId = (int) DB::table('ledger_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
@@ -205,6 +337,9 @@ class ReverseFinancialTransaction
                 'type' => 'reversal',
                 'amount' => $original->amount,
                 'currency' => $original->currency,
+                'base_currency' => $original->base_currency,
+                'exchange_rate' => $original->exchange_rate,
+                'base_amount' => $original->base_amount,
                 'description' => $description,
                 'occurred_at' => $timestamp,
                 'created_by' => $actor->getKey(),
@@ -246,6 +381,9 @@ class ReverseFinancialTransaction
                 (int) $reversal->getKey(),
                 [
                     'currency' => $reversal->currency,
+                    'base_currency' => $reversal->base_currency,
+                    'exchange_rate' => $reversal->exchange_rate,
+                    'base_amount' => $reversal->base_amount,
                     'reversal_of_id' => (int) $original->getKey(),
                 ],
             );

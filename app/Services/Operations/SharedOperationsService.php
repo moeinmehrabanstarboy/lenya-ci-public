@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ResolveFinancialExchangeRate;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
@@ -14,6 +15,7 @@ use App\Services\Loyalty\LoyaltyService;
 use App\Services\Manufacturing\ManufacturingCostingLedgerService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
+use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
 use App\Support\Operations\MeasurementUnitCatalog;
 use App\Support\Operations\WeightMeasurement;
@@ -341,6 +343,24 @@ class SharedOperationsService
         return $this->branchIdsForWarehouses($workspaceId, [(int) $warehouseId]);
     }
 
+    private function lockWorkspaceForFinanceOperation(int $workspaceId): void
+    {
+        // Resolve the tenant ID from the already-established request context
+        // without querying the tenants table. Under MySQL REPEATABLE READ,
+        // CurrentTenant::require() performs a consistent read and can create a
+        // stale snapshot before this workspace lock is acquired.
+        $tenantId = $this->currentTenant->id();
+        if ($tenantId === null) {
+            throw new AuthorizationException('An active tenant is required to access this resource.');
+        }
+
+        Workspace::query()
+            ->where('tenant_id', $tenantId)
+            ->whereKey($workspaceId)
+            ->lockForUpdate()
+            ->firstOrFail();
+    }
+
     private function assertFinanceWritePermission(int $workspaceId, User $actor): void
     {
         $tenant = $this->currentTenant->require();
@@ -349,6 +369,7 @@ class SharedOperationsService
             ->where('workspace_id', $workspaceId)
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
+            ->lockForUpdate()
             ->value('role');
 
         if (! $this->permissions->allows($role, 'finance.manage', $workspaceId)) {
@@ -1272,7 +1293,15 @@ class SharedOperationsService
                 'operations_sales_orders.warehouse_id',
                 'operations_sales_orders.number',
                 'operations_sales_orders.status',
-                ...($canViewFinancials ? ['operations_sales_orders.total_amount'] : []),
+                ...($canViewFinancials ? [
+                    'operations_sales_orders.total_amount',
+                    'operations_sales_orders.gross_total_amount',
+                    'operations_sales_orders.discount_total_amount',
+                    'operations_sales_orders.discount_reason',
+                ] : []),
+                'operations_sales_orders.discount_approval_required_level',
+                'operations_sales_orders.discount_approval_completed_level',
+                'operations_sales_orders.discount_approval_status',
                 'operations_sales_orders.currency',
                 'operations_sales_orders.created_by',
                 'operations_sales_orders.posted_at',
@@ -1293,6 +1322,45 @@ class SharedOperationsService
         $orderItemsTable = $section === 'purchasing' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
         $orderKey = $section === 'purchasing' ? 'purchase_order_id' : 'sale_order_id';
         $orderIds = collect($orders->items())->pluck('id')->all();
+
+        if ($section === 'purchasing' && $canViewFinancials && $orderIds !== []) {
+            $purchaseReturnHistory = DB::table('operations_purchase_returns as purchase_returns')
+                ->leftJoin('financial_purchase_return_refunds as refunds', function ($join): void {
+                    $join->on('refunds.purchase_return_id', '=', 'purchase_returns.id')
+                        ->on('refunds.tenant_id', '=', 'purchase_returns.tenant_id')
+                        ->on('refunds.workspace_id', '=', 'purchase_returns.workspace_id');
+                })
+                ->leftJoin('financial_purchase_return_refund_reversals as reversals', function ($join): void {
+                    $join->on('reversals.refund_id', '=', 'refunds.id')
+                        ->on('reversals.tenant_id', '=', 'refunds.tenant_id')
+                        ->on('reversals.workspace_id', '=', 'refunds.workspace_id');
+                })
+                ->where('purchase_returns.tenant_id', $tenant->getKey())
+                ->where('purchase_returns.workspace_id', $workspace->getKey())
+                ->whereIn('purchase_returns.purchase_order_id', $orderIds)
+                ->orderBy('purchase_returns.id')
+                ->get([
+                    'purchase_returns.id',
+                    'purchase_returns.purchase_order_id',
+                    'purchase_returns.reason',
+                    'purchase_returns.created_at',
+                    'refunds.id as cash_refund_id',
+                    'refunds.amount as cash_refund_amount',
+                    'refunds.currency as cash_refund_currency',
+                    'refunds.journal_entry_id as cash_refund_journal_entry_id',
+                    'reversals.reversal_journal_entry_id',
+                    'reversals.reason as reversal_reason',
+                    'reversals.created_at as reversed_at',
+                ])
+                ->groupBy('purchase_order_id');
+
+            $orders->getCollection()->transform(static function (object $order) use ($purchaseReturnHistory): object {
+                $order->purchase_returns = $purchaseReturnHistory->get((int) $order->id, collect())->values()->all();
+
+                return $order;
+            });
+        }
+
         $orderItemsQuery = DB::table($orderItemsTable)->where($orderItemsTable.'.tenant_id', $tenant->id)->where($orderItemsTable.'.workspace_id', $workspace->id)->whereIn($orderItemsTable.'.'.$orderKey, $orderIds)
             ->join('operations_products', function ($join) use ($orderItemsTable) {
                 $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id');
@@ -1317,11 +1385,20 @@ class SharedOperationsService
                 $orderItemsTable.'.entered_quantity',
                 $orderItemsTable.'.entered_unit_id',
                 $orderItemsTable.'.unit_conversion_factor',
-                $orderItemsTable.'.entered_unit_price',
                 'entered_units.name as entered_unit_name',
                 'entered_units.symbol as entered_unit_symbol',
                 $orderItemsTable.'.returned_quantity',
-                ...($canViewFinancials ? [$orderItemsTable.'.unit_price'] : []),
+                ...($canViewFinancials ? [
+                    $orderItemsTable.'.entered_unit_price',
+                    $orderItemsTable.'.unit_price',
+                    ...($section === 'sales' ? [
+                        $orderItemsTable.'.discount_percent',
+                        $orderItemsTable.'.discount_amount',
+                        $orderItemsTable.'.unit_cost_snapshot',
+                        $orderItemsTable.'.gross_margin_percent_snapshot',
+                        $orderItemsTable.'.margin_currency',
+                    ] : []),
+                ] : []),
                 $orderItemsTable.'.created_at',
                 $orderItemsTable.'.updated_at',
                 'operations_products.name as product_name',
@@ -1333,6 +1410,214 @@ class SharedOperationsService
             $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
         }
         $orderItems = $orderItemsQuery->orderBy($orderItemsTable.'.id')->get();
+
+        $supplierPayables = $section === 'purchasing' && $canViewFinancials && $orderIds !== []
+            ? DB::table('financial_payables as payables')
+                ->join('operations_purchase_orders as purchase_orders', function ($join): void {
+                    $join->on('purchase_orders.id', '=', 'payables.purchase_order_id')
+                        ->on('purchase_orders.tenant_id', '=', 'payables.tenant_id')
+                        ->on('purchase_orders.workspace_id', '=', 'payables.workspace_id')
+                        ->on('purchase_orders.currency', '=', 'payables.currency')
+                        ->on('purchase_orders.party_id', '=', 'payables.supplier_party_id');
+                })
+                ->join('operations_warehouses as purchase_warehouses', function ($join): void {
+                    $join->on('purchase_warehouses.id', '=', 'purchase_orders.warehouse_id')
+                        ->on('purchase_warehouses.tenant_id', '=', 'purchase_orders.tenant_id')
+                        ->on('purchase_warehouses.workspace_id', '=', 'purchase_orders.workspace_id');
+                })
+                ->where(function ($query): void {
+                    $query->whereColumn('payables.branch_id', 'purchase_warehouses.branch_id')
+                        ->orWhere(function ($query): void {
+                            $query->whereNull('payables.branch_id')
+                                ->whereNull('purchase_warehouses.branch_id');
+                        });
+                })
+                ->where('payables.tenant_id', $tenant->getKey())
+                ->where('payables.workspace_id', $workspace->getKey())
+                ->whereIn('payables.purchase_order_id', $orderIds)
+                ->whereNull('payables.payroll_slip_id')
+                ->whereNotNull('payables.journal_entry_id')
+                ->whereNotNull('payables.purchase_receipt_id')
+                ->whereIn('payables.status', ['open', 'partially_paid'])
+                ->whereRaw('payables.total_amount > payables.paid_amount')
+                ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('payables.branch_id', $allowedBranchIds))
+                ->orderBy('payables.purchase_order_id')
+                ->orderByDesc('payables.id')
+                ->limit(400)
+                ->get([
+                    'payables.id',
+                    'payables.purchase_order_id',
+                    'payables.purchase_receipt_id',
+                    'payables.document_number',
+                    'payables.currency',
+                    'payables.total_amount',
+                    'payables.paid_amount',
+                    'payables.due_date',
+                ])
+                ->map(static fn (object $payable): array => [
+                    'id' => (int) $payable->id,
+                    'purchaseOrderId' => (int) $payable->purchase_order_id,
+                    'purchaseReceiptId' => (int) $payable->purchase_receipt_id,
+                    'documentNumber' => (string) $payable->document_number,
+                    'currency' => (string) $payable->currency,
+                    'remaining' => Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
+                    'dueDate' => (string) $payable->due_date,
+                ])->values()
+            : collect();
+
+        if ($supplierPayables->isNotEmpty()) {
+            $receiptIds = $supplierPayables
+                ->pluck('purchaseReceiptId')
+                ->filter(static fn ($id): bool => $id !== null)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($receiptIds !== []) {
+                $allocatedReturns = DB::table('operations_purchase_return_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereNotNull('purchase_receipt_item_id')
+                    ->select('tenant_id', 'workspace_id', 'purchase_receipt_item_id')
+                    ->selectRaw('SUM(quantity) AS returned_quantity')
+                    ->groupBy('tenant_id', 'workspace_id', 'purchase_receipt_item_id');
+
+                $legacyReturns = DB::table('operations_purchase_return_items as return_items')
+                    ->join('operations_purchase_returns as purchase_returns', function ($join): void {
+                        $join->on('purchase_returns.id', '=', 'return_items.purchase_return_id')
+                            ->on('purchase_returns.tenant_id', '=', 'return_items.tenant_id')
+                            ->on('purchase_returns.workspace_id', '=', 'return_items.workspace_id');
+                    })
+                    ->where('return_items.tenant_id', $tenant->getKey())
+                    ->where('return_items.workspace_id', $workspace->getKey())
+                    ->whereIn('purchase_returns.purchase_order_id', $orderIds)
+                    ->whereNull('return_items.purchase_receipt_item_id')
+                    ->select([
+                        'return_items.tenant_id',
+                        'return_items.workspace_id',
+                        'purchase_returns.purchase_order_id',
+                        'return_items.purchase_order_item_id',
+                    ])
+                    ->selectRaw('SUM(return_items.quantity) AS returned_quantity')
+                    ->groupBy(
+                        'return_items.tenant_id',
+                        'return_items.workspace_id',
+                        'purchase_returns.purchase_order_id',
+                        'return_items.purchase_order_item_id',
+                    );
+
+                $receiptItemsByReceipt = DB::table('operations_purchase_receipt_items as receipt_items')
+                    ->join('operations_purchase_receipts as receipts', function ($join): void {
+                        $join->on('receipts.id', '=', 'receipt_items.receipt_id')
+                            ->on('receipts.tenant_id', '=', 'receipt_items.tenant_id')
+                            ->on('receipts.workspace_id', '=', 'receipt_items.workspace_id');
+                    })
+                    ->join('operations_purchase_order_items as order_items', function ($join): void {
+                        $join->on('order_items.id', '=', 'receipt_items.purchase_order_item_id')
+                            ->on('order_items.tenant_id', '=', 'receipt_items.tenant_id')
+                            ->on('order_items.workspace_id', '=', 'receipt_items.workspace_id');
+                    })
+                    ->join('operations_products as products', function ($join): void {
+                        $join->on('products.id', '=', 'order_items.product_id')
+                            ->on('products.tenant_id', '=', 'order_items.tenant_id')
+                            ->on('products.workspace_id', '=', 'order_items.workspace_id');
+                    })
+                    ->leftJoinSub($allocatedReturns, 'allocated_returns', function ($join): void {
+                        $join->on('allocated_returns.tenant_id', '=', 'receipt_items.tenant_id')
+                            ->on('allocated_returns.workspace_id', '=', 'receipt_items.workspace_id')
+                            ->on('allocated_returns.purchase_receipt_item_id', '=', 'receipt_items.id');
+                    })
+                    ->leftJoinSub($legacyReturns, 'legacy_returns', function ($join): void {
+                        $join->on('legacy_returns.tenant_id', '=', 'receipt_items.tenant_id')
+                            ->on('legacy_returns.workspace_id', '=', 'receipt_items.workspace_id')
+                            ->on('legacy_returns.purchase_order_id', '=', 'receipts.purchase_order_id')
+                            ->on('legacy_returns.purchase_order_item_id', '=', 'receipt_items.purchase_order_item_id');
+                    })
+                    ->where('receipt_items.tenant_id', $tenant->getKey())
+                    ->where('receipt_items.workspace_id', $workspace->getKey())
+                    ->whereIn('receipt_items.receipt_id', $receiptIds)
+                    ->get([
+                        'receipt_items.id as purchase_receipt_item_id',
+                        'receipt_items.receipt_id',
+                        'receipt_items.purchase_order_item_id',
+                        'receipt_items.quantity',
+                        'products.id as product_id',
+                        'products.name as product_name',
+                        'allocated_returns.returned_quantity as allocated_returned_quantity',
+                        'legacy_returns.returned_quantity as legacy_returned_quantity',
+                        DB::raw('(SELECT COUNT(*) FROM operations_purchase_receipts AS scoped_receipts WHERE scoped_receipts.tenant_id = receipts.tenant_id AND scoped_receipts.workspace_id = receipts.workspace_id AND scoped_receipts.purchase_order_id = receipts.purchase_order_id) AS receipt_count'),
+                        DB::raw('(SELECT COUNT(*) FROM operations_purchase_receipt_items AS same_receipt_items WHERE same_receipt_items.tenant_id = receipt_items.tenant_id AND same_receipt_items.workspace_id = receipt_items.workspace_id AND same_receipt_items.receipt_id = receipt_items.receipt_id AND same_receipt_items.purchase_order_item_id = receipt_items.purchase_order_item_id) AS receipt_item_count'),
+                    ])
+                    ->map(function (object $item): array {
+                        $allocated = (string) ($item->allocated_returned_quantity ?? '0.0000');
+                        $legacy = (string) ($item->legacy_returned_quantity ?? '0.0000');
+                        $alreadyReturned = Decimal::add($allocated, $legacy);
+                        $ambiguousLegacyHistory = Decimal::compare($legacy, '0') > 0
+                            && ((int) $item->receipt_count > 1 || (int) $item->receipt_item_count > 1);
+                        $remaining = $ambiguousLegacyHistory || Decimal::compare((string) $item->quantity, $alreadyReturned) <= 0
+                            ? '0.0000'
+                            : Decimal::subtract((string) $item->quantity, $alreadyReturned);
+
+                        return [
+                            'receipt_id' => (int) $item->receipt_id,
+                            'purchaseReceiptItemId' => (int) $item->purchase_receipt_item_id,
+                            'orderItemId' => (int) $item->purchase_order_item_id,
+                            'productId' => (int) $item->product_id,
+                            'productName' => (string) $item->product_name,
+                            'quantity' => (string) $item->quantity,
+                            'returnedQuantity' => $alreadyReturned,
+                            'remainingQuantity' => $remaining,
+                        ];
+                    })
+                    ->groupBy('receipt_id');
+
+                $supplierPayables = $supplierPayables->map(static function (array $payable) use ($receiptItemsByReceipt): array {
+                    return [
+                        ...$payable,
+                        'receiptItems' => $receiptItemsByReceipt->get((int) $payable['purchaseReceiptId'], collect())->values()->all(),
+                    ];
+                })->values();
+            }
+        }
+
+        $discountApprovals = collect();
+        $salesDiscountPolicy = null;
+        if ($section === 'sales') {
+            $discountApprovals = DB::table('operations_sales_order_discount_approvals as approvals')
+                ->where('approvals.tenant_id', $tenant->getKey())
+                ->where('approvals.workspace_id', $workspace->getKey())
+                ->whereIn('approvals.sale_order_id', $orderIds)
+                ->join('users as approvers', 'approvers.id', '=', 'approvals.approved_by')
+                ->orderBy('approvals.sale_order_id')
+                ->orderBy('approvals.approval_level')
+                ->get([
+                    'approvals.id',
+                    'approvals.sale_order_id',
+                    'approvals.approval_level',
+                    'approvals.approved_by',
+                    'approvals.approved_at',
+                    'approvers.name as approver_name',
+                    ...($canViewFinancials ? ['approvals.reason'] : []),
+                ])
+                ->groupBy('sale_order_id');
+
+            if ($canViewFinancials) {
+                $policy = DB::table('operations_sales_discount_policies')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->first();
+
+                $salesDiscountPolicy = [
+                    'configured' => $policy !== null,
+                    'max_discount_percent' => $policy ? (string) $policy->max_discount_percent : '0.00',
+                    'approval_level_1_threshold_percent' => $policy ? (string) $policy->approval_level_1_threshold_percent : '0.00',
+                    'approval_level_2_threshold_percent' => $policy ? (string) $policy->approval_level_2_threshold_percent : '0.00',
+                    'minimum_margin_percent' => $policy ? (string) $policy->minimum_margin_percent : '0.00',
+                    'revision' => $policy ? (int) $policy->revision : 0,
+                ];
+            }
+        }
+
         $shiftsQuery = $scope(DB::table('operations_cash_shifts'));
         if (! $canViewFinancials) {
             $shiftsQuery->whereRaw('1 = 0');
@@ -1456,7 +1741,8 @@ class SharedOperationsService
             'records' => [
                 'parties' => $parties, 'products' => $products, 'warehouses' => $warehouses,
                 'balances' => $balances, 'traceabilityBalances' => $traceabilityBalances,
-                'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems, 'shifts' => $shifts,
+                'movements' => $movements, 'orders' => $orders, 'orderItems' => $orderItems,
+                'discountApprovals' => $discountApprovals, 'salesDiscountPolicy' => $salesDiscountPolicy, 'shifts' => $shifts,
                 'transfers' => $transfers, 'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
                 'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
                 'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
@@ -1491,12 +1777,13 @@ class SharedOperationsService
                     ->where('status', 'active')
                     ->orderBy('name')
                     ->get(['id', 'name']),
+                'supplierPayables' => $supplierPayables,
                 'accounts' => $canViewFinancials
                     ? $scope(DB::table('financial_accounts'))
                         ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('branch_id', $allowedBranchIds))
                         ->where('is_active', true)
                         ->orderBy('name')
-                        ->get(['id', 'name', 'currency', 'branch_id'])
+                        ->get(['id', 'name', 'type', 'currency', 'branch_id'])
                     : collect(),
                 'incomeCategories' => $canViewFinancials
                     ? $scope(DB::table('financial_categories'))->where('type', 'income')->where('is_active', true)->get(['id', 'name'])
@@ -5534,6 +5821,21 @@ class SharedOperationsService
             $table = $kind === 'purchase' ? 'operations_purchase_orders' : 'operations_sales_orders';
             $itemsTable = $kind === 'purchase' ? 'operations_purchase_order_items' : 'operations_sales_order_items';
             $partyId = $data['party_id'] ?? null;
+            $sourceReferenceInput = $data['source_reference'] ?? null;
+            if ($sourceReferenceInput !== null && ! is_string($sourceReferenceInput)) {
+                throw ValidationException::withMessages(['source_reference' => 'شناسه سند مبدأ باید متن معتبر باشد.']);
+            }
+            $sourceReference = filled($sourceReferenceInput) ? trim((string) $sourceReferenceInput) : null;
+            if ($sourceReference !== null && mb_strlen($sourceReference) > 100) {
+                throw ValidationException::withMessages(['source_reference' => 'شناسه سند مبدأ نباید بیشتر از ۱۰۰ نویسه باشد.']);
+            }
+            if ($sourceReference !== null && DB::table($kind === 'purchase' ? 'operations_purchase_orders' : 'operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('source_reference', $sourceReference)
+                ->exists()) {
+                throw ValidationException::withMessages(['source_reference' => 'این شناسه سند مبدأ قبلاً در همین Workspace ثبت شده است.']);
+            }
             $priceListId = $kind === 'sale' && isset($data['price_list_id'])
                 ? (int) $data['price_list_id']
                 : null;
@@ -5554,6 +5856,8 @@ class SharedOperationsService
             if (! $warehouse) {
                 throw ValidationException::withMessages(['warehouse_id' => 'انبار معتبر نیست.']);
             }
+
+            $warehouseBranchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
 
             $priceList = null;
             $priceListItems = collect();
@@ -5591,10 +5895,112 @@ class SharedOperationsService
                     ->keyBy('product_id');
             }
 
+            $discountPolicy = null;
+            $discountMaximum = '0.00';
+            $approvalLevelOneThreshold = '0.00';
+            $approvalLevelTwoThreshold = '0.00';
+            $discountPolicyRevision = null;
+            $minimumMarginPercent = '0.00';
+            $discountReason = null;
+
+            if ($kind === 'sale') {
+                $discountPolicy = DB::table('operations_sales_discount_policies')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($discountPolicy) {
+                    $discountMaximum = (string) $discountPolicy->max_discount_percent;
+                    $approvalLevelOneThreshold = (string) $discountPolicy->approval_level_1_threshold_percent;
+                    $approvalLevelTwoThreshold = (string) $discountPolicy->approval_level_2_threshold_percent;
+                    $minimumMarginPercent = (string) $discountPolicy->minimum_margin_percent;
+                    $discountPolicyRevision = (int) $discountPolicy->revision;
+                }
+
+                $discountReasonInput = $data['discount_reason'] ?? null;
+                if ($discountReasonInput !== null && ! is_string($discountReasonInput)) {
+                    throw ValidationException::withMessages([
+                        'discount_reason' => 'دلیل تخفیف باید متن معتبر باشد.',
+                    ]);
+                }
+                $discountReason = trim((string) ($discountReasonInput ?? ''));
+                if ($discountReason !== '' && mb_strlen($discountReason) > 255) {
+                    throw ValidationException::withMessages([
+                        'discount_reason' => 'دلیل تخفیف نباید بیشتر از ۲۵۵ نویسه باشد.',
+                    ]);
+                }
+            }
+
             $total = '0.0000';
+            $grossTotal = '0.0000';
+            $discountTotal = '0.0000';
+            $maximumAppliedDiscount = '0.00';
+            $productIds = collect($data['items'])
+                ->pluck('product_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $products = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $productIds)
+                ->where('status', 'active')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($products->count() !== $productIds->count()) {
+                throw ValidationException::withMessages([
+                    'items' => 'یکی از کالاها یا خدمات غیرفعال است یا به این Workspace تعلق ندارد.',
+                ]);
+            }
+
+            $lockedWarehouseQuery = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $data['warehouse_id'])
+                ->where('status', 'active');
+
+            if ($warehouseBranchId === null) {
+                $lockedWarehouseQuery->whereNull('branch_id');
+            } else {
+                $lockedWarehouseQuery->where('branch_id', $warehouseBranchId);
+            }
+
+            $warehouse = $lockedWarehouseQuery->lockForUpdate()->first();
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'انبار در زمان ایجاد سفارش غیرفعال شده یا به شعبه دیگری منتقل شده است.',
+                ]);
+            }
+
+            $trackedProductIds = $kind === 'sale'
+                ? $products
+                    ->filter(static fn (object $product): bool => (bool) $product->track_inventory)
+                    ->keys()
+                    ->map(static fn ($id): int => (int) $id)
+                    ->sort()
+                    ->values()
+                : collect();
+            $stockBalances = $trackedProductIds->isEmpty()
+                ? collect()
+                : DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('warehouse_id', $warehouse->id)
+                    ->whereIn('product_id', $trackedProductIds)
+                    ->orderBy('product_id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('product_id');
+
             $lines = [];
             foreach ($data['items'] as $line) {
-                $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $line['product_id'])->where('status', 'active')->first();
+                $product = $products->get((int) $line['product_id']);
                 if (! $product) {
                     throw ValidationException::withMessages(['items' => 'یکی از کالاها یا خدمات معتبر نیست.']);
                 }
@@ -5665,8 +6071,80 @@ class SharedOperationsService
                     $lineTotal = Decimal::multiply($enteredQuantity, $enteredUnitPrice);
                 }
 
-                $total = Decimal::add($total, $lineTotal);
-                $lines[] = [
+                $discountPercentInput = $line['discount_percent'] ?? '0';
+                if (! is_string($discountPercentInput) && ! is_int($discountPercentInput)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'درصد تخفیف باید عددی معتبر باشد.',
+                    ]);
+                }
+                $discountPercent = trim((string) $discountPercentInput);
+                if (preg_match('/^(?:0|[1-9][0-9]{0,2})(?:\.\d{1,2})?$/D', $discountPercent) !== 1
+                    || Decimal::compare($discountPercent, '100.00') > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'درصد تخفیف هر قلم باید بین صفر تا ۱۰۰ و حداکثر با دو رقم اعشار باشد.',
+                    ]);
+                }
+
+                if ($kind !== 'sale' && Decimal::compare($discountPercent, '0') > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'تخفیف قلم در نسخه فعلی فقط برای سفارش فروش پشتیبانی می‌شود.',
+                    ]);
+                }
+
+                if ($kind === 'sale' && Decimal::compare($discountPercent, $discountMaximum) > 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'درصد تخفیف از سقف مجاز سیاست فروش Workspace بیشتر است.',
+                    ]);
+                }
+
+                $discountAmount = $kind === 'sale'
+                    ? Decimal::multiplyDivide($lineTotal, $discountPercent, '100.00')
+                    : '0.0000';
+                $netLineTotal = Decimal::subtract($lineTotal, $discountAmount);
+                $grossTotal = Decimal::add($grossTotal, $lineTotal);
+                $discountTotal = Decimal::add($discountTotal, $discountAmount);
+                $total = Decimal::add($total, $netLineTotal);
+
+                if (Decimal::compare($discountPercent, $maximumAppliedDiscount) > 0) {
+                    $maximumAppliedDiscount = $discountPercent;
+                }
+
+                $unitCostSnapshot = null;
+                $grossMarginSnapshot = null;
+                $marginCurrency = null;
+
+                if ($kind === 'sale' && $product->track_inventory) {
+                    $balance = $stockBalances->get((int) $product->id);
+                    if ($balance !== null
+                        && $balance->average_unit_cost !== null
+                        && $balance->valuation_currency !== null
+                        && strtoupper((string) $balance->valuation_currency) === strtoupper((string) $data['currency'])) {
+                        $unitCostSnapshot = Decimal::add((string) $balance->average_unit_cost, '0');
+                        $netUnitPrice = Decimal::multiplyDivide(
+                            $price,
+                            Decimal::subtract('100.00', $discountPercent),
+                            '100.00',
+                        );
+                        $grossMarginSnapshot = $this->grossMarginPercent($netUnitPrice, $unitCostSnapshot);
+                        $marginCurrency = strtoupper((string) $balance->valuation_currency);
+                    }
+
+                    if (Decimal::compare($minimumMarginPercent, '0') > 0) {
+                        if ($unitCostSnapshot === null || $grossMarginSnapshot === null || $marginCurrency === null) {
+                            throw ValidationException::withMessages([
+                                'minimum_margin_percent' => 'برای کنترل حاشیه سود این کالا، ارزش‌گذاری موجودی با همان ارز سفارش لازم است؛ ابتدا بهای میانگین موجودی را ثبت یا اصلاح کنید.',
+                            ]);
+                        }
+
+                        if (Decimal::compare($grossMarginSnapshot, $minimumMarginPercent) < 0) {
+                            throw ValidationException::withMessages([
+                                'items' => 'حاشیه سود ناخالص یکی از کالاهای موجودی‌دار از حداقل سیاست فروش Workspace کمتر است.',
+                            ]);
+                        }
+                    }
+                }
+
+                $lineRecord = [
                     'product_id' => $product->id,
                     'quantity' => $quantity,
                     'unit_price' => $price,
@@ -5683,10 +6161,41 @@ class SharedOperationsService
                     'weight_recorded_by' => $weight['weight_recorded_by'],
                     'weight_recorded_at' => $weight['weight_recorded_at'],
                 ];
+                if ($kind === 'sale') {
+                    $lineRecord['discount_percent'] = $discountPercent;
+                    $lineRecord['discount_amount'] = $discountAmount;
+                    $lineRecord['unit_cost_snapshot'] = $unitCostSnapshot;
+                    $lineRecord['gross_margin_percent_snapshot'] = $grossMarginSnapshot;
+                    $lineRecord['margin_currency'] = $marginCurrency;
+                }
+                $lines[] = $lineRecord;
             }
             if (filled($data['idempotency_key'] ?? null) && DB::table($table)->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این سفارش قبلاً ثبت شده است.']);
             }
+            $hasDiscount = Decimal::compare($discountTotal, '0') > 0;
+            if ($kind === 'sale' && $hasDiscount && mb_strlen((string) $discountReason) < 5) {
+                throw ValidationException::withMessages([
+                    'discount_reason' => 'برای ثبت تخفیف، دلیل ۵ تا ۲۵۵ نویسه‌ای الزامی است.',
+                ]);
+            }
+
+            $requiredApprovalLevel = 0;
+            if ($kind === 'sale' && $hasDiscount) {
+                if (! $discountPolicy || Decimal::compare($discountMaximum, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'discount_percent' => 'تا زمان تعریف سیاست تخفیف Workspace، ثبت تخفیف مجاز نیست.',
+                    ]);
+                }
+
+                if (Decimal::compare($maximumAppliedDiscount, $approvalLevelOneThreshold) > 0) {
+                    $requiredApprovalLevel = 1;
+                }
+                if (Decimal::compare($maximumAppliedDiscount, $approvalLevelTwoThreshold) > 0) {
+                    $requiredApprovalLevel = 2;
+                }
+            }
+
             $number = strtoupper($kind).'-'.now()->format('YmdHis').'-'.strtoupper(bin2hex(random_bytes(3)));
             $orderValues = [
                 'tenant_id' => $tenant->id,
@@ -5699,11 +6208,24 @@ class SharedOperationsService
                 'currency' => strtoupper($data['currency']),
                 'created_by' => $actor->id,
                 'idempotency_key' => $data['idempotency_key'] ?? null,
+                'source_reference' => $sourceReference,
                 'created_at' => now(),
                 'updated_at' => now(),
             ];
             if ($kind === 'sale') {
                 $orderValues['price_list_id'] = $priceList?->id;
+                $orderValues['gross_total_amount'] = $grossTotal;
+                $orderValues['discount_total_amount'] = $discountTotal;
+                $orderValues['discount_reason'] = $hasDiscount ? $discountReason : null;
+                $orderValues['discount_policy_revision'] = $hasDiscount || Decimal::compare($minimumMarginPercent, '0') > 0
+                    ? $discountPolicyRevision
+                    : null;
+                $orderValues['minimum_margin_percent'] = $minimumMarginPercent;
+                $orderValues['discount_approval_required_level'] = $requiredApprovalLevel;
+                $orderValues['discount_approval_completed_level'] = 0;
+                $orderValues['discount_approval_status'] = $requiredApprovalLevel > 0
+                    ? 'pending'
+                    : 'not_required';
             }
             $id = DB::table($table)->insertGetId($orderValues);
             foreach ($lines as $line) {
@@ -5714,6 +6236,13 @@ class SharedOperationsService
             }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.'.$kind.'.draft_created', 'operations_'.$kind.'_order', $id, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $data['warehouse_id']),
+                ...($kind === 'sale' ? [
+                    'gross_total_amount' => $grossTotal,
+                    'discount_total_amount' => $discountTotal,
+                    'discount_policy_revision' => $discountPolicyRevision,
+                    'minimum_margin_percent' => $minimumMarginPercent,
+                    'discount_approval_required_level' => $requiredApprovalLevel,
+                ] : []),
             ]);
 
             return $id;
@@ -5786,6 +6315,13 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['weight' => 'برای اصلاح وزن ابتدا رزرو موجودی سفارش را آزاد کنید.']);
             }
 
+            if ($kind === 'sale'
+                && (int) ($order->discount_approval_completed_level ?? 0) > 0) {
+                throw ValidationException::withMessages([
+                    'weight' => 'پس از ثبت هر مرحله تأیید تخفیف، اصلاح وزن سفارش نیازمند ثبت پیش‌نویس جدید است.',
+                ]);
+            }
+
             $product = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -5819,21 +6355,44 @@ class SharedOperationsService
                 ]);
 
             $newTotal = '0.0000';
+            $newGrossTotal = '0.0000';
+            $newDiscountTotal = '0.0000';
             $items = DB::table($itemsTable)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where($foreignKey, $orderId)
-                ->get(['quantity', 'unit_price']);
+                ->get(['id', 'quantity', 'unit_price', ...($kind === 'sale' ? ['discount_percent'] : [])]);
 
             foreach ($items as $orderItem) {
-                $newTotal = Decimal::add($newTotal, Decimal::multiply((string) $orderItem->quantity, (string) $orderItem->unit_price));
+                $grossLine = Decimal::multiply((string) $orderItem->quantity, (string) $orderItem->unit_price);
+                $discountLine = $kind === 'sale'
+                    ? Decimal::multiplyDivide($grossLine, (string) ($orderItem->discount_percent ?? '0'), '100.00')
+                    : '0.0000';
+                $netLine = Decimal::subtract($grossLine, $discountLine);
+                $newGrossTotal = Decimal::add($newGrossTotal, $grossLine);
+                $newDiscountTotal = Decimal::add($newDiscountTotal, $discountLine);
+                $newTotal = Decimal::add($newTotal, $netLine);
+
+                if ($kind === 'sale') {
+                    DB::table($itemsTable)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $orderItem->id)
+                        ->update(['discount_amount' => $discountLine, 'updated_at' => now()]);
+                }
+            }
+
+            $headerUpdates = ['total_amount' => $newTotal, 'updated_at' => now()];
+            if ($kind === 'sale') {
+                $headerUpdates['gross_total_amount'] = $newGrossTotal;
+                $headerUpdates['discount_total_amount'] = $newDiscountTotal;
             }
 
             DB::table($orderTable)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $orderId)
-                ->update(['total_amount' => $newTotal, 'updated_at' => now()]);
+                ->update($headerUpdates);
 
             $this->audit(
                 $tenant->getKey(),
@@ -5915,6 +6474,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $order->warehouse_id)
                 ->where('status', 'active')
+                ->lockForUpdate()
                 ->first();
 
             if (! $warehouse) {
@@ -5925,12 +6485,26 @@ class SharedOperationsService
             if (DB::table('operations_purchase_receipts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $data['idempotency_key'])->exists()) {
                 throw ValidationException::withMessages(['idempotency_key' => 'این دریافت قبلاً ثبت شده است.']);
             }
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
+            abort_unless($organization, 404);
+
+            $currencyPolicy = app(CurrencyPolicy::class);
+            $organizationCurrency = $currencyPolicy->assertCurrency((string) $organization->currency);
+            $receiptCurrency = $currencyPolicy->assertCurrency((string) $order->currency);
+            $organizationTimezone = (string) ($organization->timezone ?: config('app.timezone', 'UTC'));
+            $receivedAt = now('UTC');
+            $receiptEffectiveOn = $receivedAt->copy()->setTimezone($organizationTimezone)->toDateString();
+
             $receiptId = DB::table('operations_purchase_receipts')->insertGetId([
                 'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
                 'warehouse_id' => $order->warehouse_id, 'idempotency_key' => $data['idempotency_key'],
-                'created_by' => $actor->id, 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                'created_by' => $actor->id, 'received_at' => $receivedAt, 'created_at' => now(), 'updated_at' => now(),
             ]);
             $received = false;
+            $inventoryExchangeRate = null;
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
                 if (! $item) {
@@ -5971,24 +6545,46 @@ class SharedOperationsService
                 if (! $stockUnit) {
                     throw ValidationException::withMessages(['unit_id' => 'واحد پایه کالا برای دریافت پیدا نشد.']);
                 }
-                $already = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
+                $already = $this->sumDecimalValues(
+                    DB::table('operations_purchase_receipt_items')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)
+                        ->where('purchase_order_item_id', $item->id)
+                        ->orderBy('id')
+                        ->pluck('quantity'),
+                );
                 if (Decimal::compare(Decimal::add((string) $already, $quantity), (string) $item->quantity) > 0) {
                     throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
                 }
                 if ($product->track_inventory) {
-                    $organizationCurrency = strtoupper((string) DB::table('organizations')
-                        ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                        ->value('currency'));
-                    $receiptCurrency = strtoupper((string) $order->currency);
-                    if ($organizationCurrency === '' || $receiptCurrency !== $organizationCurrency) {
-                        throw ValidationException::withMessages(['currency' => 'دریافت خرید با ارز عملیاتی Workspace یکسان نیست؛ ثبت نرخ تبدیل تأییدشده هنوز در دسترس نیست.']);
+                    // Stock valuation is always held in the Workspace base
+                    // currency. Receipt/payable snapshots remain in order currency.
+                    if ($inventoryExchangeRate === null) {
+                        $inventoryExchangeRate = $receiptCurrency === $organizationCurrency
+                            ? '1.0000'
+                            : app(ResolveFinancialExchangeRate::class)->execute(
+                                (int) $tenant->getKey(),
+                                (int) $workspace->getKey(),
+                                $organizationCurrency,
+                                $receiptCurrency,
+                                $receiptEffectiveOn,
+                            );
                     }
                     $movementKey = hash('sha256', $data['idempotency_key'].':'.$item->id);
+
+                    $inventoryUnitCost = $receiptCurrency === $organizationCurrency
+                        ? (string) $item->unit_price
+                        : $currencyPolicy->toBase(
+                            (string) $item->unit_price,
+                            $inventoryExchangeRate,
+                            (int) $organization->currency_precision,
+                            (string) $organization->rounding_mode,
+                        );
                     $this->applyStock(
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
                         $quantity, $movementKey,
                         $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id, null,
-                        (string) $item->unit_price, $receiptCurrency,
+                        $inventoryUnitCost, $organizationCurrency,
                         $quantity, (int) $stockUnit->id, '1.0000',
                         allowTraceabilityInflow: $traceabilityScans !== [],
                     );
@@ -6047,7 +6643,14 @@ class SharedOperationsService
             $allItems = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->get();
             $complete = true;
             foreach ($allItems as $orderedItem) {
-                $receivedQty = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $orderedItem->id)->sum('quantity');
+                $receivedQty = $this->sumDecimalValues(
+                    DB::table('operations_purchase_receipt_items')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)
+                        ->where('purchase_order_item_id', $orderedItem->id)
+                        ->orderBy('id')
+                        ->pluck('quantity'),
+                );
                 if (Decimal::compare((string) $receivedQty, (string) $orderedItem->quantity) < 0) {
                     $complete = false;
                 }
@@ -6102,6 +6705,282 @@ class SharedOperationsService
         });
     }
 
+    /**
+     * Return the Workspace-owned sales discount policy. No policy means
+     * discounts remain disabled until a finance manager configures one.
+     *
+     * @return array<string, mixed>
+     */
+    public function salesDiscountPolicy(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $policy = DB::table('operations_sales_discount_policies')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first();
+
+        return [
+            'configured' => $policy !== null,
+            'max_discount_percent' => $policy ? (string) $policy->max_discount_percent : '0.00',
+            'approval_level_1_threshold_percent' => $policy ? (string) $policy->approval_level_1_threshold_percent : '0.00',
+            'approval_level_2_threshold_percent' => $policy ? (string) $policy->approval_level_2_threshold_percent : '0.00',
+            'minimum_margin_percent' => $policy ? (string) $policy->minimum_margin_percent : '0.00',
+            'revision' => $policy ? (int) $policy->revision : 0,
+        ];
+    }
+
+    /**
+     * Configure the Workspace discount ceiling and the two approval bands.
+     * Policy changes are revisioned and audited; pending orders retain the
+     * policy revision and approval level captured when they were created.
+     */
+    public function updateSalesDiscountPolicy(
+        int $workspaceId,
+        User $actor,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $actor, $data): void {
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+            $this->assertFinanceWritePermission((int) $workspace->getKey(), $actor);
+
+            DB::table('workspaces')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id']);
+
+            $maximum = $this->normalizeDiscountPercent(
+                $data['max_discount_percent'] ?? null,
+                'max_discount_percent',
+            );
+            $levelOne = $this->normalizeDiscountPercent(
+                $data['approval_level_1_threshold_percent'] ?? null,
+                'approval_level_1_threshold_percent',
+            );
+            $levelTwo = $this->normalizeDiscountPercent(
+                $data['approval_level_2_threshold_percent'] ?? null,
+                'approval_level_2_threshold_percent',
+            );
+            $minimumMargin = $this->normalizeDiscountPercent(
+                $data['minimum_margin_percent'] ?? '0.00',
+                'minimum_margin_percent',
+            );
+
+            if (Decimal::compare($levelOne, $maximum) > 0
+                || Decimal::compare($levelTwo, $maximum) > 0
+                || Decimal::compare($levelTwo, $levelOne) < 0) {
+                throw ValidationException::withMessages([
+                    'approval_level_2_threshold_percent' => 'سقف تخفیف باید حداقل برابر هر دو آستانه باشد و آستانه تأیید دوم نباید از آستانه اول کمتر باشد.',
+                ]);
+            }
+
+            $current = DB::table('operations_sales_discount_policies')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->lockForUpdate()
+                ->first(['id', 'revision']);
+
+            $revision = $current ? ((int) $current->revision + 1) : 1;
+            $values = [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'max_discount_percent' => $maximum,
+                'minimum_margin_percent' => $minimumMargin,
+                'approval_level_1_threshold_percent' => $levelOne,
+                'approval_level_2_threshold_percent' => $levelTwo,
+                'revision' => $revision,
+                'updated_by' => $actor->getKey(),
+                'updated_at' => now(),
+            ];
+
+            if ($current) {
+                DB::table('operations_sales_discount_policies')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $current->id)
+                    ->update($values);
+            } else {
+                $values['created_at'] = now();
+                $policyId = (int) DB::table('operations_sales_discount_policies')->insertGetId($values);
+            }
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'operations.sales.discount_policy.updated',
+                'operations_sales_discount_policy',
+                $current ? (int) $current->id : $policyId,
+                [
+                    'max_discount_percent' => $maximum,
+                    'minimum_margin_percent' => $minimumMargin,
+                    'approval_level_1_threshold_percent' => $levelOne,
+                    'approval_level_2_threshold_percent' => $levelTwo,
+                    'revision' => $revision,
+                ],
+            );
+        });
+    }
+
+    /**
+     * Calculate gross margin percentage against a positive selling price using
+     * decimal arithmetic. Negative values are retained so below-cost pricing is
+     * never rounded up to zero.
+     */
+    private function grossMarginPercent(string $unitPrice, string $unitCost): ?string
+    {
+        if (Decimal::compare($unitPrice, '0') <= 0) {
+            return null;
+        }
+
+        $comparison = Decimal::compare($unitPrice, $unitCost);
+        if ($comparison === 0) {
+            return '0.0000';
+        }
+
+        $difference = $comparison > 0
+            ? Decimal::subtract($unitPrice, $unitCost)
+            : Decimal::subtract($unitCost, $unitPrice);
+        $margin = Decimal::multiplyDivide($difference, '100.0000', $unitPrice);
+
+        return $comparison > 0 ? $margin : '-'.$margin;
+    }
+
+    /**
+     * Approve the next required level for a discounted sales order.
+     * Level two requires finance.manage and a different user from level one.
+     */
+    public function approveSaleOrderDiscount(
+        int $workspaceId,
+        int $orderId,
+        User $actor,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data): void {
+            $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_sales_orders', $orderId) ?? [];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $order = DB::table('operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order || $order->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'order' => 'تأیید تخفیف فقط برای پیش‌نویس سفارش فروش امکان‌پذیر است.',
+                ]);
+            }
+
+            if ((int) $order->created_by === (int) $actor->getKey()) {
+                throw ValidationException::withMessages([
+                    'discount_approval' => 'ثبت‌کننده سفارش نمی‌تواند تخفیف همان سفارش را تأیید کند؛ تأیید باید توسط کاربر مجاز دیگری انجام شود.',
+                ]);
+            }
+
+            $requiredLevel = (int) $order->discount_approval_required_level;
+            $completedLevel = (int) $order->discount_approval_completed_level;
+            $nextLevel = $completedLevel + 1;
+
+            if ($requiredLevel < 1
+                || $completedLevel >= $requiredLevel
+                || $nextLevel > 2
+                || $order->discount_approval_status === 'not_required') {
+                throw ValidationException::withMessages([
+                    'discount_approval' => 'این سفارش مرحله تأیید تخفیف باز ندارد.',
+                ]);
+            }
+
+            if ($nextLevel === 2) {
+                $this->assertFinanceWritePermission((int) $workspace->getKey(), $actor);
+                $firstApproval = DB::table('operations_sales_order_discount_approvals')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('sale_order_id', $orderId)
+                    ->where('approval_level', 1)
+                    ->first(['approved_by']);
+
+                if (! $firstApproval || (int) $firstApproval->approved_by === (int) $actor->getKey()) {
+                    throw ValidationException::withMessages([
+                        'discount_approval' => 'تأیید دوم باید توسط مدیر مالی متفاوت از تأییدکننده مرحله اول ثبت شود.',
+                    ]);
+                }
+            }
+
+            $reasonInput = $data['reason'] ?? null;
+            if (! is_string($reasonInput)) {
+                throw ValidationException::withMessages([
+                    'reason' => 'شرح تأیید باید متن معتبر باشد.',
+                ]);
+            }
+            $reason = trim($reasonInput);
+            if (mb_strlen($reason) < 5 || mb_strlen($reason) > 255) {
+                throw ValidationException::withMessages([
+                    'reason' => 'شرح تأیید باید بین ۵ تا ۲۵۵ نویسه باشد.',
+                ]);
+            }
+
+            $approvalId = (int) DB::table('operations_sales_order_discount_approvals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'sale_order_id' => $orderId,
+                'approval_level' => $nextLevel,
+                'approved_by' => $actor->getKey(),
+                'reason' => $reason,
+                'approved_at' => now(),
+                'created_at' => now(),
+            ]);
+
+            $fullyApproved = $nextLevel >= $requiredLevel;
+            DB::table('operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $orderId)
+                ->update([
+                    'discount_approval_completed_level' => $nextLevel,
+                    'discount_approval_status' => $fullyApproved ? 'approved' : 'pending',
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                $tenant->getKey(),
+                $workspace->getKey(),
+                $actor->getKey(),
+                'operations.sales.discount_approved',
+                'operations_sales_order_discount_approval',
+                $approvalId,
+                [
+                    'sale_order_id' => $orderId,
+                    'approval_level' => $nextLevel,
+                    'required_level' => $requiredLevel,
+                    'fully_approved' => $fullyApproved,
+                    'discount_policy_revision' => $order->discount_policy_revision === null
+                        ? null
+                        : (int) $order->discount_policy_revision,
+                ],
+            );
+        });
+    }
+
+    private function normalizeDiscountPercent(mixed $value, string $field): string
+    {
+        if (! is_string($value) && ! is_int($value)) {
+            throw ValidationException::withMessages([
+                $field => 'درصد باید مقدار عددی معتبر داشته باشد.',
+            ]);
+        }
+
+        $raw = trim((string) $value);
+        if (preg_match('/^(?:0|[1-9][0-9]{0,2})(?:\\.\\d{1,2})?$/D', $raw) !== 1
+            || Decimal::compare($raw, '100.00') > 0) {
+            throw ValidationException::withMessages([
+                $field => 'درصد باید بین صفر تا ۱۰۰ و حداکثر با دو رقم اعشار باشد.',
+            ]);
+        }
+
+        return Decimal::add($raw, '0');
+    }
+
     public function postSale(int $workspaceId, int $orderId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
@@ -6110,6 +6989,13 @@ class SharedOperationsService
             $order = DB::table('operations_sales_orders')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $orderId)->lockForUpdate()->first();
             if (! $order || $order->status !== 'draft') {
                 throw ValidationException::withMessages(['order' => 'سفارش فروش قبلاً ثبت شده یا معتبر نیست.']);
+            }
+
+            if ((int) $order->discount_approval_required_level > (int) $order->discount_approval_completed_level
+                || ((int) $order->discount_approval_required_level > 0 && $order->discount_approval_status !== 'approved')) {
+                throw ValidationException::withMessages([
+                    'discount_approval' => 'تا تکمیل تمام مراحل تأیید تخفیف، نهایی‌سازی سفارش فروش مجاز نیست.',
+                ]);
             }
             $warehouse = DB::table('operations_warehouses')
                 ->where('tenant_id', $tenant->getKey())
@@ -6124,6 +7010,7 @@ class SharedOperationsService
                 ]);
             }
 
+            $warehouseBranchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
             $lines = DB::table('operations_sales_order_items')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
@@ -6155,6 +7042,121 @@ class SharedOperationsService
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
+
+            $lockedWarehouseQuery = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->where('status', 'active');
+
+            if ($warehouseBranchId === null) {
+                $lockedWarehouseQuery->whereNull('branch_id');
+            } else {
+                $lockedWarehouseQuery->where('branch_id', $warehouseBranchId);
+            }
+
+            $warehouse = $lockedWarehouseQuery->lockForUpdate()->first();
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'انبار در زمان نهایی‌سازی فروش غیرفعال شده یا به شعبه دیگری منتقل شده است.',
+                ]);
+            }
+
+            $minimumMarginPercent = Decimal::add((string) ($order->minimum_margin_percent ?? '0.00'), '0');
+            $trackedInventoryLineCount = 0;
+            $marginAuditSnapshots = [];
+            $trackedProductIds = $products
+                ->filter(static fn (object $product): bool => (bool) $product->track_inventory)
+                ->keys()
+                ->map(static fn ($id): int => (int) $id)
+                ->sort()
+                ->values();
+
+            // Match reservation/create lock order: catalog rows, stock rows,
+            // then reservation rows. This revalidates margin against the
+            // current weighted-average inventory cost before the sale posts.
+            $stockBalances = $trackedProductIds->isEmpty()
+                ? collect()
+                : DB::table('operations_stock_balances')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('warehouse_id', $order->warehouse_id)
+                    ->whereIn('product_id', $trackedProductIds)
+                    ->orderBy('product_id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('product_id');
+
+            foreach ($lines as $line) {
+                $product = $products->get((int) $line->product_id);
+                if (! $product || $product->status !== 'active') {
+                    throw ValidationException::withMessages([
+                        'items' => 'محصول سفارش غیرفعال شده و قابل نهایی‌سازی نیست.',
+                    ]);
+                }
+
+                if (! $product->track_inventory) {
+                    continue;
+                }
+
+                $trackedInventoryLineCount++;
+                $balance = $stockBalances->get((int) $line->product_id);
+                $currentUnitCost = $balance?->average_unit_cost !== null
+                    ? Decimal::add((string) $balance->average_unit_cost, '0')
+                    : null;
+                $currentMarginCurrency = $balance?->valuation_currency !== null
+                    ? strtoupper((string) $balance->valuation_currency)
+                    : null;
+
+                // Preserve the draft cost snapshot if the balance has since
+                // lost its valuation; only a currently valued balance can
+                // satisfy a non-zero minimum-margin policy at posting time.
+                $unitCostSnapshot = $currentUnitCost
+                    ?? ($line->unit_cost_snapshot !== null
+                        ? Decimal::add((string) $line->unit_cost_snapshot, '0')
+                        : null);
+                $marginCurrency = $currentMarginCurrency
+                    ?? ($line->margin_currency !== null ? strtoupper((string) $line->margin_currency) : null);
+                $grossMarginSnapshot = null;
+
+                if ($unitCostSnapshot !== null && $marginCurrency === strtoupper((string) $order->currency)) {
+                    $netUnitPrice = Decimal::multiplyDivide(
+                        (string) $line->unit_price,
+                        Decimal::subtract('100.00', (string) ($line->discount_percent ?? '0.00')),
+                        '100.00',
+                    );
+                    $grossMarginSnapshot = $this->grossMarginPercent($netUnitPrice, $unitCostSnapshot);
+                }
+
+                if (Decimal::compare($minimumMarginPercent, '0') > 0
+                    && ($currentUnitCost === null
+                        || $currentMarginCurrency !== strtoupper((string) $order->currency)
+                        || $grossMarginSnapshot === null
+                        || Decimal::compare($grossMarginSnapshot, $minimumMarginPercent) < 0)) {
+                    throw ValidationException::withMessages([
+                        'minimum_margin_percent' => 'حاشیه سود فعلی یکی از کالاهای سفارش با حداقل سیاست ثبت‌شده سازگار نیست؛ بهای موجودی یا قیمت فروش را بازبینی کنید.',
+                    ]);
+                }
+
+                DB::table('operations_sales_order_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('sale_order_id', $orderId)
+                    ->where('id', $line->id)
+                    ->update([
+                        'unit_cost_snapshot' => $unitCostSnapshot,
+                        'gross_margin_percent_snapshot' => $grossMarginSnapshot,
+                        'margin_currency' => $marginCurrency,
+                        'updated_at' => now(),
+                    ]);
+
+                $marginAuditSnapshots[] = [
+                    'sale_order_item_id' => (int) $line->id,
+                    'product_id' => (int) $line->product_id,
+                    'gross_margin_percent' => $grossMarginSnapshot,
+                    'currency' => $marginCurrency,
+                ];
+            }
 
             $stockReservations = DB::table('operations_stock_reservations')
                 ->where('tenant_id', $tenant->id)
@@ -6362,8 +7364,29 @@ class SharedOperationsService
                 );
             }
 
+            $valuedMarginSnapshotCount = count(array_filter(
+                $marginAuditSnapshots,
+                static fn (array $snapshot): bool => $snapshot['gross_margin_percent'] !== null
+                    && $snapshot['currency'] !== null,
+            ));
+
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.posted', 'operations_sale_order', $orderId, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
+                'currency' => (string) $order->currency,
+                'gross_total_amount' => (string) ($order->gross_total_amount ?? $order->total_amount),
+                'discount_total_amount' => (string) ($order->discount_total_amount ?? '0.0000'),
+                'discount_policy_revision' => $order->discount_policy_revision === null
+                    ? null
+                    : (int) $order->discount_policy_revision,
+                'discount_approval_required_level' => (int) ($order->discount_approval_required_level ?? 0),
+                'discount_approval_completed_level' => (int) ($order->discount_approval_completed_level ?? 0),
+                'discount_approval_status' => (string) ($order->discount_approval_status ?? 'not_required'),
+                'minimum_margin_percent' => $minimumMarginPercent,
+                'minimum_margin_enforced' => Decimal::compare($minimumMarginPercent, '0') > 0,
+                'tracked_inventory_line_count' => $trackedInventoryLineCount,
+                'valued_margin_snapshot_count' => $valuedMarginSnapshotCount,
+                'unvalued_margin_snapshot_count' => max(0, $trackedInventoryLineCount - $valuedMarginSnapshotCount),
+                'margin_snapshots' => $marginAuditSnapshots,
             ]);
         });
     }
@@ -6392,9 +7415,88 @@ class SharedOperationsService
         return [$idempotencyKey, $reason];
     }
 
+    /**
+     * Hash the complete financial and inventory effect of a return request.
+     * Item order is irrelevant, but quantities, reason, actor and any refund
+     * account/category/amount are part of the idempotent payload.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function returnRequestPayloadHash(
+        int $orderId,
+        User $actor,
+        string $reason,
+        array $data,
+        bool $includeCategory = true,
+    ): string {
+        $items = array_map(static function (array $item): array {
+            $normalized = [
+                'order_item_id' => (int) $item['order_item_id'],
+                'quantity' => Decimal::add((string) $item['quantity'], '0.0000'),
+            ];
+
+            if (isset($item['purchase_receipt_item_id'])) {
+                $normalized['purchase_receipt_item_id'] = (int) $item['purchase_receipt_item_id'];
+            }
+
+            return $normalized;
+        }, $data['items']);
+
+        usort($items, static fn (array $left, array $right): int => $left['order_item_id'] <=> $right['order_item_id']);
+
+        $refundAmount = $data['refund_amount'] ?? null;
+
+        return hash('sha256', json_encode([
+            'order_id' => $orderId,
+            'actor_id' => (int) $actor->getKey(),
+            'reason' => $reason,
+            'items' => $items,
+            'refund_amount' => $refundAmount === null
+                ? null
+                : Decimal::add((string) $refundAmount, '0.0000'),
+            'financial_account_id' => isset($data['financial_account_id'])
+                ? (int) $data['financial_account_id']
+                : null,
+            'category_id' => $includeCategory && isset($data['category_id'])
+                ? (int) $data['category_id']
+                : null,
+            'supplier_credit_note_payable_id' => isset($data['supplier_credit_note_payable_id'])
+                ? (int) $data['supplier_credit_note_payable_id']
+                : null,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
     public function returnPurchase(int $workspaceId, int $orderId, User $actor, array $data): void
     {
-        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data) {
+        $hasRefundAmount = array_key_exists('refund_amount', $data)
+            && $data['refund_amount'] !== null
+            && $data['refund_amount'] !== '';
+        $hasRefundAccount = array_key_exists('financial_account_id', $data)
+            && $data['financial_account_id'] !== null
+            && $data['financial_account_id'] !== '';
+        $hasSupplierCreditNote = array_key_exists('supplier_credit_note_payable_id', $data)
+            && $data['supplier_credit_note_payable_id'] !== null
+            && $data['supplier_credit_note_payable_id'] !== '';
+
+        if ($hasRefundAmount !== $hasRefundAccount) {
+            throw ValidationException::withMessages([
+                ($hasRefundAmount ? 'financial_account_id' : 'refund_amount') => 'مبلغ و حساب بازپرداخت نقدی باید با هم ارائه شوند.',
+            ]);
+        }
+
+        if ($hasRefundAmount && $hasSupplierCreditNote) {
+            throw ValidationException::withMessages([
+                'supplier_credit_note_payable_id' => 'مرجوعی خرید باید فقط از یک مسیر مالی استفاده کند: بازپرداخت نقدی یا اعتبار تأمین‌کننده.',
+            ]);
+        }
+
+        if ($hasSupplierCreditNote && $hasRefundAccount) {
+            throw ValidationException::withMessages([
+                'financial_account_id' => 'حساب نقدی/بانکی فقط در مسیر بازپرداخت نقدی مجاز است، نه اعتبار تأمین‌کننده.',
+            ]);
+        }
+
+        DB::transaction(function () use ($workspaceId, $orderId, $actor, $data, $hasSupplierCreditNote) {
             $this->assertUniqueOrderItemLines($data['items'] ?? []);
             $branchIds = $this->branchIdsForOrder($workspaceId, 'operations_purchase_orders', $orderId) ?? [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
@@ -6403,21 +7505,179 @@ class SharedOperationsService
             if (! $order || ! in_array($order->status, ['partially_received', 'received'], true)) {
                 throw ValidationException::withMessages(['order' => 'فقط سفارش دریافت‌شده قابل برگشت است.']);
             }
-            if (DB::table('operations_purchase_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $idempotencyKey)->exists()) {
-                throw ValidationException::withMessages(['idempotency_key' => 'این برگشت خرید قبلاً ثبت شده است.']);
+
+            $requestPayloadHash = $this->returnRequestPayloadHash($orderId, $actor, $reason, $data, false);
+            $existingReturn = DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first(['id', 'request_payload_hash']);
+
+            if ($existingReturn) {
+                if ($existingReturn->request_payload_hash !== null
+                    && hash_equals((string) $existingReturn->request_payload_hash, $requestPayloadHash)) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید قبلاً برای مرجوعی با اطلاعات متفاوت استفاده شده است؛ برای درخواست جدید کلید تازه بسازید.',
+                ]);
             }
+
+            $supplierCreditReceiptId = null;
+            $supplierCreditReceiptCount = 0;
+            if ($hasSupplierCreditNote) {
+                $selectedPayable = DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', $orderId)
+                    ->where('id', (int) $data['supplier_credit_note_payable_id'])
+                    ->whereNull('payroll_slip_id')
+                    ->whereNotNull('journal_entry_id')
+                    ->whereIn('status', ['open', 'partially_paid'])
+                    ->lockForUpdate()
+                    ->first(['id', 'purchase_receipt_id']);
+
+                if (! $selectedPayable || $selectedPayable->purchase_receipt_id === null) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_note_payable_id' => 'برای اعتبار مرجوعی باید پرداختنی قطعی همان سفارش و دارای رسید مشخص انتخاب شود.',
+                    ]);
+                }
+
+                $selectedReceipt = DB::table('operations_purchase_receipts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', $orderId)
+                    ->where('id', (int) $selectedPayable->purchase_receipt_id)
+                    ->first(['id']);
+
+                if (! $selectedReceipt) {
+                    throw ValidationException::withMessages([
+                        'supplier_credit_note_payable_id' => 'رسید متصل به پرداختنی انتخاب‌شده متعلق به این سفارش نیست.',
+                    ]);
+                }
+
+                $supplierCreditReceiptId = (int) $selectedReceipt->id;
+                $supplierCreditReceiptCount = DB::table('operations_purchase_receipts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', $orderId)
+                    ->count();
+            }
+
             $returnId = DB::table('operations_purchase_returns')->insertGetId([
-                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_order_id' => $orderId,
-                'idempotency_key' => $idempotencyKey, 'reason' => $reason,
-                'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'purchase_order_id' => $orderId,
+                'idempotency_key' => $idempotencyKey,
+                'request_payload_hash' => $requestPayloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->id,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
             $returnTotal = '0.0000';
+            $returnLedgerEntryId = null;
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_purchase_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
                 if (! $item) {
                     throw ValidationException::withMessages(['items' => 'قلم سفارش معتبر نیست.']);
                 }
-                $received = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
+
+                $purchaseReceiptItemId = null;
+                if ($supplierCreditReceiptId !== null) {
+                    $receiptItemCandidates = DB::table('operations_purchase_receipt_items')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('receipt_id', $supplierCreditReceiptId)
+                        ->where('purchase_order_item_id', (int) $item->id)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get(['id', 'quantity']);
+
+                    $requestedReceiptItemId = $line['purchase_receipt_item_id'] ?? null;
+                    if ($requestedReceiptItemId !== null && $requestedReceiptItemId !== '') {
+                        $requestedReceiptItemId = filter_var($requestedReceiptItemId, FILTER_VALIDATE_INT);
+                        if ($requestedReceiptItemId === false || $requestedReceiptItemId < 1) {
+                            throw ValidationException::withMessages([
+                                'items' => 'شناسه ریزقلم رسید برای تخصیص اعتبار تأمین‌کننده معتبر نیست.',
+                            ]);
+                        }
+                        $receiptItem = $receiptItemCandidates->firstWhere('id', $requestedReceiptItemId);
+                    } else {
+                        $receiptItem = $receiptItemCandidates->count() === 1
+                            ? $receiptItemCandidates->first()
+                            : null;
+                    }
+
+                    if ($receiptItem === null) {
+                        throw ValidationException::withMessages([
+                            'items' => 'هر قلم اعتبار تأمین‌کننده باید به یک ریزقلم یکتای رسید انتخاب‌شده تخصیص یابد.',
+                        ]);
+                    }
+
+                    $legacyReturnQuantities = DB::table('operations_purchase_return_items as previous_items')
+                        ->join('operations_purchase_returns as previous_returns', function ($join): void {
+                            $join->on('previous_returns.id', '=', 'previous_items.purchase_return_id')
+                                ->on('previous_returns.tenant_id', '=', 'previous_items.tenant_id')
+                                ->on('previous_returns.workspace_id', '=', 'previous_items.workspace_id');
+                        })
+                        ->where('previous_items.tenant_id', $tenant->getKey())
+                        ->where('previous_items.workspace_id', $workspace->getKey())
+                        ->where('previous_returns.purchase_order_id', $orderId)
+                        ->where('previous_items.purchase_order_item_id', (int) $item->id)
+                        ->whereNull('previous_items.purchase_receipt_item_id')
+                        ->orderBy('previous_items.id')
+                        ->pluck('previous_items.quantity');
+
+                    if ($legacyReturnQuantities->isNotEmpty()
+                        && ($supplierCreditReceiptCount > 1 || $receiptItemCandidates->count() > 1)) {
+                        throw ValidationException::withMessages([
+                            'items' => 'مرجوعی‌های قدیمی این قلم به رسید مشخصی متصل نیستند؛ تخصیص جدید تا تعیین تکلیف سابقه مبهم مجاز نیست.',
+                        ]);
+                    }
+
+                    $allocatedReturnQuantities = DB::table('operations_purchase_return_items')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('purchase_receipt_item_id', (int) $receiptItem->id)
+                        ->orderBy('id')
+                        ->pluck('quantity');
+
+                    $alreadyReturnedFromReceipt = $this->sumDecimalValues($allocatedReturnQuantities);
+                    if ($supplierCreditReceiptCount === 1 && $receiptItemCandidates->count() === 1) {
+                        $alreadyReturnedFromReceipt = Decimal::add(
+                            $alreadyReturnedFromReceipt,
+                            $this->sumDecimalValues($legacyReturnQuantities),
+                        );
+                    }
+
+                    $receiptAvailable = Decimal::compare((string) $receiptItem->quantity, $alreadyReturnedFromReceipt) > 0
+                        ? Decimal::subtract((string) $receiptItem->quantity, $alreadyReturnedFromReceipt)
+                        : '0.0000';
+
+                    if (Decimal::compare((string) $line['quantity'], $receiptAvailable) > 0) {
+                        throw ValidationException::withMessages([
+                            'quantity' => 'مقدار مرجوعی از مانده همین ریزقلم رسید انتخاب‌شده بیشتر است.',
+                        ]);
+                    }
+
+                    $purchaseReceiptItemId = (int) $receiptItem->id;
+                } elseif (isset($line['purchase_receipt_item_id'])) {
+                    throw ValidationException::withMessages([
+                        'items' => 'تخصیص ریزقلم رسید فقط همراه با انتخاب پرداختنی اعتبار تأمین‌کننده مجاز است.',
+                    ]);
+                }
+
+                $received = $this->sumDecimalValues(
+                    DB::table('operations_purchase_receipt_items')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('workspace_id', $workspace->id)
+                        ->where('purchase_order_item_id', $item->id)
+                        ->orderBy('id')
+                        ->pluck('quantity'),
+                );
                 $available = Decimal::subtract((string) $received, (string) $item->returned_quantity);
                 if (Decimal::compare((string) $line['quantity'], $available) > 0) {
                     throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار دریافت‌شده باقی‌مانده بیشتر است.']);
@@ -6456,30 +7716,42 @@ class SharedOperationsService
                     ->where('id', $item->id)
                     ->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
                 DB::table('operations_purchase_return_items')->insert([
-                    'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'purchase_return_id' => $returnId,
-                    'purchase_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
+                    'tenant_id' => $tenant->id,
+                    'workspace_id' => $workspace->id,
+                    'purchase_return_id' => $returnId,
+                    'purchase_order_item_id' => $item->id,
+                    'purchase_receipt_item_id' => $purchaseReceiptItemId,
+                    'quantity' => $line['quantity'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
             }
             if (isset($data['refund_amount'])) {
-                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
-
-                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) {
-                    throw ValidationException::withMessages(['refund_amount' => 'مبلغ مالی باید برابر ارزش اقلام برگشتی باشد.']);
-                }
-                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'income')->where('is_active', true)->first();
-                if (! $category) {
-                    throw ValidationException::withMessages(['category_id' => 'دسته درآمد معتبر نیست.']);
-                }
-                $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'income', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'دریافت برگشت خرید '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.purchase-return:'.$returnId)]);
-                DB::table('operations_purchase_returns')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('id', $returnId)
-                    ->update(['ledger_entry_id' => $ledger->id]);
+                $returnLedgerEntryId = $this->financialDocuments->postPurchaseReturnCashRefund(
+                    (int) $workspace->getKey(),
+                    $orderId,
+                    $returnId,
+                    (int) $data['financial_account_id'],
+                    (string) $data['refund_amount'],
+                    $actor,
+                );
+            } elseif (isset($data['supplier_credit_note_payable_id'])) {
+                $returnLedgerEntryId = $this->financialDocuments->postPurchaseReturnSupplierCreditNote(
+                    (int) $workspace->getKey(),
+                    $orderId,
+                    $returnId,
+                    (int) $data['supplier_credit_note_payable_id'],
+                    $reason,
+                    $actor,
+                );
             }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.purchase.returned', 'operations_purchase_return', $returnId, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
-                'has_financial_entry' => isset($data['refund_amount']),
+                'return_amount' => $returnTotal,
+                'currency' => (string) $order->currency,
+                'item_count' => count($data['items']),
+                'has_financial_entry' => isset($data['refund_amount']) || isset($data['supplier_credit_note_payable_id']),
+                'financial_entry_id' => $returnLedgerEntryId,
             ]);
         });
     }
@@ -6495,15 +7767,113 @@ class SharedOperationsService
             if (! $order || $order->status !== 'posted') {
                 throw ValidationException::withMessages(['order' => 'فقط فروش نهایی‌شده قابل برگشت است.']);
             }
-            if (DB::table('operations_sales_returns')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('idempotency_key', $idempotencyKey)->exists()) {
-                throw ValidationException::withMessages(['idempotency_key' => 'این برگشت فروش قبلاً ثبت شده است.']);
+
+            // Preserve any order-level loyalty discount when returning individual
+            // items. The total discount is allocated proportionally across the
+            // cumulative returned net subtotal, with the final return receiving
+            // the exact remaining fraction.
+            $originalReturnableSubtotal = '0.0000';
+            $originalSaleItems = DB::table('operations_sales_order_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $orderId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['quantity', 'unit_price', 'discount_amount']);
+
+            foreach ($originalSaleItems as $originalItem) {
+                $originalReturnableSubtotal = Decimal::add(
+                    $originalReturnableSubtotal,
+                    Decimal::subtract(
+                        Decimal::multiply((string) $originalItem->quantity, (string) $originalItem->unit_price),
+                        (string) ($originalItem->discount_amount ?? '0.0000'),
+                    ),
+                );
             }
+
+            $previousReturnableSubtotal = '0.0000';
+            $previousReturnedItems = DB::table('operations_sales_return_items as return_items')
+                ->join('operations_sales_returns as returns', function ($join): void {
+                    $join->on('returns.id', '=', 'return_items.sale_return_id')
+                        ->on('returns.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('returns.workspace_id', '=', 'return_items.workspace_id');
+                })
+                ->join('operations_sales_order_items as order_items', function ($join): void {
+                    $join->on('order_items.id', '=', 'return_items.sale_order_item_id')
+                        ->on('order_items.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('order_items.workspace_id', '=', 'return_items.workspace_id');
+                })
+                ->where('return_items.tenant_id', $tenant->getKey())
+                ->where('return_items.workspace_id', $workspace->getKey())
+                ->where('returns.sale_order_id', $orderId)
+                ->orderBy('return_items.id')
+                ->get([
+                    'return_items.quantity',
+                    'return_items.discount_amount',
+                    'order_items.unit_price',
+                ]);
+
+            foreach ($previousReturnedItems as $previousItem) {
+                $previousReturnableSubtotal = Decimal::add(
+                    $previousReturnableSubtotal,
+                    Decimal::subtract(
+                        Decimal::multiply((string) $previousItem->quantity, (string) $previousItem->unit_price),
+                        (string) $previousItem->discount_amount,
+                    ),
+                );
+            }
+
+            $orderLevelDiscount = Decimal::add(
+                '0.0000',
+                (string) ($order->loyalty_discount_amount ?? '0.0000'),
+            );
+            $previousOrderDiscountAllocation = $this->sumDecimalValues(
+                DB::table('operations_sales_returns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('sale_order_id', $orderId)
+                    ->orderBy('id')
+                    ->pluck('order_discount_amount'),
+            );
+
+            if (Decimal::compare($previousOrderDiscountAllocation, $orderLevelDiscount) > 0) {
+                throw ValidationException::withMessages([
+                    'order_discount' => 'تخصیص تخفیف سفارش از تخفیف ثبت‌شده بیشتر است؛ مرجوعی متوقف شد.',
+                ]);
+            }
+
+            $requestPayloadHash = $this->returnRequestPayloadHash($orderId, $actor, $reason, $data);
+            $existingReturn = DB::table('operations_sales_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first(['id', 'request_payload_hash']);
+
+            if ($existingReturn) {
+                if ($existingReturn->request_payload_hash !== null
+                    && hash_equals((string) $existingReturn->request_payload_hash, $requestPayloadHash)) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید قبلاً برای مرجوعی با اطلاعات متفاوت استفاده شده است؛ برای درخواست جدید کلید تازه بسازید.',
+                ]);
+            }
+
             $returnId = DB::table('operations_sales_returns')->insertGetId([
-                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_order_id' => $orderId,
-                'idempotency_key' => $idempotencyKey, 'reason' => $reason,
-                'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'sale_order_id' => $orderId,
+                'idempotency_key' => $idempotencyKey,
+                'request_payload_hash' => $requestPayloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->id,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
             $returnTotal = '0.0000';
+            $returnLedgerEntryId = null;
             foreach ($data['items'] as $line) {
                 $item = DB::table('operations_sales_order_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('sale_order_id', $orderId)->where('id', $line['order_item_id'])->lockForUpdate()->first();
                 if (! $item) {
@@ -6513,7 +7883,50 @@ class SharedOperationsService
                 if (Decimal::compare((string) $line['quantity'], $available) > 0) {
                     throw ValidationException::withMessages(['quantity' => 'مقدار برگشت از مقدار فروخته‌شده باقی‌مانده بیشتر است.']);
                 }
-                $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
+                $grossReturnAmount = Decimal::multiply(
+                    (string) $line['quantity'],
+                    (string) $item->unit_price,
+                );
+                $originalDiscountAmount = (string) ($item->discount_amount ?? '0.0000');
+                $alreadyReturnedDiscount = $this->sumDecimalValues(
+                    DB::table('operations_sales_return_items as return_items')
+                        ->join('operations_sales_returns as returns', function ($join): void {
+                            $join->on('returns.id', '=', 'return_items.sale_return_id')
+                                ->on('returns.tenant_id', '=', 'return_items.tenant_id')
+                                ->on('returns.workspace_id', '=', 'return_items.workspace_id');
+                        })
+                        ->where('return_items.tenant_id', $tenant->getKey())
+                        ->where('return_items.workspace_id', $workspace->getKey())
+                        ->where('return_items.sale_order_item_id', $item->id)
+                        ->where('returns.sale_order_id', $orderId)
+                        ->orderBy('return_items.id')
+                        ->pluck('return_items.discount_amount'),
+                );
+                $remainingDiscountAmount = Decimal::subtract(
+                    $originalDiscountAmount,
+                    $alreadyReturnedDiscount,
+                );
+                $remainingQuantity = $available;
+                $returnDiscountAmount = Decimal::compare((string) $line['quantity'], $remainingQuantity) === 0
+                    ? $remainingDiscountAmount
+                    : Decimal::multiplyDivide(
+                        $originalDiscountAmount,
+                        (string) $line['quantity'],
+                        (string) $item->quantity,
+                    );
+
+                if (Decimal::compare($returnDiscountAmount, $remainingDiscountAmount) > 0) {
+                    $returnDiscountAmount = $remainingDiscountAmount;
+                }
+
+                $netReturnAmount = Decimal::subtract($grossReturnAmount, $returnDiscountAmount);
+                if (Decimal::compare($netReturnAmount, '0') < 0) {
+                    throw ValidationException::withMessages([
+                        'refund_amount' => 'تخصیص تخفیف مرجوعی از ارزش ناخالص قلم بیشتر است.',
+                    ]);
+                }
+
+                $returnTotal = Decimal::add($returnTotal, $netReturnAmount);
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 $traceabilityOriginalMovementId = null;
                 $traceabilityReturnMovementId = null;
@@ -6580,8 +7993,77 @@ class SharedOperationsService
                     ->where('id', $item->id)
                     ->update(['returned_quantity' => Decimal::add((string) $item->returned_quantity, (string) $line['quantity']), 'updated_at' => now()]);
                 DB::table('operations_sales_return_items')->insert([
-                    'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'sale_return_id' => $returnId,
-                    'sale_order_item_id' => $item->id, 'quantity' => $line['quantity'], 'created_at' => now(), 'updated_at' => now(),
+                    'tenant_id' => $tenant->id,
+                    'workspace_id' => $workspace->id,
+                    'sale_return_id' => $returnId,
+                    'sale_order_item_id' => $item->id,
+                    'quantity' => $line['quantity'],
+                    'discount_amount' => $returnDiscountAmount,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $currentOrderDiscountAllocation = '0.0000';
+            if (Decimal::compare($orderLevelDiscount, '0') > 0) {
+                if (Decimal::compare($originalReturnableSubtotal, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'order_discount' => 'مبنای تخصیص تخفیف سطح سفارش معتبر نیست.',
+                    ]);
+                }
+
+                $cumulativeReturnedSubtotal = Decimal::add(
+                    $previousReturnableSubtotal,
+                    $returnTotal,
+                );
+                if (Decimal::compare($cumulativeReturnedSubtotal, $originalReturnableSubtotal) >= 0) {
+                    $targetOrderDiscountAllocation = $orderLevelDiscount;
+                } else {
+                    $targetOrderDiscountAllocation = Decimal::multiplyDivide(
+                        $orderLevelDiscount,
+                        $cumulativeReturnedSubtotal,
+                        $originalReturnableSubtotal,
+                    );
+                }
+
+                $currentOrderDiscountAllocation = Decimal::subtract(
+                    $targetOrderDiscountAllocation,
+                    $previousOrderDiscountAllocation,
+                );
+                if (Decimal::compare($currentOrderDiscountAllocation, '0') < 0) {
+                    throw ValidationException::withMessages([
+                        'order_discount' => 'تخصیص تخفیف مرجوعی با سابقه مرجوعی‌های قبلی سازگار نیست.',
+                    ]);
+                }
+
+                $remainingOrderDiscount = Decimal::subtract(
+                    $orderLevelDiscount,
+                    $previousOrderDiscountAllocation,
+                );
+                if (Decimal::compare($currentOrderDiscountAllocation, $remainingOrderDiscount) > 0) {
+                    $currentOrderDiscountAllocation = $remainingOrderDiscount;
+                }
+
+                if (Decimal::compare($currentOrderDiscountAllocation, $returnTotal) > 0) {
+                    throw ValidationException::withMessages([
+                        'order_discount' => 'تخفیف تخصیص‌یافته از ارزش اقلام مرجوعی بیشتر است.',
+                    ]);
+                }
+
+                $returnTotal = Decimal::subtract($returnTotal, $currentOrderDiscountAllocation);
+                DB::table('operations_sales_returns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $returnId)
+                    ->update([
+                        'order_discount_amount' => $currentOrderDiscountAllocation,
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            if (Decimal::compare($returnTotal, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'ارزش خالص مرجوعی پس از تخصیص تخفیف باید بزرگ‌تر از صفر باشد.',
                 ]);
 
                 if ($traceabilityOriginalMovementId !== null && $traceabilityReturnMovementId !== null) {
@@ -6623,22 +8105,23 @@ class SharedOperationsService
                 );
             }
 
-            if (isset($data['refund_amount'])) {
-                $this->assertFinanceWritePermission($workspace->getKey(), $actor);
+            $returnLedgerEntryId = $this->financialDocuments->recordSaleReturnCreditNote(
+                (int) $workspace->getKey(),
+                $orderId,
+                (int) $returnId,
+                $actor,
+                $returnTotal,
+                isset($data['refund_amount']) ? (string) $data['refund_amount'] : null,
+                isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null,
+                $reason,
+            );
 
-                if (Decimal::compare((string) $data['refund_amount'], $returnTotal) !== 0) {
-                    throw ValidationException::withMessages(['refund_amount' => 'مبلغ بازپرداخت باید برابر ارزش اقلام برگشتی باشد.']);
-                }
-                $category = DB::table('financial_categories')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['category_id'])->where('type', 'expense')->where('is_active', true)->first();
-                if (! $category) {
-                    throw ValidationException::withMessages(['category_id' => 'دسته هزینه معتبر نیست.']);
-                }
-                $ledger = $this->financialTransactions->execute($workspace, $actor, ['type' => 'expense', 'amount' => $data['refund_amount'], 'currency' => $order->currency, 'financial_account_id' => $data['financial_account_id'], 'category_id' => $category->id, 'branch_id' => DB::table('operations_warehouses')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $order->warehouse_id)->value('branch_id'), 'description' => 'بازپرداخت برگشت فروش '.$order->number, 'occurred_at' => now(), 'idempotency_key' => hash('sha256', 'operations.sale-return:'.$returnId)]);
+            if ($returnLedgerEntryId !== null) {
                 DB::table('operations_sales_returns')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('id', $returnId)
-                    ->update(['ledger_entry_id' => $ledger->id]);
+                    ->update(['ledger_entry_id' => $returnLedgerEntryId]);
             }
 
             app(LoyaltyService::class)->reverseForSaleReturn(
@@ -6661,7 +8144,7 @@ class SharedOperationsService
                     'customer_id' => $order->party_id ? (int) $order->party_id : null,
                     'return_amount' => (string) $returnTotal,
                     'currency' => (string) $order->currency,
-                    'has_financial_entry' => isset($data['refund_amount']),
+                    'has_financial_entry' => $returnLedgerEntryId !== null,
                     'returned_at' => now()->toIso8601String(),
                 ],
                 true,
@@ -6685,7 +8168,11 @@ class SharedOperationsService
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.sale.returned', 'operations_sales_return', $returnId, [
                 'branch_id' => $this->branchIdForWarehouse($tenant->id, $workspace->id, (int) $order->warehouse_id),
-                'has_financial_entry' => isset($data['refund_amount']),
+                'return_amount' => $returnTotal,
+                'currency' => (string) $order->currency,
+                'item_count' => count($data['items']),
+                'has_financial_entry' => $returnLedgerEntryId !== null,
+                'financial_entry_id' => $returnLedgerEntryId,
             ]);
         });
     }
@@ -6693,30 +8180,107 @@ class SharedOperationsService
     public function openShift(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
+            $this->lockWorkspaceForFinanceOperation($workspaceId);
             $this->assertFinanceWritePermission($workspaceId, $actor);
             $branchIds = ! empty($data['branch_id']) ? [(int) $data['branch_id']] : [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
-            $account = DB::table('financial_accounts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['financial_account_id'])->where('is_active', true)->lockForUpdate()->first();
-            if (! empty($data['branch_id']) && ! DB::table('branches')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $data['branch_id'])->where('status', 'active')->exists()) {
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $data['financial_account_id'])
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            if (! empty($data['branch_id']) && ! DB::table('branches')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $data['branch_id'])
+                ->where('status', 'active')
+                ->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه صندوق معتبر نیست.']);
             }
-            if ($account && $account->branch_id !== null && (int) $account->branch_id !== (int) ($data['branch_id'] ?? 0)) {
-                throw ValidationException::withMessages(['branch_id' => 'حساب صندوق به شعبه دیگری متصل است.']);
-            }
+
             if (! $account) {
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب مالی فعال و معتبر نیست.']);
             }
-            $exists = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('financial_account_id', $account->id)->where('status', 'open')->lockForUpdate()->exists();
+
+            if ($account->branch_id !== null
+                && (int) $account->branch_id !== (int) ($data['branch_id'] ?? 0)) {
+                throw ValidationException::withMessages(['branch_id' => 'حساب صندوق به شعبه دیگری متصل است.']);
+            }
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+            if (! $organization) {
+                throw ValidationException::withMessages(['workspace' => 'تنظیمات مالی سازمان یافت نشد.']);
+            }
+
+            $currencyPolicy = app(CurrencyPolicy::class);
+            $baseCurrency = $currencyPolicy->assertCurrency((string) $organization->currency);
+            $accountCurrency = $currencyPolicy->assertCurrency((string) $account->currency);
+
+            if ((string) $account->type !== 'cash' || $accountCurrency !== $baseCurrency) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'برای شیفت صندوق، حساب فعال از نوع نقدی با ارز مبنای سازمان انتخاب کنید تا تطبیق دفترکل دقیق و بدون اختلاط ارز انجام شود.',
+                ]);
+            }
+
+            $openingInput = $data['opening_amount'] ?? null;
+            if (! is_string($openingInput) && ! is_int($openingInput)) {
+                throw ValidationException::withMessages(['opening_amount' => 'موجودی آغازین باید مبلغ عددی دقیق باشد.']);
+            }
+
+            $openingAmount = $currencyPolicy->normalize(
+                (string) $openingInput,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
+            if (Decimal::compare($openingAmount, '0.0000') < 0) {
+                throw ValidationException::withMessages([
+                    'opening_amount' => 'موجودی آغازین شیفت صندوق نمی‌تواند منفی باشد.',
+                ]);
+            }
+
+            if (Decimal::compare((string) $openingInput, $openingAmount) !== 0) {
+                throw ValidationException::withMessages([
+                    'opening_amount' => 'موجودی آغازین با دقت مجاز ارز مبنا وارد شود؛ سیستم مبلغ را خودکار گرد نمی‌کند.',
+                ]);
+            }
+
+            $exists = DB::table('operations_cash_shifts')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('financial_account_id', $account->id)
+                ->where('status', 'open')
+                ->lockForUpdate()
+                ->exists();
+
             if ($exists) {
                 throw ValidationException::withMessages(['financial_account_id' => 'برای این حساب صندوق شیفت باز وجود دارد.']);
             }
+
             $id = DB::table('operations_cash_shifts')->insertGetId([
-                'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'branch_id' => $data['branch_id'] ?? null,
-                'financial_account_id' => $account->id, 'opened_by' => $actor->id, 'opening_amount' => $data['opening_amount'],
-                'status' => 'open', 'opened_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                'tenant_id' => $tenant->id,
+                'workspace_id' => $workspace->id,
+                'branch_id' => $data['branch_id'] ?? null,
+                'financial_account_id' => $account->id,
+                'opened_by' => $actor->id,
+                'opening_amount' => $openingAmount,
+                'status' => 'open',
+                'opened_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
+
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.opened', 'operations_cash_shift', $id, [
                 'branch_id' => isset($data['branch_id']) ? (int) $data['branch_id'] : null,
+                'opening_amount' => $openingAmount,
+                'currency' => $baseCurrency,
             ]);
 
             return $id;
@@ -6726,6 +8290,7 @@ class SharedOperationsService
     public function cashMovement(int $workspaceId, int $shiftId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $shiftId, $actor, $data) {
+            $this->lockWorkspaceForFinanceOperation($workspaceId);
             $this->assertFinanceWritePermission($workspaceId, $actor);
 
             $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
@@ -6743,9 +8308,85 @@ class SharedOperationsService
             $branchIds = $shiftBranchIds !== null ? [(int) $shiftBranchIds] : [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
             $shift = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $shiftId)->lockForUpdate()->first();
-            if (! $shift || $shift->status !== 'open') {
-                throw ValidationException::withMessages(['shift' => 'شیفت صندوق باز و معتبر نیست.']);
+            if (! $shift) {
+                throw ValidationException::withMessages(['shift' => 'شیفت صندوق معتبر نیست.']);
             }
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $shift->financial_account_id)
+                ->lockForUpdate()
+                ->first(['id', 'type', 'currency', 'branch_id', 'is_active']);
+
+            if (! $organization || ! $account) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب نقدی یا تنظیمات مالی سازمان دیگر فعال و معتبر نیست.',
+                ]);
+            }
+
+            $currencyPolicy = app(CurrencyPolicy::class);
+            $baseCurrency = $currencyPolicy->assertCurrency((string) $organization->currency);
+            $accountCurrency = $currencyPolicy->assertCurrency((string) $account->currency);
+            $requestCurrency = $currencyPolicy->assertCurrency((string) ($data['currency'] ?? ''));
+
+            if ((string) $account->type !== 'cash'
+                || $accountCurrency !== $baseCurrency
+                || $requestCurrency !== $baseCurrency
+                || (int) $account->id !== (int) $shift->financial_account_id
+                || ($account->branch_id !== null
+                    && (int) $account->branch_id !== (int) ($shift->branch_id ?? 0))) {
+                throw ValidationException::withMessages([
+                    'currency' => 'گردش شیفت فقط با حساب نقدی فعال و ارز مبنای همان Workspace و شعبه مجاز است.',
+                ]);
+            }
+
+            $amountInput = $data['amount'] ?? null;
+            if (! is_string($amountInput) && ! is_int($amountInput)) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ گردش صندوق باید به‌صورت رشته عددی دقیق ارسال شود.',
+                ]);
+            }
+
+            $amount = $currencyPolicy->normalize(
+                (string) $amountInput,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
+            if (Decimal::compare((string) $amountInput, $amount) !== 0
+                || Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ گردش باید مثبت و با دقت مجاز ارز مبنای سازمان سازگار باشد؛ گردکردن خودکار مجاز نیست.',
+                ]);
+            }
+
+            $direction = $data['direction'] ?? null;
+            if (! in_array($direction, ['in', 'out'], true)) {
+                throw ValidationException::withMessages([
+                    'direction' => 'جهت گردش صندوق باید دریافت یا پرداخت باشد.',
+                ]);
+            }
+
+            $reasonInput = $data['reason'] ?? null;
+            if ($reasonInput !== null && ! is_string($reasonInput)) {
+                throw ValidationException::withMessages([
+                    'reason' => 'شرح گردش صندوق باید متن معتبر باشد.',
+                ]);
+            }
+
+            $reason = trim((string) ($reasonInput ?? ''));
+            if (mb_strlen($reason) > 180) {
+                throw ValidationException::withMessages([
+                    'reason' => 'شرح گردش صندوق نباید بیشتر از ۱۸۰ نویسه باشد.',
+                ]);
+            }
+
             $existingMovement = DB::table('operations_cash_movements')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
@@ -6754,22 +8395,50 @@ class SharedOperationsService
                 ->first();
 
             if ($existingMovement) {
+                $categoryMatches = DB::table('ledger_lines')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('workspace_id', $workspace->id)
+                    ->where('ledger_entry_id', $existingMovement->ledger_entry_id)
+                    ->where('category_id', (int) ($data['category_id'] ?? 0))
+                    ->exists();
+                $sameRequest = (int) $existingMovement->shift_id === $shiftId
+                    && (int) $existingMovement->created_by === (int) $actor->getKey()
+                    && (string) $existingMovement->direction === $direction
+                    && Decimal::compare((string) $existingMovement->amount, $amount) === 0
+                    && (string) ($existingMovement->reason ?? '') === $reason
+                    && $categoryMatches;
+
+                if ($sameRequest) {
+                    return;
+                }
+
                 throw ValidationException::withMessages([
-                    'idempotency_key' => 'این پرداخت قبلاً ثبت شده است.',
+                    'idempotency_key' => 'این شناسه برای گردش صندوق با اطلاعات متفاوت قبلاً استفاده شده است.',
                 ]);
             }
-            $isIncome = $data['direction'] === 'in';
+
+            if ($shift->status !== 'open') {
+                throw ValidationException::withMessages(['shift' => 'شیفت صندوق بسته شده است و گردش جدید نمی‌پذیرد.']);
+            }
+
+            if (! (bool) $account->is_active) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب صندوق غیرفعال است و گردش جدید نمی‌پذیرد.',
+                ]);
+            }
+
+            $isIncome = $direction === 'in';
             $ledger = $this->financialTransactions->execute($workspace, $actor, [
-                'type' => $isIncome ? 'income' : 'expense', 'amount' => $data['amount'],
-                'currency' => $data['currency'], 'financial_account_id' => $shift->financial_account_id,
+                'type' => $isIncome ? 'income' : 'expense', 'amount' => $amount,
+                'currency' => $baseCurrency, 'financial_account_id' => $shift->financial_account_id,
                 'category_id' => $data['category_id'], 'branch_id' => $shift->branch_id,
-                'description' => $data['reason'] ?? null, 'occurred_at' => now(),
+                'description' => $reason !== '' ? $reason : null, 'occurred_at' => now(),
                 'idempotency_key' => hash('sha256', 'operations.cash-movement:'.$idempotencyKey),
             ]);
             try {
                 DB::table('operations_cash_movements')->insert([
                     'tenant_id' => $tenant->id, 'workspace_id' => $workspace->id, 'shift_id' => $shiftId,
-                    'ledger_entry_id' => $ledger->id, 'direction' => $data['direction'], 'amount' => $data['amount'], 'reason' => $data['reason'] ?? null,
+                    'ledger_entry_id' => $ledger->id, 'direction' => $direction, 'amount' => $amount, 'reason' => $reason !== '' ? $reason : null,
                     'idempotency_key' => $idempotencyKey, 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
                 ]);
             } catch (QueryException $exception) {
@@ -6787,14 +8456,35 @@ class SharedOperationsService
             }
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_movement.recorded', 'operations_cash_shift', $shiftId, [
                 'branch_id' => $shift->branch_id === null ? null : (int) $shift->branch_id,
-                'direction' => $data['direction'],
+                'direction' => $direction,
             ]);
         });
+    }
+
+    /**
+     * Sum persisted decimal strings through Decimal rather than a database
+     * DECIMAL SUM that SQLite may coerce to binary floating point.
+     *
+     * @param iterable<mixed> $values
+     */
+    private function sumDecimalValues(iterable $values): string
+    {
+        $total = '0.0000';
+
+        foreach ($values as $value) {
+            $total = Decimal::add($total, (string) $value);
+        }
+
+        return $total;
     }
 
     public function closeShift(int $workspaceId, int $shiftId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $shiftId, $actor, $data) {
+            // Use Workspace-first locking before the first consistent read so
+            // MySQL REPEATABLE READ cannot freeze a snapshot ahead of a
+            // concurrent cash movement that committed while this lock waited.
+            $this->lockWorkspaceForFinanceOperation($workspaceId);
             $this->assertFinanceWritePermission($workspaceId, $actor);
             $tenantForShift = $this->currentTenant->require();
             $shiftBranchIds = DB::table('operations_cash_shifts')
@@ -6804,17 +8494,187 @@ class SharedOperationsService
                 ->value('branch_id');
             $branchIds = $shiftBranchIds !== null ? [(int) $shiftBranchIds] : [];
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
-            $shift = DB::table('operations_cash_shifts')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $shiftId)->lockForUpdate()->first();
+            $shift = DB::table('operations_cash_shifts')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->where('id', $shiftId)
+                ->lockForUpdate()
+                ->first();
+
             if (! $shift || $shift->status !== 'open') {
                 throw ValidationException::withMessages(['shift' => 'این شیفت قبلاً بسته شده است.']);
             }
+
+            $organization = DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->first(['currency', 'currency_precision', 'rounding_mode']);
+
+            if (! $organization) {
+                throw ValidationException::withMessages(['workspace' => 'تنظیمات مالی سازمان یافت نشد.']);
+            }
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $shift->financial_account_id)
+                ->lockForUpdate()
+                ->first(['id', 'type', 'currency', 'branch_id']);
+
+            $currencyPolicy = app(CurrencyPolicy::class);
+            $baseCurrency = $currencyPolicy->assertCurrency((string) $organization->currency);
+            $accountCurrency = $account
+                ? $currencyPolicy->assertCurrency((string) $account->currency)
+                : '';
+
+            if (! $account || (string) $account->type !== 'cash' || $accountCurrency !== $baseCurrency) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب نقدی شیفت باید همچنان متعلق به همین Workspace و دارای ارز مبنای سازمان باشد؛ تطبیق حساب ارزی از این گردش پشتیبانی نمی‌شود.',
+                ]);
+            }
+
+            if ($account->branch_id !== null
+                && (int) $account->branch_id !== (int) ($shift->branch_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'شعبه حساب صندوق با شعبه شیفت یکسان نیست.',
+                ]);
+            }
+
+            $closingInput = $data['closing_amount'] ?? null;
+            if (! is_string($closingInput) && ! is_int($closingInput)) {
+                throw ValidationException::withMessages(['closing_amount' => 'موجودی پایان باید مبلغ عددی دقیق باشد.']);
+            }
+
+            $closingAmount = $currencyPolicy->normalize(
+                (string) $closingInput,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
+            if (Decimal::compare($closingAmount, '0.0000') < 0) {
+                throw ValidationException::withMessages([
+                    'closing_amount' => 'موجودی شمارش‌شده پایان شیفت نمی‌تواند منفی باشد.',
+                ]);
+            }
+
+            if (Decimal::compare((string) $closingInput, $closingAmount) !== 0) {
+                throw ValidationException::withMessages([
+                    'closing_amount' => 'موجودی پایان با دقت مجاز ارز مبنا وارد شود؛ سیستم مبلغ را خودکار گرد نمی‌کند.',
+                ]);
+            }
+
+            $reasonInput = $data['discrepancy_reason'] ?? null;
+            if ($reasonInput !== null && ! is_string($reasonInput)) {
+                throw ValidationException::withMessages(['discrepancy_reason' => 'شرح مغایرت باید متن معتبر باشد.']);
+            }
+
+            $reason = trim((string) ($reasonInput ?? ''));
+            if ($reason !== '' && (mb_strlen($reason) < 10 || mb_strlen($reason) > 500)) {
+                throw ValidationException::withMessages([
+                    'discrepancy_reason' => 'شرح مغایرت باید بین ۱۰ تا ۵۰۰ نویسه باشد.',
+                ]);
+            }
+
+            // Serialize legacy account transactions and advanced journal postings
+            // against the account's mapped chart-of-accounts row before the snapshot.
+            DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('financial_account_id', $account->id)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+
+            $closedAt = now();
+            // Cash-shift movements have an explicit shift foreign key. Use
+            // that immutable operational record as their source of truth rather
+            // than depending on created_at precision/timezone comparisons.
+            $directCashMovements = DB::table('operations_cash_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('shift_id', $shiftId)
+                ->orderBy('id')
+                ->get(['direction', 'amount']);
+
+            $directCashMovementTotal = '0.0000';
+            foreach ($directCashMovements as $movement) {
+                $directCashMovementTotal = $movement->direction === 'in'
+                    ? Decimal::add($directCashMovementTotal, (string) $movement->amount)
+                    : Decimal::subtractSigned($directCashMovementTotal, (string) $movement->amount);
+            }
+
+            // Other financial modules (receivables, payables, cheques and
+            // advanced journals) do not write operations_cash_movements. Keep
+            // their account-ledger legs in the time-bounded snapshot, while
+            // excluding direct shift-movement journals to avoid double counting.
+            $ledgerMovements = DB::table('ledger_lines as lines')
+                ->join('ledger_entries as entries', function ($join): void {
+                    $join->on('entries.id', '=', 'lines.ledger_entry_id')
+                        ->on('entries.tenant_id', '=', 'lines.tenant_id')
+                        ->on('entries.workspace_id', '=', 'lines.workspace_id');
+                })
+                ->where('lines.tenant_id', $tenant->getKey())
+                ->where('lines.workspace_id', $workspace->getKey())
+                ->where('lines.financial_account_id', $account->id)
+                ->where('entries.currency', $baseCurrency)
+                ->where('entries.created_at', '>=', $shift->opened_at)
+                ->where('entries.created_at', '<=', $closedAt)
+                ->when($shift->branch_id !== null, fn ($query) => $query->where('entries.branch_id', (int) $shift->branch_id))
+                ->whereNotExists(function ($query) use ($tenant, $workspace, $shiftId): void {
+                    $query->selectRaw('1')
+                        ->from('operations_cash_movements as shift_movements')
+                        ->where('shift_movements.tenant_id', $tenant->getKey())
+                        ->where('shift_movements.workspace_id', $workspace->getKey())
+                        ->where('shift_movements.shift_id', $shiftId)
+                        ->whereColumn('shift_movements.ledger_entry_id', 'entries.id');
+                })
+                ->orderBy('lines.id')
+                ->get(['lines.side', 'lines.amount']);
+
+            $ledgerMovementTotal = '0.0000';
+            foreach ($ledgerMovements as $movement) {
+                $ledgerMovementTotal = $movement->side === 'debit'
+                    ? Decimal::add($ledgerMovementTotal, (string) $movement->amount)
+                    : Decimal::subtractSigned($ledgerMovementTotal, (string) $movement->amount);
+            }
+
+            $expectedAmount = Decimal::add(
+                (string) $shift->opening_amount,
+                Decimal::add($directCashMovementTotal, (string) ($ledgerMovementTotal ?? '0.0000')),
+            );
+            $differenceAmount = Decimal::subtractSigned($closingAmount, $expectedAmount);
+
+            if (Decimal::compare($differenceAmount, '0') !== 0 && $reason === '') {
+                throw ValidationException::withMessages([
+                    'discrepancy_reason' => 'برای ثبت اختلاف موجودی پایان با مانده مورد انتظار دفترکل، شرح علت مغایرت الزامی است.',
+                ]);
+            }
+
             DB::table('operations_cash_shifts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $shiftId)
-                ->update(['status' => 'closed', 'closing_amount' => $data['closing_amount'], 'closed_by' => $actor->id, 'closed_at' => now(), 'updated_at' => now()]);
+                ->update([
+                    'status' => 'closed',
+                    'closing_amount' => $closingAmount,
+                    'closing_currency' => $baseCurrency,
+                    'expected_closing_amount' => $expectedAmount,
+                    'closing_difference_amount' => $differenceAmount,
+                    'discrepancy_reason' => $reason !== '' ? $reason : null,
+                    'closed_by' => $actor->id,
+                    'closed_at' => $closedAt,
+                    'updated_at' => $closedAt,
+                ]);
+
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.cash_shift.closed', 'operations_cash_shift', $shiftId, [
                 'branch_id' => $shift->branch_id === null ? null : (int) $shift->branch_id,
+                'financial_account_id' => (int) $account->id,
+                'currency' => $baseCurrency,
+                'opening_amount' => (string) $shift->opening_amount,
+                'expected_closing_amount' => $expectedAmount,
+                'closing_amount' => $closingAmount,
+                'closing_difference_amount' => $differenceAmount,
+                'discrepancy_reason' => $reason !== '' ? $reason : null,
             ]);
         });
     }

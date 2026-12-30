@@ -63,6 +63,8 @@ The personal Workspace and Personal Finance remain free and permanent alongside 
 
 Both limits are per Business Workspace, not shared across every Workspace in a Tenant.
 
+Temporary plan rewards snapshot both `plan_entitlements` and `plan_quotas` into the reward grant at redemption. While the grant supplies the stronger plan level, feature capabilities and member/branch limits are resolved from those immutable snapshots rather than from mutable live catalogue rows. The grant snapshot is protected by model-level and database-level update guards. Existing grants are backfilled from the quota definitions present at migration time; historical quota values from before snapshot support cannot be reconstructed if they had already changed.
+
 - The member count includes the Workspace owner and all active \`workspace_user\` memberships. Inactive memberships do not consume a seat. Pending invitations do not reserve seats; invitation acceptance re-checks the quota under the Workspace and Subscription locks.
 - All Branch rows count toward the branch quota, including inactive Branches. Deactivating a Branch cannot be used to bypass the limit.
 - Member additions, invitation acceptance and Branch creation run inside a transaction after locking the target Workspace and active Subscription. Concurrent requests therefore serialize their quota checks.

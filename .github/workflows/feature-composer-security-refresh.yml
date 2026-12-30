@@ -1,0 +1,102 @@
+name: feature-composer-security-refresh
+
+on:
+  push:
+    branches:
+      - feature/lenya-financial-commercial-platform
+    paths:
+      - composer.json
+      - composer.lock
+      - .github/workflows/feature-composer-security-refresh.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feature-composer-security-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-audit:
+    if: contains(github.event.head_commit.message, '[security-deps-refresh]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: feature/lenya-financial-commercial-platform
+          persist-credentials: false
+
+      - name: Set up PHP and Composer
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Update only the affected Composer packages
+        run: |
+          set -euo pipefail
+          composer update egulias/email-validator league/commonmark nette/utils \
+            --with-all-dependencies --no-interaction --prefer-dist --no-progress --no-scripts
+
+      - name: Require clean dependency audit
+        run: |
+          set -euo pipefail
+          composer audit --locked --no-interaction --abandoned=report
+          php -r '
+            $lock = json_decode(file_get_contents("composer.lock"), true, flags: JSON_THROW_ON_ERROR);
+            $packages = array_merge($lock["packages"] ?? [], $lock["packages-dev"] ?? []);
+            $expected = [
+              "egulias/email-validator" => "4.0.7",
+              "league/commonmark" => "2.12.1",
+              "nette/utils" => "v4.1.7",
+            ];
+            foreach ($expected as $name => $version) {
+              $found = null;
+              foreach ($packages as $package) {
+                if ($package["name"] === $name) {
+                  $found = $package["version"];
+                  break;
+                }
+              }
+              if ($found !== $version) {
+                fwrite(STDERR, "$name expected $version, found ".($found ?? "missing").PHP_EOL);
+                exit(1);
+              }
+              echo "$name: $found".PHP_EOL;
+            }
+          '
+
+      - name: Verify the branch has not advanced before committing
+        run: |
+          set -euo pipefail
+          git fetch origin feature/lenya-financial-commercial-platform --quiet
+          LOCAL_SHA="$(git rev-parse HEAD)"
+          REMOTE_SHA="$(git rev-parse origin/feature/lenya-financial-commercial-platform)"
+          if [[ "$LOCAL_SHA" != "$REMOTE_SHA" ]]; then
+            echo "Feature branch advanced during dependency resolution; refusing to rebase or overwrite it."
+            exit 1
+          fi
+
+      - name: Commit and push the verified lockfile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- composer.lock; then
+            echo "The locked Composer packages were already up to date."
+            exit 0
+          fi
+
+          git diff --check -- composer.lock
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.lock
+          git commit -m "fix(security): patch vulnerable Composer dependencies"
+
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" \
+            push origin HEAD:refs/heads/feature/lenya-financial-commercial-platform

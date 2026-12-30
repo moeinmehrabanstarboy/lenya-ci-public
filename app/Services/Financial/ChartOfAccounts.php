@@ -37,6 +37,7 @@ class ChartOfAccounts
                 ['code' => '4100', 'name' => 'درآمد جریمه و خسارت قراردادی', 'account_type' => 'income', 'normal_side' => 'credit'],
                 ['code' => '4200', 'name' => 'درآمد اجاره کالا', 'account_type' => 'income', 'normal_side' => 'credit'],
                 ['code' => '5000', 'name' => 'بهای تمام‌شده کالا', 'account_type' => 'expense', 'normal_side' => 'debit'],
+                ['code' => '5200', 'name' => 'اختلاف بهای خرید و مرجوعی موجودی', 'account_type' => 'expense', 'normal_side' => 'debit'],
                 ['code' => '6000', 'name' => 'هزینه‌های عملیاتی', 'account_type' => 'expense', 'normal_side' => 'debit'],
                 ['code' => '7000', 'name' => 'سود تسعیر ارز', 'account_type' => 'income', 'normal_side' => 'credit'],
                 ['code' => '7100', 'name' => 'زیان تسعیر ارز', 'account_type' => 'expense', 'normal_side' => 'debit'],

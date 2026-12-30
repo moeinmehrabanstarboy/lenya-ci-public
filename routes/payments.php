@@ -7,6 +7,7 @@ use App\Http\Controllers\Payments\RequestPaymentRefundController;
 use App\Http\Controllers\Payments\StripeWebhookController;
 use App\Http\Controllers\Payments\VandarAuthorizationCallbackController;
 use App\Http\Controllers\Payments\VandarPaymentCallbackController;
+use App\Http\Controllers\Payments\VandarRefundNotifyController;
 use App\Http\Controllers\Payments\VandarWithdrawalNotifyController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,11 @@ Route::post('/payments/vandar/withdrawal/notify', VandarWithdrawalNotifyControll
     ->middleware('throttle:120,1')
     ->withoutMiddleware([ValidateCsrfToken::class])
     ->name('payments.vandar.withdrawal.notify');
+
+Route::post('/payments/vandar/refund/notify', VandarRefundNotifyController::class)
+    ->middleware('throttle:120,1')
+    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->name('payments.vandar.refund.notify');
 
 Route::middleware($dashboardMiddleware)->group(function (): void {
     Route::post('/payments/{payment}/refund', RequestPaymentRefundController::class)

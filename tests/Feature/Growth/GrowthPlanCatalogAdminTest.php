@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Growth;
 
+use App\Http\Controllers\Growth\GrowthPlanCatalogController;
 use App\Models\Plan;
 use App\Models\PlanEntitlement;
 use App\Models\User;
@@ -9,6 +10,7 @@ use App\Services\Storage\TenantStorageQuotaService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -495,6 +497,53 @@ class GrowthPlanCatalogAdminTest extends TestCase
         $this->assertSame(25_000_000, $plan->fresh()->price_amount);
         $this->assertSame(250_000_000, $plan->fresh()->yearly_price_amount);
         $this->assertDatabaseHas('plan_entitlements', [
+            'plan_id' => $plan->getKey(),
+            'feature_key' => 'business_workspaces',
+        ]);
+    }
+
+    public function test_plan_publication_revalidates_current_locked_state_when_route_model_is_stale(): void
+    {
+        $admin = User::factory()->create();
+        $plan = Plan::query()->where('code', 'start')->firstOrFail();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        // Simulate a route-bound model loaded before a concurrent unpublish.
+        DB::table('plans')
+            ->where('id', $plan->getKey())
+            ->update(['is_published' => true]);
+        $stalePlan = Plan::query()->findOrFail($plan->getKey());
+
+        DB::table('plans')
+            ->where('id', $plan->getKey())
+            ->update(['is_published' => false]);
+        DB::table('plan_entitlements')
+            ->where('plan_id', $plan->getKey())
+            ->whereIn('feature_key', ['business_workspaces', 'workspace_modules'])
+            ->delete();
+
+        $request = Request::create('/admin/growth/plans/'.$plan->getKey().'/commercial', 'PATCH', [
+            'monthly_price_amount' => 1_500_000,
+            'yearly_price_amount' => 15_000_000,
+            'price_currency' => 'IRR',
+            'stripe_monthly_price_id' => null,
+            'stripe_yearly_price_id' => null,
+            'tax_inclusive' => false,
+            'is_active' => true,
+            'is_published' => true,
+        ]);
+        $request->setUserResolver(static fn () => $admin);
+
+        try {
+            app(GrowthPlanCatalogController::class)->updateCommercial($request, $stalePlan);
+            $this->fail('A stale published model must not bypass readiness checks after the database plan was unpublished.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('is_published', $exception->errors());
+        }
+
+        $this->assertFalse($plan->fresh()->is_published);
+        $this->assertSame(3_190_000, $plan->fresh()->price_amount);
+        $this->assertDatabaseMissing('plan_entitlements', [
             'plan_id' => $plan->getKey(),
             'feature_key' => 'business_workspaces',
         ]);

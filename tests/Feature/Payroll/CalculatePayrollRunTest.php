@@ -5,6 +5,7 @@ namespace Tests\Feature\Payroll;
 use App\Models\LedgerEntry;
 use App\Models\AuditEvent;
 use App\Models\Branch;
+use App\Models\LedgerEntry;
 use App\Models\PayrollComponent;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollRuleSet;
@@ -1091,6 +1092,14 @@ class CalculatePayrollRunTest extends TestCase
             'reversal_of_id' => $originalEntry->getKey(),
         ]);
 
+        $originalLedgerEntry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $originalEntry->id)
+            ->firstOrFail();
+                $originalLedgerEntry,
+            $this->fail('A payroll-run journal must not be reversed outside the reviewed correction workflow.');
+            'reversal_of_id' => (int) $originalEntry->id,
         $service = app(PayrollRunCorrectionService::class);
         $correction = $service->create($workspace, $owner, [
             'run_id' => (int) $run->getKey(),

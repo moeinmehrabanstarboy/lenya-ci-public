@@ -39,6 +39,7 @@ import type { Tenancy } from '@/types';
 import { normalizeLocale, translate } from '@/lib/locale';
 import {
     DEFAULT_NAVIGATION_PREFERENCES,
+    recordNavigationShortcutUse,
     type NavigationShortcutPreferences,
 } from '@/lib/navigation-preferences';
 
@@ -244,6 +245,19 @@ export function AppWorkspaceNavigation({
             event.preventDefault();
             setBranchGuideOpen(true);
         }
+    }
+
+    function handlePinnedShortcutClick(
+        event: MouseEvent<Element>,
+        item: ShortcutItem,
+    ) {
+        if (needsBranchSetup(item)) {
+            event.preventDefault();
+            setBranchGuideOpen(true);
+            return;
+        }
+
+        recordNavigationShortcutUse(item.href);
     }
 
     function toggleGroup(groupId: string) {
@@ -552,7 +566,7 @@ export function AppWorkspaceNavigation({
                                             (active ? ' is-active' : '')
                                         }
                                         onClick={(event) =>
-                                            handleShortcutNavigation(
+                                            handlePinnedShortcutClick(
                                                 event,
                                                 item,
                                             )

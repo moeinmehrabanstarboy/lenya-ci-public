@@ -26,6 +26,26 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 
+type AgingBuckets = {
+    notDue: string;
+    days1To30: string;
+    days31To60: string;
+    days61To90: string;
+    over90: string;
+    outstanding: string;
+};
+type AgingSummary = {
+    asOf: string;
+    baseCurrency: string;
+    totalsBase: AgingBuckets;
+    missingBaseCount: number;
+    byCurrency: Array<{
+        currency: string;
+        local: AgingBuckets;
+        base: AgingBuckets;
+        missingBaseCount: number;
+    }>;
+};
 type Account = {
     id: number;
     name: string;
@@ -34,6 +54,7 @@ type Account = {
 };
 type Payment = {
     id: number;
+    chequeLinked: boolean;
     amount: string;
     currency: string;
     paidAt: string;
@@ -46,6 +67,26 @@ type Payment = {
     accountAmount: string | null;
     accountCurrency: string | null;
     accountExchangeRate: string | null;
+    reversedBy: number | null;
+};
+type SupplierCreditNote = {
+    id: number;
+    number: string;
+    purchaseReturnId: number;
+    amount: string;
+    baseAmount: string;
+    inventoryCost: string;
+    purchasePriceVariance: string;
+    currency: string;
+    exchangeRate: string;
+    payableBalanceBefore: string;
+    payableBalanceAfter: string;
+    reason: string;
+    createdAt: string;
+    journalEntryId: number;
+    reversalJournalEntryId: number | null;
+    reversalReason: string | null;
+    reversedAt: string | null;
 };
 type Payable = {
     id: number;
@@ -66,6 +107,7 @@ type Payable = {
     remaining: string;
     status: string;
     journalEntryId: number | null;
+    creditNotes: SupplierCreditNote[];
     payments: Payment[];
 };
 type PaymentAttemptMap = Record<number, Record<string, string>>;
@@ -80,6 +122,7 @@ type Props = {
         roundingMode: string;
     };
     payables: Payable[];
+    agingSummary: AgingSummary;
     accounts: Account[];
     errors?: Record<string, string>;
     flash?: { success?: string };
@@ -108,6 +151,10 @@ export default function FinancialPayablesPage() {
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState<number | null>(null);
     const paymentAttempts = useRef<PaymentAttemptMap>({});
+    const reversalAttempts = useRef<Record<number, { reason: string; idempotencyKey: string }>>({});
+    const [reversalReasons, setReversalReasons] = useState<Record<number, string>>({});
+    const supplierCreditNoteReversalAttempts = useRef<Record<number, { reason: string; idempotencyKey: string }>>({});
+    const [supplierCreditNoteReversalReasons, setSupplierCreditNoteReversalReasons] = useState<Record<number, string>>({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const [paymentErrors, setPaymentErrors] = useState<
         Record<number, Record<string, string>>
@@ -727,6 +774,34 @@ export default function FinancialPayablesPage() {
         );
     }
 
+    function reverseSupplierCreditNote(item: Payable, creditNote: SupplierCreditNote) {
+        const reason = (supplierCreditNoteReversalReasons[creditNote.id] ?? '').trim();
+            setNotice('برای برگشت اعتبار تأمین‌کننده، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.');
+        if (busy !== null) return;
+        const previous = supplierCreditNoteReversalAttempts.current[creditNote.id];
+        const idempotencyKey = previous?.reason === reason
+            ? previous.idempotencyKey
+            : requestKey();
+        supplierCreditNoteReversalAttempts.current[creditNote.id] = { reason, idempotencyKey };
+        setBusy(item.id);
+            '/workspaces/' + props.workspace.id +
+                '/financial-payables/' + item.id +
+                '/credit-notes/' + creditNote.id + '/reverse',
+                    delete supplierCreditNoteReversalAttempts.current[creditNote.id];
+                    setSupplierCreditNoteReversalReasons((current) => ({ ...current, [creditNote.id]: '' }));
+                    setNotice('اعتبار تأمین‌کننده برگشت داده شد و مانده پرداختنی بازیابی شد.');
+                onError: () => setNotice('برگشت اعتبار انجام نشد؛ وضعیت سند، دوره حسابداری و مجوز مالی را بررسی کنید.'),
+                onFinish: () => setBusy(null),
+    function reversePayment(item: Payable, payment: Payment) {
+            setNotice('برای برگشت پرداخت، دلیل معتبر بین ۵ تا ۵۰۰ نویسه وارد کنید.');
+        const previous = reversalAttempts.current[payment.id];
+        const idempotencyKey =
+            previous?.reason === reason ? previous.idempotencyKey : requestKey();
+        reversalAttempts.current[payment.id] = { reason, idempotencyKey };
+                '/payments/' + payment.id + '/reverse',
+                    setReversalReasons((current) => ({ ...current, [payment.id]: '' }));
+                    setNotice('برگشت پرداخت ' + item.number + ' در دفترکل ثبت شد.');
+                onError: () => setNotice('برگشت پرداخت انجام نشد؛ وضعیت سند و مجوز مالی را بررسی کنید.'),
     return (
         <>
             <Head title={'حساب‌های پرداختنی | ' + props.workspace.name} />
@@ -853,6 +928,67 @@ export default function FinancialPayablesPage() {
                     </div>
                 )}
 
+                <Card>
+                    <CardHeader>
+                        <CardTitle>گزارش سنی بدهی‌ها</CardTitle>
+                        <CardDescription>
+                            مانده‌های باز به تاریخ {formatPersianDate(props.agingSummary.asOf)}؛ ارزش مبنای هر مانده با نرخ تاریخی همان سند محاسبه می‌شود و اختلاف نرخ پرداخت از اصل بدهی جداست.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                            {[
+                                { label: 'سررسیدنشده', value: props.agingSummary.totalsBase.notDue },
+                                { label: '۱ تا ۳۰ روز', value: props.agingSummary.totalsBase.days1To30 },
+                                { label: '۳۱ تا ۶۰ روز', value: props.agingSummary.totalsBase.days31To60 },
+                                { label: '۶۱ تا ۹۰ روز', value: props.agingSummary.totalsBase.days61To90 },
+                                { label: 'بیش از ۹۰ روز', value: props.agingSummary.totalsBase.over90 },
+                            ].map((item) => (
+                                <div key={item.label} className="rounded-lg bg-muted/40 p-3">
+                                    <p className="text-xs text-muted-foreground">{item.label}</p>
+                                    <p className="mt-1 font-semibold tabular-nums">
+                                        {money(item.value, props.agingSummary.baseCurrency)}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                        {props.agingSummary.byCurrency.length > 0 && (
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full text-right text-sm">
+                                    <thead>
+                                        <tr className="border-b text-muted-foreground">
+                                            <th className="p-2">ارز سند</th>
+                                            <th className="p-2">سررسیدنشده</th>
+                                            <th className="p-2">۱–۳۰ روز</th>
+                                            <th className="p-2">۳۱–۶۰ روز</th>
+                                            <th className="p-2">۶۱–۹۰ روز</th>
+                                            <th className="p-2">بیش از ۹۰ روز</th>
+                                            <th className="p-2">مانده</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {props.agingSummary.byCurrency.map((row) => (
+                                            <tr key={row.currency} className="border-b last:border-0">
+                                                <td className="p-2 font-semibold">{row.currency}</td>
+                                                <td className="p-2 tabular-nums">{money(row.local.notDue, row.currency)}</td>
+                                                <td className="p-2 tabular-nums">{money(row.local.days1To30, row.currency)}</td>
+                                                <td className="p-2 tabular-nums">{money(row.local.days31To60, row.currency)}</td>
+                                                <td className="p-2 tabular-nums">{money(row.local.days61To90, row.currency)}</td>
+                                                <td className="p-2 tabular-nums">{money(row.local.over90, row.currency)}</td>
+                                                <td className="p-2 font-semibold tabular-nums">{money(row.local.outstanding, row.currency)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                        {props.agingSummary.missingBaseCount > 0 && (
+                            <p role="status" className="rounded-lg border border-amber-500/40 p-3 text-xs text-muted-foreground">
+                                تبدیل مبنا برای {props.agingSummary.missingBaseCount} سند ارزی ثبت نشده است؛ این اسناد در جمع ارز مبنا صفر لحاظ شده‌اند و باید نرخ تاریخی آن‌ها تعیین شود.
+                            </p>
+                        )}
+                    </CardContent>
+                </Card>
                 {props.payables.length === 0 ? (
                     <Card>
                         <CardContent className="p-8 text-center">
@@ -1068,6 +1204,88 @@ export default function FinancialPayablesPage() {
                                                 </Button>
                                             </div>
                                         )}
+
+                                    {item.creditNotes.length > 0 && (
+                                        <section className="space-y-2">
+                                            <h3 className="text-sm font-semibold">
+                                                سوابق اعتبار تأمین‌کننده
+                                            </h3>
+                                            {item.creditNotes.map((creditNote) => (
+                                                <div
+                                                    key={creditNote.id}
+                                                    className="space-y-2 rounded-lg border p-3 text-sm"
+                                                >
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <span className="text-muted-foreground">
+                                                            {formatPersianDateTime(
+                                                                creditNote.createdAt,
+                                                                props.policy.timezone,
+                                                            )}
+                                                            {' · '}مرجوعی خرید #{creditNote.purchaseReturnId}
+                                                            {' · '}{creditNote.number}
+                                                        </span>
+                                                        <span className="flex flex-wrap items-center gap-2 font-medium tabular-nums">
+                                                            <Badge variant="outline">
+                                                                {creditNote.reversedAt !== null ? 'اعتبار برگشت‌شده' : 'اعتبار ثبت‌شده'}
+                                                            </Badge>
+                                                            {money(creditNote.amount, creditNote.currency)}
+                                                            {' · '}سند #{creditNote.journalEntryId}
+                                                        </span>
+                                                    </div>
+                                                    <div className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2 xl:grid-cols-3">
+                                                        <p>
+                                                            مانده پیش از اعتبار: {money(creditNote.payableBalanceBefore, creditNote.currency)}
+                                                        </p>
+                                                        <p>
+                                                            مانده پس از اعتبار: {money(creditNote.payableBalanceAfter, creditNote.currency)}
+                                                        </p>
+                                                        <p>
+                                                            بهای موجودی برگشتی: {money(creditNote.inventoryCost, props.policy.currency)}
+                                                        </p>
+                                                        <p>
+                                                            انحراف قیمت خرید: {money(creditNote.purchasePriceVariance, props.policy.currency)}
+                                                        </p>
+                                                        <p>
+                                                            نرخ ثبت‌شده: {creditNote.exchangeRate}
+                                                        </p>
+                                                        <p>
+                                                            ارزش مبنا: {money(creditNote.baseAmount, props.policy.currency)}
+                                                        </p>
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        دلیل: {creditNote.reason}
+                                                    </p>
+                                                    {creditNote.reversedAt !== null ? (
+                                                        <p className="text-xs text-amber-700 dark:text-amber-300">
+                                                            برگشت‌شده در {formatPersianDateTime(creditNote.reversedAt, props.policy.timezone)}
+                                                            {creditNote.reversalJournalEntryId !== null && ' · سند معکوس #' + creditNote.reversalJournalEntryId}
+                                                            {creditNote.reversalReason !== null && ' · ' + creditNote.reversalReason}
+                                                        </p>
+                                                    ) : props.canManage ? (
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <input
+                                                                maxLength={500}
+                                                                minLength={5}
+                                                                className="h-9 min-w-48 flex-1 rounded-md border bg-background px-3 text-xs"
+                                                                value={supplierCreditNoteReversalReasons[creditNote.id] ?? ''}
+                                                                onChange={(event) => setSupplierCreditNoteReversalReasons((current) => ({ ...current, [creditNote.id]: event.target.value }))}
+                                                                placeholder="دلیل برگشت اعتبار تأمین‌کننده"
+                                                            />
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                disabled={busy !== null}
+                                                                onClick={() => reverseSupplierCreditNote(item, creditNote)}
+                                                            >
+                                                                {busy === item.id ? 'در حال ثبت…' : 'برگشت اعتبار'}
+                                                            </Button>
+                                                        </div>
+                                                    ) : null}
+                                                </div>
+                                            ))}
+                                        </section>
+                                    )}
 
                                     {item.payments.length > 0 && (
                                         <section className="space-y-2">
@@ -1293,6 +1511,36 @@ export default function FinancialPayablesPage() {
                                                                 </div>
                                                             </form>
                                                         )}
+                                                    {props.canManage && item.sourceType !== 'payroll' && payment.reversedAt === null && !payment.chequeLinked && (
+                                                        <div className="flex w-full flex-wrap items-center gap-2">
+                                                            <input
+                                                                type="text"
+                                                                maxLength={500}
+                                                                value={reversalReasons[payment.id] ?? ''}
+                                                                onChange={(event) => setReversalReasons((current) => ({
+                                                                    ...current,
+                                                                    [payment.id]: event.target.value,
+                                                                }))}
+                                                                placeholder="دلیل برگشت پرداخت"
+                                                                aria-label={'دلیل برگشت پرداخت ' + payment.id}
+                                                                className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+                                                            />
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                disabled={busy !== null}
+                                                                onClick={() => reversePayment(item, payment)}
+                                                            >
+                                                                برگشت پرداخت
+                                                            </Button>
+                                                        </div>
+                                                    )}
+                                                    {props.canManage && payment.reversedAt === null && payment.chequeLinked && (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            این پرداخت به چک متصل است؛ برگشت آن فقط از بخش مدیریت و برگشت تسویه چک انجام می‌شود.
+                                                        </p>
+                                                    )}
                                                 </div>
                                             ))}
                                         </section>

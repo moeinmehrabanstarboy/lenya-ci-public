@@ -124,8 +124,17 @@ export default function DataExchangeIndex({
         from: '',
         to: '',
         status: '',
+        direction: '',
         branch_id: '',
         search: '',
+        type: '',
+        kind: '',
+        is_active: '',
+        currency: '',
+        category_name: '',
+        base_currency: '',
+        quote_currency: '',
+        source: '',
         idempotency_key: '',
     });
     const exportValidation = useSmartFormValidation(
@@ -153,6 +162,15 @@ export default function DataExchangeIndex({
                 label: translate(locale, 'dataExchange.field.status'),
                 maxLength: 32,
             },
+            direction: { label: 'جهت', maxLength: 16 },
+            type: { label: 'نوع', maxLength: 32 },
+            kind: { label: 'گروه', maxLength: 32 },
+            is_active: { label: 'وضعیت فعال', maxLength: 5 },
+            currency: { label: 'ارز', maxLength: 3 },
+            category_name: { label: 'نام دسته', maxLength: 180 },
+            base_currency: { label: 'ارز مبنا', maxLength: 3 },
+            quote_currency: { label: 'ارز تبدیل', maxLength: 3 },
+            source: { label: 'مرجع نرخ', maxLength: 40 },
             branch_id: {
                 label: translate(locale, 'dataExchange.field.branch'),
                 type: 'number',
@@ -236,6 +254,15 @@ export default function DataExchangeIndex({
         exportForm.transform((data) => ({
             ...data,
             branch_id: data.branch_id ? Number(data.branch_id) : null,
+            direction: data.direction || null,
+            type: data.type || null,
+            kind: data.kind || null,
+            is_active: data.is_active === '' ? null : data.is_active === 'true',
+            currency: data.currency.trim() || null,
+            category_name: data.category_name.trim() || null,
+            base_currency: data.base_currency.trim() || null,
+            quote_currency: data.quote_currency.trim() || null,
+            source: data.source || null,
             columns:
                 exportForm.data.resource_key === 'workspace_bundle'
                     ? []
@@ -440,6 +467,16 @@ export default function DataExchangeIndex({
                                             ),
                                         );
                                         exportForm.setData('branch_id', '');
+                                        exportForm.setData('direction', '');
+                                        exportForm.setData('status', '');
+                                        exportForm.setData('type', '');
+                                        exportForm.setData('kind', '');
+                                        exportForm.setData('is_active', '');
+                                        exportForm.setData('currency', '');
+                                        exportForm.setData('category_name', '');
+                                        exportForm.setData('base_currency', '');
+                                        exportForm.setData('quote_currency', '');
+                                        exportForm.setData('source', '');
                                         if (resourceKey === 'workspace_bundle')
                                             exportForm.setData(
                                                 'format',
@@ -742,6 +779,178 @@ export default function DataExchangeIndex({
                                     }
                                 />
                             </label>
+                            {exportForm.data.resource_key === 'financial_bank_transactions' ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>وضعیت تطبیق بانکی</span>
+                                    <select
+                                        value={exportForm.data.status}
+                                        onChange={(e) => exportForm.setData('status', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه وضعیت‌ها</option>
+                                        <option value="unmatched">تطبیق‌نشده</option>
+                                        <option value="matched">تطبیق‌شده</option>
+                                        <option value="ignored">نادیده‌گرفته‌شده</option>
+                                    </select>
+                                </label>
+                            ) : null}
+                            {['financial_cheques', 'financial_bank_transactions', 'financial_bank_reconciliation_runs', 'fixed_assets', 'financial_balance_items', 'financial_accounts'].includes(exportForm.data.resource_key) ? (
+                                <>
+                                    {exportForm.data.resource_key === 'financial_bank_reconciliation_runs' ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>نتیجه بستن دوره</span>
+                                    <select
+                                        value={exportForm.data.status}
+                                        onChange={(e) => exportForm.setData('status', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه دوره‌ها</option>
+                                        <option value="closed_balanced">بسته‌شده و متوازن</option>
+                                        <option value="closed_with_discrepancy">بسته‌شده با مغایرت</option>
+                                    </select>
+                                </label>
+                            ) : null}
+                            {exportForm.data.resource_key === 'fixed_assets' ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>وضعیت دارایی ثابت</span>
+                                    <select
+                                        value={exportForm.data.status}
+                                        onChange={(e) => exportForm.setData('status', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه وضعیت‌ها</option>
+                                        <option value="active">فعال</option>
+                                        <option value="idle">بدون استفاده</option>
+                                        <option value="maintenance">در حال تعمیر</option>
+                                        <option value="disposed">اسقاط‌شده</option>
+                                    </select>
+                                </label>
+                            ) : null}
+                            {exportForm.data.resource_key === 'financial_cheques' ? (
+                                        <label className="grid gap-1 text-sm">
+                                            <span>جهت چک</span>
+                                            <select
+                                                value={exportForm.data.direction}
+                                                onChange={(e) => exportForm.setData('direction', e.target.value)}
+                                                className="h-10 w-full rounded-md border bg-background px-3"
+                                            >
+                                                <option value="">دریافتی و صادره</option>
+                                                <option value="incoming">دریافتی</option>
+                                                <option value="outgoing">صادره</option>
+                                            </select>
+                                        </label>
+                                    ) : null}
+                                    <label className="grid gap-1 text-sm">
+                                        <span>{exportForm.data.resource_key === 'financial_cheques' ? 'ارز چک' : (exportForm.data.resource_key === 'financial_bank_transactions' ? 'ارز تراکنش بانکی' : (exportForm.data.resource_key === 'financial_bank_reconciliation_runs' ? 'ارز دوره تطبیق' : (exportForm.data.resource_key === 'fixed_assets' ? 'ارز دارایی' : (exportForm.data.resource_key === 'financial_accounts' ? 'ارز حساب' : 'ارز دفترکل'))))}</span>
+                                        <Input
+                                            value={exportForm.data.currency}
+                                            onChange={(e) => exportForm.setData('currency', e.target.value.toUpperCase())}
+                                            placeholder="مثلاً USD"
+                                            maxLength={3}
+                                        />
+                                    </label>
+                                </>
+                            ) : null}
+                            {exportForm.data.resource_key === 'financial_balance_items' ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>نوع مانده افتتاحیه</span>
+                                    <select
+                                        value={exportForm.data.kind}
+                                        onChange={(e) => exportForm.setData('kind', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">دارایی و بدهی</option>
+                                        <option value="asset">دارایی</option>
+                                        <option value="liability">بدهی</option>
+                                    </select>
+                                </label>
+                            ) : null}
+                            {exportForm.data.resource_key === 'financial_categories' ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>نوع دسته مالی</span>
+                                    <select
+                                        value={exportForm.data.type}
+                                        onChange={(e) => exportForm.setData('type', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه انواع</option>
+                                        <option value="income">درآمد</option>
+                                        <option value="expense">هزینه</option>
+                                    </select>
+                                </label>
+                            ) : null}
+                            {['financial_categories', 'cost_centers', 'financial_budgets'].includes(exportForm.data.resource_key) ? (
+                                <label className="grid gap-1 text-sm">
+                                    <span>وضعیت فعال بودن</span>
+                                    <select
+                                        value={exportForm.data.is_active}
+                                        onChange={(e) => exportForm.setData('is_active', e.target.value)}
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                    >
+                                        <option value="">همه</option>
+                                        <option value="true">فعال</option>
+                                        <option value="false">غیرفعال</option>
+                                    </select>
+                                </label>
+                            ) : null}
+                            {exportForm.data.resource_key === 'financial_budgets' ? (
+                                <>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>ارز بودجه</span>
+                                        <Input
+                                            value={exportForm.data.currency}
+                                            onChange={(e) => exportForm.setData('currency', e.target.value.toUpperCase())}
+                                            placeholder="مثلاً EUR"
+                                            maxLength={3}
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>نام دقیق دسته هزینه</span>
+                                        <Input
+                                            value={exportForm.data.category_name}
+                                            onChange={(e) => exportForm.setData('category_name', e.target.value)}
+                                            placeholder="نام دسته"
+                                            maxLength={180}
+                                        />
+                                    </label>
+                                </>
+                            ) : null}
+                            {exportForm.data.resource_key === 'financial_exchange_rates' ? (
+                                <>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>ارز مبنا</span>
+                                        <Input
+                                            value={exportForm.data.base_currency}
+                                            onChange={(e) => exportForm.setData('base_currency', e.target.value.toUpperCase())}
+                                            placeholder="مثلاً USD"
+                                            maxLength={3}
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>ارز تبدیل</span>
+                                        <Input
+                                            value={exportForm.data.quote_currency}
+                                            onChange={(e) => exportForm.setData('quote_currency', e.target.value.toUpperCase())}
+                                            placeholder="مثلاً EUR"
+                                            maxLength={3}
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-sm">
+                                        <span>نوع مرجع نرخ</span>
+                                        <select
+                                            value={exportForm.data.source}
+                                            onChange={(e) => exportForm.setData('source', e.target.value)}
+                                            className="h-10 w-full rounded-md border bg-background px-3"
+                                        >
+                                            <option value="">همه منابع</option>
+                                            <option value="manual">ثبت دستی</option>
+                                            <option value="central_bank_reference">مرجع بانک مرکزی</option>
+                                            <option value="licensed_provider_reference">مرجع ارائه‌دهنده مجاز</option>
+                                            <option value="contractual_reference">مرجع قراردادی</option>
+                                        </select>
+                                    </label>
+                                </>
+                            ) : null}
                             <label className="grid gap-1 text-sm md:col-span-3">
                                 <span>
                                     {translate(

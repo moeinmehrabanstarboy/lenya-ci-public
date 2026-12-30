@@ -1186,19 +1186,7 @@ final class WorkspaceProcurementService
                 throw ValidationException::withMessages(['quote' => 'پیشنهاد معتبر و ثبت‌شده برای این درخواست پیدا نشد.']);
             }
 
-            $itemCount = DB::table('procurement_supplier_quote_items')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('quote_id', $quoteId)
-                ->count();
-            $requestItemCount = DB::table('procurement_request_items')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('procurement_request_id', $requestId)
-                ->count();
-            if ($itemCount !== $requestItemCount || $itemCount === 0) {
-                throw ValidationException::withMessages(['quote' => 'پیشنهاد تمام اقلام درخواست را پوشش نمی‌دهد.']);
-            }
+            $this->assertQuoteStillMatchesRequest($tenant, $workspace, $request, $quote);
 
             if ($request->budget_id) {
                 $this->holdBudgetCommitment($tenant, $workspace, $request, $actor, (string) $quote->total_amount, true);
@@ -1271,20 +1259,13 @@ final class WorkspaceProcurementService
                 ->where('procurement_request_id', $requestId)
                 ->where('id', (int) $request->selected_quote_id)
                 ->where('status', 'awarded')
+                ->lockForUpdate()
                 ->first();
-            if (! $quote || $quote->valid_until < now()->toDateString()) {
+            if (! $quote) {
                 throw ValidationException::withMessages(['quote' => 'پیشنهاد منتخب منقضی شده یا معتبر نیست.']);
             }
 
-            $lines = DB::table('procurement_supplier_quote_items')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('quote_id', $quote->id)
-                ->orderBy('id')
-                ->get();
-            if ($lines->isEmpty()) {
-                throw ValidationException::withMessages(['quote' => 'پیشنهاد منتخب فاقد اقلام معتبر است.']);
-            }
+            $lines = collect($this->assertQuoteStillMatchesRequest($tenant, $workspace, $request, $quote));
 
             $orderId = $this->operations->createPurchase((int) $workspace->getKey(), $actor, [
                 'party_id' => (int) $quote->supplier_party_id,
@@ -1350,9 +1331,6 @@ final class WorkspaceProcurementService
         });
     }
 
-    /** @param list<array<string, mixed>> $lines
-     *  @return array{list<array<string, mixed>>, string}
-     */
     /**
      * Refresh the advisory stock snapshot immediately before each approval round.
      *
@@ -1476,6 +1454,10 @@ final class WorkspaceProcurementService
         );
     }
 
+    /**
+     * @param list<array<string, mixed>> $lines
+     * @return array{list<array<string, mixed>>, string}
+     */
     private function normalizeLines(
         Tenant $tenant,
         Workspace $workspace,
@@ -1798,7 +1780,7 @@ final class WorkspaceProcurementService
         $endsAtUtc = CarbonImmutable::parse((string) $budget->ends_on, $timezone)
             ->addDay()->startOfDay()->utc()->toDateTimeString();
 
-        $actual = DB::table('ledger_lines as lines')
+        $actualRows = DB::table('ledger_lines as lines')
             ->join('ledger_entries as entries', function ($join): void {
                 $join->on('entries.tenant_id', '=', 'lines.tenant_id')
                     ->on('entries.workspace_id', '=', 'lines.workspace_id')
@@ -1809,11 +1791,6 @@ final class WorkspaceProcurementService
                     ->on('categories.workspace_id', '=', 'lines.workspace_id')
                     ->on('categories.id', '=', 'lines.category_id');
             })
-            ->leftJoin('ledger_entries as original', function ($join): void {
-                $join->on('original.tenant_id', '=', 'entries.tenant_id')
-                    ->on('original.workspace_id', '=', 'entries.workspace_id')
-                    ->on('original.id', '=', 'entries.reversal_of_id');
-            })
             ->where('lines.tenant_id', $tenant->getKey())
             ->where('lines.workspace_id', $workspace->getKey())
             ->where('lines.category_id', $budget->category_id)
@@ -1821,40 +1798,51 @@ final class WorkspaceProcurementService
             ->where('entries.occurred_at', '>=', $startsAtUtc)
             ->where('entries.occurred_at', '<', $endsAtUtc)
             ->where('categories.type', 'expense')
-            ->whereIn('entries.type', ['expense', 'reversal'])
             ->when($budget->branch_id !== null, fn ($query) => $query->where('entries.branch_id', $budget->branch_id))
-            ->selectRaw("
-                COALESCE(SUM(
-                    CASE
-                        WHEN entries.type = 'expense' AND lines.side = 'debit' THEN lines.amount
-                        WHEN entries.type = 'reversal'
-                            AND original.type = 'expense'
-                            AND lines.side = 'credit' THEN -lines.amount
-                        ELSE 0
-                    END
-                ), 0) AS actual_amount
-            ")
-            ->value('actual_amount') ?? '0.0000';
+            ->select([
+                'lines.id as line_id',
+                'entries.type as entry_type',
+                'lines.side',
+                'lines.amount',
+            ])
+            ->orderBy('lines.id');
 
-        $commitments = DB::table('procurement_budget_commitments')
+        $actual = '0.0000';
+        foreach ($actualRows->cursor() as $actualRow) {
+            // Financial transactions are posted as balanced journal entries;
+            // the expense category on the line is the reliable classifier.
+            // Reversal journals retain that category and reverse the debit as
+            // a credit, regardless of the original journal's generic type.
+            if ($actualRow->entry_type === 'reversal' && $actualRow->side === 'credit') {
+                $actual = Decimal::subtractSigned($actual, (string) $actualRow->amount);
+            } elseif ($actualRow->entry_type !== 'reversal' && $actualRow->side === 'debit') {
+                $actual = Decimal::add($actual, (string) $actualRow->amount);
+            }
+        }
+
+        $commitmentRows = DB::table('procurement_budget_commitments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('budget_id', $budgetId)
             ->whereIn('status', ['held', 'ordered', 'reconciled'])
             ->when($updateExisting, fn ($query) => $query->where('procurement_request_id', '<>', $request->id))
-            ->selectRaw("
-                COALESCE(SUM(
-                    CASE
-                        WHEN status = 'reconciled' AND reconciled_at IS NOT NULL THEN reconciled_amount
-                        ELSE amount
-                    END
-                ), 0) AS committed_amount
-            ")
-            ->value('committed_amount') ?? '0.0000';
+            ->orderBy('id')
+            // Force an InnoDB current read after locking the budget row above;
+            // a consistent read could retain a snapshot from before that lock wait.
+            ->lockForUpdate()
+            ->get(['status', 'reconciled_at', 'reconciled_amount', 'amount']);
 
-        $available = Decimal::subtract(
-            Decimal::subtract((string) $budget->target_amount, (string) $actual),
-            Decimal::add((string) $commitments, '0'),
+        $commitments = '0.0000';
+        foreach ($commitmentRows as $commitmentRow) {
+            $committedAmount = $commitmentRow->status === 'reconciled' && $commitmentRow->reconciled_at !== null
+                ? (string) $commitmentRow->reconciled_amount
+                : (string) $commitmentRow->amount;
+            $commitments = Decimal::add($commitments, $committedAmount);
+        }
+
+        $available = Decimal::subtractSigned(
+            Decimal::subtractSigned((string) $budget->target_amount, (string) $actual),
+            $commitments,
         );
         if (Decimal::compare($amount, $available) > 0) {
             throw ValidationException::withMessages(['budget_id' => 'مبلغ درخواست از مانده قابل‌تعهد بودجه بیشتر است.']);
@@ -1881,6 +1869,7 @@ final class WorkspaceProcurementService
                     'budget_id' => $budgetId,
                 ]);
 
+
                 return;
             }
 
@@ -1905,6 +1894,7 @@ final class WorkspaceProcurementService
                     'amount' => $amount,
                     'budget_id' => $budgetId,
                 ]);
+
 
                 return;
             }
@@ -1963,6 +1953,137 @@ final class WorkspaceProcurementService
                 'reason' => mb_substr($reason, 0, 500),
             ]);
         }
+    }
+
+    /**
+     * Revalidate the supplier and the complete commercial snapshot immediately
+     * before award and again before purchase-order conversion. A quote is not
+     * trusted merely because it was valid when it was first submitted.
+     *
+     * @return list<object>
+     */
+    private function assertQuoteStillMatchesRequest(
+        Tenant $tenant,
+        Workspace $workspace,
+        object $request,
+        object $quote,
+    ): array {
+        if ((string) $quote->valid_until < now()->toDateString()) {
+            throw ValidationException::withMessages([
+                'quote' => 'اعتبار پیشنهاد تأمین‌کننده پایان یافته است.',
+            ]);
+        }
+
+        if (strtoupper((string) $quote->currency) !== strtoupper((string) $request->currency)) {
+            throw ValidationException::withMessages([
+                'currency' => 'ارز پیشنهاد منتخب با ارز درخواست مصوب یکسان نیست.',
+            ]);
+        }
+
+        $supplier = DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', (int) $quote->supplier_party_id)
+            ->where('status', 'active')
+            ->whereIn('type', ['supplier', 'both'])
+            ->lockForUpdate()
+            ->first(['id']);
+
+        if (! $supplier) {
+            throw ValidationException::withMessages([
+                'supplier_party_id' => 'تأمین‌کننده پیشنهاد دیگر فعال یا مجاز به تأمین نیست.',
+            ]);
+        }
+
+        $requestItems = DB::table('procurement_request_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('procurement_request_id', (int) $request->id)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['product_id', 'unit_id', 'quantity'])
+            ->keyBy('product_id');
+
+        $quoteItems = DB::table('procurement_supplier_quote_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('quote_id', (int) $quote->id)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        if ($requestItems->isEmpty() || $quoteItems->count() !== $requestItems->count()) {
+            throw ValidationException::withMessages([
+                'items' => 'پیشنهاد منتخب دیگر تمام اقلام درخواست مصوب را پوشش نمی‌دهد.',
+            ]);
+        }
+
+        $productIds = $requestItems->keys()
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->sort()
+            ->values()
+            ->all();
+        $products = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('id', $productIds)
+            ->where('status', 'active')
+            ->where('track_inventory', true)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        if ($products->count() !== count($productIds)) {
+            throw ValidationException::withMessages([
+                'items' => 'یکی از کالاهای درخواست غیرفعال یا از چرخه موجودی خارج شده است.',
+            ]);
+        }
+
+        $seen = [];
+        $calculatedTotal = '0.0000';
+        foreach ($quoteItems as $line) {
+            $productId = (int) $line->product_id;
+            $requested = $requestItems->get($productId);
+            if (! $requested || in_array($productId, $seen, true)) {
+                throw ValidationException::withMessages([
+                    'items' => 'پیشنهاد شامل قلم اضافی یا تکراری است.',
+                ]);
+            }
+            $seen[] = $productId;
+
+            $quantity = Decimal::add((string) $line->quantity, '0');
+            $unitPrice = Decimal::add((string) $line->unit_price, '0');
+            $lineTotal = Decimal::multiply($quantity, $unitPrice);
+
+            if ((int) $line->unit_id !== (int) $requested->unit_id
+                || Decimal::compare($quantity, (string) $requested->quantity) !== 0
+                || Decimal::compare($unitPrice, '0') < 0
+                || Decimal::compare($lineTotal, (string) $line->line_total) !== 0) {
+                throw ValidationException::withMessages([
+                    'items' => 'تعداد، واحد یا مبلغ یکی از اقلام پیشنهاد با درخواست مصوب مطابقت ندارد.',
+                ]);
+            }
+
+            $this->unitConversions->toStockUnit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $products->get($productId),
+                (string) $quantity,
+                (int) $line->unit_id,
+                'purchase',
+            );
+
+            $calculatedTotal = Decimal::add($calculatedTotal, $lineTotal);
+        }
+
+        if (Decimal::compare($calculatedTotal, (string) $quote->total_amount) !== 0) {
+            throw ValidationException::withMessages([
+                'quote' => 'جمع پیشنهاد منتخب با مجموع اقلام آن یکسان نیست.',
+            ]);
+        }
+
+        return $quoteItems->all();
     }
 
     private function lockRequest(

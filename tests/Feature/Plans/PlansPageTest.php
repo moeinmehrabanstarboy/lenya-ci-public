@@ -121,6 +121,27 @@ class PlansPageTest extends TestCase
             array_intersect_key($payment, array_flip($paymentColumns)),
         );
 
+        $pendingRefund = [
+            ...$payment,
+            'billing_period_key' => 'fakap-plan-history-refund-pending',
+            'status' => 'refund_pending',
+            'invoice_number' => 'FAKAP-REFUND-PENDING-001',
+            'created_at' => now()->addMinute(),
+            'updated_at' => now()->addMinute(),
+        ];
+        $failedRefund = [
+            ...$payment,
+            'billing_period_key' => 'fakap-plan-history-refund-failed',
+            'status' => 'refund_failed',
+            'invoice_number' => 'FAKAP-REFUND-FAILED-001',
+            'created_at' => now()->addMinutes(2),
+            'updated_at' => now()->addMinutes(2),
+        ];
+        DB::table('payments')->insert([
+            array_intersect_key($pendingRefund, array_flip($paymentColumns)),
+            array_intersect_key($failedRefund, array_flip($paymentColumns)),
+        ]);
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('plans.index'))
@@ -137,10 +158,16 @@ class PlansPageTest extends TestCase
                 ->has('subscriptionHistory', 2)
                 ->where('subscriptionHistory.0.eventType', 'plan_changed')
                 ->where('subscriptionHistory.0.toPlanName', 'شروع')
-                ->has('paymentHistory', 1)
-                ->where('paymentHistory.0.invoiceNumber', 'FAKAP-INV-2026-001')
-                ->where('paymentHistory.0.statusLabel', 'پرداخت موفق')
-                ->where('paymentHistory.0.amount', 120000)
+                ->has('paymentHistory', 3)
+                ->where('paymentHistory.0.invoiceNumber', 'FAKAP-REFUND-FAILED-001')
+                ->where('paymentHistory.0.status', 'refund_failed')
+                ->where('paymentHistory.0.statusLabel', 'بازپرداخت نیازمند بررسی')
+                ->where('paymentHistory.1.invoiceNumber', 'FAKAP-REFUND-PENDING-001')
+                ->where('paymentHistory.1.status', 'refund_pending')
+                ->where('paymentHistory.1.statusLabel', 'بازپرداخت در انتظار تأیید')
+                ->where('paymentHistory.2.invoiceNumber', 'FAKAP-INV-2026-001')
+                ->where('paymentHistory.2.statusLabel', 'پرداخت موفق')
+                ->where('paymentHistory.2.amount', 120000)
                 ->missing('paymentHistory.0.providerPaymentId')
                 ->missing('paymentHistory.0.hostedInvoiceUrl')
                 ->missing('paymentHistory.0.taxSnapshot')

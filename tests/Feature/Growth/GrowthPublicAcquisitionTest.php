@@ -6,6 +6,7 @@ use App\Models\Growth\GrowthCampaign;
 use App\Models\Growth\GrowthIndustry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class GrowthPublicAcquisitionTest extends TestCase
@@ -151,4 +152,137 @@ class GrowthPublicAcquisitionTest extends TestCase
         $this->assertDatabaseCount('growth_tracking_events', 1);
         $this->assertDatabaseMissing('growth_tracking_events', ['visitor_key' => str_repeat('a', 64)]);
     }
+    public function test_growth_tracking_retention_prunes_only_events_older_than_the_configured_window(): void
+    {
+        config(['growth.tracking.retention_days' => 365]);
+        $this->travelTo(now()->startOfSecond());
+
+        $now = now();
+        $oldUuid = (string) Str::uuid();
+        $boundaryUuid = (string) Str::uuid();
+        $recentUuid = (string) Str::uuid();
+
+        DB::table('growth_tracking_events')->insert([
+            [
+                'event_uuid' => $oldUuid,
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'old-visitor'),
+                'occurred_at' => $now->copy()->subDays(366),
+                'created_at' => $now->copy()->subDays(366),
+                'updated_at' => $now->copy()->subDays(366),
+            ],
+            [
+                'event_uuid' => $boundaryUuid,
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'boundary-visitor'),
+                'occurred_at' => $now->copy()->subDays(365),
+                'created_at' => $now->copy()->subDays(365),
+                'updated_at' => $now->copy()->subDays(365),
+            ],
+            [
+                'event_uuid' => $recentUuid,
+                'event_name' => 'cta_click',
+                'visitor_key' => hash('sha256', 'recent-visitor'),
+                'occurred_at' => $now->copy()->subDays(364),
+                'created_at' => $now->copy()->subDays(364),
+                'updated_at' => $now->copy()->subDays(364),
+            ],
+        ]);
+
+        $this->artisan('growth:tracking-prune-events')
+            ->expectsOutput('Pruned 1 pseudonymous Growth tracking event(s) older than 365 days.')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseMissing('growth_tracking_events', ['event_uuid' => $oldUuid]);
+        $this->assertDatabaseHas('growth_tracking_events', ['event_uuid' => $boundaryUuid]);
+        $this->assertDatabaseHas('growth_tracking_events', ['event_uuid' => $recentUuid]);
+
+        $this->travelBack();
+    }
+
+    public function test_growth_tracking_retention_never_accepts_a_window_shorter_than_thirty_days(): void
+    {
+        config(['growth.tracking.retention_days' => 365]);
+        $this->travelTo(now()->startOfSecond());
+        $now = now();
+        $oldUuid = (string) Str::uuid();
+        $recentUuid = (string) Str::uuid();
+
+        DB::table('growth_tracking_events')->insert([
+            [
+                'event_uuid' => $oldUuid,
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'min-old-visitor'),
+                'occurred_at' => $now->copy()->subDays(31),
+                'created_at' => $now->copy()->subDays(31),
+                'updated_at' => $now->copy()->subDays(31),
+            ],
+            [
+                'event_uuid' => $recentUuid,
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'min-recent-visitor'),
+                'occurred_at' => $now->copy()->subDays(29),
+                'created_at' => $now->copy()->subDays(29),
+                'updated_at' => $now->copy()->subDays(29),
+            ],
+        ]);
+
+        $this->artisan('growth:tracking-prune-events', ['--days' => 1])
+            ->expectsOutput('Pruned 1 pseudonymous Growth tracking event(s) older than 30 days.')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseMissing('growth_tracking_events', ['event_uuid' => $oldUuid]);
+        $this->assertDatabaseHas('growth_tracking_events', ['event_uuid' => $recentUuid]);
+
+        $this->travelBack();
+    }
+
+    public function test_growth_tracking_retention_dry_run_reports_candidates_without_deleting_events(): void
+    {
+        config(['growth.tracking.retention_days' => 365]);
+        $this->travelTo(now()->startOfSecond());
+
+        $now = now();
+        $oldUuid = (string) Str::uuid();
+        $boundaryUuid = (string) Str::uuid();
+
+        DB::table('growth_tracking_events')->insert([
+            [
+                'event_uuid' => $oldUuid,
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'dry-run-old-visitor'),
+                'occurred_at' => $now->copy()->subDays(366),
+                'created_at' => $now->copy()->subDays(366),
+                'updated_at' => $now->copy()->subDays(366),
+            ],
+            [
+                'event_uuid' => $boundaryUuid,
+                'event_name' => 'page_view',
+                'visitor_key' => hash('sha256', 'dry-run-boundary-visitor'),
+                'occurred_at' => $now->copy()->subDays(365),
+                'created_at' => $now->copy()->subDays(365),
+                'updated_at' => $now->copy()->subDays(365),
+            ],
+        ]);
+
+        $this->artisan('growth:tracking-prune-events', ['--dry-run' => true])
+            ->expectsOutput('Dry run: 1 pseudonymous Growth tracking event(s) older than 365 days would be pruned; no events were deleted.')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseCount('growth_tracking_events', 2);
+        $this->assertDatabaseHas('growth_tracking_events', ['event_uuid' => $oldUuid]);
+        $this->assertDatabaseHas('growth_tracking_events', ['event_uuid' => $boundaryUuid]);
+        $this->assertDatabaseHas('platform_retention_status', [
+            'job_key' => 'growth_tracking_events',
+            'last_run_status' => 'succeeded',
+            'last_run_mode' => 'dry_run',
+            'last_run_selected_count' => 1,
+            'last_run_eligible_count' => 1,
+            'last_run_affected_count' => 0,
+        ]);
+
+        $this->travelBack();
+    }
+
+
 }

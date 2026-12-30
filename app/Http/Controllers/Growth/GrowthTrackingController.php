@@ -19,6 +19,23 @@ class GrowthTrackingController extends Controller
         'purchase',
     ];
 
+    // Public telemetry is deliberately token-only. Free-form labels, contact
+    // details, search terms, URLs and arbitrary user-entered text are not stored.
+    private const ALLOWED_UTM_KEYS = ['source', 'medium', 'campaign'];
+
+    private const ALLOWED_PROPERTY_KEYS = [
+        'page_type',
+        'page_key',
+        'cta_key',
+        'placement',
+        'experiment_key',
+        'variant_key',
+        'scenario_key',
+        'plan_code',
+        'billing_interval',
+        'module_key',
+    ];
+
     public function __invoke(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -28,12 +45,27 @@ class GrowthTrackingController extends Controller
             'session_key' => ['nullable', 'string', 'size:64', 'regex:/^[a-f0-9]{64}$/i'],
             'industry_id' => ['nullable', 'integer', 'exists:growth_industries,id'],
             'campaign_id' => ['nullable', 'integer', 'exists:growth_campaigns,id'],
-            'page_path' => ['nullable', 'string', 'max:500'],
+            'page_path' => [
+                'nullable',
+                'string',
+                'max:500',
+                'regex:/^\/(?!\/)[A-Za-z0-9\/_-]{0,498}$/D',
+            ],
             'referrer' => ['nullable', 'url', 'max:2048'],
-            'utm' => ['nullable', 'array'],
-            'utm.*' => ['nullable', 'string', 'max:180'],
-            'properties' => ['nullable', 'array'],
-            'properties.*' => ['nullable', 'string', 'max:500'],
+            'utm' => ['nullable', 'array:'.implode(',', self::ALLOWED_UTM_KEYS)],
+            'utm.*' => [
+                'nullable',
+                'string',
+                'max:100',
+                'regex:/^[A-Za-z][A-Za-z0-9._:-]{0,99}$/D',
+            ],
+            'properties' => ['nullable', 'array:'.implode(',', self::ALLOWED_PROPERTY_KEYS)],
+            'properties.*' => [
+                'nullable',
+                'string',
+                'max:80',
+                'regex:/^[A-Za-z][A-Za-z0-9._:-]{0,79}$/D',
+            ],
         ]);
 
         $visitorKey = hash_hmac('sha256', $validated['visitor_key'], (string) config('app.key'));

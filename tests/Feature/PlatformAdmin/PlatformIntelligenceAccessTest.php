@@ -1035,6 +1035,25 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_csv_cell_sanitizer_neutralizes_formula_prefixes_and_preserves_safe_values(): void
+    {
+        $controller = app(\App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController::class);
+        $sanitizer = new \ReflectionMethod($controller, 'safeCsvCell');
+
+        $this->assertSame("'=1+1", $sanitizer->invoke($controller, '=1+1'));
+        $this->assertSame("'  @SUM(A1:A2)", $sanitizer->invoke($controller, '  @SUM(A1:A2)'));
+        $this->assertSame("'\t=1+1", $sanitizer->invoke($controller, "\t=1+1"));
+        $this->assertSame("'\n=1+1", $sanitizer->invoke($controller, "\n=1+1"));
+        $this->assertSame("'\r@SUM(A1:A2)", $sanitizer->invoke($controller, "\r@SUM(A1:A2)"));
+        $this->assertSame("'\u{00A0}=1+1", $sanitizer->invoke($controller, "\u{00A0}=1+1"));
+        $this->assertSame("'\u{FEFF}=1+1", $sanitizer->invoke($controller, "\u{FEFF}=1+1"));
+        $this->assertSame("'+cmd", $sanitizer->invoke($controller, '+cmd'));
+        $this->assertSame("'-1+2", $sanitizer->invoke($controller, '-1+2'));
+        $this->assertSame('ordinary text', $sanitizer->invoke($controller, 'ordinary text'));
+        $this->assertSame('', $sanitizer->invoke($controller, null));
+        $this->assertSame('', $sanitizer->invoke($controller, ['not', 'scalar']));
+    }
+
     public function test_flame_analytics_use_request_metadata_without_loading_private_message_content(): void
     {
         $admin = User::factory()->create();

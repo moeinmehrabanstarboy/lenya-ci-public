@@ -13,6 +13,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -42,6 +43,7 @@ final class ChequeManagementService
         private readonly FinancialAccountAuthorization $authorization,
         private readonly WorkspacePermission $permissions,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly ResolveFinancialExchangeRate $exchangeRateResolver,
         private readonly ReverseFinancialTransaction $financialReversals,
     ) {}
 
@@ -274,17 +276,95 @@ final class ChequeManagementService
      * rate to the shared payable/receivable payment services.
      */
     private function normalizeChequeExchangeRate(
+        int $tenantId,
+        int $workspaceId,
         string $currency,
         string $baseCurrency,
         mixed $rawRate,
+        string $effectiveOn,
     ): string {
-        if (strtoupper($currency) === strtoupper($baseCurrency)) {
+        $currency = $this->currencyPolicy->assertCurrency($currency);
+        $baseCurrency = $this->currencyPolicy->assertCurrency($baseCurrency);
+        $normalizedOverride = null;
+
+        if ($rawRate !== null && $rawRate !== '') {
+            if (! is_string($rawRate) && ! is_int($rawRate)) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست.',
+                ]);
+            }
+
+            try {
+                $normalizedOverride = $this->currencyPolicy->normalize((string) $rawRate, 4, 'half_up');
+            } catch (\Throwable) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ تبدیل باید عدد مثبت و حداکثر با چهار رقم اعشار باشد.',
+                ]);
+            }
+
+            if (Decimal::compare($normalizedOverride, '0') <= 0
+                || Decimal::compare($normalizedOverride, (string) $rawRate) !== 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ تبدیل باید مثبت و بدون گردکردن پنهان ثبت شود.',
+                ]);
+            }
+        }
+
+        if ($currency === $baseCurrency) {
+            if ($normalizedOverride !== null && Decimal::compare($normalizedOverride, '1.0000') !== 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ ارز مبنای سازمان برای چک همیشه ۱ است.',
+                ]);
+            }
+
             return '1.0000';
         }
 
-        if ((! is_string($rawRate) && ! is_int($rawRate)) || trim((string) $rawRate) === '') {
+        $registeredRate = $this->exchangeRateResolver->execute(
+            $tenantId,
+            $workspaceId,
+            $baseCurrency,
+            $currency,
+            $effectiveOn,
+        );
+
+        if ($normalizedOverride !== null && Decimal::compare($normalizedOverride, $registeredRate) !== 0) {
             throw ValidationException::withMessages([
-                'exchange_rate' => 'برای چک با ارز متفاوت از ارز مبنای سازمان، نرخ تبدیل معتبر الزامی است.',
+                'exchange_rate' => 'نرخ چک با revision معتبر Workspace برای تاریخ مؤثر یکسان نیست.',
+            ]);
+        }
+
+        return $registeredRate;
+    }
+
+    private function chequeFxEffectiveOn(object $cheque, string $timezone): string
+    {
+        if (is_string($cheque->issue_date ?? null) && trim((string) $cheque->issue_date) !== '') {
+            return (string) $cheque->issue_date;
+        }
+
+        return CarbonImmutable::parse((string) $cheque->created_at, 'UTC')
+            ->setTimezone($timezone)
+            ->toDateString();
+    }
+
+    private function assertStoredChequeExchangeRate(string $currency, string $baseCurrency, mixed $rawRate): void
+    {
+        if (strtoupper($currency) === strtoupper($baseCurrency)) {
+            if ($rawRate !== null && Decimal::compare((string) $rawRate, '1.0000') !== 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'Snapshot نرخ ارز مبنای چک معتبر نیست.',
+                ]);
+            }
+
+            return;
+        }
+
+        if ((! is_string($rawRate) && ! is_int($rawRate) && ! is_float($rawRate))
+            || ! is_finite((float) $rawRate)
+            || trim((string) $rawRate) === '') {
+            throw ValidationException::withMessages([
+                'exchange_rate' => 'Snapshot نرخ تاریخی چک موجود نیست.',
             ]);
         }
 
@@ -292,39 +372,42 @@ final class ChequeManagementService
             $rate = $this->currencyPolicy->normalize((string) $rawRate, 4, 'half_up');
         } catch (\Throwable) {
             throw ValidationException::withMessages([
-                'exchange_rate' => 'نرخ تبدیل باید عدد مثبت و حداکثر با چهار رقم اعشار باشد.',
+                'exchange_rate' => 'Snapshot نرخ تاریخی چک معتبر نیست.',
             ]);
         }
 
         if (Decimal::compare($rate, '0') <= 0 || Decimal::compare($rate, (string) $rawRate) !== 0) {
             throw ValidationException::withMessages([
-                'exchange_rate' => 'نرخ تبدیل باید مثبت و بدون گردکردن پنهان ثبت شود.',
+                'exchange_rate' => 'Snapshot نرخ تاریخی چک معتبر نیست.',
             ]);
         }
-
-        return $rate;
     }
 
     private function assertSettlementBankCurrency(object $cheque, object $bankAccount, object $organization): string
     {
         $chequeCurrency = strtoupper((string) $cheque->currency);
         $baseCurrency = strtoupper((string) $organization->currency);
+        $accountCurrency = strtoupper((string) $bankAccount->currency);
 
-        $this->currencyPolicy->assertCurrency((string) $bankAccount->currency);
+        if (! in_array($accountCurrency, [$chequeCurrency, $baseCurrency], true)) {
+            throw ValidationException::withMessages([
+                'cheque' => 'ارز حساب بانکی باید با ارز چک یا ارز مبنای سازمان یکسان باشد.',
+            ]);
+        }
 
-        // SQLite may hydrate a DECIMAL column as float while MySQL returns
-        // a decimal string. Normalize only this already-persisted 4-place value
-        // before passing it back through the strict financial command boundary.
+        $this->currencyPolicy->assertCurrency($accountCurrency);
+
+        // SQLite may hydrate DECIMAL as a float while MySQL returns a string.
+        // Normalize the persisted four-place snapshot before strict validation.
         $storedRate = $cheque->exchange_rate ?? null;
         if (is_float($storedRate) && is_finite($storedRate)) {
             $storedRate = number_format($storedRate, 4, '.', '');
         }
 
-        return $this->normalizeChequeExchangeRate(
-            $chequeCurrency,
-            $baseCurrency,
-            $storedRate,
-        );
+        // Settlement must preserve the immutable registration-time rate.
+        $this->assertStoredChequeExchangeRate($chequeCurrency, $baseCurrency, $storedRate);
+
+        return $this->normalizeChequeExchangeRate($chequeCurrency, $baseCurrency, $storedRate);
     }
 
     public function pageData(int $workspaceId, User $actor, array $filters = []): array
@@ -1602,9 +1685,29 @@ final class ChequeManagementService
         [$tenant, $workspace, $branchScope, , $payrollBranchScope] = $this->scope($workspaceId, $actor, true);
 
         return DB::transaction(function () use ($tenant, $workspace, $actor, $data, $branchScope, $payrollBranchScope): int {
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای ثبت چک معتبر نیست.',
+                ]);
+            }
+
+            $existing = DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
             $direction = (string) $data['direction'];
             $dates = $this->validateChequeDates(
-                $data['issue_date'] ?? null,
+                $data['issue_date'] ?? ($existing->issue_date ?? null),
                 $data['due_date'] ?? null,
             );
             $currency = $this->currencyPolicy->assertCurrency((string) $data['currency']);
@@ -1620,16 +1723,63 @@ final class ChequeManagementService
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->first(['currency', 'currency_precision', 'rounding_mode']);
+                ->first(['currency', 'currency_precision', 'rounding_mode', 'timezone']);
 
             abort_unless($organization, 404);
 
             $baseCurrency = strtoupper((string) $organization->currency);
-            $exchangeRate = $this->normalizeChequeExchangeRate(
-                $currency,
-                $baseCurrency,
-                $data['exchange_rate'] ?? null,
-            );
+            if ($existing) {
+                // A retry must reuse the originally booked cheque snapshot even
+                // if a newer Workspace revision for the same effective date
+                // has since been registered.
+                $exchangeRate = $existing->exchange_rate === null
+                    && strtoupper((string) $existing->currency) === $baseCurrency
+                    ? '1.0000'
+                    : $this->currencyPolicy->normalize((string) $existing->exchange_rate, 4, 'half_up');
+                $this->assertStoredChequeExchangeRate(
+                    (string) $existing->currency,
+                    $baseCurrency,
+                    $exchangeRate,
+                );
+
+                if (isset($data['exchange_rate']) && $data['exchange_rate'] !== '') {
+                    if (! is_string($data['exchange_rate']) && ! is_int($data['exchange_rate'])) {
+                        throw ValidationException::withMessages([
+                            'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست.',
+                        ]);
+                    }
+
+                    try {
+                        $requestedRate = $this->currencyPolicy->normalize((string) $data['exchange_rate'], 4, 'half_up');
+                    } catch (\Throwable) {
+                        throw ValidationException::withMessages([
+                            'exchange_rate' => 'نرخ تبدیل ارسالی معتبر نیست.',
+                        ]);
+                    }
+
+                    if (Decimal::compare($requestedRate, '0') <= 0
+                        || Decimal::compare($requestedRate, (string) $data['exchange_rate']) !== 0) {
+                        throw ValidationException::withMessages([
+                            'exchange_rate' => 'نرخ ارسالی باید مثبت و بدون گردکردن پنهان باشد.',
+                        ]);
+                    }
+
+                    // A different explicit rate changes the payload hash and
+                    // is rejected as a non-identical replay below.
+                    $exchangeRate = $requestedRate;
+                }
+            } else {
+                $dates['issue_date'] ??= CarbonImmutable::now((string) $organization->timezone)->toDateString();
+                $effectiveOn = (string) $dates['issue_date'];
+                $exchangeRate = $this->normalizeChequeExchangeRate(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $currency,
+                    $baseCurrency,
+                    $data['exchange_rate'] ?? null,
+                    $effectiveOn,
+                );
+            }
             if (! $account) {
                 throw ValidationException::withMessages([
                     'financial_account_id' => 'حساب بانکی فعال و معتبر برای ثبت چک انتخاب کنید.',
@@ -1688,7 +1838,6 @@ final class ChequeManagementService
                     'amount' => 'مبلغ چک با دقت مجاز ارز سازگار نیست؛ مبلغ را بدون گردکردن و با رقم اعشار مجاز وارد کنید.',
                 ]);
             }
-            $idempotencyKey = trim((string) $data['idempotency_key']);
             $payloadHash = hash('sha256', json_encode([
                 'direction' => $direction,
                 'number' => $number,
@@ -1707,12 +1856,13 @@ final class ChequeManagementService
                 'receivable_id' => $data['receivable_id'] ?? null,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
-            $existing = DB::table('financial_cheques')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
             if ($existing) {
+                if ($direction === 'outgoing'
+                    && (int) ($existing->cheque_book_id ?? 0) !== (int) ($data['cheque_book_id'] ?? 0)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'شناسه یکتای ثبت چک برای دسته‌چک دیگری استفاده شده است.',
+                    ]);
+                }
                 if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای چک دیگری استفاده شده است.']);
                 }
@@ -2096,7 +2246,7 @@ final class ChequeManagementService
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->first(['currency', 'currency_precision', 'rounding_mode']);
+                ->first(['currency', 'currency_precision', 'rounding_mode', 'timezone']);
 
             abort_unless($organization, 404);
 
@@ -2171,9 +2321,15 @@ final class ChequeManagementService
                     $this->assertPayrollPayableAccess($document, $payrollBranchScope);
                 }
 
+                $creditedBalance = $isOutgoing
+                    ? '0.0000'
+                    : Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'));
                 $remaining = Decimal::subtract(
-                    (string) $document->total_amount,
-                    (string) $document->{$balanceColumn},
+                    Decimal::subtract(
+                        (string) $document->total_amount,
+                        (string) $document->{$balanceColumn},
+                    ),
+                    $creditedBalance,
                 );
                 if (Decimal::compare($amount, $remaining) > 0) {
                     throw ValidationException::withMessages([
@@ -2227,12 +2383,14 @@ final class ChequeManagementService
                         (int) $allocation['document_id'],
                         $actor,
                         $paymentData,
+                        $this->chequeFxEffectiveOn($cheque, (string) $organization->timezone),
                     )
                     : $documents->receiveReceivable(
                         (int) $workspace->getKey(),
                         (int) $allocation['document_id'],
                         $actor,
                         $paymentData,
+                        $this->chequeFxEffectiveOn($cheque, (string) $organization->timezone),
                     );
 
                 $paymentTable = $isOutgoing ? 'financial_payable_payments' : 'financial_receivable_payments';
@@ -2363,7 +2521,7 @@ final class ChequeManagementService
             $organization = DB::table('organizations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->first(['currency']);
+                ->first(['currency', 'timezone']);
 
             abort_unless($organization, 404);
 
@@ -2422,6 +2580,7 @@ final class ChequeManagementService
                     (int) $cheque->payable_id,
                     $actor,
                     $paymentData,
+                    $this->chequeFxEffectiveOn($cheque, (string) $organization->timezone),
                 );
             } else {
                 if (! $cheque->receivable_id) {
@@ -2432,8 +2591,48 @@ final class ChequeManagementService
                     (int) $cheque->receivable_id,
                     $actor,
                     $paymentData,
+                    $this->chequeFxEffectiveOn($cheque, (string) $organization->timezone),
                 );
             }
+
+            $paymentTable = $isOutgoing ? 'financial_payable_payments' : 'financial_receivable_payments';
+            $payment = DB::table($paymentTable)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $paymentId)
+                ->where('financial_account_id', $cheque->financial_account_id)
+                ->first(['id', 'journal_entry_id', 'amount', 'currency']);
+
+            if (! $payment || $payment->journal_entry_id === null
+                || Decimal::compare((string) $payment->amount, (string) $cheque->amount) !== 0
+                || strtoupper((string) $payment->currency) !== strtoupper((string) $cheque->currency)) {
+                throw ValidationException::withMessages([
+                    'cheque' => 'پرداخت ثبت‌شده برای تسویه چک با مبلغ، ارز یا حساب بانکی چک یکسان نیست.',
+                ]);
+            }
+
+            // Even a single-payment cheque gets one immutable allocation. This
+            // gives bank matching the same durable evidence shape as split
+            // settlements without changing the existing payment_id event note.
+            DB::table('financial_cheque_settlement_allocations')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $cheque->branch_id,
+                'cheque_id' => $chequeId,
+                'settlement_sequence' => $settlementSequence,
+                'direction' => (string) $cheque->direction,
+                'document_type' => $isOutgoing ? 'payable' : 'receivable',
+                'payable_id' => $isOutgoing ? $documentId : null,
+                'receivable_id' => $isOutgoing ? null : $documentId,
+                'payment_id' => $paymentId,
+                'journal_entry_id' => $payment->journal_entry_id,
+                'amount' => (string) $cheque->amount,
+                'currency' => (string) $cheque->currency,
+                'created_by' => $actor->getKey(),
+                'settled_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
 
             DB::table('financial_cheques')
                 ->where('tenant_id', $tenant->getKey())
@@ -2513,8 +2712,151 @@ final class ChequeManagementService
             $this->assertChequePayrollAccess((int) $tenant->getKey(), (int) $workspace->getKey(), $cheque, $payrollBranchScope);
 
             if ($cheque->status !== 'cleared') {
+                // A retry after a committed reversal must return the original
+                // result instead of failing because the cheque is now returned.
+                // Replays are accepted only for the same actor/reason and a
+                // complete, internally consistent reversal set.
+                if ($cheque->status === 'returned') {
+                    $settlementSequence = max(1, (int) ($cheque->settlement_revision ?? 0));
+                    $existingReversals = DB::table('financial_cheque_settlement_reversals')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('cheque_id', $chequeId)
+                        ->where('settlement_sequence', $settlementSequence)
+                        ->orderBy('id')
+                        ->get();
+
+                    if ($existingReversals->isNotEmpty()) {
+                        $allocationCount = DB::table('financial_cheque_settlement_allocations')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('cheque_id', $chequeId)
+                            ->where('settlement_sequence', $settlementSequence)
+                            ->count();
+                        $expectedNote = $allocationCount > 0
+                            ? 'reversal_count:'.$allocationCount
+                            : 'reversal_id:'.(int) $existingReversals->first()->id;
+                        $reversalEvent = DB::table('financial_cheque_events')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('cheque_id', $chequeId)
+                            ->where('event_key', 'settlement_reversed')
+                            ->orderByDesc('id')
+                            ->first(['note']);
+
+                        $expectedPaymentIds = $allocationCount > 0
+                            ? DB::table('financial_cheque_settlement_allocations')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('cheque_id', $chequeId)
+                                ->where('settlement_sequence', $settlementSequence)
+                                ->orderBy('payment_id')
+                                ->pluck('payment_id')
+                                ->map(static fn ($id): int => (int) $id)
+                                ->all()
+                            : [(int) $existingReversals->first()->payment_id];
+                        $reversedPaymentIds = $existingReversals->pluck('payment_id')
+                            ->map(static fn ($id): int => (int) $id)
+                            ->all();
+                        sort($expectedPaymentIds);
+                        sort($reversedPaymentIds);
+
+                        $paymentTable = $cheque->direction === 'outgoing'
+                            ? 'financial_payable_payments'
+                            : 'financial_receivable_payments';
+                        $reversedPaymentsCount = DB::table($paymentTable)
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->whereIn('id', $reversedPaymentIds)
+                            ->whereNotNull('reversed_at')
+                            ->whereNotNull('reversal_journal_entry_id')
+                            ->count();
+
+                        // A non-null reversal pointer is not sufficient evidence:
+                        // it must identify the matching reversal journal for this
+                        // exact original payment, and both immutable records must agree.
+                        $reversalEvidenceMatches = $existingReversals->every(function (object $row) use (
+                            $tenant,
+                            $workspace,
+                            $paymentTable,
+                            $chequeId,
+                            $settlementSequence,
+                            $cheque,
+                            $actor,
+                            $reason,
+                        ): bool {
+                            $paymentId = (int) $row->payment_id;
+                            $payment = DB::table($paymentTable)
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $paymentId)
+                                ->first();
+
+                            $originalJournalEntryId = (int) ($payment->journal_entry_id ?? 0);
+                            $reversalJournalEntryId = (int) ($row->reversal_journal_entry_id ?? 0);
+
+                            if (! $payment
+                                || $originalJournalEntryId < 1
+                                || $reversalJournalEntryId < 1
+                                || (int) ($row->original_journal_entry_id ?? 0) !== $originalJournalEntryId
+                                || (int) ($payment->reversal_journal_entry_id ?? 0) !== $reversalJournalEntryId
+                                || $payment->reversed_at === null
+                                || (int) ($payment->reversed_by ?? 0) !== (int) $row->created_by
+                                || (string) ($payment->reversal_reason ?? '') !== (string) $row->reason
+                                || (int) ($row->branch_id ?? 0) !== (int) ($cheque->branch_id ?? 0)
+                                || (string) $row->direction !== (string) $cheque->direction) {
+                                return false;
+                            }
+
+                            $journalEvidenceExists = DB::table('ledger_entries')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $reversalJournalEntryId)
+                                ->where('type', 'reversal')
+                                ->where('reversal_of_id', $originalJournalEntryId)
+                                ->exists();
+
+                            if (! $journalEvidenceExists) {
+                                return false;
+                            }
+
+                            $expectedAttributes = $this->paymentReversalAttributes(
+                                $chequeId,
+                                $settlementSequence,
+                                $paymentId,
+                                $cheque,
+                                $payment,
+                                $reversalJournalEntryId,
+                                $actor,
+                                $reason,
+                            );
+
+                            return hash_equals(
+                                (string) $expectedAttributes['reversal_idempotency_key'],
+                                (string) ($payment->reversal_idempotency_key ?? ''),
+                            ) && hash_equals(
+                                (string) $expectedAttributes['reversal_payload_hash'],
+                                (string) ($payment->reversal_payload_hash ?? ''),
+                            );
+                        });
+
+                        $complete = $existingReversals->count() === ($allocationCount > 0 ? $allocationCount : 1)
+                            && $existingReversals->every(fn (object $row): bool => (int) $row->created_by === (int) $actor->getKey()
+                                && hash_equals((string) $row->reason, $reason))
+                            && $expectedPaymentIds === $reversedPaymentIds
+                            && $reversedPaymentsCount === $existingReversals->count()
+                            && $reversalEvidenceMatches
+                            && $reversalEvent !== null
+                            && (string) $reversalEvent->note === $expectedNote;
+
+                        if ($complete) {
+                            return (int) $existingReversals->first()->id;
+                        }
+                    }
+                }
+
                 throw ValidationException::withMessages([
-                    'cheque' => 'فقط چک تسویه‌شده قابل برگشت حسابداری است.',
+                    'cheque' => 'فقط چک تسویه‌شده قابل برگشت حسابداری است؛ تکرار برگشت فقط با همان دلیل و سابقه کامل مجاز است.',
                 ]);
             }
 
@@ -2541,10 +2883,18 @@ final class ChequeManagementService
                     ->orderByDesc('id')
                     ->first(['note']);
 
-                if (! $settlementEvent
-                    || ! is_string($settlementEvent->note)
-                    || preg_match('/^allocation_count:([1-9][0-9]*)$/', $settlementEvent->note, $allocationMatches) !== 1
-                    || (int) $allocationMatches[1] !== $allocations->count()) {
+                $settlementEventMatches = false;
+                if ($settlementEvent && is_string($settlementEvent->note)) {
+                    if ($allocations->count() === 1) {
+                        $singleAllocation = $allocations->first();
+                        $settlementEventMatches = $settlementEvent->note === 'payment_id:'.(int) $singleAllocation->payment_id
+                            || $settlementEvent->note === 'allocation_count:1';
+                    } elseif (preg_match('/^allocation_count:([1-9][0-9]*)$/', $settlementEvent->note, $allocationMatches) === 1) {
+                        $settlementEventMatches = (int) $allocationMatches[1] === $allocations->count();
+                    }
+                }
+
+                if (! $settlementEventMatches) {
                     throw ValidationException::withMessages([
                         'cheque' => 'تعداد تخصیص‌های ثبت‌شده با رویداد تسویه سازگار نیست؛ برگشت برای حفظ یکپارچگی متوقف شد.',
                     ]);
@@ -2677,23 +3027,31 @@ final class ChequeManagementService
                 $actor,
                 $reason,
                 allowFinancialDocumentPayment: true,
+                allowChequeSettlementReversal: true,
             );
 
             DB::table($paymentTable)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $paymentId)
-                ->update([
-                    'reversed_at' => now(),
-                    'reversal_journal_entry_id' => $reversal->getKey(),
-                    'reversed_by' => $actor->getKey(),
-                    'reversal_reason' => $reason,
-                    'updated_at' => now(),
-                ]);
+                ->update($this->paymentReversalAttributes(
+                    $chequeId,
+                    $settlementSequence,
+                    $paymentId,
+                    $cheque,
+                    $payment,
+                    (int) $reversal->getKey(),
+                    $actor,
+                    $reason,
+                ));
 
-            $newStatus = Decimal::compare($newBalance, '0') === 0
-                ? 'open'
-                : 'partially_paid';
+            $creditedBalance = $isOutgoing
+                ? '0.0000'
+                : Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'));
+            $settledAfterReversal = Decimal::add($newBalance, $creditedBalance);
+            $newStatus = Decimal::compare($settledAfterReversal, (string) $document->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAfterReversal, '0') > 0 ? 'partially_paid' : 'open');
 
             DB::table($documentTable)
                 ->where('tenant_id', $tenant->getKey())
@@ -2764,6 +3122,51 @@ final class ChequeManagementService
     }
 
     /**
+     * Build immutable payment-level reversal metadata for the exact cheque
+     * settlement version and payment. The deterministic key makes duplicate
+     * reversal attempts identifiable without changing the original payment.
+     *
+     * @return array<string, mixed>
+     */
+    private function paymentReversalAttributes(
+        int $chequeId,
+        int $settlementSequence,
+        int $paymentId,
+        object $cheque,
+        object $payment,
+        int $reversalJournalEntryId,
+        User $actor,
+        string $reason,
+    ): array {
+        $idempotencyKey = 'cheque:'.$chequeId.':settlement:'.$settlementSequence.':payment:'.$paymentId;
+        $payloadHash = hash('sha256', json_encode([
+            'cheque_id' => $chequeId,
+            'settlement_sequence' => $settlementSequence,
+            'payment_id' => $paymentId,
+            'document_id' => (int) ($payment->payable_id ?? $payment->receivable_id ?? 0),
+            'direction' => (string) $cheque->direction,
+            'original_journal_entry_id' => (int) $payment->journal_entry_id,
+            'reversal_journal_entry_id' => $reversalJournalEntryId,
+            'amount' => (string) $payment->amount,
+            'currency' => strtoupper((string) $payment->currency),
+            'actor_id' => (int) $actor->getKey(),
+            'reason' => $reason,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+        $timestamp = now();
+
+        return [
+            'reversed_at' => $timestamp,
+            'reversal_journal_entry_id' => $reversalJournalEntryId,
+            'reversed_by' => $actor->getKey(),
+            'reversal_reason' => $reason,
+            'reversal_idempotency_key' => $idempotencyKey,
+            'reversal_payload_hash' => $payloadHash,
+            'updated_at' => $timestamp,
+        ];
+    }
+
+    /**
      * @param  Collection<int, object>  $allocations
      */
     private function reverseAllocatedSettlement(
@@ -2776,6 +3179,7 @@ final class ChequeManagementService
         string $reason,
         ?array $payrollBranchScope,
     ): int {
+        $chequeId = (int) $cheque->id;
         $isOutgoing = $cheque->direction === 'outgoing';
         $paymentTable = $isOutgoing ? 'financial_payable_payments' : 'financial_receivable_payments';
         $documentTable = $isOutgoing ? 'financial_payables' : 'financial_receivables';
@@ -2877,19 +3281,31 @@ final class ChequeManagementService
                 $actor,
                 $reason,
                 allowFinancialDocumentPayment: true,
+                allowChequeSettlementReversal: true,
             );
 
             DB::table($paymentTable)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $paymentId)
-                ->update([
-                    'reversed_at' => now(),
-                    'reversal_journal_entry_id' => $reversal->getKey(),
-                    'reversed_by' => $actor->getKey(),
-                    'reversal_reason' => $reason,
-                    'updated_at' => now(),
-                ]);
+                ->update($this->paymentReversalAttributes(
+                    $chequeId,
+                    $settlementSequence,
+                    $paymentId,
+                    $cheque,
+                    $payment,
+                    (int) $reversal->getKey(),
+                    $actor,
+                    $reason,
+                ));
+
+            $creditedBalance = $isOutgoing
+                ? '0.0000'
+                : Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'));
+            $settledAfterReversal = Decimal::add($newBalance, $creditedBalance);
+            $newDocumentStatus = Decimal::compare($settledAfterReversal, (string) $document->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAfterReversal, '0') > 0 ? 'partially_paid' : 'open');
 
             DB::table($documentTable)
                 ->where('tenant_id', $tenant->getKey())
@@ -2897,9 +3313,7 @@ final class ChequeManagementService
                 ->where('id', $documentId)
                 ->update([
                     $balanceColumn => $newBalance,
-                    'status' => Decimal::compare($newBalance, '0') === 0
-                        ? 'open'
-                        : 'partially_paid',
+                    'status' => $newDocumentStatus,
                     'updated_at' => now(),
                 ]);
 

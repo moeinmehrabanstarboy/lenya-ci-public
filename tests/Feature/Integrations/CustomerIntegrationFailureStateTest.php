@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integrations;
 
+use App\Jobs\ApplySmsDeliveryReportJob;
 use App\Jobs\PrepareDataImportJob;
 use App\Jobs\ProcessDataImportJob;
 use App\Jobs\SendSmsJob;
@@ -165,6 +166,7 @@ final class CustomerIntegrationFailureStateTest extends TestCase
 
     public function test_stale_sms_webhook_and_import_workers_are_requeued_without_replaying_fresh_workers(): void
     {
+        config(['services.sms.idempotency_supported' => true]);
         Bus::fake();
 
         [$owner, $tenant, $workspace] = $this->business('Stuck integration recovery');
@@ -204,11 +206,19 @@ final class CustomerIntegrationFailureStateTest extends TestCase
 
         $staleWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'sending');
         $staleManualRetryWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'retrying');
+        $futureRetryWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'retrying');
         $freshWebhookId = $this->webhookDelivery($owner, $tenantId, $workspaceId, 'sending');
+        $futureWebhookDueAt = now()->addMinutes(30)->format('Y-m-d H:i:s');
         DB::table('api_webhook_deliveries')->where('id', $staleManualRetryWebhookId)->update([
             'attempts' => 1,
             'manual_retry_count' => 2,
             'next_attempt_at' => now()->subMinute(),
+            'updated_at' => now()->subMinutes(20),
+        ]);
+        DB::table('api_webhook_deliveries')->where('id', $futureRetryWebhookId)->update([
+            'attempts' => 1,
+            'manual_retry_count' => 1,
+            'next_attempt_at' => $futureWebhookDueAt,
             'updated_at' => now()->subMinutes(20),
         ]);
         DB::table('api_webhook_deliveries')->whereIn('id', [$staleWebhookId, $freshWebhookId])->update([
@@ -262,6 +272,10 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             SendWebhookDeliveryJob::class,
             fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $staleManualRetryWebhookId && $job->generation === 2,
         );
+        Bus::assertNotDispatched(
+            SendWebhookDeliveryJob::class,
+            fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $futureRetryWebhookId,
+        );
         Bus::assertNotDispatched(SendWebhookDeliveryJob::class, fn (SendWebhookDeliveryJob $job): bool => $job->deliveryId === $freshWebhookId);
         Bus::assertDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $staleImportId);
         Bus::assertNotDispatched(ProcessDataImportJob::class, fn (ProcessDataImportJob $job): bool => $job->importId === $freshImportId);
@@ -304,6 +318,13 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'status' => 'retrying',
             'sending_at' => null,
         ]);
+        $this->assertDatabaseHas('api_webhook_deliveries', [
+            'id' => $futureRetryWebhookId,
+            'status' => 'retrying',
+            'attempts' => 1,
+            'manual_retry_count' => 1,
+            'next_attempt_at' => $futureWebhookDueAt,
+        ]);
         $this->assertDatabaseHas('data_imports', [
             'id' => $staleImportId,
             'status' => 'processing',
@@ -311,4 +332,131 @@ final class CustomerIntegrationFailureStateTest extends TestCase
             'processing_token' => null,
         ]);
     }
+    public function test_stale_sms_attempts_are_quarantined_when_provider_idempotency_is_not_enabled(): void
+    {
+        config(['services.sms.idempotency_supported' => false]);
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Uncertain SMS outcome recovery');
+        $tenantId = (int) $tenant->getKey();
+        $workspaceId = (int) $workspace->getKey();
+
+        $sendingId = $this->smsMessage($tenantId, $workspaceId, 'sending');
+        DB::table('sms_messages')->where('id', $sendingId)->update([
+            'sending_at' => now()->subMinutes(20),
+            'updated_at' => now()->subMinutes(20),
+        ]);
+
+        $retryingId = $this->smsMessage($tenantId, $workspaceId, 'retrying');
+        DB::table('sms_messages')->where('id', $retryingId)->update([
+            'updated_at' => now()->subMinutes(90),
+        ]);
+
+        $freshSendingId = $this->smsMessage($tenantId, $workspaceId, 'sending');
+        DB::table('sms_messages')->where('id', $freshSendingId)->update([
+            'sending_at' => now()->subMinutes(5),
+            'updated_at' => now()->subMinutes(5),
+        ]);
+
+        $this->artisan('integrations:recover-stuck-deliveries')
+            ->assertExitCode(0);
+
+        Bus::assertNotDispatched(SendSmsJob::class);
+
+        foreach ([$sendingId, $retryingId] as $messageId) {
+            $this->assertDatabaseHas('sms_messages', [
+                'id' => $messageId,
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'status' => 'unknown',
+                'sending_at' => null,
+            ]);
+            $this->assertDatabaseHas('audit_events', [
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'event_key' => 'sms.message.outcome_unknown',
+                'subject_id' => $messageId,
+            ]);
+        }
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $freshSendingId,
+            'status' => 'sending',
+        ]);
+    }
+
+
+    public function test_recovery_requeues_only_unapplied_sms_reports_with_one_matching_message(): void
+    {
+        Bus::fake();
+
+        [, $tenant, $workspace] = $this->business('SMS delivery report recovery');
+        $matchedMessageId = $this->smsMessage($tenant->getKey(), $workspace->getKey(), 'delivered');
+        $unmatchedMessageId = $this->smsMessage($tenant->getKey(), $workspace->getKey(), 'delivered');
+
+        $matchedProviderId = 'provider-recovery-match-'.bin2hex(random_bytes(6));
+        $unmatchedProviderId = 'provider-recovery-applied-'.bin2hex(random_bytes(6));
+        $orphanProviderId = 'provider-recovery-orphan-'.bin2hex(random_bytes(6));
+
+        DB::table('sms_messages')->where('id', $matchedMessageId)->update([
+            'provider_message_id' => $matchedProviderId,
+        ]);
+        DB::table('sms_messages')->where('id', $unmatchedMessageId)->update([
+            'provider_message_id' => $unmatchedProviderId,
+        ]);
+
+        DB::table('sms_delivery_reports')->insert([
+            [
+                'provider_message_id' => $matchedProviderId,
+                'status' => 'delivered',
+                'provider_status_code' => 200,
+                'received_at' => now()->subMinute(),
+                'applied_at' => null,
+                'created_at' => now()->subMinute(),
+                'updated_at' => now()->subMinute(),
+            ],
+            [
+                'provider_message_id' => $unmatchedProviderId,
+                'status' => 'delivered',
+                'provider_status_code' => 200,
+                'received_at' => now()->subMinute(),
+                'applied_at' => now()->subSeconds(30),
+                'created_at' => now()->subMinute(),
+                'updated_at' => now()->subSeconds(30),
+            ],
+            [
+                'provider_message_id' => $orphanProviderId,
+                'status' => 'delivered',
+                'provider_status_code' => 200,
+                'received_at' => now()->subMinute(),
+                'applied_at' => null,
+                'created_at' => now()->subMinute(),
+                'updated_at' => now()->subMinute(),
+            ],
+        ]);
+
+        $this->artisan('integrations:recover-stuck-deliveries')
+            ->assertExitCode(0);
+
+        Bus::assertDispatchedTimes(ApplySmsDeliveryReportJob::class, 1);
+        Bus::assertDispatched(
+            ApplySmsDeliveryReportJob::class,
+            fn (ApplySmsDeliveryReportJob $job): bool => $job->providerMessageId === $matchedProviderId,
+        );
+        Bus::assertNotDispatched(
+            ApplySmsDeliveryReportJob::class,
+            fn (ApplySmsDeliveryReportJob $job): bool => $job->providerMessageId !== $matchedProviderId,
+        );
+
+        $this->assertDatabaseHas('sms_delivery_reports', [
+            'provider_message_id' => $matchedProviderId,
+            'applied_at' => null,
+        ]);
+        $this->assertDatabaseHas('sms_delivery_reports', [
+            'provider_message_id' => $orphanProviderId,
+            'applied_at' => null,
+        ]);
+    }
+
+
 }

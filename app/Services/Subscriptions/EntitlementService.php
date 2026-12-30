@@ -493,12 +493,32 @@ class EntitlementService
         $grant = $this->activeRewardGrant($tenant);
         $basePlan = $subscription?->plan;
         $grantPlan = $grant?->plan()->first();
-        $selectedPlan = $grantPlan && (! $basePlan || (int) $grantPlan->level > (int) $basePlan->level)
-            ? $grantPlan
-            : $basePlan;
+        $grantSuppliesQuota = $grant !== null
+            && $grantPlan !== null
+            && (! $basePlan || (int) $grantPlan->level > (int) $basePlan->level);
 
-        return $selectedPlan
-            ? $this->quotaLimit((int) $selectedPlan->getKey(), $quotaKey)
+        if ($grantSuppliesQuota) {
+            $quotaSnapshot = $grant->quota_snapshot;
+
+            if (! is_array($quotaSnapshot)) {
+                throw new AuthorizationException('The active reward grant is missing its quota snapshot.');
+            }
+
+            if (! array_key_exists($quotaKey, $quotaSnapshot)) {
+                return null;
+            }
+
+            $snapshotLimit = $quotaSnapshot[$quotaKey];
+
+            if (! is_int($snapshotLimit) || $snapshotLimit < 0) {
+                throw new AuthorizationException('The active reward grant has an invalid quota snapshot.');
+            }
+
+            return $snapshotLimit;
+        }
+
+        return $basePlan
+            ? $this->quotaLimit((int) $basePlan->getKey(), $quotaKey)
             : null;
     }
 
@@ -660,8 +680,9 @@ class EntitlementService
     }
 
     /**
-     * Enforce read-only behavior for business workspaces outside the current
-     * plan quota. Call inside the caller's transaction after locking the target.
+     * Enforce read-only behavior for archived business workspaces and those
+     * outside the current plan quota. Check persisted archive state because a
+     * caller may hold a route-bound or cached Workspace model.
      */
     public function assertCanWriteBusinessWorkspace(
         Tenant $tenant,
@@ -678,6 +699,20 @@ class EntitlementService
 
         if (! $workspace->isBusiness()) {
             return;
+        }
+
+        // Route-bound or service-cached Workspace models may predate a
+        // concurrent archive operation. Read the persisted flag rather than
+        // trusting a potentially stale in-memory model.
+        $persistedWorkspaceState = DB::table('workspaces')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('id', $workspace->getKey())
+            ->first(['archived_at']);
+
+        if (! $persistedWorkspaceState || $persistedWorkspaceState->archived_at !== null) {
+            throw new AuthorizationException(
+                'This business workspace is archived or unavailable and is read-only until an authorized owner restores it.'
+            );
         }
 
         $writableWorkspaceIds = $this->writableBusinessWorkspaceIds($tenant, $lockSubscription);

@@ -508,6 +508,7 @@ void test('shared utility classes keep their existing application contracts', ()
 void test('dashboard profile, activity and workspace sections use live account data', () => {
     assert.match(dashboardPage, /className="dashboard-experience/);
     assert.match(dashboardPage, /<DashboardLayoutBuilder/);
+    assert.match(dashboardPage, /<DashboardLayoutBuilder[\\s\\S]*items=\\{dashboardLayoutItems\\}/);
     assert.match(dashboardCss, /\.dashboard-layout-grid\s*\{/);
     assert.match(dashboardPage, /function PersonalProfileCard/);
     assert.match(dashboardPage, /auth\.user/);

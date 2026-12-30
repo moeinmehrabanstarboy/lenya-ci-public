@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\PlatformAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Services\PlatformAdmin\PlatformAdminCapacityMetrics;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -11,8 +12,12 @@ use Inertia\Response;
 
 final class PlatformAdminDashboardController extends Controller
 {
+    public function __construct(private readonly PlatformAdminCapacityMetrics $capacityMetrics) {}
+
     public function __invoke(): Response
     {
+        $capacity = $this->capacityMetrics->overview();
+
         $usersTotal = User::query()->count();
         $newUsersThisWeek = User::query()
             ->where('created_at', '>=', now()->startOfWeek())
@@ -85,6 +90,7 @@ final class PlatformAdminDashboardController extends Controller
                 'workspaces' => [
                     'total' => $workspacesTotal,
                     'active' => $activeWorkspaces,
+                    'archived' => max(0, $workspacesTotal - $activeWorkspaces),
                     'business' => $businessWorkspaces,
                     'personal' => $personalWorkspaces,
                 ],
@@ -93,6 +99,14 @@ final class PlatformAdminDashboardController extends Controller
                     'active' => $activeBranches,
                 ],
                 'platform_admins' => count(config('growth.platform_admin_ids', [])),
+                'subscriptions' => $capacity['subscriptions'],
+                'payments' => $capacity['payments'],
+                'queue' => $capacity['queue'],
+                'storage' => $capacity['storage'],
+                'workspace_memberships' => $capacity['workspace_memberships'],
+                'workspace_capacity' => $capacity['workspace_capacity'],
+                'growth_retention' => $capacity['growth_retention'],
+                'retention_runs' => $capacity['retention_runs'],
             ],
             'recentUsers' => $recentUsers,
             'recentWorkspaces' => $recentWorkspaces,

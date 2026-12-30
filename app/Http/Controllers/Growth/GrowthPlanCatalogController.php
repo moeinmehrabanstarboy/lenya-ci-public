@@ -480,30 +480,6 @@ final class GrowthPlanCatalogController extends Controller
             ]);
         }
 
-        if ($validated['is_published'] && ! $plan->is_published) {
-            $entitlements = $plan->entitlements()
-                ->get()
-                ->keyBy('feature_key');
-            $workspaceValue = $entitlements->get('business_workspaces')?->value ?? [];
-            $moduleValue = $entitlements->get('workspace_modules')?->value ?? [];
-            $workspaceLimit = is_array($workspaceValue)
-                ? (int) ($workspaceValue['limit'] ?? 0)
-                : 0;
-            $modules = is_array($moduleValue)
-                && is_array($moduleValue['modules'] ?? null)
-                ? $moduleValue['modules']
-                : [];
-
-            if (($validated['monthly_price_amount'] ?? null) === null
-                || ($validated['yearly_price_amount'] ?? null) === null
-                || $workspaceLimit < 1
-                || $modules === []) {
-                throw ValidationException::withMessages([
-                    'is_published' => 'برای انتشار پلن جدید، قیمت ماهانه و سالانه، ظرفیت محدود فضای کسب‌وکار و دست‌کم یک ماژول مجاز را کامل کنید.',
-                ]);
-            }
-        }
-
         $change = DB::transaction(function () use ($validated, $plan): array {
             $lockedPlan = Plan::query()
                 ->whereKey($plan->getKey())
@@ -511,6 +487,34 @@ final class GrowthPlanCatalogController extends Controller
                 ->firstOrFail();
 
             abort_unless(in_array($lockedPlan->code, self::MANAGED_PLAN_CODES, true), 404);
+
+            if ($validated['is_published'] && ! $lockedPlan->is_published) {
+                // Publication readiness must be checked against the same locked
+                // plan and entitlement snapshot that this transaction commits.
+                $entitlements = PlanEntitlement::query()
+                    ->where('plan_id', $lockedPlan->getKey())
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('feature_key');
+                $workspaceValue = $entitlements->get('business_workspaces')?->value ?? [];
+                $moduleValue = $entitlements->get('workspace_modules')?->value ?? [];
+                $workspaceLimit = is_array($workspaceValue)
+                    ? (int) ($workspaceValue['limit'] ?? 0)
+                    : 0;
+                $modules = is_array($moduleValue)
+                    && is_array($moduleValue['modules'] ?? null)
+                    ? $moduleValue['modules']
+                    : [];
+
+                if (($validated['monthly_price_amount'] ?? null) === null
+                    || ($validated['yearly_price_amount'] ?? null) === null
+                    || $workspaceLimit < 1
+                    || $modules === []) {
+                    throw ValidationException::withMessages([
+                        'is_published' => 'برای انتشار پلن جدید، قیمت ماهانه و سالانه، ظرفیت محدود فضای کسب‌وکار و دست‌کم یک ماژول مجاز را کامل کنید.',
+                    ]);
+                }
+            }
 
             $before = $this->currentCommercialConfiguration($lockedPlan);
             $monthlyPrice = isset($validated['monthly_price_amount'])

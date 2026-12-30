@@ -281,3 +281,11 @@ The project owner explicitly authorized integration of `feature/lenya-identity-a
 - Do not merge until the PR's exact-head checks and required security/quality workflows have been evaluated.
 - After acceptance, further identity/access-governance fixes belong on `development` unless the owner explicitly reassigns the workstream.
 - Linked-account erasure/anonymization and permanent Workspace deletion remain blocked pending approved retention and shared-data ownership rules.
+
+## Owner-assigned Assistant 4 Financial, Commercial, Integrations and Platform workstream (2026-12-21)
+The project owner explicitly authorizes the new branch `feature/lenya-financial-commercial-platform`, created from the exact `development` HEAD `abdd55484c8502d63508554e6a93f324cce50d04`. This is a narrow superseding exception to the frozen-branch rule, applicable only to this Assistant 4 mission:
+- Financial reconciliation and reporting, receivables/payables, cheques, financial reversals and multi-currency policy.
+- Commercial orders, pricing, discounts, stock/cash concurrency and accounting integration.
+- External import/export adapters, webhook reliability, email/SMS adapter contracts and integration health.
+- Platform workspace capacity/usage, subscriptions/entitlements, audit/retention and organization-account administration.
+All work must remain on `feature/lenya-financial-commercial-platform`. Do not modify `development` or `main`; do not merge, rebase, cherry-pick, force-push, rewrite or delete any existing branch. PR creation is allowed only when the work is ready for review; merging requires separate explicit owner approval. Reuse existing domain services and ledgers, enforce tenant/workspace/branch authorization in backend code, never invent external provider contracts or claim live connectivity without credentials and verification, and maintain `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md` on this branch.

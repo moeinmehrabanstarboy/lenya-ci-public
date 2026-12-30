@@ -59,6 +59,7 @@ class AdvancedFinancialController extends Controller
             'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'account_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'account_exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'paid_at' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:255'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
@@ -99,6 +100,7 @@ class AdvancedFinancialController extends Controller
             'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'account_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'account_exchange_rate' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
+            'received_at' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:255'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
@@ -156,6 +158,36 @@ class AdvancedFinancialController extends Controller
         return back()->with('success', 'برگشت دریافت مشتری در دفترکل ثبت شد.');
     }
 
+    public function applyCustomerCreditNote(
+        int $creditNote,
+            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        $documents->applyCustomerCreditNote(
+            $creditNote,
+            $data,
+        return back()->with('success', 'اعتبار مشتری با فاکتور دریافتنی تهاتر شد و سند حسابداری ثبت شد.');
+    public function reverseCustomerCreditNote(
+        $documents->reverseCustomerCreditNote(
+        return back()->with('success', 'برگشت اعتبار مشتری در دفترکل ثبت شد و مانده دریافتنی بازیابی شد.');
+    public function refundCustomerCreditNote(
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+        $documents->refundCustomerCreditNote(
+        return back()->with('success', 'بازپرداخت اعتبار مشتری در حساب صندوق/بانک و دفترکل ثبت شد.');
+    public function reverseCustomerCreditNoteRefund(
+        int $refund,
+        $documents->reverseCustomerCreditNoteRefund(
+            $refund,
+        return back()->with('success', 'برگشت بازپرداخت اعتبار مشتری در دفترکل ثبت شد و مانده اعتبار بازیابی شد.');
+    public function reversePurchaseReturnCashRefund(
+        int $purchaseOrder,
+        int $purchaseReturn,
+        $documents->reversePurchaseReturnCashRefund(
+            $purchaseOrder,
+            $purchaseReturn,
+        return back()->with('success', 'برگشت بازپرداخت نقدی مرجوعی خرید در دفترکل ثبت شد.');
+    public function reverseSupplierCreditNote(
+        $documents->reverseSupplierCreditNote(
+        return back()->with('success', 'برگشت اعتبار تأمین‌کننده ثبت شد و مانده پرداختنی بازیابی شد.');
     public function bankReconciliation(
         Workspace $workspace,
         Request $request,
@@ -182,6 +214,30 @@ class AdvancedFinancialController extends Controller
             'workspaces/bank-reconciliation/index',
             $documents->bankPageData((int) $workspace->getKey(), $request->user(), $filters),
         );
+    }
+
+    public function closeBankReconciliationRun(
+        Workspace $workspace,
+        Request $request,
+        FinancialDocumentService $documents,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'financial_account_id' => ['required', 'integer', 'min:1'],
+            'period_start' => ['required', 'date_format:Y-m-d'],
+            'period_end' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_start'],
+            'opening_statement_balance' => ['required', 'numeric', 'decimal:0,4'],
+            'closing_statement_balance' => ['required', 'numeric', 'decimal:0,4'],
+            'discrepancy_reason' => ['nullable', 'string', 'min:10', 'max:1000'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $runId = $documents->createBankReconciliationRun(
+            (int) $workspace->getKey(),
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'دوره تطبیق بانکی ثبت شد. شناسه گزارش: '.$runId);
     }
 
     public function importBankTransactions(Workspace $workspace, Request $request, FinancialDocumentService $documents): RedirectResponse

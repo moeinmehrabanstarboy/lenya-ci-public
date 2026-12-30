@@ -39,6 +39,9 @@ return [
     'sms' => [
         'enabled' => (bool) env('SMS_ENABLED', false),
         'provider' => env('SMS_PROVIDER', 'generic_http'),
+        // Enable only after the selected SMS Provider contract guarantees
+        // idempotent message creation for this key across the retry window.
+        'idempotency_supported' => (bool) env('SMS_PROVIDER_IDEMPOTENCY_SUPPORTED', false),
         'api_url' => env('SMS_API_URL'),
         'allowed_hosts' => array_values(array_filter(array_map(
             static fn (string $host): string => strtolower(rtrim(trim($host), '.')),

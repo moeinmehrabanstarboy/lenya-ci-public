@@ -46,6 +46,16 @@ class DecimalTest extends TestCase
         $this->assertSame('0.0000', Decimal::multiply('0.0001', '0.4'));
     }
 
+    public function test_signed_subtraction_preserves_negative_financial_differences(): void
+    {
+        $this->assertSame('-1.0000', Decimal::subtractSigned('12.0000', '13.0000'));
+        $this->assertSame('1.0000', Decimal::subtractSigned('13.0000', '12.0000'));
+        $this->assertSame('0.0000', Decimal::subtractSigned('12.0000', '12.0000'));
+
+        $this->expectException(InvalidArgumentException::class);
+        Decimal::subtract('12.0000', '13.0000');
+    }
+
     public function test_signed_addition_supports_inventory_deltas(): void
     {
         $this->assertSame('8.0000', Decimal::add('10', '-2'));

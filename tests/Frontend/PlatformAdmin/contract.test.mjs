@@ -10,6 +10,7 @@ const [
     routes,
     navigation,
     controller,
+    capacityMetrics,
     command,
     tenantMiddleware,
     workspaceMiddleware,
@@ -21,6 +22,7 @@ const [
     readSource(
         '../../../app/Http/Controllers/PlatformAdmin/PlatformAdminDashboardController.php',
     ),
+    readSource('../../../app/Services/PlatformAdmin/PlatformAdminCapacityMetrics.php'),
     readSource('../../../app/Console/Commands/SetupLocalPlatformAdmin.php'),
     readSource('../../../app/Http/Middleware/SetCurrentTenant.php'),
     readSource('../../../app/Http/Middleware/SetCurrentWorkspace.php'),
@@ -110,4 +112,25 @@ void test('platform growth pages reuse the persistent shell without mounting a s
     ]) {
         assert.ok(appLayout.includes(path), path);
     }
+});
+
+void test('payment health maps ambiguous and terminal provider states to Persian labels', () => {
+    assert.ok(dashboard.includes("'gateway_unknown'"));
+    assert.ok(dashboard.includes("'canceled'"));
+    assert.ok(dashboard.includes("'refunded'"));
+    assert.ok(dashboard.includes("'expired'"));
+    assert.ok(dashboard.includes('نتیجه نامشخص درگاه'));
+    assert.ok(dashboard.includes('بازپرداخت نیازمند بررسی'));
+    assert.ok(dashboard.includes('درخواست لغو حل‌نشده'));
+});
+
+void test('platform dashboard surfaces stale retention runs and unavailable queue telemetry explicitly', () => {
+    assert.ok(dashboard.includes('is_stale: boolean'));
+    assert.ok(dashboard.includes('overview.retention_runs.tracking.is_stale'));
+    assert.ok(dashboard.includes('overview.retention_runs.media.is_stale'));
+    assert.ok(dashboard.includes('overview.retention_runs.intelligence.is_stale'));
+    assert.ok(dashboard.includes('رویدادهای Intelligence پاک‌سازی‌شده'));
+    assert.ok(capacityMetrics.includes("'intelligence' => 'platform_intelligence_events'"));
+    assert.ok(dashboard.includes('وضعیت صف اجرا'));
+    assert.ok(dashboard.includes('مقدار صفر فرض نشده است'));
 });

@@ -26,6 +26,8 @@ class PostFinancialJournalEntry
         private readonly CurrencyPolicy $currencyPolicy,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
+        private readonly AssertBankAccountingPeriodOpen $bankPeriodGuard,
+        private readonly AssertFinancialAccountingPeriodOpen $accountingPeriodGuard,
     ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): int
@@ -151,6 +153,42 @@ class PostFinancialJournalEntry
             }
 
             $accountIds = collect($normalized)->pluck('chart_account_id')->unique()->values();
+
+            // Lock mapped financial accounts first, matching the lock order used
+            // by cash/bank reconciliation and legacy financial transactions.
+            $initialMappings = DB::table('financial_chart_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('id', $accountIds)
+                ->get(['id', 'financial_account_id', 'financial_category_id', 'account_type', 'normal_side'])
+                ->keyBy('id');
+
+            if ($initialMappings->count() !== $accountIds->count()) {
+                throw ValidationException::withMessages(['lines' => 'یکی از حساب‌های کدینگ خارج از فضای کاری است.']);
+            }
+
+            $financialAccountIds = $initialMappings
+                ->pluck('financial_account_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $financialAccounts = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereIn('id', $financialAccountIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id', 'type', 'currency', 'branch_id', 'is_active'])
+                ->keyBy('id');
+
+            if ($financialAccounts->count() !== $financialAccountIds->count()
+                || $financialAccounts->contains(static fn (object $account): bool => ! (bool) $account->is_active)) {
+                throw ValidationException::withMessages(['lines' => 'حساب مالی متصل به کدینگ غیرفعال یا خارج از فضای کاری است.']);
+            }
+
             $accounts = DB::table('financial_chart_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -158,11 +196,79 @@ class PostFinancialJournalEntry
                 ->where('is_active', true)
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->get(['id', 'financial_account_id'])
+                ->get(['id', 'financial_account_id', 'financial_category_id', 'account_type', 'normal_side'])
                 ->keyBy('id');
 
             if ($accounts->count() !== $accountIds->count()) {
                 throw ValidationException::withMessages(['lines' => 'یکی از حساب‌های سند غیرفعال یا خارج از فضای کاری است.']);
+            }
+
+            $categoryIds = $accounts
+                ->pluck('financial_category_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $categories = $categoryIds->isEmpty()
+                ? collect()
+                : DB::table('financial_categories')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->whereIn('id', $categoryIds)
+                    ->where('is_active', true)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get(['id', 'type'])
+                    ->keyBy('id');
+
+            if ($categories->count() !== $categoryIds->count()) {
+                throw ValidationException::withMessages([
+                    'lines' => 'دسته مالی متصل به حساب کدینگ غیرفعال یا خارج از فضای کاری است.',
+                ]);
+            }
+
+            foreach ($accounts as $chartAccount) {
+                $initial = $initialMappings[$chartAccount->id];
+                if ((int) ($chartAccount->financial_account_id ?? 0) !== (int) ($initial->financial_account_id ?? 0)
+                    || (int) ($chartAccount->financial_category_id ?? 0) !== (int) ($initial->financial_category_id ?? 0)
+                    || (string) $chartAccount->account_type !== (string) $initial->account_type
+                    || (string) $chartAccount->normal_side !== (string) $initial->normal_side) {
+                    throw ValidationException::withMessages(['lines' => 'نگاشت حساب مالی، دسته‌بندی یا ماهیت کدینگ هنگام ثبت سند تغییر کرده است؛ درخواست را دوباره ارسال کنید.']);
+                }
+
+                $financialAccountId = $chartAccount->financial_account_id === null
+                    ? null
+                    : (int) $chartAccount->financial_account_id;
+                $financialCategoryId = $chartAccount->financial_category_id === null
+                    ? null
+                    : (int) $chartAccount->financial_category_id;
+
+                if ($financialAccountId !== null && $financialCategoryId !== null) {
+                    throw ValidationException::withMessages([
+                        'lines' => 'یک حساب کدینگ نمی‌تواند هم‌زمان به حساب مالی و دسته درآمد/هزینه متصل باشد.',
+                    ]);
+                }
+
+                if ($financialCategoryId !== null) {
+                    $category = $categories[$financialCategoryId];
+                    $expectedNormalSide = $category->type === 'income' ? 'credit' : 'debit';
+
+                    if (! in_array($category->type, ['income', 'expense'], true)
+                        || $chartAccount->account_type !== $category->type
+                        || $chartAccount->normal_side !== $expectedNormalSide) {
+                        throw ValidationException::withMessages([
+                            'lines' => 'نوع و سمت عادی حساب کدینگ باید با دسته درآمد یا هزینه متصل یکسان باشد.',
+                        ]);
+                    }
+                }
+            }
+
+            $sourceType = isset($data['source_type']) ? trim((string) $data['source_type']) : null;
+            $sourceId = isset($data['source_id']) ? (int) $data['source_id'] : null;
+            if ($sourceType !== null && (strlen($sourceType) > 48 || $sourceId === null || $sourceId < 1)) {
+                throw ValidationException::withMessages(['source_type' => 'مرجع سند معتبر نیست.']);
             }
 
             $branchId = isset($data['branch_id']) ? (int) $data['branch_id'] : null;
@@ -173,6 +279,37 @@ class PostFinancialJournalEntry
                 ->where('status', 'active')
                 ->exists()) {
                 throw ValidationException::withMessages(['branch_id' => 'شعبه سند فعال یا متعلق به همین فضای کاری نیست.']);
+            }
+
+            foreach ($accounts as $chartAccount) {
+                $financialAccountId = $chartAccount->financial_account_id === null
+                    ? null
+                    : (int) $chartAccount->financial_account_id;
+                if ($financialAccountId === null) {
+                    continue;
+                }
+
+                $financialAccount = $financialAccounts[$financialAccountId];
+                if ($financialAccount->branch_id !== null
+                    && (int) $financialAccount->branch_id !== (int) ($branchId ?? 0)) {
+                    throw ValidationException::withMessages([
+                        'branch_id' => 'حساب مالی ردیف سند به شعبه دیگری متصل است.',
+                    ]);
+                }
+
+                if (strtoupper((string) $financialAccount->currency) !== $currency
+                    && ! in_array($sourceType, [
+                        'payable_payment',
+                        'receivable_payment',
+                        'sales_order',
+                        'purchase_return_cash_refund',
+                        'sale_return_credit_note',
+                        'customer_credit_refund',
+                    ], true)) {
+                    throw ValidationException::withMessages([
+                        'currency' => 'حساب مالی متصل به ثبت عمومی باید با ارز دفترکل سند یکسان باشد؛ ارز متفاوت فقط از مسیر تسویه سند دریافتنی یا پرداختنی و با Snapshot مجزا مجاز است.',
+                    ]);
+                }
             }
 
             $costCenterIds = collect($normalized)->pluck('cost_center_id')->filter()->unique()->values();
@@ -199,15 +336,31 @@ class PostFinancialJournalEntry
                 (string) $organization->timezone,
             )->utc()->toDateTimeString();
 
+            $this->accountingPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
+
+            $this->bankPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $financialAccounts
+                    ->filter(static fn (object $account): bool => $account->type === 'bank')
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->values()
+                    ->all(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
+
+
+
             $description = trim((string) ($data['description'] ?? ''));
             if ($description === '' || mb_strlen($description) > 255) {
                 throw ValidationException::withMessages(['description' => 'شرح سند الزامی و حداکثر ۲۵۵ نویسه است.']);
-            }
-
-            $sourceType = isset($data['source_type']) ? trim((string) $data['source_type']) : null;
-            $sourceId = isset($data['source_id']) ? (int) $data['source_id'] : null;
-            if ($sourceType !== null && (strlen($sourceType) > 48 || $sourceId === null || $sourceId < 1)) {
-                throw ValidationException::withMessages(['source_type' => 'مرجع سند معتبر نیست.']);
             }
 
             $storedIdempotencyKey = hash('sha256', $idempotencyKey);
@@ -244,6 +397,9 @@ class PostFinancialJournalEntry
                 'type' => 'journal',
                 'amount' => $debit,
                 'currency' => $currency,
+                'base_currency' => $currency,
+                'exchange_rate' => '1.0000',
+                'base_amount' => $debit,
                 'description' => $journalNumber.' · '.($sourceType ? $sourceType.' '.$sourceId.' · ' : '').$description,
                 'occurred_at' => $occurredAt,
                 'created_by' => $actor->getKey(),
@@ -260,7 +416,7 @@ class PostFinancialJournalEntry
                     'workspace_id' => $lockedWorkspace->getKey(),
                     'ledger_entry_id' => $entryId,
                     'financial_account_id' => $accounts[$line['chart_account_id']]->financial_account_id,
-                    'category_id' => null,
+                    'category_id' => $accounts[$line['chart_account_id']]->financial_category_id,
                     'cost_center_id' => $line['cost_center_id'],
                     'chart_account_id' => $line['chart_account_id'],
                     'line_number' => $line['line_number'],
@@ -282,6 +438,9 @@ class PostFinancialJournalEntry
                     'journal_number' => $journalNumber,
                     'ledger_entry_id' => $entryId,
                     'currency' => $currency,
+                    'base_currency' => $currency,
+                    'exchange_rate' => '1.0000',
+                    'base_amount' => $debit,
                     'total' => $debit,
                     'source_type' => $sourceType,
                     'source_id' => $sourceId,

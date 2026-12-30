@@ -61,7 +61,7 @@ final class WorkspaceSmsStatusReadToolProvider implements ExecutableAiToolProvid
                     'total_messages' => ['type' => 'integer', 'minimum' => 0],
                     'by_status' => [
                         'type' => 'array',
-                        'minItems' => 6,
+                        'minItems' => 1,
                         'maxItems' => 7,
                         'items' => [
                             'type' => 'object',

@@ -276,6 +276,29 @@ class WorkspaceArchiveLifecycleTest extends TestCase
         }
     }
 
+    public function test_archived_workspace_cannot_be_restored_when_the_current_plan_has_no_business_workspace_quota(): void
+        $subscription = $tenant->subscription()->firstOrFail();
+        $growthPlanId = (int) $subscription->plan_id;
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasNoErrors();
+        $personalPlan = Plan::query()->where('code', 'personal')->firstOrFail();
+        $subscription->update(['plan_id' => $personalPlan->getKey()]);
+            ->from(route('dashboard'))
+            ->post(route('workspaces.restore', $workspace))
+            ->assertSessionHasErrors('plan');
+        $this->assertNotNull($workspace->fresh()->archived_at);
+        $this->assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.restored',
+            'subject_type' => 'workspace',
+            'subject_id' => $workspace->getKey(),
+        ]);
+        // The archive remains recoverable after the plan has sufficient capacity again.
+        $subscription->fresh()->update(['plan_id' => $growthPlanId]);
+        $this->assertNull($workspace->fresh()->archived_at);
+        $this->assertDatabaseHas('audit_events', [
+            'actor_user_id' => $owner->getKey(),
     public function test_archived_workspace_invitation_cannot_be_accepted(): void
     {
         Notification::fake();

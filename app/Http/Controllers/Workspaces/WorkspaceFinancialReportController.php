@@ -61,6 +61,7 @@ class WorkspaceFinancialReportController extends Controller
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
                 'defaultCurrency' => $workspace->organization?->currency,
+                'isBusiness' => $workspace->isBusiness(),
             ],
             'filters' => [
                 'from' => $filters['from'] ?? '',
@@ -137,6 +138,24 @@ class WorkspaceFinancialReportController extends Controller
                 fputcsv($stream, ['خلاصه', 'درآمد', 'income', $row['currency'], $row['incomeTotal']], ',', '"', '');
                 fputcsv($stream, ['خلاصه', 'هزینه', 'expense', $row['currency'], $row['expenseTotal']], ',', '"', '');
                 fputcsv($stream, ['خلاصه', 'خالص', 'net', $row['currency'], $row['netTotal']], ',', '"', '');
+            }
+
+            foreach ($report['baseSummaries'] as $row) {
+                fputcsv($stream, ['خلاصه ارز مبنا', 'درآمد تجمیعی', 'income_base', $row['baseCurrency'], $row['incomeTotal']], ',', '"', '');
+                fputcsv($stream, ['خلاصه ارز مبنا', 'هزینه تجمیعی', 'expense_base', $row['baseCurrency'], $row['expenseTotal']], ',', '"', '');
+                fputcsv($stream, ['خلاصه ارز مبنا', 'سود / زیان تجمیعی', 'net_base', $row['baseCurrency'], $row['netTotal']], ',', '"', '');
+                fputcsv($stream, ['کنترل تبدیل ارز', 'تراکنش ارزی فاقد Snapshot', 'missing_conversion_count', $row['baseCurrency'], $row['missingConversionCount']], ',', '"', '');
+                fputcsv($stream, ['کنترل تبدیل ارز', 'ارز مبنا بر اساس تنظیم فعلی Workspace فرض شده', 'assumed_base_currency_count', $row['baseCurrency'], $row['assumedBaseCurrencyCount']], ',', '"', '');
+            }
+
+            foreach ($report['chartAccounts'] as $row) {
+                fputcsv($stream, [
+                    'حساب دفترکل',
+                    $this->safeCsvText((string) $row['code'].' - '.$row['name']),
+                    $row['type'],
+                    $row['currency'],
+                    $row['total'],
+                ], ',', '"', '');
             }
 
             foreach ($report['categories'] as $row) {

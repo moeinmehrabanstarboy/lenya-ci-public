@@ -394,6 +394,10 @@ class ProcurementPolicyTest extends TestCase
     public function test_budget_commitment_uses_net_ledger_expenses_after_reversals(): void
     {
         [$owner, $tenant, $workspace] = $this->businessWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
         $currency = strtoupper((string) DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -412,7 +416,7 @@ class ProcurementPolicyTest extends TestCase
         $budget = app(CreateFinancialBudget::class)->execute($workspace, $owner, [
             'name' => 'بودجه خالص تدارکات',
             'category_id' => $category->getKey(),
-            'target_amount' => '100.0000',
+            'target_amount' => '0.6000',
             'currency' => $currency,
             'starts_on' => now()->subDay()->toDateString(),
             'ends_on' => now()->addDays(30)->toDateString(),
@@ -426,15 +430,29 @@ class ProcurementPolicyTest extends TestCase
         ]);
         $expense = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'expense',
-            'amount' => '60.0000',
+            'amount' => '0.1000',
             'currency' => $currency,
             'financial_account_id' => $account->getKey(),
             'destination_account_id' => null,
             'category_id' => $category->getKey(),
             'cost_center_id' => null,
             'branch_id' => $branch->getKey(),
-            'description' => 'هزینه واقعی پیش از تعهد',
+            'description' => 'هزینه واقعی اعشاری اول',
             'idempotency_key' => 'procurement-actual-expense-01',
+            'occurred_at' => now()->toDateTimeString(),
+        ]);
+
+        $secondExpense = app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'expense',
+            'amount' => '0.2000',
+            'currency' => $currency,
+            'financial_account_id' => $account->getKey(),
+            'destination_account_id' => null,
+            'category_id' => $category->getKey(),
+            'cost_center_id' => null,
+            'branch_id' => $branch->getKey(),
+            'description' => 'هزینه واقعی اعشاری دوم',
+            'idempotency_key' => 'procurement-actual-expense-02',
             'occurred_at' => now()->toDateTimeString(),
         ]);
 
@@ -467,13 +485,13 @@ class ProcurementPolicyTest extends TestCase
                 'product_id' => $productId,
                 'unit_id' => $unitId,
                 'quantity' => '1.0000',
-                'estimated_unit_price' => '50.0000',
+                'estimated_unit_price' => '0.3001',
             ]],
         ]);
 
         try {
             $procurement->submit($workspace, $requestId, $owner);
-            $this->fail('A 60 expense plus a 50 commitment must exceed a 100 budget.');
+            $this->fail('An exact sum of 0.1000 + 0.2000 expenses plus a 0.3001 commitment must exceed a 0.6000 budget.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('budget_id', $exception->errors());
         }
@@ -490,17 +508,69 @@ class ProcurementPolicyTest extends TestCase
             $workspace,
             $expense,
             $owner,
-            'برگشت بخشی از هزینه پیشین',
+            'برگشت هزینه اعشاری نخست',
         );
 
         $procurement->submit($workspace, $requestId, $owner);
+
+        $secondCommitmentRequestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'budget_id' => $budget->getKey(),
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'تعهد دوم با جمع اعشاری',
+            'justification' => 'مجموع دو تعهد باید دقیقاً با مانده بودجه برابر باشد.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '0.0999',
+            ]],
+        ]);
+        $procurement->submit($workspace, $secondCommitmentRequestId, $owner);
+
+        $overBudgetRequestId = $procurement->createDraft($workspace, $owner, [
+            'warehouse_id' => $warehouseId,
+            'budget_id' => $budget->getKey(),
+            'required_by' => now()->addWeek()->toDateString(),
+            'purpose' => 'تعهد اعشاری بیش از سقف',
+            'justification' => 'یک واحد کوچک اضافه نیز باید رد شود.',
+            'items' => [[
+                'product_id' => $productId,
+                'unit_id' => $unitId,
+                'quantity' => '1.0000',
+                'estimated_unit_price' => '0.0001',
+            ]],
+        ]);
+
+        try {
+            $procurement->submit($workspace, $overBudgetRequestId, $owner);
+            $this->fail('Two commitments plus actual net expense must not exceed the exact 0.6000 budget.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('budget_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $overBudgetRequestId,
+            'status' => 'draft',
+        ]);
+        $this->assertDatabaseMissing('procurement_budget_commitments', [
+            'procurement_request_id' => $overBudgetRequestId,
+        ]);
 
         $this->assertDatabaseHas('procurement_budget_commitments', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'procurement_request_id' => $requestId,
             'budget_id' => $budget->getKey(),
-            'amount' => '50.0000',
+            'amount' => '0.3001',
+            'status' => 'held',
+        ]);
+        $this->assertDatabaseHas('procurement_budget_commitments', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'procurement_request_id' => $secondCommitmentRequestId,
+            'budget_id' => $budget->getKey(),
+            'amount' => '0.0999',
             'status' => 'held',
         ]);
     }
@@ -1451,6 +1521,69 @@ class ProcurementPolicyTest extends TestCase
             ->where('id', $quoteId)
             ->update(['valid_until' => now()->addDays(14)->toDateString()]);
 
+        // Supplier status and commercial terms are checked again at award,
+        // not trusted solely from the earlier quote-submission validation.
+        DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $supplierId)
+            ->update(['status' => 'inactive']);
+
+        try {
+            $procurement->awardQuote($workspace, $requestId, $quoteId, $manager, 'تأمین‌کننده غیرفعال');
+            $this->fail('A supplier that became inactive after quote submission must not be awarded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('supplier_party_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', ['id' => $requestId, 'status' => 'sourcing']);
+        $this->assertDatabaseHas('procurement_supplier_quotes', ['id' => $quoteId, 'status' => 'submitted']);
+
+        DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $supplierId)
+            ->update(['status' => 'active']);
+
+        $wrongCurrency = strtoupper((string) $request->currency) === 'USD' ? 'EUR' : 'USD';
+        DB::table('procurement_supplier_quotes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $quoteId)
+            ->update(['currency' => $wrongCurrency]);
+
+        try {
+            $procurement->awardQuote($workspace, $requestId, $quoteId, $manager, 'ارز ناسازگار');
+            $this->fail('A quote with currency changed after submission must not be awarded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('currency', $exception->errors());
+        }
+
+        DB::table('procurement_supplier_quotes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $quoteId)
+            ->update(['currency' => $request->currency]);
+
+        DB::table('procurement_supplier_quote_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('quote_id', $quoteId)
+            ->update(['quantity' => '1.0000', 'line_total' => '11.7500']);
+
+        try {
+            $procurement->awardQuote($workspace, $requestId, $quoteId, $manager, 'تعداد ناسازگار');
+            $this->fail('A quote whose quantity changed after submission must not be awarded.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        DB::table('procurement_supplier_quote_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('quote_id', $quoteId)
+            ->update(['quantity' => '2.0000', 'line_total' => '23.5000']);
+
         $procurement->awardQuote(
             $workspace,
             $requestId,
@@ -1464,6 +1597,54 @@ class ProcurementPolicyTest extends TestCase
             'status' => 'awarded',
             'selected_quote_id' => $quoteId,
         ]);
+
+        // Conversion revalidates the awarded snapshot and supplier state too.
+        DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $supplierId)
+            ->update(['status' => 'inactive']);
+
+        try {
+            $procurement->convertToPurchaseOrder($workspace, $requestId, $manager);
+            $this->fail('A supplier that became inactive after award must not convert to a purchase order.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('supplier_party_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('procurement_requests', [
+            'id' => $requestId,
+            'status' => 'awarded',
+            'purchase_order_id' => null,
+        ]);
+        $this->assertDatabaseCount('operations_purchase_orders', 0);
+
+        DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $supplierId)
+            ->update(['status' => 'active']);
+
+        DB::table('procurement_supplier_quote_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('quote_id', $quoteId)
+            ->update(['unit_price' => '12.0000', 'line_total' => '23.5000']);
+
+        try {
+            $procurement->convertToPurchaseOrder($workspace, $requestId, $manager);
+            $this->fail('Commercial terms altered after award must not convert to a purchase order.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('operations_purchase_orders', 0);
+
+        DB::table('procurement_supplier_quote_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('quote_id', $quoteId)
+            ->update(['unit_price' => '11.7500', 'line_total' => '23.5000']);
 
         $purchaseOrderId = $procurement->convertToPurchaseOrder($workspace, $requestId, $manager);
 

@@ -756,6 +756,7 @@ await test('dashboard presents the personal profile and activity sections withou
     for (const token of [
         'function PersonalProfileCard',
         'DashboardLayoutBuilder',
+        'dashboardLayoutItems',
         'UserActivityCalendar',
         'MostActiveWorkspaces',
         'dashboardInsights',

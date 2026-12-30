@@ -50,7 +50,7 @@ class HospitalityService
     ) {}
 
     /**
-     * @return array{0: object, 1: Workspace, 2: object, 3: object, 4: string, 5: bool, 6: bool}
+     * @return array{0: Tenant, 1: Workspace, 2: object, 3: object, 4: string, 5: bool, 6: bool, 7: bool}
      */
     private function context(
         int $workspaceId,

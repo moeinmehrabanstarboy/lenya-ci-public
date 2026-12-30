@@ -4,6 +4,7 @@ namespace App\Services\Operations;
 
 use App\Models\AuditEvent;
 use App\Models\User;
+use App\Support\Financial\CurrencyPolicy;
 use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
@@ -22,6 +23,7 @@ class StoreCatalogExtensionService
         private readonly EntitlementService $entitlements,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
         private readonly ProductBarcodeRegistrySynchronizer $productBarcodeRegistry,
+        private readonly CurrencyPolicy $currencyPolicy,
     ) {}
 
     /**
@@ -2340,11 +2342,17 @@ class StoreCatalogExtensionService
             $key = (string) $data['idempotency_key'];
             $this->key($key);
             $name = trim((string) $data['name']);
-            $currency = strtoupper(trim((string) $data['currency']));
+            $currency = app(CurrencyPolicy::class)->assertCurrency((string) $data['currency']);
             $validFrom = isset($data['valid_from']) ? (string) $data['valid_from'] : null;
             $validUntil = isset($data['valid_until']) ? (string) $data['valid_until'] : null;
+            $sourceReference = isset($data['source_reference'])
+                ? trim((string) $data['source_reference'])
+                : null;
+            $sourceReference = $sourceReference === '' ? null : $sourceReference;
 
-            if ($name === '' || preg_match('/^[A-Z]{3}$/', $currency) !== 1
+            if ($name === '' || mb_strlen($name) > 150
+                || preg_match('/^[A-Z]{3}$/', $currency) !== 1
+                || ($sourceReference !== null && mb_strlen($sourceReference) > 100)
                 || ($validFrom !== null && $validUntil !== null && $validUntil < $validFrom)) {
                 throw ValidationException::withMessages(['price_list' => 'مشخصات فهرست قیمت معتبر نیست.']);
             }
@@ -2355,6 +2363,7 @@ class StoreCatalogExtensionService
             $hash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(), 'name' => $name, 'currency' => $currency,
                 'branch_id' => $branchId, 'valid_from' => $validFrom, 'valid_until' => $validUntil,
+                'source_reference' => $sourceReference,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             $existing = DB::table('operations_price_lists')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
@@ -2365,6 +2374,21 @@ class StoreCatalogExtensionService
                 }
 
                 return (int) $existing->id;
+            }
+
+            if ($sourceReference !== null) {
+                $duplicateReference = DB::table('operations_price_lists')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('source_reference', $sourceReference)
+                    ->lockForUpdate()
+                    ->first(['id']);
+
+                if ($duplicateReference !== null) {
+                    throw ValidationException::withMessages([
+                        'source_reference' => 'این شناسه فهرست مبدأ قبلاً در همین Workspace ثبت شده است.',
+                    ]);
+                }
             }
 
             $code = $this->resourceCodes->next(
@@ -2380,13 +2404,16 @@ class StoreCatalogExtensionService
             $id = (int) DB::table('operations_price_lists')->insertGetId([
                 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
                 'branch_id' => $branchId, 'code' => $code, 'name' => $name,
+                'source_reference' => $sourceReference,
                 'currency' => $currency, 'idempotency_key' => $key, 'payload_hash' => $hash,
                 'valid_from' => $validFrom, 'valid_until' => $validUntil,
                 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
             ]);
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.price_list.created', 'operations_price_list', $id, [
-                'branch_id' => $branchId, 'currency' => $currency,
+                'branch_id' => $branchId,
+                'currency' => $currency,
+                'source_reference' => $sourceReference,
             ]);
 
             return $id;
@@ -2424,6 +2451,18 @@ class StoreCatalogExtensionService
             if ($list->branch_id !== null) {
                 $this->assertBranchManage($tenant->getKey(), $workspace->getKey(), (int) $list->branch_id, $actor);
             }
+
+            $currencyPrecision = $this->currencyPolicy->precision((string) $list->currency);
+            $normalizedPrice = $this->currencyPolicy->normalize($price, $currencyPrecision);
+            if (Decimal::compare($price, $normalizedPrice) !== 0) {
+                throw ValidationException::withMessages([
+                    'unit_price' => 'دقت قیمت با ارز فهرست سازگار نیست؛ برای '
+                        .strtoupper((string) $list->currency)
+                        .' حداکثر '.$currencyPrecision.' رقم اعشار مجاز است.',
+                ]);
+            }
+            $price = $normalizedPrice;
+
             $product = DB::table('operations_products')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('id', $productId)->where('status', 'active')->lockForUpdate()->first();
@@ -2432,6 +2471,11 @@ class StoreCatalogExtensionService
             $existing = DB::table('operations_price_list_items')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('price_list_id', $priceListId)->where('product_id', $productId)->lockForUpdate()->first();
+            $previousUnitPrice = $existing === null ? null : (string) $existing->unit_price;
+
+            if ($existing !== null && Decimal::compare($previousUnitPrice, $price) === 0) {
+                return;
+            }
 
             if ($existing) {
                 DB::table('operations_price_list_items')
@@ -2447,7 +2491,11 @@ class StoreCatalogExtensionService
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.price_list.item_set', 'operations_price_list', $priceListId, [
                 'branch_id' => $list->branch_id === null ? null : (int) $list->branch_id,
-                'product_id' => $productId, 'unit_price' => $price, 'currency' => $list->currency,
+                'product_id' => $productId,
+                'previous_unit_price' => $previousUnitPrice,
+                'unit_price' => $price,
+                'change_type' => $existing === null ? 'created' : 'updated',
+                'currency' => $list->currency,
             ]);
         });
     }
@@ -2457,29 +2505,31 @@ class StoreCatalogExtensionService
         return DB::transaction(function () use ($workspaceId, $orderId, $actor, $requestKey): array {
             $this->key($requestKey);
             $tenant = $this->currentTenant->require();
-            $order = DB::table('operations_sales_orders as orders')
-                ->join('operations_warehouses as warehouses', function ($join): void {
-                    $join->on('warehouses.id', '=', 'orders.warehouse_id')
-                        ->on('warehouses.tenant_id', '=', 'orders.tenant_id')
-                        ->on('warehouses.workspace_id', '=', 'orders.workspace_id');
-                })
-                ->where('orders.tenant_id', $tenant->getKey())
-                ->where('orders.workspace_id', $workspaceId)
-                ->where('orders.id', $orderId)
+            $order = DB::table('operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $orderId)
                 ->lockForUpdate()
-                ->first([
-                    'orders.id', 'orders.status', 'orders.warehouse_id',
-                    'orders.tenant_id', 'orders.workspace_id', 'warehouses.branch_id',
-                ]);
+                ->first(['id', 'status', 'warehouse_id', 'tenant_id', 'workspace_id']);
             abort_unless($order, 404);
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $order->warehouse_id)
+                ->where('status', 'active')
+                ->first(['id', 'branch_id']);
+            abort_unless($warehouse, 404);
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+
             [$tenant, $workspace] = $this->context(
                 $workspaceId,
                 $actor,
                 true,
-                $order->branch_id === null ? null : (int) $order->branch_id,
+                $branchId,
             );
-            if ($order->branch_id !== null) {
-                $this->assertBranchManage($tenant->getKey(), $workspace->getKey(), (int) $order->branch_id, $actor);
+            if ($branchId !== null) {
+                $this->assertBranchManage($tenant->getKey(), $workspace->getKey(), $branchId, $actor);
             }
             if ($order->status !== 'draft') {
                 throw ValidationException::withMessages(['order' => 'فقط سفارش فروش پیش‌نویس قابل رزرو موجودی است.']);
@@ -2492,24 +2542,74 @@ class StoreCatalogExtensionService
                 throw ValidationException::withMessages(['order' => 'سفارش فروش قلمی برای رزرو موجودی ندارد.']);
             }
 
+            $productIds = $lines->pluck('product_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+            $products = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $productIds)
+                ->where('status', 'active')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($products->count() !== $productIds->count()) {
+                throw ValidationException::withMessages([
+                    'product' => 'یکی از کالاهای سفارش غیرفعال است یا به این Workspace تعلق ندارد.',
+                ]);
+            }
+
             $quantities = [];
             foreach ($lines as $line) {
-                $product = DB::table('operations_products')
-                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
-                    ->where('id', $line->product_id)->where('status', 'active')->first();
+                $product = $products->get((int) $line->product_id);
+
                 if (! $product) {
                     throw ValidationException::withMessages(['product' => 'کالای سفارش فعال نیست.']);
                 }
+
+                if ($product->type === 'service' && $product->track_inventory) {
+                    throw ValidationException::withMessages([
+                        'product' => 'خدمت سفارش نمی‌تواند موجودی انبار داشته باشد.',
+                    ]);
+                }
+
                 if (! $product->track_inventory) {
                     continue;
                 }
+
                 $productId = (int) $line->product_id;
                 $quantities[$productId] = Decimal::add($quantities[$productId] ?? '0.0000', (string) $line->quantity);
             }
+
             if ($quantities === []) {
                 throw ValidationException::withMessages(['items' => 'این سفارش قلم دارای موجودی قابل رزرو ندارد.']);
             }
+
             ksort($quantities);
+
+            $lockedWarehouseQuery = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->where('status', 'active');
+
+            if ($branchId === null) {
+                $lockedWarehouseQuery->whereNull('branch_id');
+            } else {
+                $lockedWarehouseQuery->where('branch_id', $branchId);
+            }
+
+            $lockedWarehouse = $lockedWarehouseQuery->lockForUpdate()->first();
+            if (! $lockedWarehouse) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'انبار هنگام رزرو غیرفعال شده یا به شعبه دیگری منتقل شده است.',
+                ]);
+            }
+
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(), 'order_id' => $orderId,
                 'warehouse_id' => (int) $order->warehouse_id, 'quantities' => $quantities,
@@ -2612,7 +2712,7 @@ class StoreCatalogExtensionService
             }
 
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor, 'operations.stock.reserved', 'operations_sales_order', $orderId, [
-                'branch_id' => $order->branch_id === null ? null : (int) $order->branch_id,
+                'branch_id' => $branchId,
                 'reservation_count' => count($records),
             ]);
 
