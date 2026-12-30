@@ -23,7 +23,12 @@ type Props = {
     notice?: string | null;
 };
 
-export default function GrowthDemos({ scenarios, sessions, result, notice }: Props) {
+export default function GrowthDemos({
+    scenarios,
+    sessions,
+    result,
+    notice,
+}: Props) {
     function run(scenario: string) {
         router.post(
             '/admin/growth/demos/' + scenario + '/run',
