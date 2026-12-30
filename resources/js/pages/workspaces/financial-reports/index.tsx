@@ -446,7 +446,7 @@ export default function WorkspaceFinancialReport({
                             <div className="hidden max-h-[34rem] overflow-auto rounded-xl border md:block">
                                 <table
                                     aria-labelledby="financial-report-categories-heading"
-                                    className="w-full min-w-[520px] text-start text-sm"
+                                    className="w-full min-w-[520px] text-center text-sm"
                                 >
                                     <thead className="sticky top-0 z-10 bg-muted/50">
                                         <tr>
