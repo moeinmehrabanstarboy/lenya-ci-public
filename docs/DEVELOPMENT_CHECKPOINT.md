@@ -12295,3 +12295,12 @@ NaN
 - Source implementation commit: `0a7e6982cfa3c8ef283bba39d6e69342528b17fc`; test registration: `13864c8b86eef5a363683221902edcf77991666e`; focused contract: `5391e56b40b730909982a445e573f741cd058f82`.
 - Exact-head security audit passed; aggregate tests remain queued and operations/MySQL validation remains in progress at the last poll. No local or browser test pass is claimed.
 - `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was opened/performed.
+
+
+### Growth leads layout branch reconciliation — 2026-12-30
+
+- Current task branch: `feature/growth-leads-layout`; base `98bc62282851a657c734dea89bfe87ba4d12a34a`.
+- At review, `development` had independently advanced to `c7fd5b59ebac9e8bdcaf0244ff097be2da062822` by two Growth-demo-only commits (HTTP method fix and formatter output); neither changed `resources/js/pages/admin/growth/leads/index.tsx`.
+- Branch comparison: seven commits ahead / two behind. No rebase, cherry-pick, merge, or synchronization was performed; both unrelated development commits remain preserved.
+- Exact-code-commit security audit passed. Aggregate tests were queued with no job allocated at last poll; MySQL 8.4 validation was still running. Source-level layout/workflow assertions passed; local WAMP/browser acceptance remains pending.
+- Detailed state and next actions: `docs/growth/LEADS_LAYOUT_CHECKPOINT.md`.
