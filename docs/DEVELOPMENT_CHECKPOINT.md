@@ -12704,3 +12704,15 @@ NaN
 - No complete suite/build/browser pass is claimed; no WAMP/manual browser validation performed.
 - `main` remained unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 - Owner explicitly requested the merge after this PR was reviewed. No other open PR or branch is authorized by this instruction.
+
+
+## Shared task disclosure form-interaction fix — latest validation preparation (2026-12-30)
+
+- Feature branch: `fix/task-disclosure-form-interaction-20261230`; synchronized base: `ee5c5a779753ab60b7953acda6162fcdf19a43c0`; previous feature head: `93e670b63426a7e669f7fe65eb3b15bc6c3fb9bb`.
+- Root cause: the financial account creation form uses `BusinessTaskSection` → shared `Card` → form-aware `BusinessTaskCard` → `TaskDisclosure`. The shared disclosure trigger now toggles its controlled state directly and exposes its expanded state. The force-mounted panel preserves React form state and uses native `hidden` / `aria-hidden` while closed; `inert` has been removed.
+- Corrected trigger JSX indentation and expanded the regression test to assert the actual financial-accounts page, shared section and form submission handler.
+- Added `.github/workflows/task-disclosure-validation.yml`, scoped to this feature branch and pull requests targeting development. It runs Oxfmt, disclosure/vertical/finance frontend contracts, TypeScript and production build on the exact revision.
+- Registered `tests/Frontend/DesignSystem/task-disclosure.test.mjs` in the current development `test:frontend:contracts` script without dropping existing entries.
+- CI has not yet run on this revision; no TypeScript, build or browser pass is claimed. Manual WAMP acceptance remains outstanding.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; unchanged. No PR or merge into development.
+
