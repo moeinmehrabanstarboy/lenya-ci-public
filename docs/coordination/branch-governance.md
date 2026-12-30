@@ -352,3 +352,8 @@ accessible filter-request state. Preserve recipient scoping, filters, pagination
 read/archive actions, content and localization. Keep the source branch for
 review and recovery. Do not merge, rebase, cherry-pick, synchronize or open a PR
 unless the owner explicitly requests that next step. Keep `main` untouched.
+
+
+## Owner-authorized announcement inbox integration completed (2026-12-30)
+
+The owner explicitly requested integration of `feature/announcements-filter-card-stability` after the isolated implementation was reviewed. PR #191 was merged into `development` using GitHub's normal merge operation; merge commit `cf3951db9e5191c0a7125f04fc69f492ff5fd886`. The source branch remains preserved at `ccf93f45737af6b5ca8ce6303e400ca50534de3b`. The earlier instruction to obtain a separate authorization was satisfied by this explicit owner request; no additional branches or PRs are authorized. Keep `main` untouched.

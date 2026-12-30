@@ -12690,3 +12690,17 @@ NaN
 - The only file overlapping the branch delta was `docs/DEVELOPMENT_CHECKPOINT.md`; the latest dashboard checkpoint content is preserved, followed by the two announcement checkpoint sections.
 - The changed application and test paths remain independent of this development update.
 - Pull request #191 remains the sole integration path. No merge is performed until current-head CI is complete.
+
+
+## Announcements inbox card stability — merged into development (2026-12-30)
+
+- PR #191: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/191 — closed and merged into `development`.
+- Source branch: `feature/announcements-filter-card-stability`; final source head: `ccf93f45737af6b5ca8ce6303e400ca50534de3b` (preserved; not deleted).
+- Merge commit and verified `development` HEAD at merge: `cf3951db9e5191c0a7125f04fc69f492ff5fd886`.
+- Integrated the stable announcement card action column, reserved title/metadata/body layout slots, responsive card minimum height, readable full content without line clamping, and filter request loading state (`aria-busy` plus disabled filter controls).
+- Integrated contract coverage for stable card geometry and filter-loading lifecycle.
+- Changed feature files: `resources/js/pages/announcements/index.tsx`, `tests/Frontend/Announcements/contract.test.mjs`, `AGENTS.md`, `docs/coordination/branch-governance.md`, `docs/announcements-filter-stability/DEVELOPMENT_CHECKPOINT.md`, and this root checkpoint.
+- The latest source-head Security Audit, repository Tests, Operations MySQL, payment-gateway and supplementary validation workflows were queued/pending at the time of merge. Do not treat queued or pending checks as successful. Exact merge-commit workflows also remain pending at checkpoint time: Tests `52807679915`, Operations MySQL `52807679951`, Frontend Format `52807679903`, UX browser acceptance `52807679861`, Security Audit `52807686676` and `52807679851`.
+- No complete suite/build/browser pass is claimed; no WAMP/manual browser validation performed.
+- `main` remained unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Owner explicitly requested the merge after this PR was reviewed. No other open PR or branch is authorized by this instruction.

@@ -45,3 +45,15 @@ Inspect exact-head GitHub Actions, repair only feature-scoped findings, and upda
 - Tests on that exact head remained pending (push `52806408449`, PR `52806418343`); MySQL was in progress (push `52806408447`, PR `52806418329`). Do not claim suite, build or browser validation as passed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #191 is not merged.
 - Next: verify the latest PR-head Tests and MySQL workflows, then merge only after required checks pass.
+
+
+## Integration completed — 2026-12-30
+
+- PR #191 (`feature/announcements-filter-card-stability` → `development`) was merged at 2026-12-30 17:57:10Z.
+- Merge commit / development HEAD at merge: `cf3951db9e5191c0a7125f04fc69f492ff5fd886`.
+- Final source branch head: `ccf93f45737af6b5ca8ce6303e400ca50534de3b`; source branch is preserved.
+- Stable card geometry and accessible filter-loading behavior are verified present in `development`; the added frontend contract is also present.
+- Exact merge-commit CI was pending/queued at last check: Tests `52807679915`, MySQL `52807679951`, Frontend Format `52807679903`, UX browser acceptance `52807679861`, Security Audit `52807686676` / `52807679851`. No complete validation pass is claimed.
+- No manual WAMP/browser acceptance performed.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- This post-merge section supersedes prior notes stating that the PR is open or must not be merged absent authorization. The owner explicitly authorized the merge in the follow-up instruction.
