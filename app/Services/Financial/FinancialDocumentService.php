@@ -356,7 +356,13 @@ class FinancialDocumentService
         return $normalized;
     }
 
-    private function fxRate(\n        object $organization,\n        string $currency,\n        mixed $rate,\n        ?string $effectiveOn = null,\n        string $field = 'exchange_rate',\n    ): string
+    private function fxRate(
+        object $organization,
+        string $currency,
+        mixed $rate,
+        ?string $effectiveOn = null,
+        string $field = 'exchange_rate',
+    ): string
     {
         $baseCurrency = strtoupper((string) $organization->currency);
         $date = $effectiveOn
