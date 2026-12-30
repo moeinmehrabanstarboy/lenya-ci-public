@@ -577,3 +577,10 @@ Release acceptance remains open for owner WAMP/browser RTL and responsive review
 | Scenario | Required behavior | Regression |
 |---|---|---|
 | Role can manage Industry Workflows but lacks Operations view permission | Both definition() and pageData() omit Food Retail Store product/Supplier linkage fields; persisted links remain redacted and create/update cannot alter those links. | test_food_lot_links_to_workspace_store_product_and_redacts_it_without_operations_view |
+
+
+### Distribution delivery-line idempotency after terminal transition
+
+| Scenario | Required behavior | Regression |
+|---|---|---|
+| A delivery-line write committed, its response was lost, and the stop subsequently reached a terminal state | An exact payload/idempotency-key replay returns the current terminal item without mutating allocations or adding another event; changed payload under the same key remains rejected. | test_distribution_delivery_line_allocations_reconcile_posted_order_items_without_posting_stock_or_finance |

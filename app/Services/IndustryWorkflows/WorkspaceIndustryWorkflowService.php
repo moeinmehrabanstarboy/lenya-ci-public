@@ -1296,18 +1296,6 @@ final class WorkspaceIndustryWorkflowService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($lockedItem->linked_sales_order_id === null) {
-                throw ValidationException::withMessages([
-                    'items' => 'توقف تحویل به سفارش فروش نهایی‌شده متصل نیست.',
-                ]);
-            }
-
-            if (! in_array($lockedItem->status, ['arrived', 'partially_delivered'], true)) {
-                throw ValidationException::withMessages([
-                    'items' => 'ثبت یا اصلاح اقلام تحویل فقط پس از ثبت رسیدن توقف و پیش از تحویل نهایی مجاز است.',
-                ]);
-            }
-
             $eventKey = 'distribution-delivery-lines-'.hash('sha256', (string) $validated['idempotency_key']);
             $normalizedLines = collect($validated['items'])
                 ->map(static fn (array $line): array => [
@@ -1339,6 +1327,21 @@ final class WorkspaceIndustryWorkflowService
                 }
 
                 return $lockedItem;
+            }
+
+            // Resolve a committed idempotent retry before mutable lifecycle
+            // guards: the original request may have succeeded while its response
+            // was lost, and the stop may since have advanced to a terminal state.
+            if ($lockedItem->linked_sales_order_id === null) {
+                throw ValidationException::withMessages([
+                    'items' => 'توقف تحویل به سفارش فروش نهایی‌شده متصل نیست.',
+                ]);
+            }
+
+            if (! in_array($lockedItem->status, ['arrived', 'partially_delivered'], true)) {
+                throw ValidationException::withMessages([
+                    'items' => 'ثبت یا اصلاح اقلام تحویل فقط پس از ثبت رسیدن توقف و پیش از تحویل نهایی مجاز است.',
+                ]);
             }
 
             if ((int) $lockedItem->revision !== (int) $validated['revision']) {

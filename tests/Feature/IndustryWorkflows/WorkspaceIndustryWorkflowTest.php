@@ -2426,6 +2426,29 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         $this->assertSame('delivered', $fullyDelivered->status);
 
+        $eventsBeforeTerminalReplay = IndustryWorkflowEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('item_id', $savedSecondStop->getKey())
+            ->count();
+        $replayedAfterDelivery = $service->updateDistributionDeliveryLines(
+            $workspace,
+            $branch,
+            $savedSecondStop,
+            $owner,
+            $secondPayload,
+        );
+        $this->assertSame('delivered', $replayedAfterDelivery->status);
+        $this->assertSame(4, (int) $replayedAfterDelivery->revision);
+        $this->assertSame(
+            $eventsBeforeTerminalReplay,
+            IndustryWorkflowEvent::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('item_id', $savedSecondStop->getKey())
+                ->count(),
+        );
+
         $deliveryLinesCsvResponse = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.industry-workflows.distribution-delivery-lines.export', [
