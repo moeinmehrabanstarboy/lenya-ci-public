@@ -42,7 +42,11 @@ class WorkspaceOwnershipTransferTest extends TestCase
             $owner,
             $newOwner,
         );
-        $newOwner->forceFill(['disabled_at' => now()])->save();
+        DB::table('users')
+            ->where('id', $newOwner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($newOwner->disabled_at, 'The fixture intentionally retains a stale authenticated User instance.');
 
         $this->expectException(AuthorizationException::class);
 

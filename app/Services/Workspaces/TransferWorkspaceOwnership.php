@@ -45,6 +45,19 @@ class TransferWorkspaceOwnership
 
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
 
+            // Re-read the target after locking the Workspace so a stale route-model
+            // instance cannot create a transfer to an account disabled mid-request.
+            $newOwner = User::query()
+                ->whereKey($newOwner->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($newOwner->disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'owner' => 'مالک جدید باید حساب فعالی داشته باشد.',
+                ]);
+            }
+
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())

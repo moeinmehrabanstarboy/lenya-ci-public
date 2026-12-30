@@ -57,6 +57,17 @@ class RespondToWorkspaceOwnershipTransfer
                 ]);
             }
 
+            // Refresh the recipient under a row lock after Workspace + transfer
+            // locks, because the request's authenticated User object can be stale.
+            $recipient = User::query()
+                ->whereKey($recipient->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($accept && $recipient->disabled_at !== null) {
+                throw new AuthorizationException('An active account is required to accept Workspace ownership.');
+            }
+
             if (! $lockedTransfer->expires_at->isFuture()) {
                 $lockedTransfer->forceFill([
                     'status' => 'expired',

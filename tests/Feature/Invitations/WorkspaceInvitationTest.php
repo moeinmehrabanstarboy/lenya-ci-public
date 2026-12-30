@@ -41,7 +41,11 @@ class WorkspaceInvitationTest extends TestCase
         );
         $token = basename(parse_url($created['acceptanceUrl'], PHP_URL_PATH));
         $invitee = User::factory()->create(['email' => 'disabled.member@example.test']);
-        $invitee->forceFill(['disabled_at' => now()])->save();
+        DB::table('users')
+            ->where('id', $invitee->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($invitee->disabled_at, 'The fixture intentionally retains a stale authenticated User instance.');
 
         $this->expectException(AuthorizationException::class);
 

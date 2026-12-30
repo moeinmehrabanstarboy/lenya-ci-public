@@ -72,6 +72,18 @@ class AcceptWorkspaceInvitation
                 ]);
             }
 
+            // The authenticated User instance may have been loaded before an
+            // administrator disabled the account. Refresh under a row lock before
+            // granting membership, preserving Workspace -> invitation -> User lock order.
+            $user = User::query()
+                ->whereKey($user->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($user->disabled_at !== null) {
+                throw new AuthorizationException('An active account is required to accept a Workspace invitation.');
+            }
+
             if (! hash_equals($invitation->email, mb_strtolower(trim($user->email)))) {
                 throw new AuthorizationException(
                     'This invitation belongs to a different email address.'
