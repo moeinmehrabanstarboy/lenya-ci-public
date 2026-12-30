@@ -6744,7 +6744,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.layout.description':
             'Manage personal information, security, and account appearance',
         'settings.layout.navAria': 'Account settings sections',
-        'settings.nav.profile': 'Profile',
+        'settings.nav.profile':
+            'Profile',
         'settings.nav.avatar': 'Choose avatar',
         'settings.nav.security': 'Security',
         'settings.nav.privacy': 'Privacy and data',
