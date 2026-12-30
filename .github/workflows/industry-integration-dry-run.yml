@@ -76,10 +76,12 @@ jobs:
           git apply --3way --index /tmp/industry-delta.patch
           apply_code=$?
           set -e
-          python3 - <<'PY'
+          APPLY_CODE="$apply_code" python3 - <<'PY'
           from pathlib import Path
+          import os
           import subprocess
 
+          apply_code = os.environ.get('APPLY_CODE', 'unknown')
           paths = subprocess.check_output(
               ["git", "diff", "--name-only", "--diff-filter=U"], text=True
           ).splitlines()
