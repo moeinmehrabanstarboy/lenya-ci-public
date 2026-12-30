@@ -346,7 +346,7 @@ jobs:
           php artisan package:discover --ansi
           npm ci
 
-      - name: Run focused Industry, Procurement and Operations PHPUnit tests
+      - name: Isolate finance route contribution regression
         env:
           APP_ENV: testing
           DB_CONNECTION: sqlite
@@ -355,12 +355,47 @@ jobs:
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
         run: |
-          php -d memory_limit=512M artisan test \
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            --filter=every_finance_route_contribution_requires_the_finance_workspace_module \
+            tests/Unit/IndustryPacks/IndustryPackRegistryTest.php
+
+      - name: Run Industry Pack and Workflow unit tests
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          php -d memory_limit=1024M vendor/bin/phpunit \
             tests/Unit/IndustryPacks/IndustryPackRegistryTest.php \
-            tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php \
+            tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php
+
+      - name: Run Industry Pack and Workflow feature tests
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          php -d memory_limit=1024M vendor/bin/phpunit \
             tests/Feature/IndustryPacks/IndustryPackInstallationTest.php \
             tests/Feature/IndustryPacks/WorkspaceIndustryPackManagementTest.php \
-            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php \
+            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
+
+      - name: Run Operations, Procurement, Data Exchange and Branch tests
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          php -d memory_limit=1024M vendor/bin/phpunit \
             tests/Feature/Operations/SharedOperationsServiceTest.php \
             tests/Feature/Procurement/ProcurementPolicyTest.php \
             tests/Feature/DataExchange/DataExchangeWorkflowTest.php \
