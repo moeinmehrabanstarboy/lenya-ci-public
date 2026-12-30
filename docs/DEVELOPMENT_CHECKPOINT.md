@@ -12998,3 +12998,15 @@ NaN
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. The feature branch was not deleted or force-updated.
 - Next: refresh the exact merge-commit CI results and update this checkpoint with the final outcomes.
 
+
+
+### Settings merge — post-merge CI refresh (2026-12-30)
+
+- On final merge commit `ba5d082e0b8ce228d7f2c8d59c60eaebcfbea41a`, Settings RTL/responsive/accessibility Playwright run `52830956580` completed **success**.
+- The following exact merge-commit workflows remained pending/in progress at this refresh:
+  - Operations MySQL `52830956577`: **in progress**.
+  - Full SQLite/PHPUnit tests `52830957237`: **queued**.
+  - Security audit `52830956693`: **queued**.
+  - Development frontend format `52830957328`: **queued**.
+- The Settings browser result is now confirmed on the merge commit; full PHP/MySQL, security and formatting outcomes are not yet claimed.
+- Current development after checkpoint refresh: `65af258d8d1e3f867f5238c8c5764362e406c083`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
