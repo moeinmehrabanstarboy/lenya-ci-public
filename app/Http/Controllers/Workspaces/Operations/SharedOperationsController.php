@@ -324,6 +324,32 @@ class SharedOperationsController extends Controller
         return back()->with('success', 'وضعیت انبار تغییر کرد.');
     }
 
+    public function storeInventoryReorderPolicy(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer', 'min:1'],
+            'product_id' => ['required', 'integer', 'min:1'],
+            'minimum_quantity' => ['required', 'numeric', 'min:0', 'decimal:0,4'],
+            'target_quantity' => ['required', 'numeric', 'gt:minimum_quantity', 'decimal:0,4'],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $this->operations->saveInventoryReorderPolicy($workspace, $request->user(), $data);
+        return back()->with('success', 'سیاست هشدار سفارش مجدد ذخیره شد؛ هیچ سفارش خرید یا گردش موجودی ایجاد نشد.');
+    }
+
+    public function updateInventoryReorderPolicy(Request $request, int $workspace, int $policy): RedirectResponse
+    {
+        $data = $request->validate([
+            'minimum_quantity' => ['required', 'numeric', 'min:0', 'decimal:0,4'],
+            'target_quantity' => ['required', 'numeric', 'gt:minimum_quantity', 'decimal:0,4'],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+            'expected_revision' => ['required', 'integer', 'min:1'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+        $this->operations->saveInventoryReorderPolicy($workspace, $request->user(), $data, $policy);
+        return back()->with('success', 'سیاست هشدار سفارش مجدد به‌روزرسانی شد.');
+    }
     public function adjustInventory(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([

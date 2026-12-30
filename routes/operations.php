@@ -42,6 +42,13 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
         Route::post('/inventory/warehouses', [SharedOperationsController::class, 'storeWarehouse'])->middleware('throttle:20,1')->name('workspaces.operations.warehouses.store');
         Route::patch('/inventory/warehouses/{warehouse}', [SharedOperationsController::class, 'updateWarehouse'])->middleware('throttle:20,1')->name('workspaces.operations.warehouses.update');
         Route::patch('/inventory/warehouses/{warehouse}/status', [SharedOperationsController::class, 'warehouseStatus'])->middleware('throttle:20,1')->name('workspaces.operations.warehouses.status');
+        Route::post('/inventory/reorder-policies', [SharedOperationsController::class, 'storeInventoryReorderPolicy'])
+            ->middleware('throttle:20,1')
+            ->name('workspaces.operations.inventory.reorder-policies.store');
+        Route::patch('/inventory/reorder-policies/{policy}', [SharedOperationsController::class, 'updateInventoryReorderPolicy'])
+            ->whereNumber('policy')
+            ->middleware('throttle:20,1')
+            ->name('workspaces.operations.inventory.reorder-policies.update');
         Route::post('/inventory/adjustments', [SharedOperationsController::class, 'adjustInventory'])->middleware('throttle:30,1')->name('workspaces.operations.inventory.adjust');
         Route::post('/inventory/transfers', [SharedOperationsController::class, 'transferInventory'])->middleware('throttle:30,1')->name('workspaces.operations.inventory.transfer');
         Route::post('/inventory/reservations', [SharedOperationsController::class, 'reserveManualInventory'])

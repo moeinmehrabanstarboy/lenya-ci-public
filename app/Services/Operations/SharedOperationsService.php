@@ -914,6 +914,77 @@ class SharedOperationsService
             'operations_warehouses.name as warehouse_name',
         )->selectRaw('(operations_stock_balances.quantity - operations_stock_balances.reserved_quantity) as available_quantity')
             ->orderBy('operations_products.name')->paginate(20)->withQueryString();
+        $inventoryReorderPoliciesQuery = DB::table('operations_inventory_reorder_policies as policies')
+            ->where('policies.tenant_id', $tenant->getKey())
+            ->where('policies.workspace_id', $workspace->getKey())
+            ->join('operations_warehouses as reorder_warehouses', function ($join): void {
+                $join->on('reorder_warehouses.id', '=', 'policies.warehouse_id')
+                    ->on('reorder_warehouses.tenant_id', '=', 'policies.tenant_id')
+                    ->on('reorder_warehouses.workspace_id', '=', 'policies.workspace_id');
+            })
+            ->join('operations_products as reorder_products', function ($join): void {
+                $join->on('reorder_products.id', '=', 'policies.product_id')
+                    ->on('reorder_products.tenant_id', '=', 'policies.tenant_id')
+                    ->on('reorder_products.workspace_id', '=', 'policies.workspace_id');
+            })
+            ->leftJoin('operations_stock_balances as reorder_balances', function ($join): void {
+                $join->on('reorder_balances.warehouse_id', '=', 'policies.warehouse_id')
+                    ->on('reorder_balances.product_id', '=', 'policies.product_id')
+                    ->on('reorder_balances.tenant_id', '=', 'policies.tenant_id')
+                    ->on('reorder_balances.workspace_id', '=', 'policies.workspace_id');
+            })
+            ->leftJoin('operations_units as reorder_units', function ($join): void {
+                $join->on('reorder_units.id', '=', 'reorder_products.unit_id')
+                    ->on('reorder_units.tenant_id', '=', 'reorder_products.tenant_id')
+                    ->on('reorder_units.workspace_id', '=', 'reorder_products.workspace_id');
+            })
+            ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('policies.warehouse_id', $visibleWarehouseIds))
+            ->select(
+                'policies.id', 'policies.warehouse_id', 'policies.product_id',
+                'policies.minimum_quantity', 'policies.target_quantity', 'policies.status', 'policies.revision',
+                'reorder_warehouses.branch_id as branch_id', 'reorder_warehouses.name as warehouse_name',
+                'reorder_products.name as product_name', 'reorder_products.sku',
+                'reorder_units.name as unit_name', 'reorder_units.symbol as unit_symbol',
+            )
+            ->selectRaw('COALESCE(reorder_balances.quantity, 0) as on_hand_quantity')
+            ->selectRaw('COALESCE(reorder_balances.reserved_quantity, 0) as reserved_quantity');
+        $inventoryReorderPolicies = $inventoryReorderPoliciesQuery
+            ->orderBy('reorder_warehouses.name')->orderBy('reorder_products.name')
+            ->paginate(20)->withQueryString()
+            ->through(static function ($policy): array {
+                $onHand = Decimal::add((string) $policy->on_hand_quantity, '0');
+                $reserved = Decimal::add((string) $policy->reserved_quantity, '0');
+                $availableRaw = Decimal::subtract($onHand, $reserved);
+                $available = Decimal::compare($availableRaw, '0') < 0 ? '0.0000' : $availableRaw;
+                $minimum = Decimal::add((string) $policy->minimum_quantity, '0');
+                $target = Decimal::add((string) $policy->target_quantity, '0');
+                $reorderRequired = $policy->status === 'active' && Decimal::compare($available, $minimum) < 0;
+                $suggested = $reorderRequired && Decimal::compare($target, $available) > 0
+                    ? Decimal::subtract($target, $available)
+                    : '0.0000';
+
+                return [
+                    'id' => (int) $policy->id,
+                    'warehouse_id' => (int) $policy->warehouse_id,
+                    'branch_id' => $policy->branch_id === null ? null : (int) $policy->branch_id,
+                    'warehouse_name' => (string) $policy->warehouse_name,
+                    'product_id' => (int) $policy->product_id,
+                    'product_name' => (string) $policy->product_name,
+                    'sku' => (string) $policy->sku,
+                    'unit_name' => (string) ($policy->unit_name ?? ''),
+                    'unit_symbol' => (string) ($policy->unit_symbol ?? ''),
+                    'on_hand_quantity' => $onHand,
+                    'reserved_quantity' => $reserved,
+                    'available_quantity' => $available,
+                    'minimum_quantity' => $minimum,
+                    'target_quantity' => $target,
+                    'suggested_replenishment' => $suggested,
+                    'reorder_required' => $reorderRequired,
+                    'status' => (string) $policy->status,
+                    'revision' => (int) $policy->revision,
+                ];
+            });
+
         $movementsQuery = DB::table('operations_inventory_movements')
             ->where('operations_inventory_movements.tenant_id', $tenant->id)
             ->where('operations_inventory_movements.workspace_id', $workspace->id);
@@ -1463,6 +1534,7 @@ class SharedOperationsService
                 'transfers' => $transfers, 'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
                 'traceabilityUnits' => $traceabilityUnits, 'traceabilityEvents' => $traceabilityEvents,
                 'manualReservations' => $manualReservations,
+                'inventoryReorderPolicies' => $inventoryReorderPolicies,
                 'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
                 'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
                 'unitConversions' => DB::table('operations_product_unit_conversions as conversions')
@@ -2865,6 +2937,127 @@ class SharedOperationsService
         });
     }
 
+    public function saveInventoryReorderPolicy(
+        int $workspaceId, User $actor, array $data, ?int $policyId = null,
+    ): int {
+        return DB::transaction(function () use ($workspaceId, $actor, $data, $policyId): int {
+            $tenant = $this->currentTenant->require();
+            $candidatePolicy = null;
+            if ($policyId !== null) {
+                $candidatePolicy = DB::table('operations_inventory_reorder_policies')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspaceId)
+                    ->where('id', $policyId)->first();
+                abort_unless($candidatePolicy, 404);
+            }
+            $warehouseId = $policyId === null ? (int) ($data['warehouse_id'] ?? 0) : (int) $candidatePolicy->warehouse_id;
+            $productId = $policyId === null ? (int) ($data['product_id'] ?? 0) : (int) $candidatePolicy->product_id;
+            $candidateWarehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspaceId)
+                ->where('id', $warehouseId)->first();
+            abort_unless($candidateWarehouse, 404);
+            $branchIds = $candidateWarehouse->branch_id === null ? [] : [(int) $candidateWarehouse->branch_id];
+            [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $warehouseId)->lockForUpdate()->first();
+            if (! $warehouse || $warehouse->status !== 'active') {
+                throw ValidationException::withMessages(['warehouse_id' => 'برای سیاست سفارش مجدد باید یک انبار فعال انتخاب شود.']);
+            }
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('id', $productId)->lockForUpdate()->first(['id', 'type', 'track_inventory', 'status']);
+            if (! $product || $product->status !== 'active' || $product->type !== 'product' || ! $product->track_inventory) {
+                throw ValidationException::withMessages(['product_id' => 'فقط کالای فعالِ دارای رهگیری موجودی می‌تواند سیاست سفارش مجدد داشته باشد.']);
+            }
+            $minimum = Decimal::add((string) ($data['minimum_quantity'] ?? ''), '0');
+            $target = Decimal::add((string) ($data['target_quantity'] ?? ''), '0');
+            $status = (string) ($data['status'] ?? 'active');
+            if (Decimal::compare($minimum, '0') < 0 || Decimal::compare($target, $minimum) <= 0 || ! in_array($status, ['active', 'inactive'], true)) {
+                throw ValidationException::withMessages(['minimum_quantity' => 'حداقل موجودی باید نامنفی و سطح هدف باید از آن بیشتر باشد.']);
+            }
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای سیاست موجودی معتبر نیست.']);
+            }
+            $expectedRevision = $policyId === null ? null : (int) ($data['expected_revision'] ?? 0);
+            if ($policyId !== null && $expectedRevision < 1) {
+                throw ValidationException::withMessages(['expected_revision' => 'نسخه فعلی سیاست برای ویرایش الزامی است.']);
+            }
+            $payload = [
+                'operation' => $policyId === null ? 'create' : 'update',
+                'policy_id' => $policyId, 'warehouse_id' => $warehouseId, 'product_id' => $productId,
+                'minimum_quantity' => $minimum, 'target_quantity' => $target, 'status' => $status,
+                'expected_revision' => $expectedRevision,
+            ];
+            $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $existingEvent = DB::table('operations_inventory_reorder_policy_events')
+                ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
+            if ($existingEvent !== null) {
+                $samePolicy = $policyId === null || (int) $existingEvent->policy_id === $policyId;
+                if ($samePolicy && hash_equals((string) $existingEvent->payload_hash, $payloadHash)) {
+                    return (int) $existingEvent->policy_id;
+                }
+                throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای سیاست یا تغییر دیگری استفاده شده است.']);
+            }
+            $now = now();
+            if ($policyId === null) {
+                $duplicate = DB::table('operations_inventory_reorder_policies')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('warehouse_id', $warehouseId)->where('product_id', $productId)->exists();
+                if ($duplicate) {
+                    throw ValidationException::withMessages(['product_id' => 'برای این کالا و انبار قبلاً سیاست سفارش مجدد ثبت شده است.']);
+                }
+                $savedPolicyId = (int) DB::table('operations_inventory_reorder_policies')->insertGetId([
+                    'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                    'warehouse_id' => $warehouseId, 'product_id' => $productId,
+                    'minimum_quantity' => $minimum, 'target_quantity' => $target, 'status' => $status,
+                    'revision' => 1, 'created_by' => $actor->getKey(), 'updated_by' => $actor->getKey(),
+                    'created_at' => $now, 'updated_at' => $now,
+                ]);
+                $revision = 1;
+                $eventType = 'created';
+            } else {
+                $policy = DB::table('operations_inventory_reorder_policies')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('id', $policyId)->lockForUpdate()->first();
+                abort_unless($policy, 404);
+                if ((int) $policy->warehouse_id !== $warehouseId || (int) $policy->product_id !== $productId) {
+                    throw new AuthorizationException('هویت کالا و انبار سیاست پس از ایجاد قابل تغییر نیست.');
+                }
+                if ((int) $policy->revision !== $expectedRevision) {
+                    throw ValidationException::withMessages(['expected_revision' => 'این سیاست توسط درخواست دیگری تغییر کرده است؛ صفحه را تازه‌سازی کنید.']);
+                }
+                $revision = $expectedRevision + 1;
+                DB::table('operations_inventory_reorder_policies')
+                    ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
+                    ->where('id', $policyId)->update([
+                        'minimum_quantity' => $minimum, 'target_quantity' => $target, 'status' => $status,
+                        'revision' => $revision, 'updated_by' => $actor->getKey(), 'updated_at' => $now,
+                    ]);
+                $savedPolicyId = $policyId;
+                $eventType = 'updated';
+            }
+            $eventPayload = [...$payload, 'policy_id' => $savedPolicyId, 'revision' => $revision];
+            DB::table('operations_inventory_reorder_policy_events')->insert([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'policy_id' => $savedPolicyId, 'revision' => $revision, 'event_type' => $eventType,
+                'payload' => json_encode($eventPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'payload_hash' => $payloadHash, 'idempotency_key' => $idempotencyKey,
+                'actor_id' => $actor->getKey(), 'created_at' => $now,
+            ]);
+            $this->audit(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
+                'operations.inventory.reorder_policy.'.$eventType, 'operations_inventory_reorder_policy', $savedPolicyId,
+                [
+                    'branch_id' => $warehouse->branch_id === null ? null : (int) $warehouse->branch_id,
+                    'warehouse_id' => $warehouseId, 'product_id' => $productId,
+                    'revision' => $revision, 'status' => $status,
+                ],
+            );
+            return $savedPolicyId;
+        }, 3);
+    }
     public function storeWarehouse(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
