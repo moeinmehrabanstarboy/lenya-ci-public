@@ -25,6 +25,21 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_inactive_tenant_member_cannot_open_module_route_with_stale_active_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->workspace('retail');
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.branches.index', $workspace))
+            ->assertForbidden();
+    }
+
     public function test_store_view_permission_does_not_grant_store_mutations(): void
     {
         [$owner, $tenant, $workspace] = $this->workspace('retail');

@@ -9,6 +9,7 @@ use App\Support\Workspaces\WorkspaceProfileAccess;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -31,6 +32,20 @@ final class EnsureWorkspaceModuleAccess
         $tenant = $this->currentTenant->require();
 
         abort_unless($user !== null, 401);
+
+        if ($user->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access Workspace modules.');
+        }
+
+        $tenantMembershipExists = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $tenantMembershipExists) {
+            throw new AuthorizationException('An active Tenant membership is required to access Workspace modules.');
+        }
 
         $workspaceParameter = $request->route('workspace');
         $branchParameter = $request->route('branch');
