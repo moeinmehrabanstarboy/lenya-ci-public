@@ -19,33 +19,22 @@ const onboardingChecklist = read(
     'resources/js/components/progressive-onboarding-checklist.tsx',
 );
 
-void test('dashboard widgets can be reordered without drag and drop', () => {
-    assert.match(
-        builder,
-        /const moveBy = \(id: DashboardWidgetId, offset: -1 \| 1\)/,
-    );
-    assert.match(builder, /onClick=\{\(\) => moveBy\(id, -1\)\}/);
-    assert.match(builder, /onClick=\{\(\) => moveBy\(id, 1\)\}/);
-    assert.match(
-        builder,
-        /aria-label=\{translate\(\s*locale,\s*'dashboard\.layout\.moveUp'/,
-    );
-    assert.match(
-        builder,
-        /aria-label=\{translate\(\s*locale,\s*'dashboard\.layout\.moveDown'/,
-    );
-    assert.match(builder, /disabled=\{index === 0 \|\| saving\}/);
+void test('dashboard widgets can be reordered with keyboard or the drag handle', () => {
+    assert.match(builder, /const moveBy = \(id: DashboardWidgetId, offset: -1 \| 1\)/);
+    assert.match(builder, /onKeyDown=\{\(event\) =>/);
+    assert.match(builder, /moveBy\(item\.id, -1\)/);
+    assert.match(builder, /moveBy\(item\.id, 1\)/);
+    assert.match(builder, /draggable=\{!saving\}/);
 });
 
-void test('dashboard drops are ignored outside the active editing session', () => {
-    assert.match(
-        builder,
-        /event\.preventDefault\(\);[\s\S]*if \(!editing \|\| saving\) \{[\s\S]*setDraggingId\(null\);[\s\S]*setDropTargetId\(null\);[\s\S]*return;/,
-    );
-    assert.match(
-        builder,
-        /if \(!editing \|\| saving \|\| !draggingId\) return;/,
-    );
+void test('dashboard drag and resize controls do not require an edit-mode toggle', () => {
+    assert.doesNotMatch(builder, /\bediting\b/);
+    assert.doesNotMatch(builder, /dashboard-layout-editor/);
+    assert.doesNotMatch(builder, /dashboard\.layout\.customize/);
+    assert.doesNotMatch(builder, /!editing/);
+    assert.match(builder, /if \(saving\) \{/);
+    assert.match(builder, /if \(saving \|\| !draggingId\) return;/);
+    assert.match(builder, /data-dashboard-layout-control/);
 });
 
 void test('drag feedback remains paired with a live keyboard-accessible status', () => {
@@ -57,18 +46,12 @@ void test('drag feedback remains paired with a live keyboard-accessible status',
     assert.match(builder, /dashboard\.layout\.widgetMoved/);
 });
 
-void test('layout changes expose undo and redo controls and shortcuts', () => {
-    assert.match(builder, /aria-keyshortcuts="Control\+Z Meta\+Z"/);
-    assert.ok(
-        builder.includes(
-            'aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"',
-        ),
-    );
+void test('undo and redo shortcuts remain available without an editor panel', () => {
+    assert.match(builder, /window\.addEventListener\('keydown', handleHistoryShortcut\)/);
     assert.match(builder, /event\.shiftKey/);
     assert.match(builder, /key === 'y'/);
     assert.match(builder, /event\.repeat/);
     assert.match(builder, /event\.isComposing/);
-
     assert.match(builder, /event\.defaultPrevented/);
     assert.match(builder, /target\.closest\(/);
     assert.match(undoRedo, /maxHistory = 20/);
@@ -177,19 +160,13 @@ void test('dashboard widget width controls are translated in all supported local
     }
 });
 
-void test('dashboard layout controls meet minimum mobile touch target sizing', () => {
-    const smallControls = builder.match(/size="sm"/g) ?? [];
-    const standardTargets = builder.match(/className="min-h-11"/g) ?? [];
-    const squareTargets = builder.match(/min-h-11 min-w-11/g) ?? [];
-
-    assert.equal(smallControls.length, 11);
-    assert.equal(standardTargets.length, 11);
-    assert.equal(squareTargets.length, 3);
-    assert.ok(
-        builder.includes(
-            'className="dashboard-layout-drag-handle min-h-11 min-w-11"',
-        ),
+void test('dashboard layout handles keep accessible 44px touch targets', () => {
+    assert.match(builder, /className="dashboard-layout-drag-handle min-h-11 min-w-11"/);
+    assert.match(
+        dashboardStyles,
+        /\.dashboard-layout-width-handle\s*\{[\s\S]*?width:\s*2\.75rem;[\s\S]*?height:\s*2\.75rem;[\s\S]*?min-width:\s*2\.75rem;[\s\S]*?min-height:\s*2\.75rem;/,
     );
+    assert.match(builder, /aria-keyshortcuts="ArrowUp ArrowDown"/);
 });
 
 void test('dashboard cards expose separate four-dot reorder and side width drag handles', () => {
@@ -244,4 +221,29 @@ void test('dashboard width drag handle keeps a 44px minimum touch target on desk
         dashboardStyles,
         /@media \(max-width:\s*767px\)[\s\S]*?\.dashboard-layout-width-handle\s*\{[\s\S]*?width:\s*2\.75rem;[\s\S]*?height:\s*2\.75rem;/,
     );
+});
+
+
+void test('dashboard handles reveal on desktop hover and keyboard focus', () => {
+    assert.match(dashboardStyles, /@media \(hover:\s*hover\) and \(pointer:\s*fine\)/);
+    assert.match(dashboardStyles, /\.dashboard-layout-item:hover \.dashboard-layout-drag-handle/);
+    assert.match(dashboardStyles, /\.dashboard-layout-item:focus-within \.dashboard-layout-width-handle/);
+    assert.match(builder, /tabIndex=\{0\}/);
+    assert.match(builder, /role="group"/);
+});
+
+void test('mobile long press activates card handles without opening the editor', () => {
+    assert.match(builder, /event\.pointerType !== 'touch'/);
+    assert.match(builder, /\}, 460\)/);
+    assert.match(builder, /setTouchActiveWidgetId\(id\)/);
+    assert.match(builder, /handleCardPointerMove/);
+    assert.match(dashboardStyles, /data-dashboard-layout-touch-active='true'/);
+});
+
+void test('layout changes are saved automatically through the existing preference contract', () => {
+    assert.match(builder, /router\.patch\(/);
+    assert.match(builder, /settings\/preferences\/dashboard-layout/);
+    assert.match(builder, /attemptedLayoutRef/);
+    assert.match(builder, /setSavedLayout\(nextLayout\)/);
+    assert.doesNotMatch(builder, /onClick=\{saveLayout\}/);
 });
