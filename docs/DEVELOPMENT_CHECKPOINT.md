@@ -12283,3 +12283,15 @@ NaN
 - Files added/updated in this follow-up: `resources/css/lenya-scrollbar.css`, `resources/css/app.css`, `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`, `docs/design-system/apple-hig/STATUS.md`, `docs/design-system/apple-hig/CHANGELOG.md`, and this checkpoint.
 - Source-only validation and GitHub Actions status must be rechecked after the final docs commit; browser visual verification is still pending.
 - Implementation commits: new stylesheet `d727b4db3d7010f4798e5f5c23bc98a85e3d9d77`; app import `f1d03fdc5630834a69c14f3c44d1e444e9f74099`; design-system regression contract `1ab3967ed818c1c3aec06efcb9bfb0d461f7d513`.
+
+
+## Growth leads CRM visual-layout workstream — 2026-12-30
+
+- New isolated branch: `feature/growth-leads-layout`, created from development HEAD `98bc62282851a657c734dea89bfe87ba4d12a34a`.
+- Scope is presentation-only on `/admin/growth/leads`: expanded page/filter/reminder spacing, fixed-width horizontally scrollable Kanban lanes, more legible lead cards and controls, roomier pagination and list table, and refined nested payment-ledger surfaces.
+- Preserved CRM routes, permissions, lead data, pagination, drag/drop, assignment, follow-up, bulk actions, payment/refund/idempotency and audit behavior. No backend or database change.
+- Added `tests/Frontend/Growth/leads-layout.test.mjs` and registered it in `test:frontend:contracts`.
+- Durable workstream checkpoint: `docs/growth/LEADS_LAYOUT_CHECKPOINT.md`.
+- Source implementation commit: `0a7e6982cfa3c8ef283bba39d6e69342528b17fc`; test registration: `13864c8b86eef5a363683221902edcf77991666e`; focused contract: `5391e56b40b730909982a445e573f741cd058f82`.
+- Exact-head security audit passed; aggregate tests remain queued and operations/MySQL validation remains in progress at the last poll. No local or browser test pass is claimed.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was opened/performed.
