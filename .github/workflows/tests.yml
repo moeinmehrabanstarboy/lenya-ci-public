@@ -365,6 +365,29 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Validate Liquid Glass TypeScript
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' }}
+        run: npm run types:check
+
+      - name: Validate Oxfmt on Liquid Glass branch changes
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' }}
+        env:
+          LIQUID_GLASS_BASE_SHA: 64fc653eaccf9cd228c98ce4066a4f86be7f2de8
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "$LIQUID_GLASS_BASE_SHA"
+          mapfile -t changed_files < <(
+            git diff --name-only --diff-filter=ACMR "$LIQUID_GLASS_BASE_SHA"...HEAD -- \
+              '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html'
+          )
+
+          if [ "${#changed_files[@]}" -gt 0 ]; then
+            ./node_modules/.bin/vp fmt --check "${changed_files[@]}"
+          else
+            echo "No changed frontend files require Liquid Glass Oxfmt validation."
+          fi
+
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
