@@ -1,0 +1,48 @@
+name: temporary-npm-lock-refresh
+
+on:
+  push:
+    branches:
+      - feature/lenya-industry-pack-platform
+    paths:
+      - '.github/workflows/temporary-npm-lock-refresh.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: temporary-npm-lock-refresh
+  cancel-in-progress: true
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+
+      - name: Regenerate npm lockfile from package manifests
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Validate clean installation
+        run: npm ci --ignore-scripts
+
+      - name: Audit resolved dependencies
+        run: npm audit --audit-level=high
+
+      - name: Upload regenerated lockfile
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: npm-lock-refresh-${{ github.sha }}
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1
