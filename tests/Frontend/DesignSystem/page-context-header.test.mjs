@@ -259,6 +259,10 @@ void test('the page-action panel keeps registered controls in one horizontal str
     );
     assert.match(
         navigationCss,
+        /\.lenya-page-actions-panel-inner\s*>\s*\.flex\s*\{[\s\S]*?flex-flow:\s*row nowrap !important;/,
+    );
+    assert.match(
+        navigationCss,
         /\.lenya-page-actions-panel\[data-open='true'\]\s*\{[\s\S]*?opacity:\s*1;[\s\S]*?visibility:\s*visible;/,
     );
     assert.match(
