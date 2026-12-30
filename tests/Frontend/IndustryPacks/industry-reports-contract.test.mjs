@@ -245,7 +245,7 @@ await test(
         );
         assert.match(
             workflowService,
-            /auto_service.*service_order.*service_bay_name.*technician/,
+            /auto_service[\s\S]*?service_order[\s\S]*?service_bay_name[\s\S]*?technician/,
         );
         assert.match(
             workflowService,
