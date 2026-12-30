@@ -4,7 +4,9 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\Branch;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\BuildOrganizationBranchReport;
 use App\Services\Workspaces\CreateBranch;
