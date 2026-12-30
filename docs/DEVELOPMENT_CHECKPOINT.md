@@ -12297,3 +12297,16 @@ NaN
 - Files changed: `routes/growth.php`, `app/Http/Controllers/Growth/GrowthDemoController.php`, `resources/js/pages/admin/growth/demos/index.tsx`, `tests/Feature/Growth/GrowthDemoHttpMethodTest.php`, and this checkpoint.
 - Validation: source-level route/controller/UI/test review completed. PHPUnit, frontend tests, TypeScript, build, and browser validation were not executable in this GitHub-only environment; no passing test result is claimed.
 - Next: run `php artisan test tests/Feature/Growth/GrowthDemoHttpMethodTest.php`, then frontend/type/build checks locally or verify exact-head CI. Keep work on `development`; do not modify `main` or merge anything without explicit authorization.
+
+
+## Growth leads CRM visual-layout workstream — 2026-12-30
+
+- Isolated source branch: `feature/growth-leads-layout`, based on development HEAD `98bc62282851a657c734dea89bfe87ba4d12a34a`; PR #184 targets `development`.
+- Updated `/admin/growth/leads` presentation: spacious responsive page/filter/reminder surfaces; 18–20rem horizontally scrollable Kanban lanes; larger lead cards and clearer metadata; taller controls and separated follow-up actions; wider list table with padded cells and sticky header; refined payment/refund ledger surfaces.
+- Preserved CRM routes, permissions, server contracts, lead data, pagination, drag/drop, assignment, follow-up, bulk actions, immutable payment/refund records, idempotency and audit behavior. No backend or database behavior changed.
+- Added `tests/Frontend/Growth/leads-layout.test.mjs` to `test:frontend:contracts`; source-level assertions confirm the Kanban layout, RTL/list view and existing workflow endpoints.
+- Governance: `AGENTS.md` and `docs/coordination/branch-governance.md` register the scoped branch. Detailed recovery notes live in `docs/growth/LEADS_LAYOUT_CHECKPOINT.md`.
+- The branch was created before two unrelated Growth-demo commits landed on development. Those demo route/controller/UI/test changes and their checkpoint entry have been retained from current development in this checkpoint merge-resolution commit; no branch rebase/cherry-pick was performed.
+- Pull request #184 is open. Its only merge conflict was the concurrently appended root checkpoint entry; it has been resolved by retaining the full current development checkpoint (including the Growth-demo GET/POST fix) and this Growth leads record.
+- Exact-code-commit security audit passed. Aggregate tests and MySQL 8.4 checks were still running at last poll; local WAMP visual acceptance remains pending.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
