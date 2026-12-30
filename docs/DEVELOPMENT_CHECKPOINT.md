@@ -12924,3 +12924,20 @@ NaN
 - Local WAMP/browser visual acceptance was not available in this environment. Verify `/workspaces/11/payroll` locally after pulling development.
 - `main` remained at `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No rebase, force push, branch deletion, or direct changes to main.
 - Next: refresh merge-commit CI and verify the payroll page locally in WAMP; address only payroll-related regressions if any are found.
+
+
+## Business workspace onboarding polish — merged into development (2026-12-30)
+
+- Pull request [#201](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/201) was merged into `development` using a normal merge commit (no squash/rebase).
+- Feature branch: `feature/business-workspace-onboarding-polish`; implementation commit: `79b17e571c2badf2ad3bd0ef2ef375dfbbf8be22`; feature checkpoint commit: `062a96c92017dc39ce657d14f6c04eb93c396d4b`.
+- Development base before merge: `ad821ad676812f1b022fba4fae9d42b804696306`; merge commit / development HEAD at integration: `f7150335466612391f3a0882b09e060dc4b9d431`.
+- Removed the redundant onboarding hero/eyebrow visual while preserving the shared page context header.
+- On profile selection, the long business search/category/profile list is replaced in-place by a compact selected-profile card and workspace-name field. The change action returns to discovery without clearing the workspace name.
+- Replaced the large quota notice with an icon-only trigger. Hover/focus opens the detailed plan/quota panel; pointer leave or focus leaving closes it. Keyboard focus and the blocked-plan link remain supported.
+- Search focus now has a neutral border and restrained shadow instead of the bright interactive-blue border. RTL and semantic theme tokens are retained.
+- Changed files: `resources/js/pages/workspaces/create.tsx`, `resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx`, `resources/css/business-workspace-onboarding.css`, `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs`, and `docs/BUSINESS-WORKSPACE-ONBOARDING-CHECKPOINT.md`.
+- Added frontend contract coverage for hero removal, in-place selected-profile collapse/recovery, quota hover/focus behavior and neutral search focus.
+- Exact implementation-head CI before merge: Security Audit run `52829574696` succeeded. Tests run `52829574815` remained in progress at the last inspection (full SQLite PHPUnit suite running); Operations MySQL run `52829574722` also remained in progress. PR #201 follow-up workflows were queued at merge time. **No full test-suite or MySQL pass is claimed.**
+- Source-level structural checks passed before the implementation commit. Local Node tests, TypeScript, formatter, production build, browser/accessibility and WAMP visual validation were not run in this environment.
+- `main` remained at `0339f608ea3055254128e7008210a1311838a14d`, untouched. No force push, rebase, or direct main change.
+- Next: refresh the merged PR CI runs, then pull `origin/development` locally and verify selection collapse, quota hover/focus/touch behavior, search focus, RTL and narrow-screen layout.
