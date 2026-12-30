@@ -37,6 +37,14 @@ const liquidGlassResponsive = readFileSync(
     fromRoot('../../../resources/css/liquid-glass-responsive.css'),
     'utf8',
 );
+const liquidGlassPageCoverage = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-page-coverage.css'),
+    'utf8',
+);
+const publicArticleLayout = readFileSync(
+    fromRoot('../../../resources/js/layouts/public-article-layout.tsx'),
+    'utf8',
+);
 const appUiSystem = readFileSync(
     fromRoot('../../../resources/css/app-ui-system.css'),
     'utf8',
@@ -803,4 +811,37 @@ void test('mobile Liquid Glass surfaces honor safe areas, touch targets and narr
     assert.match(liquidGlassResponsive, /@media \(hover: none\) and \(pointer: coarse\)/);
     assert.match(liquidGlassResponsive, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(liquidGlassResponsive, /@supports not/);
+});
+
+
+void test('Liquid Glass page coverage includes standalone, public and specialist application shells', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-page-coverage\.css';/);
+    for (const selector of [
+        '.lenya-auth-shell',
+        '.lenya-auth-panel',
+        '.lenya-settings-sidebar',
+        '.lenya-settings-link',
+        '.lenya-docs-header',
+        '.lenya-docs-sidebar',
+        '.lenya-public-article-shell',
+        '.lenya-public-article-header',
+        '.admin-console-hero',
+        '.intelligence-hero',
+        '.financial-command-page > header',
+        '.growth-agent-thinking-panel',
+    ]) {
+        assert.ok(liquidGlassPageCoverage.includes(selector), `Missing page coverage selector: ${selector}`);
+    }
+    for (const hook of [
+        'lenya-public-article-shell',
+        'lenya-public-article-header',
+        'lenya-public-article-nav-link',
+        'lenya-public-article-footer',
+    ]) {
+        assert.ok(publicArticleLayout.includes(hook), `Missing public article semantic hook: ${hook}`);
+    }
+    assert.match(liquidGlassPageCoverage, /\.dark|var\(--lenya-glass-ambient-violet\)/);
+    assert.match(liquidGlassPageCoverage, /safe-area-inset-top/);
+    assert.match(liquidGlassPageCoverage, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassPageCoverage, /@supports not/);
 });
