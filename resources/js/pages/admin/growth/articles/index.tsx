@@ -606,7 +606,10 @@ export default function AdminArticlesIndex({
             const payload = new FormData();
             supported.forEach((file) => {
                 payload.append('files[]', file);
-                payload.append('alt_texts[]', form.data.title.trim() || file.name);
+                payload.append(
+                    'alt_texts[]',
+                    file.name.replace(/\\.[^.]+$/, '').slice(0, 180) || form.data.title.trim(),
+                );
                 payload.append('captions[]', '');
             });
 

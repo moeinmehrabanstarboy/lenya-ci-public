@@ -136,7 +136,7 @@ class GrowthMediaController extends Controller
                         'request_id' => $request->header('X-Request-Id'),
                     ]);
                 }
-            }, 3);
+            }, 1);
         } catch (Throwable $exception) {
             if ($storedPaths !== []) {
                 Storage::disk('local')->delete($storedPaths);

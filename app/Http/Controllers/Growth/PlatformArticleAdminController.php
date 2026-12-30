@@ -186,7 +186,7 @@ final class PlatformArticleAdminController extends Controller
                 }
 
                 return $created;
-            }, 3);
+            }, 1);
         } catch (Throwable $exception) {
             if ($storedPaths !== []) {
                 Storage::disk('local')->delete($storedPaths);
