@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     CalendarDays,
     ClipboardCheck,
@@ -123,6 +123,8 @@ type ProcurementRequest = {
     branchName: string | null;
     budgetId: number | null;
     budgetName: string | null;
+    costCenterId: number | null;
+    costCenterName: string | null;
     budgetCommitment: BudgetCommitment | null;
     purchaseOrderId: number | null;
     isMine: boolean;
@@ -176,6 +178,7 @@ type Props = {
     products: ProductOption[];
     suppliers: Option[];
     budgets: BudgetOption[];
+    costCenters: Array<Option & { branch_id: number | null }>;
     policy: { version: number; approvalSteps: string[]; requireBudget: boolean } | null;
     approvalRoles: ApprovalRole[];
     permissions: PermissionSet;
@@ -188,6 +191,7 @@ type RequestFormData = {
     revision?: number;
     warehouse_id: string;
     budget_id: string;
+    cost_center_id: string;
     required_by: string;
     department: string;
     purpose: string;
@@ -506,6 +510,7 @@ function RequestCard({
     products,
     suppliers,
     budgets,
+    costCenters,
     permissions,
     currentRole,
     currentUserId,
@@ -516,6 +521,7 @@ function RequestCard({
     products: ProductOption[];
     suppliers: Option[];
     budgets: BudgetOption[];
+    costCenters: Props['costCenters'];
     permissions: PermissionSet;
     currentRole: string;
     currentUserId: number;
@@ -539,6 +545,7 @@ function RequestCard({
         revision: request.revision,
         warehouse_id: String(request.warehouseId),
         budget_id: request.budgetId ? String(request.budgetId) : '',
+        cost_center_id: request.costCenterId ? String(request.costCenterId) : '',
         required_by: request.requiredBy,
         department: request.department ?? '',
         purpose: request.purpose,
@@ -638,6 +645,7 @@ function RequestCard({
                         درخواست‌دهنده: {request.requesterName}
                         {request.department ? ' · ' + request.department : ''}
                         {request.branchName ? ' · ' + request.branchName : ''}
+                        {request.costCenterName ? ' · مرکز هزینه: ' + request.costCenterName : ''}
                     </p>
                 </div>
                 <div className="min-w-[150px] text-left" dir="ltr">
@@ -873,6 +881,14 @@ function RequestCard({
                                     {budgets.map((budget) => <option key={budget.id} value={budget.id}>{budget.name} · {budget.currency}</option>)}
                                 </select>
                                 <FieldError message={updateForm.errors.budget_id} />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>مرکز هزینه</Label>
+                                <select className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={updateForm.data.cost_center_id} onChange={(event) => updateForm.setData('cost_center_id', event.target.value)}>
+                                    <option value="">بدون مرکز هزینه</option>
+                                    {costCenters.filter((center) => center.branch_id === null || center.branch_id === warehouses.find((warehouse) => String(warehouse.id) === updateForm.data.warehouse_id)?.branch_id).map((center) => <option key={center.id} value={center.id}>{center.name}</option>)}
+                                </select>
+                                <FieldError message={updateForm.errors.cost_center_id} />
                             </div>
                             <div className="space-y-1.5">
                                 <Label>تاریخ موردنیاز</Label>
@@ -1123,6 +1139,7 @@ export default function WorkspaceProcurement({
     products,
     suppliers,
     budgets,
+    costCenters,
     policy,
     approvalRoles,
     permissions,
@@ -1134,9 +1151,11 @@ export default function WorkspaceProcurement({
     const [statusFilter, setStatusFilter] = useState('all');
     const [showNewRequest, setShowNewRequest] = useState(false);
     const [showPolicy, setShowPolicy] = useState(false);
+    const [selectedRequestIds, setSelectedRequestIds] = useState<number[]>([]);
     const requestForm = useForm<RequestFormData>({
         warehouse_id: warehouses[0] ? String(warehouses[0].id) : '',
         budget_id: '',
+        cost_center_id: '',
         required_by: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
         department: '',
         purpose: '',
@@ -1291,6 +1310,14 @@ export default function WorkspaceProcurement({
                                         <FieldError message={requestForm.errors.budget_id} />
                                     </div>
                                     <div className="space-y-1.5">
+                                        <Label>مرکز هزینه</Label>
+                                        <select className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={requestForm.data.cost_center_id} onChange={(event) => requestForm.setData('cost_center_id', event.target.value)}>
+                                            <option value="">بدون مرکز هزینه</option>
+                                            {costCenters.filter((center) => center.branch_id === null || center.branch_id === warehouses.find((warehouse) => String(warehouse.id) === requestForm.data.warehouse_id)?.branch_id).map((center) => <option key={center.id} value={center.id}>{center.name}</option>)}
+                                        </select>
+                                        <FieldError message={requestForm.errors.cost_center_id} />
+                                    </div>
+                                    <div className="space-y-1.5">
                                         <Label>تاریخ موردنیاز</Label>
                                         <Input type="date" value={requestForm.data.required_by} onChange={(event) => requestForm.setData('required_by', event.target.value)} required />
                                         <FieldError message={requestForm.errors.required_by} />
@@ -1386,6 +1413,26 @@ export default function WorkspaceProcurement({
                         </div>
                         <p className="text-xs text-muted-foreground">۱۰۰ درخواست اخیر در این فهرست بارگذاری می‌شود.</p>
                     </div>
+                    {permissions.canConvert && selectedRequestIds.length > 0 && (
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/20 p-3">
+                            <p className="text-sm">تعداد انتخاب‌شده برای تجمیع: <strong>{selectedRequestIds.length}</strong></p>
+                            <div className="flex items-center gap-2">
+                                <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedRequestIds([])}>پاک‌کردن انتخاب</Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={selectedRequestIds.length < 2}
+                                    onClick={() => router.post(base + '/requests/consolidate', { request_ids: selectedRequestIds }, {
+                                        preserveScroll: true,
+                                        onSuccess: () => setSelectedRequestIds([]),
+                                    })}
+                                >
+                                    <ShoppingCart className="size-4" />
+                                    تجمیع در یک سفارش خرید
+                                </Button>
+                            </div>
+                        </div>
+                    )}
                     {visibleRequests.length === 0 ? (
                         <div className="rounded-2xl border border-dashed p-8 text-center">
                             <ClipboardCheck className="mx-auto mb-3 size-8 text-muted-foreground" />
@@ -1395,18 +1442,33 @@ export default function WorkspaceProcurement({
                     ) : (
                         <div className="space-y-4">
                             {visibleRequests.map((request) => (
-                                <RequestCard
-                                    key={request.id}
-                                    request={request}
-                                    workspaceId={workspace.id}
-                                    warehouses={warehouses}
-                                    products={products}
-                                    suppliers={suppliers}
-                                    budgets={budgets}
-                                    permissions={permissions}
-                                    currentRole={currentRole}
-                                    currentUserId={currentUserId}
-                                />
+                                <div key={request.id} className="space-y-2">
+                                    {permissions.canConvert && request.status === 'awarded' && (
+                                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs text-muted-foreground">
+                                            <input
+                                                type="checkbox"
+                                                className="size-4 rounded border"
+                                                checked={selectedRequestIds.includes(request.id)}
+                                                onChange={(event) => setSelectedRequestIds((current) => event.target.checked
+                                                    ? [...current.filter((id) => id !== request.id), request.id]
+                                                    : current.filter((id) => id !== request.id))}
+                                            />
+                                            انتخاب برای تجمیع با درخواست‌های هم‌شرایط
+                                        </label>
+                                    )}
+                                    <RequestCard
+                                        request={request}
+                                        workspaceId={workspace.id}
+                                        warehouses={warehouses}
+                                        products={products}
+                                        suppliers={suppliers}
+                                        budgets={budgets}
+                                        costCenters={costCenters}
+                                        permissions={permissions}
+                                        currentRole={currentRole}
+                                        currentUserId={currentUserId}
+                                    />
+                                </div>
                             ))}
                         </div>
                     )}
