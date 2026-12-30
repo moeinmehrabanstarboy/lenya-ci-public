@@ -13498,3 +13498,53 @@ NaN
   - Local WAMP, frontend contract suite, TypeScript, production build and live browser acceptance have not been run in this connector session.
 - Latest development head at this checkpoint capture: `8f5ebf46d866b2cc10162edbace7cea3a75feb87`.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+
+## Lenya Club global entry points — Liquid Glass (2026-12-30)
+
+- Work branch: `feature/lenya-club-liquid-glass-entry`, created directly from the verified `development` HEAD `f353bee2454e95e9bff2381bdbcc7023b09aa4aa`.
+- Latest implementation/test commit at checkpoint capture: `3c8c3fc40ae35386db9c53800be6fa6e88392e4f` (`test(club): fix liquid-glass entry contracts`); the preceding implementation commit is `88c8ed115d46e193652f5bed6994befc505c25ad`.
+- Scope delivered:
+  - Added `/club` as a global shortcut in the always-visible core navigation group, before workspace-specific navigation is evaluated. It does not depend on selected workspace or business-plan entitlement.
+  - Prioritized `/club` directly after Dashboard among mobile dock candidates.
+  - Added a dashboard entry card that records shortcut use and links to the existing Club page. No synthetic XP, level or mission values are shown.
+  - Added five-locale Club navigation and dashboard copy (fa/en/zh/fr/ru).
+  - Added Liquid Glass-inspired treatment for the sidebar shortcut, mobile dock item and dashboard card: layered translucent gradients, soft highlights, restrained blur/shadows, rounded surfaces, focus-visible styling and reduced-motion handling.
+  - Added a regression contract to the existing SPA navigation test suite.
+- Files changed:
+  - `resources/js/components/app-top-navigation.tsx`
+  - `resources/js/components/app-workspace-navigation.tsx`
+  - `resources/js/components/app-mobile-navigation.tsx`
+  - `resources/js/pages/dashboard.tsx`
+  - `resources/js/lib/locale.ts`
+  - `resources/css/app-navigation.css`
+  - `resources/css/app-workspace-sidebar.css`
+  - `tests/Frontend/SPA/navigation-contract.test.mjs`
+  - This checkpoint.
+- Validation at checkpoint capture:
+  - GitHub compare reports the feature branch one commit ahead and zero commits behind the base at the time of comparison; eight implementation/test paths changed.
+  - GitHub Actions for source commit `3c8c3fc40ae35386db9c53800be6fa6e88392e4f`: `tests` run `52857596104` was pending; `operations-mysql` run `52857596062` and `security-audit` run `52857596146` were in progress. No CI pass is claimed yet.
+  - The earlier commit `88c8ed115...` had an initial regression-test draft; it was corrected in `3c8c3fc40ae35386db9c53800be6fa6e88392e4f` to assert against the actually loaded `app-navigation.css` and to avoid over-escaped match patterns.
+  - Local WAMP visual acceptance, local frontend contracts, TypeScript check and production build were not run in this GitHub connector session.
+- Latest observed `development` remains `f353bee2454e95e9bff2381bdbcc7023b09aa4aa`; latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Both branches are untouched by this work.
+- No PR was opened, no merge/rebase/cherry-pick, deployment or database mutation occurred.
+- Next: refresh exact-head Actions results; resolve evidence-backed failures; run local WAMP visual checks for RTL/LTR, collapsed sidebar, mobile widths, keyboard focus and light/dark themes. Keep the feature branch separate until the user explicitly authorizes integration.
+
+### Lenya Club page Liquid Glass refinement (2026-12-30)
+
+- Latest page styling commit: `1dcfcbe96194679d648f8f6e93e221c1dce0f38c` (`style(club): apply liquid-glass surfaces to club sections`).
+- Refined `resources/js/pages/club/index.tsx` and introduced `resources/css/lenya-club.css`.
+- Applied the shared glass treatment to the Club hero, real level/XP summary, progression panel, stat cards, level cards (with current/locked states), mission cards and progress rows, Club activities, QR/poster tools, badges (earned/locked states), and XP history.
+- Added responsive small-screen treatment, keyboard focus preservation on links, and reduced-motion handling. All XP, mission, badge, level and personal-space values remain bound to the existing server-provided props; no client-side reward or progress fabrication was introduced.
+- Extended `tests/Frontend/SPA/navigation-contract.test.mjs` with a page-level contract verifying the section class hooks, stylesheet import, real XP data use, responsive breakpoint and reduced-motion support.
+- Latest branch head at this follow-up capture: `1dcfcbe96194679d648f8f6e93e221c1dce0f38c`. The branch is four commits ahead of its original development base, with zero commits behind.
+- CI for exact source commit `1dcfcbe96194679d648f8f6e93e221c1dce0f38c`: `tests` run `52857999727` had the `quality` job queued; `operations-mysql` run `52857999558` was pending; `security-audit` run `52857999702` was in progress. No tests, build or audit pass is claimed at this point.
+- Local Windows/WAMP build, TypeScript validation, frontend contract execution and visual checks remain outstanding. Keep both `development` and `main` unchanged; no PR or integration merge has been created.
+
+### Liquid Glass validation status update (2026-12-30 23:02 UTC)
+
+- Feature source revision under validation: `1dcfcbe96194679d648f8f6e93e221c1dce0f38c`; the current branch head is `6f9a8a2084610bf21978577de3e9931a670be801` after this documentation refresh.
+- Security audit run `52857999702`: **success**.
+- Tests workflow run `52857999727`: `quality` job is **in progress**; environment setup, route inventory export and AI tooling preflight have passed; full SQLite PHPUnit suite is currently running. Frontend contract tests and production build are still pending in this run.
+- MySQL run `52857999558`: **in progress**; no suite result yet.
+- Do not interpret pending/in-progress steps as passes. Local Windows/WAMP visual acceptance, TypeScript and local production build remain unverified.
+- `development` remains `f353bee2454e95e9bff2381bdbcc7023b09aa4aa`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed; no PR or merge was performed.

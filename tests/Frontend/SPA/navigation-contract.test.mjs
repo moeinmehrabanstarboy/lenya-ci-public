@@ -94,6 +94,8 @@ const [
 const currentUrlHook = await readSource(
     '../../../resources/js/hooks/use-current-url.ts',
 );
+const clubPage = await readSource('../../../resources/js/pages/club/index.tsx');
+const clubStyles = await readSource('../../../resources/css/lenya-club.css');
 
 const [workspaceProfilePage, assistantHost, viewportScrollbar] =
     await Promise.all([
@@ -701,12 +703,96 @@ void test('RTL viewport scrollbar is explicitly anchored to the left-side readin
     );
 });
 
-
 void test('sidebar identity is consolidated in the top navbar and the collapse control is explicit', () => {
     assert.doesNotMatch(workspaceNavigation, /lenya-workspace-brand-lockup/);
     assert.match(workspaceNavigation, /lenya-workspace-sidebar-toggle-label/);
-    assert.match(workspaceNavigation, /data-collapsed=\{collapsed \? 'true' : 'false'\}/);
+    assert.match(
+        workspaceNavigation,
+        /data-collapsed=\{collapsed \? 'true' : 'false'\}/,
+    );
     assert.match(workspaceSidebarStyles, /@keyframes lenya-sidebar-item-enter/);
-    assert.match(workspaceSidebarStyles, /lenya-workspace-sidebar-toggle-label/);
+    assert.match(
+        workspaceSidebarStyles,
+        /lenya-workspace-sidebar-toggle-label/,
+    );
     assert.match(workspaceSidebarStyles, /prefers-reduced-motion:\s*reduce/);
+});
+
+void test('Lenya Club is a global liquid-glass destination across sidebar, mobile and dashboard entry points', () => {
+    const clubShortcutIndex = appTopNavigation.indexOf("'/club'");
+    const workspaceGateIndex = appTopNavigation.indexOf(
+        'if (!workspace || workspace.isArchived)',
+    );
+
+    assert.ok(clubShortcutIndex >= 0);
+    assert.ok(
+        workspaceGateIndex > clubShortcutIndex,
+        'The Club shortcut must be built before workspace-specific navigation is gated.',
+    );
+    assert.ok(appTopNavigation.includes('club.navigation.title'));
+    assert.ok(appTopNavigation.includes('featured: featured || undefined'));
+    assert.match(workspaceNavigation, /item\.featured \? ' is-featured'/);
+    assert.ok(
+        mobileNavigation.includes(
+            "coreGroup?.items.find((item) => item.href === '/club')",
+        ),
+    );
+    assert.ok(mobileNavigation.includes("item.featured ? ' is-featured'"));
+    assert.ok(dashboard.includes('href="/club"'));
+    assert.ok(dashboard.includes('club.dashboard.title'));
+    assert.ok(workspaceNavigationStyles.includes('.dashboard-club-entry'));
+    assert.ok(
+        workspaceNavigationStyles.includes('backdrop-filter: blur(26px)'),
+    );
+    assert.ok(
+        workspaceNavigationStyles.includes('prefers-reduced-motion: reduce'),
+    );
+    assert.ok(
+        workspaceSidebarStyles.includes(
+            '.lenya-workspace-nav-item.is-featured',
+        ),
+    );
+    assert.ok(
+        workspaceNavigationStyles.includes(
+            '.lenya-mobile-dock-item.is-featured',
+        ),
+    );
+
+    for (const key of [
+        'club.navigation.title',
+        'club.navigation.description',
+        'club.dashboard.eyebrow',
+        'club.dashboard.title',
+        'club.dashboard.description',
+        'club.dashboard.access',
+        'club.dashboard.action',
+    ]) {
+        assert.equal(
+            localeDictionary.split("'" + key + "':").length - 1,
+            5,
+            key + ' must be translated in all five supported locales.',
+        );
+    }
+});
+
+void test('Lenya Club sections share the responsive Liquid Glass surface system', () => {
+    assert.ok(clubPage.includes("import '../../../css/lenya-club.css';"));
+    assert.ok(clubPage.includes('className="lenya-club-page'));
+    assert.ok(clubPage.includes('lenya-club-hero'));
+    assert.ok(clubPage.includes('lenya-club-progress-card'));
+    assert.ok(clubPage.includes('lenya-club-stat-card'));
+    assert.ok(clubPage.includes('lenya-club-level-card'));
+    assert.ok(clubPage.includes('lenya-club-section-card'));
+    assert.ok(clubPage.includes('lenya-club-mission'));
+    assert.ok(clubPage.includes('lenya-club-activity'));
+    assert.ok(clubPage.includes('lenya-club-tool-link'));
+    assert.ok(clubPage.includes('lenya-club-badge-card'));
+    assert.ok(clubPage.includes('lenya-club-history-card'));
+    assert.ok(clubPage.includes('profile.totalXp'));
+    assert.ok(clubStyles.includes(".lenya-club-page [data-slot='card']"));
+    assert.ok(
+        clubStyles.includes('backdrop-filter: blur(28px) saturate(1.35)'),
+    );
+    assert.ok(clubStyles.includes('prefers-reduced-motion: reduce'));
+    assert.ok(clubStyles.includes('@media (max-width: 639px)'));
 });

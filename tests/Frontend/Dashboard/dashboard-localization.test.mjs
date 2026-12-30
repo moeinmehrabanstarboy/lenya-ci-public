@@ -284,7 +284,6 @@ void test('dashboard layout controls announce reorder actions and identify widge
     }
 });
 
-
 void test('workspace directory filters use stable family counts and resilient Persian search', () => {
     assert.match(dashboard, /function normalizeWorkspaceSearchText/);
     assert.match(dashboard, /\.normalize\('NFKC'\)/);
@@ -292,7 +291,10 @@ void test('workspace directory filters use stable family counts and resilient Pe
     assert.match(dashboard, /const familyCounts = useMemo/);
     assert.match(dashboard, /industrial: business\.filter/);
     assert.match(dashboard, /count: familyCounts\.industrial/);
-    assert.doesNotMatch(dashboard, /count: familyWorkspaces\.industrial\.length/);
+    assert.doesNotMatch(
+        dashboard,
+        /count: familyWorkspaces\.industrial\.length/,
+    );
     assert.match(dashboard, /workspace\.isCollaborative !== true/);
     assert.match(dashboard, /key="industrial"/);
     assert.match(dashboard, /key="commercial"/);
@@ -309,6 +311,9 @@ void test('workspace cards use FLIP transitions while respecting reduced-motion 
     assert.match(dashboard, /data-workspace-card-id=\{workspace\.id\}/);
     assert.match(dashboard, /dashboard-workspace-grid/);
     assert.match(dashboardStyles, /\.dashboard-filter-button:active/);
-    assert.match(dashboardStyles, /\.dashboard-filter-button\[aria-pressed='true'\] span/);
+    assert.match(
+        dashboardStyles,
+        /\.dashboard-filter-button\[aria-pressed='true'\] span/,
+    );
     assert.match(dashboardStyles, /@media \(prefers-reduced-motion: reduce\)/);
 });

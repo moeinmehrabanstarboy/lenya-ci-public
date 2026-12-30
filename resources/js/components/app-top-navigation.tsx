@@ -98,6 +98,7 @@ export type ShortcutItem = {
     icon: LucideIcon;
     keywords?: string;
     requiresActiveBranch?: boolean;
+    featured?: boolean;
 };
 
 export type ShortcutGroup = {
@@ -153,6 +154,7 @@ function shortcut(
     icon: LucideIcon,
     keywords = '',
     descriptionKey?: string,
+    featured = false,
 ): ShortcutItem {
     return {
         title: translate(locale, titleKey),
@@ -164,6 +166,7 @@ function shortcut(
         href,
         icon,
         keywords,
+        featured: featured || undefined,
     };
 }
 
@@ -253,6 +256,16 @@ export function buildShortcutGroups(
                     Target,
                     'ماموریت جایزه امتیاز',
                     'workspace.item.007.description',
+                ),
+                shortcut(
+                    locale,
+                    'club.navigation.title',
+                    'باشگاه شخصی لنیا برای سطح‌ها، مأموریت‌ها و نشان‌ها',
+                    '/club',
+                    Sparkles,
+                    'باشگاه تجربه امتیاز سطح دستاورد نشان',
+                    'club.navigation.description',
+                    true,
                 ),
             ],
         },
@@ -2050,9 +2063,15 @@ export function AppTopNavigation({
                         className="lenya-app-nav-context-inner lenya-app-nav-context-inner--page mx-auto w-full max-w-[1680px] px-3 py-2 sm:px-6 xl:px-8"
                         dir="ltr"
                     >
-                        <div className="lenya-nav-page-actions-column min-w-0" dir="ltr">
+                        <div
+                            className="lenya-nav-page-actions-column min-w-0"
+                            dir="ltr"
+                        >
                             {pageContextHeader.actions ? (
-                                <div className="lenya-nav-page-actions min-w-0" dir={direction}>
+                                <div
+                                    className="lenya-nav-page-actions min-w-0"
+                                    dir={direction}
+                                >
                                     <PageContextActionsDropdown
                                         key={currentUrl}
                                         direction={direction}
@@ -2068,7 +2087,10 @@ export function AppTopNavigation({
                                 )}
                             />
                         </div>
-                        <div className="lenya-nav-page-heading min-w-0" dir={direction}>
+                        <div
+                            className="lenya-nav-page-heading min-w-0"
+                            dir={direction}
+                        >
                             <div className="lenya-nav-page-heading-copy min-w-0">
                                 {pageContextHeader.eyebrow ? (
                                     <span className="lenya-nav-page-heading-eyebrow">
@@ -2076,7 +2098,9 @@ export function AppTopNavigation({
                                     </span>
                                 ) : null}
                                 <h1
-                                    data-lenya-tour-target={pageContextHeader.dataTourTarget}
+                                    data-lenya-tour-target={
+                                        pageContextHeader.dataTourTarget
+                                    }
                                     className="lenya-nav-page-heading-title"
                                 >
                                     {pageContextHeader.title}
@@ -2088,7 +2112,10 @@ export function AppTopNavigation({
                                 ) : null}
                             </div>
                         </div>
-                        <div className="lenya-nav-page-back-column min-w-0" dir={direction}>
+                        <div
+                            className="lenya-nav-page-back-column min-w-0"
+                            dir={direction}
+                        >
                             {pageContextHeader.backAction ? (
                                 <div className="lenya-nav-page-back">
                                     {pageContextHeader.backAction}
@@ -2100,13 +2127,21 @@ export function AppTopNavigation({
                                     className="lenya-nav-page-back inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3 sm:text-sm"
                                 >
                                     {direction === 'rtl' ? (
-                                        <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                                        <ArrowRight
+                                            className="size-4 shrink-0"
+                                            aria-hidden="true"
+                                        />
                                     ) : (
-                                        <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                                        <ArrowLeft
+                                            className="size-4 shrink-0"
+                                            aria-hidden="true"
+                                        />
                                     )}
                                     <span>
                                         {pageContextHeader.backLabel ??
-                                            (direction === 'rtl' ? 'بازگشت' : 'Back')}
+                                            (direction === 'rtl'
+                                                ? 'بازگشت'
+                                                : 'Back')}
                                     </span>
                                 </Link>
                             ) : null}
