@@ -4872,14 +4872,26 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
-            $matchingMemberships = IndustryWorkflowItem::query()
+            $membershipReferenceExpression = match (DB::connection()->getDriverName()) {
+                'mysql' => "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(industry_workflow_items.details, '$.member_reference'))))",
+                'sqlite' => "LOWER(TRIM(json_extract(industry_workflow_items.details, '$.member_reference')))",
+                default => null,
+            };
+
+            $membershipQuery = IndustryWorkflowItem::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->getKey())
                 ->where('domain_key', 'sports_facility')
                 ->where('record_type', 'membership')
                 ->orderBy('id')
-                ->lockForUpdate()
+                ->lockForUpdate();
+
+            if ($membershipReferenceExpression !== null) {
+                $membershipQuery->whereRaw($membershipReferenceExpression.' = ?', [Str::lower($memberReference)]);
+            }
+
+            $matchingMemberships = $membershipQuery
                 ->get(['id', 'status', 'details'])
                 ->filter(static fn (IndustryWorkflowItem $candidate): bool => Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
                     === Str::lower($memberReference)

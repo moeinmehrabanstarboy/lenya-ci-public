@@ -4252,7 +4252,35 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'attendance_result' => 'present',
             ],
         ];
+        $membershipCreateLookupCount = 0;
+        $membershipCreateLookupSql = '';
+        $membershipCreateLookupBindings = [];
+        $observeMembershipCreateLookup = true;
+        DB::listen(static function ($query) use (
+            &$membershipCreateLookupCount,
+            &$membershipCreateLookupSql,
+            &$membershipCreateLookupBindings,
+            &$observeMembershipCreateLookup,
+        ): void {
+            if (
+                ! $observeMembershipCreateLookup
+                || ! str_contains($query->sql, 'industry_workflow_items')
+                || ! in_array('sports_facility', $query->bindings, true)
+                || ! in_array('membership', $query->bindings, true)
+            ) {
+                return;
+            }
+
+            $membershipCreateLookupCount++;
+            $membershipCreateLookupSql = $query->sql;
+            $membershipCreateLookupBindings = $query->bindings;
+        });
         $attendance = $service->create($workspace, $branch, $owner, $attendanceData);
+        $observeMembershipCreateLookup = false;
+
+        $this->assertSame(1, $membershipCreateLookupCount, 'Attendance capture should perform one member lookup.');
+        $this->assertStringContainsString('member_reference', $membershipCreateLookupSql);
+        $this->assertContains('sport-attendance-member-001', $membershipCreateLookupBindings);
 
         $this->assertSame('attendance_entry', $attendance->record_type);
         $this->assertSame('recorded', $attendance->status);
