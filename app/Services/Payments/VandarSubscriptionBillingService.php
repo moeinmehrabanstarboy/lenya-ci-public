@@ -766,7 +766,7 @@ class VandarSubscriptionBillingService
 
     private function finalizeCanceledRenewalWithdrawal(int $paymentId, ?string $withdrawalId, int $tenantId): void
     {
-        DB::transaction(function () use ($paymentId, $withdrawalId): void {
+        DB::transaction(function () use ($paymentId, $withdrawalId, $tenantId): void {
             $payment = Payment::query()
                 ->where('tenant_id', $tenantId)
                 ->whereKey($paymentId)
