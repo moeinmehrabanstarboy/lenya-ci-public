@@ -13055,3 +13055,12 @@ NaN
 - Local Node/PHP/TypeScript/build or WAMP/manual browser validation was not performed in this GitHub session.
 - Current development HEAD at this checkpoint: `843a3b94bc6545c179e40cda92f4f847b737da37`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No force update, rebase, cherry-pick, branch deletion or deployment was performed.
 - Follow-up implementation belongs on `development`.
+
+
+## Page-context action dropdowns — post-merge CI refresh (2026-12-30)
+
+- PR #202 remains closed/merged; merge commit `46602424ef349c7cbbe8d113a126cb8660e1a23c`. The post-merge Oxfmt commit is `843a3b94bc6545c179e40cda92f4f847b737da37`; it contains formatting-only changes.
+- On the merge commit, development frontend format run `52836212356`: **success**; the `format-and-validate` check: **success**; Dependency Vulnerability Audit check: **success**.
+- Full Tests run `52836212275`: **in progress** at the latest poll. Quality and several browser checks (UX 131-page, workspace, Settings) were also **in progress**; no full test-suite or browser acceptance pass is claimed.
+- On the Oxfmt follow-up commit `843a3b94bc6545c179e40cda92f4f847b737da37`, Dependency Vulnerability Audit: **success**; MySQL: **in progress**. No MySQL suite pass is claimed.
+- Current development HEAD before this documentation refresh: `9c48ebd8a580750e7e1ea4cef7e6c5cac1817fae`. Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No local Node/PHP/TypeScript/build/WAMP validation has been performed.

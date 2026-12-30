@@ -418,3 +418,11 @@ Keep all implementation on this exact branch. Do not modify `development` or `ma
 - Source branch `feature/page-context-action-dropdowns` is preserved at `76267d103ab3c4dae8b19d706f9ee9bf827a71d5` for audit/recovery; it is no longer an active workstream. Follow-up work belongs on `development`.
 - A documentation-only reconciliation was recorded after the merge. Current development HEAD at that checkpoint: `843a3b94bc6545c179e40cda92f4f847b737da37`.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+### Page-context action dropdowns — CI status refresh (2026-12-30)
+
+- PR #202 merge commit `46602424ef349c7cbbe8d113a126cb8660e1a23c`; Oxfmt follow-up `843a3b94bc6545c179e40cda92f4f847b737da37`.
+- Formatting run and format validation succeeded. Dependency audit succeeded on the merge commit and Oxfmt head.
+- Full Tests, MySQL and the UX/workspace/Settings browser checks had not all completed at the latest poll; no broad acceptance claim is made.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.

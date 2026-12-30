@@ -145,3 +145,12 @@ Integrate simplified payroll onboarding, automatic employee and contract identif
 - Latest observed exact-head checks on `843a3b94bc6545c179e40cda92f4f847b737da37`: MySQL and Dependency Vulnerability Audit **in progress**. Do not claim a complete test/security/build pass until final conclusions are available.
 - Local Node/PHP/TypeScript/build and WAMP/browser verification were not run in this GitHub session.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. Preserve the feature source branch as audit/recovery history; follow-up belongs on `development`.
+
+
+### Post-merge CI refresh — 2026-12-30
+
+- PR #202 merge commit: `46602424ef349c7cbbe8d113a126cb8660e1a23c`; Oxfmt-only follow-up: `843a3b94bc6545c179e40cda92f4f847b737da37`.
+- Merge commit checks: development frontend format run `52836212356` **success**; `format-and-validate` **success**; Dependency Vulnerability Audit **success**.
+- Full Tests run `52836212275` remained **in progress** at the latest poll. UX 131-page, workspace and Settings browser checks were also **in progress**. No complete test-suite or browser pass is claimed.
+- On Oxfmt head `843a3b94bc6545c179e40cda92f4f847b737da37`: Dependency Vulnerability Audit **success**; MySQL **in progress**. No complete MySQL pass is claimed.
+- Current development before this docs refresh: `9c48ebd8a580750e7e1ea4cef7e6c5cac1817fae`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No local Node/PHP/TypeScript/build/WAMP run was performed.
