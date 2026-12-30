@@ -201,7 +201,10 @@ async function collectKeyboardEvidence() {
             const labelledBy = active
                 .getAttribute('aria-labelledby')
                 ?.split(/\s+/)
-                .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+                .map(
+                    (id) =>
+                        document.getElementById(id)?.textContent?.trim() ?? '',
+                )
                 .filter(Boolean)
                 .join(' ')
                 .trim();
@@ -210,7 +213,9 @@ async function collectKeyboardEvidence() {
                 .filter(Boolean)
                 .join(' ')
                 .trim();
-            const descendantAlt = Array.from(active.querySelectorAll('img[alt]'))
+            const descendantAlt = Array.from(
+                active.querySelectorAll('img[alt]'),
+            )
                 .map((image) => image.getAttribute('alt')?.trim() ?? '')
                 .filter(Boolean)
                 .join(' ')
@@ -226,9 +231,15 @@ async function collectKeyboardEvidence() {
                 '';
             const role = active.getAttribute('role')?.toLowerCase() ?? '';
             const requiresAccessibleName =
-                ['a', 'area', 'button', 'input', 'select', 'textarea', 'iframe'].includes(
-                    active.tagName.toLowerCase(),
-                ) ||
+                [
+                    'a',
+                    'area',
+                    'button',
+                    'input',
+                    'select',
+                    'textarea',
+                    'iframe',
+                ].includes(active.tagName.toLowerCase()) ||
                 [
                     'button',
                     'link',
@@ -807,7 +818,10 @@ void it(
             assert.equal(report.summary.mounted_pages, 131);
             assert.equal(report.summary.keyboard_smoke_pages, 131);
             assert.equal(report.summary.keyboard_focus_issue_pages, 0);
-            assert.equal(report.summary.keyboard_accessible_name_issue_targets, 0);
+            assert.equal(
+                report.summary.keyboard_accessible_name_issue_targets,
+                0,
+            );
             assert.equal(report.summary.route_access_guard_failures, 0);
             assert.equal(report.summary.pages_with_browser_errors, 0);
             assert.equal(report.summary.pages_with_execution_errors, 0);
