@@ -12333,10 +12333,10 @@ NaN
   - `test_article_inline_media_batch_uses_shared_quota_and_rolls_back_partial_storage`
   - `tests/Frontend/Growth/media-upload-experience.test.mjs`, registered in `test:frontend:contracts`; it checks the shared uploader, integrated surfaces, backend batch safeguards and accessible required-state behavior.
 - Exact latest-code validation for `9442e1222ec6829960018a79716755a68e7bfbe7`:
-  - GitHub Actions `operations-mysql` run `52780679212`: **in progress** at checkpoint time.
-  - GitHub Actions `tests` run `52780679172`: **pending** at checkpoint time.
-  - GitHub Actions `security-audit` run `52780679228`: **in progress** at checkpoint time.
-  - Earlier security audit on `4a7fb74ecb63431cedd25a8365c680803c30e31b`, run `52780150026`: **success**. It does not replace the exact-latest-head audit above.
+  - GitHub Actions `security-audit` run `52780679228` for code head `9442e1222ec6829960018a79716755a68e7bfbe7`: **success** (Composer and npm dependency audits completed).
+  - GitHub Actions `operations-mysql` run `52780679212` for code head `9442e1222ec6829960018a79716755a68e7bfbe7`: **in progress** at last check; MySQL migrations were still running.
+  - GitHub Actions `tests` run `52780679172` for code head `9442e1222ec6829960018a79716755a68e7bfbe7`: **pending** at last check.
+  - Earlier security audit on `4a7fb74ecb63431cedd25a8365c680803c30e31b`, run `52780150026`: **success**; the later exact-head audit above also succeeded.
   - The earlier full SQLite test run `52780150143` was still running at last poll; its full PHPUnit step was in progress and no final result was available.
   - Local PHPUnit, Node contracts, TypeScript, build, browser RTL/LTR, keyboard, screen-reader and reduced-motion acceptance have not been executed in this session. No suite is claimed as passed for the latest exact HEAD.
 - Files changed:

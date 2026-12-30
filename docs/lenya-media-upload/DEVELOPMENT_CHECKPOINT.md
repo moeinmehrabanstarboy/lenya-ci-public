@@ -59,10 +59,11 @@
 ## Tests and verification
 
 - Latest code head: `9442e1222ec6829960018a79716755a68e7bfbe7`.
-- `operations-mysql` run `52780679212`: in progress at checkpoint time.
-- `tests` run `52780679172`: pending at checkpoint time.
-- `security-audit` run `52780679228`: in progress at checkpoint time.
-- Earlier security audit on `4a7fb74`, run `52780150026`: success; it is not an exact-latest-head result.
+- Exact code head `9442e1222ec6829960018a79716755a68e7bfbe7`:
+  - `security-audit` run `52780679228`: success; Composer and npm dependency audits completed.
+  - `operations-mysql` run `52780679212`: in progress at last check; MySQL migration step was still running.
+  - `tests` run `52780679172`: pending at last check.
+- Earlier security audit on `4a7fb74`, run `52780150026`: success.
 - Earlier full SQLite run `52780150143` remained in progress at last poll.
 - No latest-exact-HEAD test suite is claimed as passed.
 - Local PHP/Node/test/build/TypeScript execution and real browser/screen-reader checks were not available during this session.
