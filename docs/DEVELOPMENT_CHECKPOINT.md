@@ -4329,3 +4329,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No local PHP/PHPUnit/MySQL/WAMP/browser execution is available. Do not infer success from the previous HEAD.
 - Latest observed `development`: `26b4901f5e108ff749550ab4b09f2eb15e566a5f`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to either branch. PR #174 remains open, Draft, unmerged; no merge, rebase or force-push.
 - Next: collect exact-head CI and continue with the remaining source-backed workflow and policy gaps.
+
+
+## Procurement exact-action retry safety — 2026-12-30
+
+- Working branch: `feature/lenya-industry-pack-platform`; implementation parent: `c37a2d2beaa89df9d409c8b81ec370020e08927c`.
+- Approval decisions are now idempotent for a matching actor, approval round, decision and reason. A repeated exact decision is a no-op, including after later workflow stages; conflicting replays by the same actor are rejected.
+- Supplier quote awards are now idempotent for the already-selected quote and exact award reason while the requisition is awarded or converted. Different quote/reason replays are rejected.
+- Extended `test_request_can_be_approved_sourced_converted_received_and_budget_reconciled` to cover approval retry, conflicting approval replay, award retry before/after PO conversion, and conflicting award reason; event counts must remain unchanged.
+- No changes to approval thresholds, quorum policy, budget amounts, purchase order, stock, payable or ledger semantics.
+- Exact-head CI is pending for the new implementation. No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
+- Governance: feature branch only; no modification to `development` or `main`; no merge, rebase or force-push. PR #174 remains a validation draft.

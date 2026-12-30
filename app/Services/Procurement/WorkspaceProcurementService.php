@@ -1277,11 +1277,45 @@ final class WorkspaceProcurementService
         DB::transaction(function () use ($workspace, $requestId, $actor, $decision, $reason): void {
             [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.approve');
             $request = $this->lockRequest($tenant, $workspace, $requestId, $actor);
-            if ($request->status !== 'awaiting_approval') {
-                throw ValidationException::withMessages(['request' => 'این درخواست در انتظار تأیید نیست.']);
-            }
             if ((int) $request->requested_by === (int) $actor->getKey()) {
                 throw new AuthorizationException('درخواست‌دهنده مجاز به تأیید درخواست خودش نیست.');
+            }
+
+            $reason = trim($reason);
+            if ($reason === '') {
+                throw ValidationException::withMessages(['reason' => 'ثبت دلیل تصمیم الزامی است.']);
+            }
+
+            $stepStatus = match ($decision) {
+                'approve' => 'approved',
+                'reject' => 'rejected',
+                default => 'returned',
+            };
+
+            $priorDecision = DB::table('procurement_approval_steps')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('procurement_request_id', $requestId)
+                ->where('approval_round', (int) $request->approval_round)
+                ->where('decided_by', $actor->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($priorDecision !== null) {
+                if (
+                    (string) $priorDecision->status === $stepStatus
+                    && (string) $priorDecision->reason === $reason
+                ) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'decision' => 'برای این مرحله قبلاً تصمیم دیگری ثبت شده است و امکان بازنویسی آن وجود ندارد.',
+                ]);
+            }
+
+            if ($request->status !== 'awaiting_approval') {
+                throw ValidationException::withMessages(['request' => 'این درخواست در انتظار تأیید نیست.']);
             }
 
             $step = DB::table('procurement_approval_steps')
@@ -1296,21 +1330,12 @@ final class WorkspaceProcurementService
             if (! $step || (string) $step->role_key !== $role) {
                 throw new AuthorizationException('این مرحله فقط برای نقش تأییدکنندهٔ تعیین‌شده فعال است.');
             }
-            if (trim($reason) === '') {
-                throw ValidationException::withMessages(['reason' => 'ثبت دلیل تصمیم الزامی است.']);
-            }
-
-            $stepStatus = match ($decision) {
-                'approve' => 'approved',
-                'reject' => 'rejected',
-                default => 'returned',
-            };
             DB::table('procurement_approval_steps')
                 ->where('id', $step->id)
                 ->update([
                     'status' => $stepStatus,
                     'decided_by' => $actor->getKey(),
-                    'reason' => trim($reason),
+                    'reason' => $reason,
                     'decided_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -1530,11 +1555,36 @@ final class WorkspaceProcurementService
         DB::transaction(function () use ($workspace, $requestId, $quoteId, $actor, $reason): void {
             [$tenant, $workspace] = $this->context($workspace, $actor, 'procurement.manage');
             $request = $this->lockRequest($tenant, $workspace, $requestId, $actor);
+            $reason = trim($reason);
+            if ($reason === '') {
+                throw ValidationException::withMessages(['reason' => 'علت انتخاب تأمین‌کننده الزامی است.']);
+            }
+
+            if (in_array($request->status, ['awarded', 'converted'], true)) {
+                $alreadyAwardedQuote = DB::table('procurement_supplier_quotes')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('procurement_request_id', $requestId)
+                    ->where('id', $quoteId)
+                    ->where('status', 'awarded')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    (int) ($request->selected_quote_id ?? 0) === $quoteId
+                    && $alreadyAwardedQuote !== null
+                    && (string) $alreadyAwardedQuote->award_reason === $reason
+                ) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'request' => 'برای این درخواست قبلاً پیشنهاد دیگری انتخاب شده یا انتخاب ثبت‌شده قابل بازنویسی نیست.',
+                ]);
+            }
+
             if (! in_array($request->status, ['sourcing', 'approved'], true)) {
                 throw ValidationException::withMessages(['request' => 'این درخواست در مرحله انتخاب تأمین‌کننده نیست.']);
-            }
-            if (trim($reason) === '') {
-                throw ValidationException::withMessages(['reason' => 'علت انتخاب تأمین‌کننده الزامی است.']);
             }
 
             $quote = DB::table('procurement_supplier_quotes')
@@ -1578,7 +1628,7 @@ final class WorkspaceProcurementService
                 ->where('id', $quoteId)
                 ->update([
                     'status' => 'awarded',
-                    'award_reason' => trim($reason),
+                    'award_reason' => $reason,
                     'awarded_at' => now(),
                     'updated_at' => now(),
                 ]);

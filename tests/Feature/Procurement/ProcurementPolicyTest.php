@@ -1327,7 +1327,33 @@ class ProcurementPolicyTest extends TestCase
             ]);
         }
 
-        $procurement->decide($workspace, $requestId, $manager, 'approve', 'درخواست از نظر نیاز سازمانی تأیید شد.');
+        $approvalReason = 'درخواست از نظر نیاز سازمانی تأیید شد.';
+        $procurement->decide($workspace, $requestId, $manager, 'approve', $approvalReason);
+        $approvalEventCount = DB::table('procurement_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('procurement_request_id', $requestId)
+            ->where('event_type', 'approval_approved')
+            ->count();
+
+        $procurement->decide($workspace, $requestId, $manager, 'approve', $approvalReason);
+        $this->assertSame(
+            $approvalEventCount,
+            DB::table('procurement_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('procurement_request_id', $requestId)
+                ->where('event_type', 'approval_approved')
+                ->count(),
+            'An exact approval retry must not append another decision event.',
+        );
+
+        try {
+            $procurement->decide($workspace, $requestId, $manager, 'reject', $approvalReason);
+            $this->fail('A decided approval step cannot be replayed as a conflicting rejection.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('decision', $exception->errors());
+        }
 
         $request = DB::table('procurement_requests')
             ->where('tenant_id', $tenant->getKey())
@@ -1371,13 +1397,33 @@ class ProcurementPolicyTest extends TestCase
             $this->assertArrayHasKey('quote_reference', $exception->errors());
         }
 
-        $procurement->awardQuote(
-            $workspace,
-            $requestId,
-            $quoteId,
-            $manager,
-            'بهترین تناسب مستند قیمت و زمان تحویل',
+        $awardReason = 'بهترین تناسب مستند قیمت و زمان تحویل';
+        $procurement->awardQuote($workspace, $requestId, $quoteId, $manager, $awardReason);
+        $awardEventCount = DB::table('procurement_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('procurement_request_id', $requestId)
+            ->where('event_type', 'quote_awarded')
+            ->count();
+
+        $procurement->awardQuote($workspace, $requestId, $quoteId, $manager, $awardReason);
+        $this->assertSame(
+            $awardEventCount,
+            DB::table('procurement_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('procurement_request_id', $requestId)
+                ->where('event_type', 'quote_awarded')
+                ->count(),
+            'An exact quote-award retry must not append another event or change the budget commitment.',
         );
+
+        try {
+            $procurement->awardQuote($workspace, $requestId, $quoteId, $manager, 'علت انتخاب متفاوت');
+            $this->fail('An awarded quotation cannot be replayed with a conflicting reason.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('request', $exception->errors());
+        }
 
         $this->assertDatabaseHas('procurement_requests', [
             'id' => $requestId,
@@ -1388,6 +1434,18 @@ class ProcurementPolicyTest extends TestCase
         $purchaseOrderId = $procurement->convertToPurchaseOrder($workspace, $requestId, $manager);
 
         $this->assertGreaterThan(0, $purchaseOrderId);
+        $procurement->awardQuote($workspace, $requestId, $quoteId, $manager, $awardReason);
+        $this->assertSame(
+            $awardEventCount,
+            DB::table('procurement_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('procurement_request_id', $requestId)
+                ->where('event_type', 'quote_awarded')
+                ->count(),
+            'Retrying the original award after conversion remains a no-op.',
+        );
+
         $this->assertDatabaseHas('operations_purchase_orders', [
             'id' => $purchaseOrderId,
             'tenant_id' => $tenant->getKey(),
