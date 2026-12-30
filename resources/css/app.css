@@ -13,6 +13,7 @@
 @import './route-transition.css';
 @import './loading-experience.css';
 @import './growth-agent-experience.css';
+@import './media-upload.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

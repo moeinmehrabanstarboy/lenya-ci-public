@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { formatPersianDate } from '@/lib/persian-calendar';
+import MediaDropzone from '@/components/media/media-dropzone';
 
 type MediaAsset = {
     id: number;
@@ -39,7 +40,7 @@ function formatMiB(bytes: number): string {
 
 export default function GrowthMedia({ assets, storageQuota }: Props) {
     const form = useForm({
-        file: null as File | null,
+        files: [] as File[],
         alt_text: '',
         caption: '',
         retention_days: '365',
@@ -183,30 +184,37 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                     <div className="md:col-span-2">
                         <h2 className="font-black">افزودن رسانه</h2>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            JPG، PNG، WebP یا PDF تا ۱۰ مگابایت؛ فایل‌ها در فضای
-                            خصوصی ذخیره می‌شوند و URL عمومی ندارند.
+                            JPG، PNG، WebP یا PDF تا ۱۰ مگابایت برای هر فایل؛
+                            حداکثر ۱۰ فایل در هر نوبت، با ذخیره‌سازی خصوصی و بدون
+                            URL عمومی.
                         </p>
                     </div>
-                    <label className="grid gap-2 text-sm md:col-span-2">
-                        فایل
-                        <input
-                            required
-                            type="file"
+                    <div className="md:col-span-2">
+                        <MediaDropzone
+                            title="افزودن رسانه به کتابخانه"
+                            description="تصاویر و PDF را یک‌جا انتخاب کنید یا مستقیم داخل این کادر بکشید."
                             accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
-                            onChange={(event) =>
-                                form.setData(
-                                    'file',
-                                    event.target.files?.[0] ?? null,
-                                )
+                            files={form.data.files}
+                            onFilesChange={(files) =>
+                                form.setData('files', files)
                             }
-                            className="rounded-lg border bg-background p-3"
+                            multiple
+                            maxFiles={10}
+                            maxFileSize={10 * 1024 * 1024}
+                            disabled={form.processing}
+                            uploading={form.processing}
+                            progress={form.progress?.percentage ?? null}
+                            error={
+                                Object.entries(form.errors)
+                                    .filter(
+                                        ([field]) =>
+                                            field === 'files' ||
+                                            field.startsWith('files.'),
+                                    )
+                                    .map(([, message]) => message)[0] ?? null
+                            }
                         />
-                        {form.errors.file && (
-                            <span className="text-xs text-rose-700 dark:text-rose-400">
-                                {form.errors.file}
-                            </span>
-                        )}
-                    </label>
+                    </div>
                     <label className="grid gap-1 text-sm">
                         متن جایگزین (Alt)
                         <input
@@ -249,10 +257,12 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                     </label>
                     <div className="md:col-span-2">
                         <button
-                            disabled={form.processing || !form.data.file}
+                            disabled={
+                                form.processing || form.data.files.length === 0
+                            }
                             className="rounded-lg bg-primary px-6 py-3 font-bold text-primary-foreground disabled:opacity-40"
                         >
-                            ذخیره خصوصی رسانه
+                            ذخیره خصوصی رسانه‌های انتخاب‌شده
                         </button>
                     </div>
                 </form>

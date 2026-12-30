@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Throwable;
@@ -49,80 +50,108 @@ class GrowthMediaController extends Controller
     public function store(Request $request, ServerUploadQuota $uploadQuota): RedirectResponse
     {
         $validated = $request->validate([
-            'file' => [
-                'required',
-                'file',
-                'max:10240',
-                'mimes:jpg,jpeg,png,webp,pdf',
-                'mimetypes:image/jpeg,image/png,image/webp,application/pdf',
-            ],
+            // Keep the legacy single-file field while the library uses one atomic batch.
+            'file' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,pdf', 'mimetypes:image/jpeg,image/png,image/webp,application/pdf'],
+            'files' => ['nullable', 'array', 'min:1', 'max:10'],
+            'files.*' => ['required', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,pdf', 'mimetypes:image/jpeg,image/png,image/webp,application/pdf'],
             'alt_text' => ['nullable', 'string', 'max:180'],
             'caption' => ['nullable', 'string', 'max:1000'],
             'retention_days' => ['nullable', 'integer', 'min:30', 'max:730'],
         ]);
 
-        $file = $validated['file'];
-        $fileSize = $file->getSize();
-        $extension = strtolower((string) $file->guessExtension());
-        abort_unless(
-            $file->isValid()
-            && is_int($fileSize)
-            && $fileSize > 0
-            && in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true),
-            422,
-            'Unsupported or invalid media file.',
-        );
+        $isMultiUpload = isset($validated['files']);
+        $files = $isMultiUpload
+            ? array_values($validated['files'])
+            : (isset($validated['file']) ? [$validated['file']] : []);
 
-        $path = null;
+        if ($files === []) {
+            throw ValidationException::withMessages([
+                'files' => 'حداقل یک فایل برای بارگذاری انتخاب کنید.',
+            ]);
+        }
 
+        $preparedFiles = [];
+        $totalBytes = 0;
+        // Validate the complete batch before writing any file to private storage.
+        foreach ($files as $index => $file) {
+            $fileSize = $file->getSize();
+            $extension = strtolower((string) $file->guessExtension());
+            if (
+                ! $file->isValid()
+                || ! is_int($fileSize)
+                || $fileSize < 1
+                || ! in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true)
+            ) {
+                throw ValidationException::withMessages([
+                    ($isMultiUpload ? 'files.'.$index : 'file') => 'فایل انتخاب‌شده نامعتبر است.',
+                ]);
+            }
+            $preparedFiles[] = ['file' => $file, 'size_bytes' => $fileSize, 'extension' => $extension];
+            $totalBytes += $fileSize;
+        }
+
+        $storedPaths = [];
         try {
-            DB::transaction(function () use ($request, $validated, $file, $fileSize, $extension, $uploadQuota, &$path): void {
-                $uploadQuota->assertCanStore($fileSize);
+            DB::transaction(function () use ($request, $validated, $preparedFiles, $totalBytes, $uploadQuota, &$storedPaths): void {
+                // A retried transaction must not leave the previous attempt's disk objects behind.
+                if ($storedPaths !== []) {
+                    Storage::disk('local')->delete($storedPaths);
+                    $storedPaths = [];
+                }
 
-                $path = $file->storeAs('growth/media', Str::uuid().'.'.$extension, 'local');
-                abort_unless(
-                    is_string($path) && str_starts_with($path, 'growth/media/'),
-                    500,
-                    'Media storage failed.',
-                );
+                // Reserve shared capacity once for the complete batch.
+                $uploadQuota->assertCanStore($totalBytes);
 
-                $asset = GrowthMediaAsset::query()->create([
-                    'disk' => 'local',
-                    'path' => $path,
-                    'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
-                    'mime_type' => (string) $file->getMimeType(),
-                    'size_bytes' => $fileSize,
-                    'sha256' => hash_file('sha256', $file->getRealPath()),
-                    'alt_text' => $validated['alt_text'] ?? null,
-                    'caption' => $validated['caption'] ?? null,
-                    'retention_until' => now()->addDays((int) ($validated['retention_days'] ?? 365)),
-                    'created_by' => $request->user()->id,
-                ]);
+                foreach ($preparedFiles as $prepared) {
+                    $file = $prepared['file'];
+                    $fileSize = $prepared['size_bytes'];
+                    $extension = $prepared['extension'];
+                    $path = $file->storeAs('growth/media', Str::uuid().'.'.$extension, 'local');
+                    abort_unless(
+                        is_string($path) && str_starts_with($path, 'growth/media/'),
+                        500,
+                        'Media storage failed.',
+                    );
+                    $storedPaths[] = $path;
 
-                GrowthAuditLog::query()->create([
-                    'actor_id' => $request->user()->id,
-                    'action' => 'media.asset_uploaded',
-                    'subject_type' => GrowthMediaAsset::class,
-                    'subject_id' => $asset->id,
-                    'after' => [
-                        'mime_type' => $asset->mime_type,
-                        'size_bytes' => $asset->size_bytes,
-                        'sha256' => $asset->sha256,
-                        'retention_until' => $asset->retention_until?->toIso8601String(),
-                    ],
-                    'ip_address' => $request->ip(),
-                    'request_id' => $request->header('X-Request-Id'),
-                ]);
+                    $asset = GrowthMediaAsset::query()->create([
+                        'disk' => 'local',
+                        'path' => $path,
+                        'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
+                        'mime_type' => (string) $file->getMimeType(),
+                        'size_bytes' => $fileSize,
+                        'sha256' => hash_file('sha256', $file->getRealPath()),
+                        'alt_text' => $validated['alt_text'] ?? null,
+                        'caption' => $validated['caption'] ?? null,
+                        'retention_until' => now()->addDays((int) ($validated['retention_days'] ?? 365)),
+                        'created_by' => $request->user()->id,
+                    ]);
+
+                    GrowthAuditLog::query()->create([
+                        'actor_id' => $request->user()->id,
+                        'action' => 'media.asset_uploaded',
+                        'subject_type' => GrowthMediaAsset::class,
+                        'subject_id' => $asset->id,
+                        'after' => [
+                            'mime_type' => $asset->mime_type,
+                            'size_bytes' => $asset->size_bytes,
+                            'sha256' => $asset->sha256,
+                            'retention_until' => $asset->retention_until?->toIso8601String(),
+                        ],
+                        'ip_address' => $request->ip(),
+                        'request_id' => $request->header('X-Request-Id'),
+                    ]);
+                }
             }, 3);
         } catch (Throwable $exception) {
-            if (is_string($path) && $path !== '') {
-                Storage::disk('local')->delete($path);
+            // Database rollback cannot undo private-disk writes, so remove the files too.
+            if ($storedPaths !== []) {
+                Storage::disk('local')->delete($storedPaths);
             }
-
             throw $exception;
         }
 
-        return back()->with('success', 'رسانه در فضای خصوصی ذخیره شد.');
+        return back()->with('success', count($preparedFiles).' رسانه در فضای خصوصی ذخیره شد.');
     }
 
     public function update(Request $request, GrowthMediaAsset $asset): RedirectResponse

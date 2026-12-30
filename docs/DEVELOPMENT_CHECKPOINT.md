@@ -12400,3 +12400,19 @@ NaN
 - Post-merge repository Tests run 52791776025 is still in progress at last observation; its full SQLite PHPUnit suite is running. UX 131-page browser acceptance run 52791775965 is in progress. Settings browser run 52791775992 succeeded. Operations MySQL run 52791776042 and post-merge Security Audit run 52791776062 were cancelled; no pass is claimed for them.
 - Earlier aggregate static-quality run failed on three untouched existing syntax issues in Financial/money-input.test.mjs, SharedOperations/contract.test.mjs and Dashboard/personal-profile-contract.test.mjs; unrelated scope. The frontend-contract/build stage in that aggregate job was skipped, but the dedicated Growth Agent contract now passed separately.
 - Current code branch remains development; main untouched. Final merge SHA is 0997e098c5654c48c26f51c8ebd444d2c7638da9; latest checkpoint/code follow-up is recorded by subsequent commits.
+
+
+## Media upload experience — synchronized pre-merge checkpoint (2026-12-30)
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public
+- Feature branch: `feature/media-upload-experience`
+- Feature HEAD before synchronization: `4229bcf0006ab7c4a8a8d2cb213052cec53a8902`
+- Latest development HEAD used as synchronization parent: `bdb682e07672cbacfcaa33103780e2d37d45e5d4`
+- Development included the latest Growth Agent non-blocking waiting implementation, its focused 5/5 contract result, the Growth Agent stylesheet/workflow, and the current governance and checkpoint updates. These are preserved in the synchronized feature tree.
+- Shared-file integration: `package.json` retains the Growth Agent waiting contract registration and adds `tests/Frontend/Growth/media-upload-experience.test.mjs`; `resources/css/app.css` retains `growth-agent-experience.css` and adds `media-upload.css`.
+- Media-specific files carried over: media formatter and validation workflows, Growth media controller and library page, shared multi-file dropzone, media CSS, article and campaign integrations, workspace branding and project document upload integrations, the Growth media feature test, and the Growth media/article frontend contracts.
+- Exact-head focused validation on media implementation predecessor `7c1b967bbaf386e70843dfd4025827a4803cc295`: Growth media library 10 tests / 95 assertions passed; campaign receipt 1 test / 22 assertions passed; project document integrity test passed; frontend media/article contracts 13/13 passed; Oxfmt, Pint and PHP syntax passed; dependency audit passed; production frontend build passed.
+- Repository-wide TypeScript check reported 43 errors in unrelated route-generation, workspace, Features and finance files; none referenced a media feature changed file. TypeScript remains a repo baseline blocker and is not claimed as passing.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: verify this synchronized tree and merge PR #185 into `development`; then append the actual merge SHA and post-merge CI results.
+
