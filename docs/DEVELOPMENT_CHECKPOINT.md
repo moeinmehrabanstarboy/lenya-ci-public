@@ -4478,3 +4478,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - This is a production service correction and requires fresh MySQL 8.4, SQLite, full-suite, static/frontend/OpenAPI/build, security and migration lifecycle CI. No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
 - Parent HEAD `6421c1ad78ec23b3b8d0d0b4c69403c386935567` exact Industry SQLite succeeded; the MySQL focused suite had 188 passed / 1 failed. Static was separately blocked only by Pint sorting/trailing blank lines, corrected in child `cfd42b2b8151f55d22f03c1aa7629470f5155935`. The new code and regression are not validated until exact-child CI concludes.
 - Governance: `feature/lenya-industry-pack-platform` only; no modification to `development` or `main`; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
+
+
+## Pint end-of-file newline correction — 2026-12-30
+
+- Pint on parent `cfd42b2b8151f55d22f03c1aa7629470f5155935` confirmed the previously corrected import order in `WorkspaceIndustryWorkflowTest.php`. The only remaining changed-PHP style failure was that `IndustryWorkflowCatalogTest.php` had no newline at end of file.
+- Added the required final newline only; no PHP logic or assertions changed.
+- Parent `6f15b0f761fee0ba90544219a1f3babd520ecd2b` includes the Distribution payment-revision fix and exact-head CI is running; its Static workflow is pending/completing. This follow-up requires a fresh exact-head static run and does not inherit test results from the parent.
+- No local Pint/PHPUnit/MySQL/WAMP/browser run is claimed.
+- Governance: `feature/lenya-industry-pack-platform` only; no modification to `development` or `main`; PR #174 open/Draft/unmerged. No merge, rebase or force-push.
