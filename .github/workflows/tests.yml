@@ -365,10 +365,6 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Validate Liquid Glass TypeScript
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' }}
-        run: npm run types:check
-
       - name: Validate Oxfmt on Liquid Glass branch changes
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' }}
         env:
@@ -390,6 +386,10 @@ jobs:
 
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
+
+      - name: Validate Liquid Glass TypeScript
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' }}
+        run: npm run types:check
 
       - name: Run static quality checks
         run: composer ci:check:static
