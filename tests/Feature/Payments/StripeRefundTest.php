@@ -183,6 +183,76 @@ class StripeRefundTest extends TestCase
         $this->assertSame(['GET'], $methods);
     }
 
+    public function test_retryable_stripe_http_responses_remain_pending_until_provider_reconciliation(): void
+    {
+        config(['services.stripe.secret' => 'sk_test_fake']);
+
+        $user = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'Retryable response refund tenant',
+            'created_by' => $user->getKey(),
+        ]);
+        $planId = Plan::query()->where('code', 'business')->value('id');
+
+        $payments = collect([
+            ['pi_refund_timeout_408', 408],
+            ['pi_refund_rate_limit_429', 429],
+        ])->map(fn (array $case): Payment => Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $planId,
+            'provider' => 'stripe',
+            'provider_payment_id' => $case[0],
+            'status' => 'paid',
+            'amount' => 2500,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]));
+
+        $requests = [];
+        Http::fake(function ($request) use (&$requests) {
+            $requests[] = [
+                'method' => $request->method(),
+                'payment_intent' => $request->method() === 'POST'
+                    ? $request['payment_intent']
+                    : $request->url(),
+            ];
+
+            if ($request->method() === 'GET') {
+                return Http::response(['object' => 'list', 'has_more' => false, 'data' => []], 200);
+            }
+
+            $status = str_contains((string) $request['payment_intent'], '408') ? 408 : 429;
+
+            return Http::response(['error' => ['type' => 'api_error']], $status);
+        });
+
+        foreach ($payments as $payment) {
+            try {
+                app(StripeRefundService::class)->requestFullRefund($payment);
+                $this->fail('A retryable provider response must remain unresolved until reconciliation.');
+            } catch (ValidationException) {
+                $pending = $payment->fresh();
+                $this->assertSame('refund_pending', $pending->status);
+                $this->assertTrue($pending->tax_snapshot['stripe_refund_reconcile_required']);
+                $this->assertSame(
+                    'provider_retryable_client_response',
+                    $pending->tax_snapshot['stripe_refund_reconcile_reason'],
+                );
+            }
+
+            try {
+                app(StripeRefundService::class)->requestFullRefund($payment->fresh());
+                $this->fail('No retryable response may trigger another POST before provider reconciliation.');
+            } catch (ValidationException) {
+                $pending = $payment->fresh();
+                $this->assertSame('refund_pending', $pending->status);
+                $this->assertTrue($pending->tax_snapshot['stripe_refund_reconcile_required']);
+            }
+        }
+
+        $this->assertSame(['POST', 'GET', 'POST', 'GET'], array_column($requests, 'method'));
+    }
+
     public function test_ambiguous_stripe_refund_without_provider_evidence_is_not_resubmitted(): void
     {
         config(['services.stripe.secret' => 'sk_test_fake']);

@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Payments\VandarRefundService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -96,6 +97,8 @@ class VandarRefundTest extends TestCase
         $otherOwner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
         $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);
+        app(CurrentTenant::class)->set($tenant);
+
         $plan = Plan::query()->where('code', 'business')->firstOrFail();
         $payment = Payment::query()->create([
             'tenant_id' => $tenant->getKey(),
@@ -141,28 +144,33 @@ class VandarRefundTest extends TestCase
         $payments = collect([
             [$firstTenant, 'vandar-refund-duplicate-tenant-a'],
             [$secondTenant, 'vandar-refund-duplicate-tenant-b'],
-        ])->map(fn (array $entry): Payment => Payment::query()->create([
-            'tenant_id' => $entry[0]->getKey(),
-            'subscription_id' => $entry[0]->subscription()->firstOrFail()->getKey(),
-            'plan_id' => $plan->getKey(),
-            'provider' => 'vandar',
-            'provider_payment_id' => $entry[1],
-            'status' => 'refund_pending',
-            'amount' => 1200000,
-            'currency' => 'IRR',
-            'billing_interval' => 'month',
-            'tax_snapshot' => [
-                'vandar_flow' => 'ipg',
-                'vandar_refund_payment_number' => $paymentNumber,
-                'refund_provider_status' => 'accepted_pending_bank',
-                'vandar_refund_requests' => [[
-                    'id' => 'refund-duplicate-item',
-                    'gateway_transaction_id' => '192203075699',
-                    'amount' => 1200000,
-                    'status' => 'PENDING',
-                ]],
-            ],
-        ]));
+        ])->map(function (array $entry) use ($plan, $paymentNumber): Payment {
+            $tenant = $entry[0];
+            app(CurrentTenant::class)->set($tenant);
+
+            return Payment::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'subscription_id' => $tenant->subscription()->firstOrFail()->getKey(),
+                'plan_id' => $plan->getKey(),
+                'provider' => 'vandar',
+                'provider_payment_id' => $entry[1],
+                'status' => 'refund_pending',
+                'amount' => 1200000,
+                'currency' => 'IRR',
+                'billing_interval' => 'month',
+                'tax_snapshot' => [
+                    'vandar_flow' => 'ipg',
+                    'vandar_refund_payment_number' => $paymentNumber,
+                    'refund_provider_status' => 'accepted_pending_bank',
+                    'vandar_refund_requests' => [[
+                        'id' => 'refund-duplicate-item',
+                        'gateway_transaction_id' => '192203075699',
+                        'amount' => 1200000,
+                        'status' => 'PENDING',
+                    ]],
+                ],
+            ]);
+        });
 
         $this->post(route('payments.vandar.refund.notify'), [
             'id' => 'vandar-refund-duplicate-callback',

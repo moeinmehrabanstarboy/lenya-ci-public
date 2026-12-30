@@ -101,7 +101,10 @@ class StripeRefundService
                 }
 
                 $snapshot = $current->tax_snapshot ?? [];
-                if ($response->clientError()) {
+                $retryableClientResponse = $response->clientError()
+                    && in_array($response->status(), [408, 409, 425, 429], true);
+
+                if ($response->clientError() && ! $retryableClientResponse) {
                     $current->forceFill([
                         'status' => 'refund_failed',
                         'tax_snapshot' => [
@@ -118,7 +121,10 @@ class StripeRefundService
                     'tax_snapshot' => [
                         ...$snapshot,
                         'stripe_refund_reconcile_required' => true,
-                        'stripe_refund_reconcile_reason' => 'provider_response_ambiguous',
+                        'stripe_refund_reconcile_reason' => $retryableClientResponse
+                            ? 'provider_retryable_client_response'
+                            : 'provider_response_ambiguous',
+                        'stripe_refund_error_status' => $response->status(),
                         'stripe_refund_reconcile_requested_at' => now()->toIso8601String(),
                     ],
                 ])->save();
