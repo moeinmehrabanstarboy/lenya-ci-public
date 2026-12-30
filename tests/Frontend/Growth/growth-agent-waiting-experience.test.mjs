@@ -29,6 +29,7 @@ void test('Growth Agent keeps the prompt editable while preventing duplicate req
     );
     assert.match(page, /if \(form\.processing\) \{/);
     assert.match(page, /disabled=\{\s*form\.processing\s*\|\|/);
+    assert.match(page, /preserveState: true/);
     assert.match(page, /preserveScroll: true/);
 });
 
