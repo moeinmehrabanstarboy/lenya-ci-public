@@ -442,3 +442,22 @@
 - New Tests run 52677870218 and MySQL run 52677870219 on ee993 were cancelled before their jobs completed; neither is validation evidence. Earlier full Tests 52675757527 and MySQL 52675761002 passed on previous formatted code 5d67809 and are retained only as prior baseline evidence.
 - NEXT: inspect the full UX artifact. Require 131 mounted components, 131 keyboard smoke pages, zero keyboard accessible-name/focus issues, zero route context failures, zero Axe violations, zero browser/execution errors, zero overflow, zero blocked mutation/external requests. Then run full Tests and MySQL on final harness code.
 NaN
+
+## Strict UX131 keyboard and accessibility retest passed — 2026-12-30
+
+- Workflow 52677870185 on formatted harness SHA ee993632c1706322f735383548dce7e6892e807e completed with conclusion success. Artifact 18210717315 (ux131-page-acceptance) was downloaded and inspected.
+- Report totals:
+  - 131 pages examined and 131/131 mounted.
+  - Desktop RTL/light (1440px): all 131 mounts ready, zero overflow; 131 Axe scans, 3,614 passes and 0 violations.
+  - Mobile LTR/dark (390px): 131/131 ready, 131 Axe scans, 3,540 passes and 0 violations.
+  - Tablet RTL/light (768px): 131/131 ready with zero horizontal overflow.
+  - Axe incomplete checks: 250 for desktop and 250 for mobile; these are inconclusive scans, not violations, and require human review where applicable.
+  - Keyboard smoke: 131/131 pages, 768 Tab stops inspected, zero focus issue pages. Every tested focus target is visible, matches :focus-visible, enabled, and outside aria-hidden/inert ancestors.
+  - Accessible names: 768/768 interactive targets have a name; zero missing-name targets. Login remember checkbox id=remember records native Persian label “مرا به خاطر بسپار”.
+  - Route stack: 121 concrete route records; zero missing web group, explicit auth/guest guard, tenant context, or workspace context. 116 auth routes, 5 guest routes, 10 source-level workspace-permission assertion signals.
+  - Zero browser errors, execution errors, Error Boundary pages, failed render states, horizontal overflow, blocked mutation requests, or blocked external requests.
+- Prior timeout cause is resolved: the earlier attempt ended at page 117 after its 10-minute timeout. Reducing Tab probes to six/page, extending timeout to 12 minutes, and locally fulfilling the optional Google Fonts CSS (while continuing to abort every other external origin) allowed all 131 pages to finish. The successful run is 52677870185; the previous failed run 52675912497 is retained only as historical diagnostic evidence.
+- MySQL workflow 52677960948 on the documentation-only descendant of the same app/test SHA passed all 11 steps, including full Laravel suite and migration rollback/reapply.
+- Full Tests workflow 52677958011 on the same app/test SHA is still running at this checkpoint, with SQLite PHPUnit and Assistant4 browser validation active; no failed steps reported yet.
+- Manual human work remains: screen-reader acceptance, full keyboard journeys after the first six Tab stops/page, visual focus indication, and real authenticated authorization isolation for user/role/workspace/branch combinations. Automated route middleware validation does not replace these manual checks.
+- NEXT: capture the final full Tests result, review any failure artifact if a job fails, and update the main Checkpoint. No branch merges; main remains untouched.
