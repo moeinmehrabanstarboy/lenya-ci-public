@@ -15,6 +15,12 @@ type PageContextActionsDropdownProps = {
     direction: 'ltr' | 'rtl';
 };
 
+type PageActionsPanelPosition = {
+    left: number;
+    top: number;
+    width: number;
+};
+
 export function PageContextActionsDropdown({
     children,
     direction,
@@ -25,6 +31,8 @@ export function PageContextActionsDropdown({
     const triggerRef = useRef<HTMLButtonElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
     const panelId = useId();
+    const [panelPosition, setPanelPosition] =
+        useState<PageActionsPanelPosition | null>(null);
     const isOpen = hovered || pinned;
 
     useEffect(() => {
@@ -59,12 +67,82 @@ export function PageContextActionsDropdown({
         };
     }, [isOpen]);
 
+    useEffect(() => {
+        if (!isOpen) {
+            setPanelPosition(null);
+            return;
+        }
+
+        const updatePanelPosition = () => {
+            const trigger = triggerRef.current;
+            const panel = panelRef.current;
+            if (!trigger || !panel) return;
+
+            const margin = 12;
+            const maxWidth = Math.max(0, window.innerWidth - margin * 2);
+            const panelRect = panel.getBoundingClientRect();
+            const width = Math.max(
+                Math.min(260, maxWidth),
+                Math.min(panelRect.width || panel.scrollWidth, 720, maxWidth),
+            );
+            const height = Math.min(
+                panelRect.height || panel.scrollHeight,
+                Math.max(0, window.innerHeight - margin * 2),
+            );
+            const triggerRect = trigger.getBoundingClientRect();
+            const preferredLeft =
+                direction === 'rtl'
+                    ? triggerRect.right - width
+                    : triggerRect.left;
+            const left = Math.min(
+                Math.max(preferredLeft, margin),
+                Math.max(margin, window.innerWidth - width - margin),
+            );
+            const availableBelow =
+                window.innerHeight - triggerRect.bottom - margin;
+            const availableAbove = triggerRect.top - margin;
+            const openBelow =
+                availableBelow >= height || availableBelow >= availableAbove;
+            // A one-pixel overlap prevents a pointer gap between trigger and panel.
+            const top = openBelow
+                ? Math.min(
+                      triggerRect.bottom - 1,
+                      window.innerHeight - height - margin,
+                  )
+                : Math.max(margin, triggerRect.top - height + 1);
+
+            setPanelPosition((current) =>
+                current &&
+                current.left === left &&
+                current.top === top &&
+                current.width === width
+                    ? current
+                    : { left, top, width },
+            );
+        };
+
+        updatePanelPosition();
+        window.addEventListener('resize', updatePanelPosition);
+        window.addEventListener('scroll', updatePanelPosition, true);
+        return () => {
+            window.removeEventListener('resize', updatePanelPosition);
+            window.removeEventListener('scroll', updatePanelPosition, true);
+        };
+    }, [isOpen, direction]);
+
     function handlePointerEnter(event: PointerEvent<HTMLDivElement>) {
         if (event.pointerType === 'mouse') setHovered(true);
     }
 
     function handlePointerLeave(event: PointerEvent<HTMLDivElement>) {
         if (event.pointerType !== 'mouse') return;
+
+        if (
+            event.relatedTarget instanceof Node &&
+            panelRef.current?.contains(event.relatedTarget)
+        ) {
+            return;
+        }
 
         if (panelRef.current?.contains(document.activeElement) && !pinned) {
             setPinned(true);
@@ -144,10 +222,20 @@ export function PageContextActionsDropdown({
                 className="lenya-page-actions-panel"
                 role="group"
                 data-open={isOpen ? 'true' : 'false'}
+                data-positioned={panelPosition ? 'true' : 'false'}
+                style={
+                    panelPosition
+                        ? {
+                              left: `${panelPosition.left}px`,
+                              top: `${panelPosition.top}px`,
+                              width: `${panelPosition.width}px`,
+                          }
+                        : undefined
+                }
                 aria-label={
                     direction === 'rtl' ? 'گزینه‌های صفحه' : 'Page actions'
                 }
-                aria-hidden={!isOpen}
+                aria-hidden={!isOpen || !panelPosition}
                 onClickCapture={handleActionClick}
             >
                 <div className="lenya-page-actions-panel-inner">{children}</div>

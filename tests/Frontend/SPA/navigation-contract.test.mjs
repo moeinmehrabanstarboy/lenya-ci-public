@@ -700,3 +700,13 @@ void test('RTL viewport scrollbar is explicitly anchored to the left-side readin
         /html\[dir='rtl'\],[\s\S]*?html\[dir='rtl'\] body\s*\{\s*direction:\s*rtl;/,
     );
 });
+
+
+void test('sidebar identity is consolidated in the top navbar and the collapse control is explicit', () => {
+    assert.doesNotMatch(workspaceNavigation, /lenya-workspace-brand-lockup/);
+    assert.match(workspaceNavigation, /lenya-workspace-sidebar-toggle-label/);
+    assert.match(workspaceNavigation, /data-collapsed=\{collapsed \? 'true' : 'false'\}/);
+    assert.match(workspaceSidebarStyles, /@keyframes lenya-sidebar-item-enter/);
+    assert.match(workspaceSidebarStyles, /lenya-workspace-sidebar-toggle-label/);
+    assert.match(workspaceSidebarStyles, /prefers-reduced-motion:\s*reduce/);
+});
