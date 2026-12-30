@@ -13576,3 +13576,19 @@ NaN
 - The temporary formatter-workflow modification was removed from the PR before merge; it is not part of development.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 - Next: refresh tests/MySQL/security/scanner runs for `development` HEAD, address only confirmed failures, then complete local WAMP visual acceptance for RTL/LTR, mobile dock, collapsed sidebar and light/dark themes.
+
+## Lenya Club duplicate-sidebar correction (2026-12-30)
+
+- Active branch: `development`.
+- Verified starting HEAD: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`.
+- Implementation commit: `928f42bd26439b00ad9f818279ca001310f7166b` (`fix(club): prevent duplicate application sidebar`).
+- Root cause: `resources/js/app.tsx` assigned the global `[AppLayout, AssistantShell]` layout to every authenticated page, while all current pages under `resources/js/pages/club/` also rendered their own breadcrumb-aware `AppLayout`. This mounted two complete application shells and therefore two workspace sidebars on Club routes.
+- Correction: the global layout resolver now returns `[AssistantShell]` for `club` and every `club/*` page. The page-level `AppLayout` remains the single shell, preserving each page's explicit breadcrumb configuration and the shared assistant host.
+- Coverage: `/club`, `/club/games`, `/club/games/inventory`, `/club/games/financial`, game attempts, `/club/flame`, `/club/qr`, and `/club/posters`.
+- Files changed in the implementation commit:
+  - `resources/js/app.tsx`
+  - `tests/Frontend/SPA/navigation-contract.test.mjs`
+- Regression coverage: the SPA navigation contract verifies that all TypeScript pages under `resources/js/pages/club/` provide exactly one `AppLayout`, and that the global layout resolver does not mount a second one for Club routes.
+- Validation: GitHub source/tree review completed; the regression test has been added but has not yet been executed in this session. Local `npm run test:frontend:contracts`, `npm run types:check`, `npm run build`, and manual WAMP/browser checks remain outstanding. Exact-head GitHub Actions status must be refreshed before declaring CI passed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- Next: refresh checks for implementation commit `928f42bd26439b00ad9f818279ca001310f7166b`; run the local frontend contract suite/build and visually verify Club routes (including the financial game) at desktop and mobile widths.
