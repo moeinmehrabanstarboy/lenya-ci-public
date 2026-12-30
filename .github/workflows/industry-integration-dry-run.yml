@@ -170,26 +170,15 @@ jobs:
                   $start = $match[1];
                   $name = $matches[1][$index][0];
                   $search = $start + strlen($match[0]);
+                  $offset = 0;
                   $open = null;
-                  $state = 'normal';
-                  for ($i = $search, $n = strlen($source); $i < $n; $i++) {
-                      $c = $source[$i];
-                      $next = $i + 1 < $n ? $source[$i + 1] : '';
-                      if ($state === 'line') { if ($c === "\n") $state = 'normal'; continue; }
-                      if ($state === 'block') { if ($c === '*' && $next === '/') { $state = 'normal'; $i++; } continue; }
-                      if ($state === 'single' || $state === 'double' || $state === 'backtick') {
-                          $end = $state === 'single' ? "'" : ($state === 'double' ? '"' : "`");
-                          if ($c === "\\") { $i++; continue; }
-                          if ($c === $end) $state = 'normal';
-                          continue;
+                  foreach (token_get_all($source) as $token) {
+                      $value = is_array($token) ? $token[1] : $token;
+                      if ($offset >= $search && ! is_array($token) && $token === '{') {
+                          $open = $offset;
+                          break;
                       }
-                      if ($c === '/' && $next === '/') { $state = 'line'; $i++; continue; }
-                      if ($c === '#') { $state = 'line'; continue; }
-                      if ($c === '/' && $next === '*') { $state = 'block'; $i++; continue; }
-                      if ($c === "'") { $state = 'single'; continue; }
-                      if ($c === '"') { $state = 'double'; continue; }
-                      if ($c === "`") { $state = 'backtick'; continue; }
-                      if ($c === '{') { $open = $i; break; }
+                      $offset += strlen($value);
                   }
                   if ($open === null) throw new RuntimeException("Missing method body: ".$name);
                   $end = bodyEnd($source, $open);
