@@ -389,12 +389,6 @@ final class ChequeManagementService
         $baseCurrency = strtoupper((string) $organization->currency);
         $accountCurrency = strtoupper((string) $bankAccount->currency);
 
-        if (! in_array($accountCurrency, [$chequeCurrency, $baseCurrency], true)) {
-            throw ValidationException::withMessages([
-                'cheque' => 'ارز حساب بانکی باید با ارز چک یا ارز مبنای سازمان یکسان باشد.',
-            ]);
-        }
-
         $this->currencyPolicy->assertCurrency($accountCurrency);
 
         // SQLite may hydrate DECIMAL as a float while MySQL returns a string.

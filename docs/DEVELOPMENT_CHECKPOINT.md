@@ -12792,67 +12792,90 @@ NaN
 - Full `npm run build` must still be verified by CI and the local WAMP checkout; no full build pass is claimed from this static check.
 
 
+## Payroll default cost-center onboarding — merged into development (2026-12-30)
 
-## Settings experience polish and automatic privacy-safe telemetry — 2026-12-30
+- Feature branch: `feature/payroll-cost-center-onboarding`; preserved source HEAD: `abf735b57a99f379c428a7391a10c742b88649e8`.
+- Implementation commit: `389ae05d754cfdde2ef8cab474210d3cae10d0bc`.
+- PR #194: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/194 — closed and merged into `development`.
+- Merge commit: `d392fdea56daa8bd104a84f2e6c0fdd006802cd5`; development before merge: `2ee2f8932873b9918c77e4f277f6c6e9f605f135`.
+- Added a missing-default cost-center guide to payroll employee registration; it links to the workspace ledger cost-center section. The ledger carries a fixed `return=payroll` context, redirects to the cost-center anchor after successful creation, and displays a return link to the payroll personnel section.
+- Added regression tests in `tests/Feature/Financial/LedgerTransactionTest.php`, `tests/Feature/Financial/AutomaticCostCenterCodeTest.php`, and `tests/Frontend/Financial/financial-module-contract.test.mjs`.
+- Exact implementation-head CI snapshot: Security Audit run `52819377031` **success**; Tests run `52819376705` **in progress** at this checkpoint (full SQLite PHPUnit suite running); Operations MySQL run `52819376677` **in progress** (MySQL migrations succeeded; full MySQL suite running). No complete-suite, frontend build, or browser pass is claimed.
+- No local WAMP/manual browser verification was performed in this environment.
+- `main` remained at `0339f608ea3055254128e7008210a1311838a14d`, unchanged. Source branch remains preserved; no other branch was merged.
+- Next: refresh exact-head CI results, address only evidence-backed failures, then verify in local WAMP that the no-default guide, create-and-return flow, and back link work as expected.
 
-- Branch: `feature/settings-experience-polish`.
-- Base at branch creation: `e98f0fe5c97c42ba8c8deb18fa56944110db9636` (the `development` HEAD verified at task start).
-- Implementation HEAD before this checkpoint update: `4a936553e9d4e3677e99ff3a0ff72d29501bf0f1`.
-- Completed on this branch:
-  - Reworked the profile form to collect first name and last name separately while persisting the existing `users.name` field; compact, centered, responsive fields and email/password controls.
-  - Standardized security password inputs and the reusable password reveal button to compact dimensions.
-  - Added distinct Lucide icons for profile, security, privacy/data, product feedback, and appearance navigation; centered the settings content.
-  - Rebuilt the privacy page around transparent automatic collection of allowlisted structured product-usage events; removed the consent toggle and its update endpoint.
-  - Enabled event recording for active accounts without checking the legacy analytics-consent timestamp. Kept the strict structured event allowlist; free-form text, conversation content, passwords, arbitrary properties and session fingerprints are not added to analytics exports.
-  - Updated admin intelligence cohorts, Customer 360 adoption summaries, workspace profile metrics, account data exports, and fa/en/zh/fr/ru translations to use automatic tracking.
-  - Added pointer/keyboard modality handling so pointer clicks do not leave a blue focus decoration while keyboard navigation retains visible focus indicators.
-- Main implementation files changed:
-  - `app/Http/Controllers/PlatformAdmin/PlatformIntelligenceController.php`
-  - `app/Http/Controllers/Settings/PrivacySettingsController.php`
-  - `app/Http/Middleware/HandleInertiaRequests.php`
-  - `app/Services/PlatformIntelligence/PlatformIntelligenceMetrics.php`
-  - `app/Services/PlatformIntelligence/RecordPlatformIntelligenceEvent.php`
-  - `resources/css/app.css`, `resources/js/app.tsx`
-  - `resources/js/components/password-input.tsx`
-  - `resources/js/layouts/settings/layout.tsx`
-  - `resources/js/lib/locale.ts`
-  - `resources/js/pages/admin/intelligence/customer.tsx`, `resources/js/pages/admin/intelligence/index.tsx`
-  - `resources/js/pages/settings/privacy.tsx`, `resources/js/pages/settings/profile.tsx`, `resources/js/pages/settings/security.tsx`
-  - `routes/settings.php`
-  - Settings, privacy, platform-intelligence and browser contract tests under `tests/`.
-- CI findings and current status:
-  - Earlier `tests` and `scanner-browser` runs failed before their suites started because `PrivacySettingsController.php` lacked its class-closing brace after removal of the obsolete consent update method.
-  - Fixed in commit `4a936553e9d4e3677e99ff3a0ff72d29501bf0f1`; the controller brace count was verified balanced.
-  - On that commit, the latest observed `tests` quality job was in progress, `security-audit` completed successfully, and `operations-mysql` was in progress. These are not recorded as a full test/build pass.
-  - No local WAMP test run, browser acceptance run, or production build has been performed from this environment.
-- At checkpoint time, current `development` HEAD was `60de019ba73ee02979edf5b08cb4bf05d15ada73`; it advanced after this branch was created. The branch was intentionally kept on its own base; no merge or rebase was performed.
+### Payroll cost-center integration — CI result refresh (2026-12-30)
+
+- Merge remains verified: PR #194, merge commit `d392fdea56daa8bd104a84f2e6c0fdd006802cd5`; current branch `development`.
+- Security Audit run `52819377031`: **success**.
+- Full SQLite PHPUnit run `52819376705`: **failure** — 2,423 tests, 28,205 assertions, 6 errors, 5 failures, 37 skipped.
+  - Errors: four delivery-workflow validations in `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`, and two bank-reconciliation currency validations in `tests/Feature/Operations/SharedOperationsServiceTest.php`.
+  - Failures: two personal-workspace access expectations in `tests/Feature/Financial/AdvancedFinancialWorkspaceAvailabilityTest.php`; two cheque currency expectations in `tests/Feature/Financial/ChequeManagementTest.php`; and one industry-workflow item-count expectation in `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`.
+  - None of the reported failing test files are among PR #194's changed files. The IndustryWorkflows test file is also where the independent development-only commit `2ee2f8932873b9918c77e4f277f6c6e9f605f135` changed the test fixture/behavior.
+  - The suite stopped at its PHPUnit gate; frontend contract tests, TypeScript and build steps were skipped. Do not claim they passed.
+- Operations MySQL run `52819376677`: **in progress** at this refresh; MySQL 8.4 migrations succeeded and the full MySQL Laravel suite was still running. No final pass is claimed.
+- Local WAMP/browser acceptance has not been performed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
-- Remaining: obtain the current feature-branch CI results, fix any new failures, run the WAMP/browser acceptance checks, then request explicit approval before any merge. No PR was opened and no branch was merged.
 
 
+## Shared Persian date-picker modal — integrated (2026-12-30)
 
-### Settings branch follow-up validation — 2026-12-30
-
-- Latest source commit: `572a77d7e69d0257169a53677f6ccde696b78a25`.
-- Follow-up changes after the previous checkpoint:
-  - Expanded pointer modality handling so ordinary keyboard input (not only Tab) switches back to keyboard focus mode.
-  - Suppressed pointer-focused decoration for both `:focus-visible` and `:focus:not(:focus-visible)`; keyboard focus indicators remain available.
-  - Corrected the closing delimiter in the privacy frontend contract test before the latest test run.
-- Latest validation observed on source commit `572a77d7e69d0257169a53677f6ccde696b78a25`:
-  - Security Audit run `52821207924`: **success**.
-  - Tests run `52821207903`: queued/pending; no test-suite result yet.
-  - Operations MySQL run `52821208037`: in progress.
-  - An earlier test run on `4a936553e9d4e3677e99ff3a0ff72d29501bf0f1` remained in the full SQLite PHPUnit suite when last checked; it predates the frontend test delimiter correction and is not treated as final validation.
-- Controller syntax issue that previously blocked bootstrap was fixed and the PHP class brace counts were rechecked. No completed PHP/full-suite/frontend build pass is claimed yet.
-- Latest observed `development` HEAD: `60de019ba73ee02979edf5b08cb4bf05d15ada73`; this branch remains isolated on its original base and was not rebased.
-- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
-- No PR, merge, or deployment was performed. Next step: inspect the latest test and MySQL workflow outcomes, fix any newly reported regressions, and run the local WAMP/browser acceptance checks.
+- Source branch: `feature/global-date-picker-modal`; source head before synchronization: `668443215e481d61fc69c3d1f9a0df811dbf5c40`.
+- Target branch: `development`, starting head `2104ac58cbc3b44cc92637fc5ccface4578bbc52`.
+- Both shared Persian date and datetime fields now default to the existing body-level calendar modal rather than an in-card popover. The overlay remains centered above page content with a dimmed/blurred backdrop, accessible modal semantics, focus trap, Escape/outside-close, body scroll lock and trigger-focus restoration. Reduced-motion users close without waiting for transition events.
+- Payroll time-entry date field is covered by the shared PersianCalendar contract; no route-specific override was added.
+- Canonical ISO date/time values, Persian calendar conversion, min/max validation, and non-Persian native controls are preserved.
+- Security Audit for implementation/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120`: **success**.
+- Full Tests on that commit failed with six PHPUnit errors and five failures. The same 11 failures were already present on the task base commit `2f62e4e128ca0f21ceb910ed61ccaede5161e359`; affected areas are IndustryWorkflows, Financial and SharedOperations, not the calendar files. The frontend contract step was not reached after the PHPUnit gate.
+- Operations MySQL run `52819891529` was still in progress at last poll; no pass is claimed. Local Node/formatter/TypeScript/build and manual WAMP browser checks were unavailable.
+- Development history is reconciled with a normal merge commit; no rebase or force push.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
 
 
+## Shared Persian date-picker modal — final integration record (2026-12-30)
 
-### Final branch synchronization snapshot — 2026-12-30
+- PR #195: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/195 — **closed and merged** into `development`.
+- Merge commit: `441056f82d6b9b69e902de0149cc7fff2cfdf39f`; first parent `2104ac58cbc3b44cc92637fc5ccface4578bbc52`; second parent `e459f5d334270b3df94560ddb2ef99978480ae67`.
+- Source branch `feature/global-date-picker-modal` remains preserved at `e459f5d334270b3df94560ddb2ef99978480ae67`.
+- Delivered: global Persian date/date-time default is now the body-level modal/portal with dimmed/blurred backdrop; reduced-motion close is immediate; payroll time-entry field is covered by the PersianCalendar contract.
+- Verified on merged development: both shared date-field default declarations are `modal`, no default remains `popover`, and the payroll time-entry assertion is present.
+- Security Audit on merge commit run `52821978041`: **success**.
+- Merge-head workflows at last poll: Frontend Format `52821978312` in progress; Tests `52821978178` pending; Operations MySQL `52821978538` in progress; UX 131-page browser acceptance `52821978183` in progress. No pass is claimed for outstanding checks.
+- Full SQLite suite on feature code/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120`: 6 errors and 5 failures; the exact same 11 failures were reproduced on the original base commit `2f62e4e128ca0f21ceb910ed61ccaede5161e359`. Failures are confined to IndustryWorkflows, Financial and SharedOperations; the frontend contract step did not run after the PHP gate failed.
+- After merge, development commit `c649166e85c429329cd7cba756ca434d4598fa1d` applied a formatting-only reflow to the new payroll contract assertion; it was preserved.
+- Local WAMP/browser acceptance was not performed. Verify `/workspaces/11/payroll/time-entries` and another date-containing form for modal layering, date selection, outside click, Escape, Tab/focus return and scroll restoration.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No rebase, force push, branch deletion or history rewrite.
 
-- Final verification observed `development` at `2104ac58cbc3b44cc92637fc5ccface4578bbc52`.
-- Compared with the feature branch HEAD before this checkpoint-only update (`7842453f33f6b536963b65bb04397f4bf8a5b1a7)), GitHub reports the branches as diverged: feature **15 ahead / 11 behind**.
-- The feature work remains isolated; no merge, rebase, or cherry-pick was performed. The 11 newer development commits need reconciliation before any future merge, under a separate explicit instruction.
-- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+### Post-merge CI status refresh — 2026-12-30
+
+- Confirmed PR #195 is merged at `441056f82d6b9b69e902de0149cc7fff2cfdf39f`; this is the feature integration commit, while the current development branch subsequently received checkpoint commit `4e7580f1c18cbd5060e9adc533d3d232bb552f15`.
+- On the exact merge commit: Frontend Format run `52821978312` **success**; Security Audit run `52821978041` **success**; Tests run `52821978178` **cancelled**; Operations MySQL run `52821978538` **cancelled**; UX browser acceptance run `52821978183` remained **in progress** at last poll.
+- The feature branch's push runs on source head `e459f5d334270b3df94560ddb2ef99978480ae67` remained in progress at last poll for Tests (`52821725238`) and Operations MySQL (`52821725057`); its Security Audit (`52821725023`) succeeded.
+- The full SQLite suite did complete on implementation/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120` and returned 6 errors / 5 failures. The same 11 failures were independently present on the task's original base `2f62e4e128ca0f21ceb910ed61ccaede5161e359`; all affected tests are outside the calendar code/test paths. The frontend contract stage was skipped because PHPUnit failed first.
+- No passing result is claimed for the cancelled Tests/MySQL merge-head workflows or the still-running UX browser workflow.
+- Current task checkpoint refresh is documentation-only; it does not change the merged implementation.
+
+
+## Settings experience polish — staged merge into development (2026-12-30)
+
+- Feature source branch: `feature/settings-experience-polish`.
+- Feature commit at synchronization: `8654fc22263b3fc094970bfa6a21b95713481d01`.
+- Latest development parent included in this integration: `9a22ecd7def1cca84c677af5554146e0b462e00f`.
+- Merge base: `e98f0fe5c97c42ba8c8deb18fa56944110db9636`. Branches had no overlapping application or test files; only this checkpoint required a content-level combination.
+- Implemented:
+  - Separate first-name and last-name fields mapped back to the existing `users.name` persistence field; compact centered profile controls.
+  - Compact security password fields and reusable password-reveal controls.
+  - Distinct icons and centered navigation for profile, security, privacy/data, product feedback and appearance.
+  - Privacy page redesigned to explain automatic structured product-usage event collection; removed opt-in switch and its update endpoint.
+  - Event recording, admin analytics cohorts, Customer 360 usage, and account data export now align with automatic structured collection for enabled accounts. Arbitrary/free-form input, conversation content, passwords, session fingerprints and arbitrary event properties remain outside telemetry.
+  - Updated translations and frontend contracts, plus pointer/keyboard-aware focus styling to prevent pointer clicks from leaving unwanted blue focus decoration while preserving keyboard focus.
+- Validation snapshot from feature CI before synchronization:
+  - Security Audit run `52821207924`: success.
+  - Full SQLite PHPUnit run `52820809390` on earlier implementation SHA `4a936553e9d4e3677e99ff3a0ff72d29501bf0f1`: 2,422 tests, 5 errors and 5 failures. One failure was this feature's account-export assertion assuming the new event would be first; corrected in feature commit `8654fc22263b3fc094970bfa6a21b95713481d01` by selecting the exported event by UUID. The remaining reported failures/errors were in unrelated Financial, Operations and Industry Workflows tests; rerun on the synchronized branch is required.
+  - MySQL rollback/reapply run `52820809285` stopped at the existing `2026_12_01_245000_repair_waitlist_entry_scope_keys` migration: MySQL 8.4 refused to drop `gaming_waitlist_entries_scope_id_unique` while it was needed by a foreign-key constraint. This migration is outside the feature's changed-file set.
+  - No successful full-suite or production build is claimed. WAMP/manual browser validation remains outstanding.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d` and is untouched.
+- This commit only synchronizes the feature branch with the latest development history; the development branch ref has not yet been moved. Complete a PR/CI review before the final merge.
+

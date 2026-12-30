@@ -55,6 +55,191 @@ final class IndustryWorkflowCatalog
     ];
 
     /** @return array<string, array<string, mixed>> */
+private const REPORT_EXPORT_FIELD_ALLOWLISTS = [
+        'auto_service' => [
+            'service_order' => [
+                'vehicle_model', 'odometer', 'service_bay_name', 'duration_minutes',
+                'estimate_reference', 'customer_approval_reference',
+                'quality_check_reference', 'manufacturing_order_reference', 'manufacturing_product_sku',
+                'delivery_reference', 'delivered_on', 'promised_date',
+            ],
+            'part_request' => [
+                'service_order_reference', 'part_reference', 'requested_quantity', 'unit',
+                'required_by_stage',
+            ],
+            'labor_entry' => ['service_order_reference'],
+        ],
+        'sports_facility' => [
+            'membership' => ['plan_name', 'start_date', 'end_date', 'sessions_included'],
+            'facility_booking' => [
+                'facility_name', 'capacity', 'service_category', 'scheduled_at',
+                'duration_minutes', 'booking_reference', 'attendance_reference',
+            ],
+            'attendance_entry' => [
+                'booking_reference', 'attendance_date', 'attendance_result',
+            ],
+        ],
+        'medical_practice' => [
+            'appointment' => ['appointment_type', 'scheduled_at', 'duration_minutes', 'confirmation_reference', 'attendance_reference'],
+        ],
+        'bakery_grains' => [
+            'production_batch' => [
+                'product_name', 'formula_reference', 'production_lot', 'input_material_reference',
+                'quality_check_reference', 'planned_quantity', 'actual_quantity', 'waste_quantity',
+                'unit', 'production_date', 'best_before', 'sale_reference',
+            ],
+        ],
+        'distribution' => [
+            'delivery_run' => ['route_name', 'vehicle_label', 'dispatch_date', 'stop_count', 'dispatch_slip_reference'],
+            'delivery_stop' => [
+                'run_reference', 'stop_sequence', 'order_reference', 'quantity_delivered',
+                'quantity_returned', 'proof_of_delivery_reference',
+            ],
+        ],
+        'recycling' => [
+            'material_lot' => [
+                'material_group', 'net_weight', 'weight_unit', 'quality_grade',
+                'weigh_ticket_reference', 'supplier_reference', 'settled_on',
+            ],
+        ],
+        'insurance_agency' => [
+            'policy_record' => [
+                'insurer_name', 'policy_type', 'policy_reference', 'insurer_quote_reference',
+                'effective_date', 'expires_on', 'renewal_due_on',
+            ],
+            'claim_case' => ['claim_reference', 'policy_reference', 'reported_on'],
+        ],
+        'property_agency' => [
+            'property_listing' => [
+                'property_reference', 'property_type', 'city_area', 'area_sqm',
+                'bedrooms', 'visit_at', 'listing_purpose', 'listing_reference',
+            ],
+        ],
+        'wood_mdf' => [
+            'production_job' => [
+                'board_material', 'thickness_mm', 'length_mm', 'width_mm', 'sheet_count',
+                'edge_finish', 'waste_percent', 'work_order_reference', 'formula_reference',
+                'quotation_reference', 'customer_approval_reference', 'material_issue_reference',
+                'material_grade', 'quality_check_reference', 'delivery_reference', 'delivery_date',
+            ],
+        ],
+        'stone_processing' => [
+            'stone_job' => [
+                'stone_type', 'finish_type', 'length_mm', 'width_mm', 'thickness_mm',
+                'diameter_mm', 'area_sqm', 'quality_check_reference', 'quantity', 'unit',
+            ],
+        ],
+        'currency_exchange' => [
+            'exchange_service_case' => ['service_reference', 'requested_service'],
+        ],
+        'beauty_clinic' => [
+            'appointment' => [
+                'service_name', 'room_name', 'service_code', 'scheduled_at',
+                'duration_minutes', 'service_completion_reference',
+            ],
+            'service_package' => ['package_name', 'sessions_included', 'valid_until'],
+        ],
+        'print_service' => [
+            'print_job' => [
+                'print_product', 'paper_size', 'color_mode', 'page_count',
+                'copy_count', 'finishing_type', 'promised_date',
+            ],
+        ],
+        'hvac_service' => [
+            'service_order' => [
+                'equipment_category', 'equipment_reference', 'serial_number',
+                'site_location', 'warranty_reference',
+            ],
+        ],
+        'catering_service' => [
+            'catering_order' => [
+                'event_reference', 'event_date', 'guest_count', 'menu_reference',
+                'delivery_time', 'preparation_reference', 'food_safety_check_reference',
+            ],
+        ],
+        'general_manufacturing' => [
+            'production_job' => [
+                'product_name', 'planned_quantity', 'actual_quantity',
+                'waste_quantity', 'quality_check_reference', 'manufacturing_order_reference',
+                'manufacturing_product_sku', 'unit',
+            ],
+        ],
+        'car_wash' => [
+            'service_order' => [
+                'vehicle_type', 'service_name', 'visit_sequence',
+                'service_price_reference', 'duration_minutes',
+            ],
+            'wash_membership' => ['plan_name', 'visits_included', 'valid_until'],
+        ],
+        'after_sales' => [
+            'support_case' => [
+                'product_name', 'serial_number', 'warranty_reference',
+                'purchase_reference', 'resolution_type',
+            ],
+        ],
+        'contracting_projects' => [
+            'contract_record' => [
+                'contract_reference', 'contract_type', 'site_location', 'start_date',
+                'due_date', 'progress_percent', 'milestone_reference', 'approval_reference',
+            ],
+        ],
+        'food_retail' => [
+            'food_lot' => [
+                'product_reference', 'lot_reference', 'supplier_reference', 'received_on',
+                'expires_on', 'quantity_received', 'unit', 'quality_reference',
+            ],
+            'food_batch' => [
+                'product_reference', 'recipe_reference', 'batch_reference', 'planned_quantity',
+                'actual_quantity', 'waste_quantity', 'unit', 'production_date',
+                'best_before', 'quality_check_reference',
+            ],
+        ],
+        'general_service' => [
+            'service_case' => ['service_category', 'requested_for'],
+        ],
+        'hair_salon' => [
+            'appointment' => [
+                'service_name', 'staff_schedule_reference', 'membership_reference',
+                'scheduled_at', 'duration_minutes', 'service_package_reference',
+                'staff_commission_reference', 'reminder_reference', 'service_price_reference',
+            ],
+            'service_package' => [
+                'package_name', 'included_sessions', 'valid_from', 'valid_until',
+                'membership_reference',
+            ],
+        ],
+        'retail_trade' => [
+            'item_specification' => [
+                'sku_reference', 'brand', 'model', 'variant', 'size', 'color',
+                'material', 'grade', 'unit', 'packaging_unit', 'warranty_reference', 'expires_on',
+            ],
+            'auto_part' => [
+                'sku_reference', 'part_number', 'oem_reference',
+                'vehicle_fitment_reference', 'brand', 'supplier_reference',
+            ],
+            'valuable_item' => [
+                'sku_reference', 'material', 'weight_grams', 'purity_reference',
+                'stone_reference', 'serial_number', 'custody_reference',
+            ],
+            'expiry_lot' => [
+                'sku_reference', 'lot_reference', 'received_on', 'expires_on',
+                'quantity_received', 'unit',
+            ],
+            'measured_goods' => [
+                'sku_reference', 'measurement_kind', 'measured_quantity', 'unit',
+                'width_mm', 'length_mm', 'weight_kg', 'grade',
+            ],
+            'special_order' => [
+                'sku_reference', 'requested_variant', 'quantity_requested',
+                'unit', 'expected_ready_on', 'order_reference',
+            ],
+            'assembly_job' => [
+                'device_reference', 'target_model', 'assembly_reference',
+                'technician_reference', 'quality_check_reference', 'warranty_reference',
+            ],
+        ],
+    ];
+
     public static function domains(): array
     {
         return [
@@ -1012,4 +1197,27 @@ final class IndustryWorkflowCatalog
 
         return $record['transitions'][$status] ?? [];
     }
+
+    /**
+     * @return array<string, string> field key => localized label
+     */
+    public static function reportExportFields(string $domain, string $recordType): array
+    {
+        $record = self::forRecordType($domain, $recordType);
+        $schemaFields = $record['fields'] ?? [];
+        $allowlist = self::REPORT_EXPORT_FIELD_ALLOWLISTS[$domain][$recordType] ?? [];
+        $safe = [];
+
+        foreach ($allowlist as $key) {
+            $field = $schemaFields[$key] ?? null;
+            if (! is_array($field) || in_array($field['type'] ?? null, ['textarea', 'richtext', 'file'], true)) {
+                continue;
+            }
+
+            $safe[$key] = (string) ($field['label'] ?? $key);
+        }
+
+        return $safe;
+    }
+
 }

@@ -18,6 +18,7 @@ Only the following branches may receive new assistant development work:
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
 | Owner-directed Growth leads UI | Presentation-only refinement of `/admin/growth/leads` | `feature/growth-leads-layout` | No PR requested |
 | Owner-assigned Docs loading UX | Non-blocking public Docs navigation, catalog reuse and scoped validation | `feature/docs-nonblocking-loading` | Merged PR #187 (2026-12-30); source branch preserved |
+| Owner-assigned shared date-picker modal UX | Global Persian date/date-time modal overlay across shared form controls, including payroll time entries | `development` (integrated) | Merged PR #195 (2026-12-30); source branch preserved |
 | Owner-directed announcements inbox UI | Stable announcement-card geometry across inbox filters and accessible request state | `feature/announcements-filter-card-stability` | Merged PR #191 (2026-12-30); source branch preserved |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
@@ -366,3 +367,17 @@ The owner explicitly requested integration of `feature/announcements-filter-card
 - Merged source head: `ccf93f45737af6b5ca8ce6303e400ca50534de3b`; source branch remains preserved for audit/recovery.
 - The feature is no longer an active branch exception. Follow-up implementation belongs on `development` unless explicitly reassigned.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+## Shared Persian date-picker modal — integrated (2026-12-30)
+
+The owner explicitly authorized integration of `feature/global-date-picker-modal` into `development`. Shared Persian date/date-time inputs now open the existing fixed, body-level modal by default instead of an in-card popover. The payroll time-entry date field is covered by a focused regression contract. The source branch remains preserved for audit/recovery, and follow-up work belongs on `development`. `main` remains untouched.
+
+
+### Shared Persian date-picker modal — PR #195 integration record
+
+- PR #195: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/195 — **closed and merged** into `development`.
+- Merge commit: `441056f82d6b9b69e902de0149cc7fff2cfdf39f`.
+- Source branch `feature/global-date-picker-modal` remains preserved at `e459f5d334270b3df94560ddb2ef99978480ae67`.
+- All follow-up implementation belongs on `development`.
+- `main` remained `0339f608ea3055254128e7008210a1311838a14d`, unchanged.

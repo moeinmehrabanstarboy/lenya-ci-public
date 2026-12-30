@@ -711,15 +711,22 @@ export default function IndustryWorkflowsIndex({
                             {workspace.name} · {branch.name}
                         </p>
                     </div>
-                    <Button variant="outline" asChild>
-                        <Link href="/dashboard">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={`/workspaces/${workspace.id}/branches/${branch.id}/industry-workflows/reports`}>
+                                گزارش‌های عملیاتی
+                            </Link>
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <Link href="/dashboard">
                             <ArrowRight
                                 className="ml-2 size-4"
                                 aria-hidden="true"
                             />
                             بازگشت به داشبورد
                         </Link>
-                    </Button>
+                        </Button>
+                    </div>
                 </header>
 
                 {!canManage && (

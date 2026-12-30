@@ -15,6 +15,9 @@ final class IndustryWorkflowItem extends Model
         'tenant_id',
         'workspace_id',
         'branch_id',
+        'linked_sales_order_id',
+        'linked_product_id',
+        'linked_supplier_party_id',
         'domain_key',
         'record_type',
         'reference',
@@ -45,6 +48,9 @@ final class IndustryWorkflowItem extends Model
             'amount' => 'decimal:4',
             'details' => 'array',
             'revision' => 'integer',
+            'linked_sales_order_id' => 'integer',
+            'linked_product_id' => 'integer',
+            'linked_supplier_party_id' => 'integer',
         ];
     }
 

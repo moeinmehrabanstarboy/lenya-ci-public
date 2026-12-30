@@ -872,6 +872,28 @@ export default function WorkspacePayrollIndex(props: Props) {
                                                     ),
                                                 )}
                                             </select>
+                                            {!props.costCenters.some(
+                                                (item) => item.branch_id === null,
+                                            ) ? (
+                                                <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm">
+                                                    <p className="text-muted-foreground">
+                                                        مرکز هزینه پیش‌فرضی برای این فضای کاری تعریف نشده است.
+                                                        برای اینکه بتوانید مرکز هزینه مشترک را به پرسنل اختصاص دهید،
+                                                        ابتدا آن را در بخش مراکز هزینه ایجاد کنید.
+                                                    </p>
+                                                    <Link
+                                                        href={
+                                                            '/workspaces/' +
+                                                            workspace.id +
+                                                            '/ledger?return=payroll#cost-centers'
+                                                        }
+                                                        className="mt-2 inline-flex min-h-10 items-center gap-2 font-medium text-primary hover:underline"
+                                                    >
+                                                        مدیریت و ایجاد مرکز هزینه
+                                                        <ArrowRight className="size-4" />
+                                                    </Link>
+                                                </div>
+                                            ) : null}
                                         </div>
                                         <Button
                                             type="submit"

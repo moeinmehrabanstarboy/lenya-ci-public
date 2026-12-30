@@ -189,6 +189,11 @@ function DateCalendar({
 
     function requestClose() {
         if (presentation === 'modal') {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                onClose();
+                return;
+            }
+
             setModalVisible(false);
             return;
         }
@@ -256,7 +261,7 @@ function DateCalendar({
             className={
                 presentation === 'modal'
                     ? cn(
-                          'relative w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-[1.75rem] border border-border bg-popover text-popover-foreground shadow-2xl transition-[opacity,transform] duration-200 ease-out',
+                          'relative w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-[1.75rem] border border-border bg-popover text-popover-foreground shadow-2xl transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none',
                           modalVisible
                               ? 'translate-y-0 scale-100 opacity-100'
                               : 'translate-y-3 scale-[0.97] opacity-0',
@@ -391,7 +396,7 @@ function DateCalendar({
         <div
             data-slot="persian-date-calendar-overlay"
             className={cn(
-                'fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[3px] transition-opacity duration-200 ease-out',
+                'fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[3px] transition-opacity duration-200 ease-out motion-reduce:transition-none',
                 modalVisible ? 'opacity-100' : 'opacity-0',
             )}
             onClick={(event) => {
@@ -535,7 +540,7 @@ function PersianDateField({
     'aria-label': ariaLabel,
     'aria-invalid': ariaInvalid,
     'aria-describedby': ariaDescribedBy,
-    calendarPresentation = 'popover',
+    calendarPresentation = 'modal',
 }: {
     value: string;
     onValueChange: (value: string) => void;
@@ -725,7 +730,7 @@ export function PersianDateInput(props: PersianDateInputProps) {
         name,
         value,
         defaultValue,
-        calendarPresentation = 'popover',
+        calendarPresentation = 'modal',
         onChange,
         min,
         max,
