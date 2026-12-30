@@ -1504,8 +1504,43 @@ class ChequeManagementTest extends TestCase
         $this->assertDatabaseHas('financial_bank_transactions', [
             'id' => $bankTransactionId,
             'status' => 'matched',
-            'matched_ledger_entry_id' => $payment->journal_entry_id,
+            'matched_ledger_entry_id' => null,
         ]);
+
+        $reconciliation = DB::table('financial_bank_cheque_reconciliations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bank_transaction_id', $bankTransactionId)
+            ->first();
+
+        $this->assertNotNull($reconciliation);
+        $this->assertSame(1, (int) $reconciliation->allocation_count);
+        $this->assertSame('JPY', $reconciliation->currency);
+
+        $reconciliationItem = DB::table('financial_bank_cheque_reconciliation_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reconciliation_id', $reconciliation->id)
+            ->first();
+
+        $this->assertNotNull($reconciliationItem);
+        $this->assertSame((int) $payment->journal_entry_id, (int) $reconciliationItem->journal_entry_id);
+        $this->assertSame('440.0000', (string) $reconciliationItem->amount);
+
+        app(FinancialDocumentService::class)->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+
+        $this->assertSame(
+            1,
+            DB::table('financial_bank_cheque_reconciliations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bank_transaction_id', $bankTransactionId)
+                ->count(),
+        );
     }
 
     public function test_outgoing_cheque_supports_a_third_bank_currency_and_reconciliation(): void
@@ -1703,8 +1738,43 @@ class ChequeManagementTest extends TestCase
         $this->assertDatabaseHas('financial_bank_transactions', [
             'id' => $bankTransactionId,
             'status' => 'matched',
-            'matched_ledger_entry_id' => $payment->journal_entry_id,
+            'matched_ledger_entry_id' => null,
         ]);
+
+        $reconciliation = DB::table('financial_bank_cheque_reconciliations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('bank_transaction_id', $bankTransactionId)
+            ->first();
+
+        $this->assertNotNull($reconciliation);
+        $this->assertSame(1, (int) $reconciliation->allocation_count);
+        $this->assertSame('JPY', $reconciliation->currency);
+
+        $reconciliationItem = DB::table('financial_bank_cheque_reconciliation_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reconciliation_id', $reconciliation->id)
+            ->first();
+
+        $this->assertNotNull($reconciliationItem);
+        $this->assertSame((int) $payment->journal_entry_id, (int) $reconciliationItem->journal_entry_id);
+        $this->assertSame('550.0000', (string) $reconciliationItem->amount);
+
+        $documents->matchBankTransactionToCheque(
+            (int) $workspace->getKey(),
+            $bankTransactionId,
+            $owner,
+        );
+
+        $this->assertSame(
+            1,
+            DB::table('financial_bank_cheque_reconciliations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bank_transaction_id', $bankTransactionId)
+                ->count(),
+        );
 
         $analytics = $documents->analytics((int) $workspace->getKey(), $owner);
         $bankBalance = collect($analytics['bankBalances'])->firstWhere('accountId', $bankAccount->getKey());
