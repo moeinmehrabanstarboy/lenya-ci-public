@@ -34,12 +34,12 @@
 
 - Initial focused workflow [52802453838](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802453838): **20 passed / 1 failed**, due to a stale assertion for the previous moveUp/moveDown editor buttons.
 - Corrected focused workflow [52802637850](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802637850): **21 passed / 0 failed**. After the visibility recovery controls and touch-pointer refinements, exact-head focused workflow [52803809404](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809404) passed **22/22**. Dependency security audit [52803809171](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809171): **success**.
-- Full repository Tests [52803809589] and Operations MySQL [52803809424] were still running at the latest observation; no whole-suite pass is claimed.
+- Full repository Tests [52803809589] and Operations MySQL [52803809424] remain in progress at the latest observation; migrations on MySQL 8.4 have passed, but the full Laravel suite and rollback/reapply checks have not yet completed. No whole-suite pass is claimed.
 - WAMP/manual browser and mobile-device acceptance have not been performed in this session. No browser pass is claimed.
 
 ## Guardrails and next action
 
 - All work remains on `feature/dashboard-hover-layout-controls`, based on the verified development snapshot.
 - `development` and `main` were not modified. No PR, merge, rebase, cherry-pick or branch deletion was performed.
-- Current development verification: HEAD is `bed7a174e5e8e90fa0250237c92eca33542ba930`, 21 commits beyond this branch's base. The branch remains isolated at merge-base `9a8701728fbc5b0170bba6ebec8936a3c5999948`; do not synchronize or rebase it without owner instruction.
-- Next: verify the corrected focused workflow, address any remaining scope-specific failures, and hand off local pull/test instructions.
+- Current development verification: HEAD is `fb65ca39eddf754dffad4951d70f19973e8f3b9a`, 22 commits beyond this branch's base. The branch remains isolated at merge-base `9a8701728fbc5b0170bba6ebec8936a3c5999948`; no sync or rebase was performed.
+- Next: record final full-suite / MySQL conclusions when those runs finish, then hand off local pull/test instructions.
