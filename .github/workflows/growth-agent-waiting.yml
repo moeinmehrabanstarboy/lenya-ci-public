@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - feature/growth-agent-nonblocking-wait
+    - development
     paths:
       - 'resources/js/pages/admin/growth/agent/**'
       - 'resources/css/growth-agent-experience.css'
