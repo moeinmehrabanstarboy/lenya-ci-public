@@ -118,3 +118,21 @@ Implement Stage 2 in the shared primitive style layer: refine Button press/hover
 - Current observed development remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; main remains `0339f608ea3055254128e7008210a1311838a14d`. Compare before checkpoint refresh: 19 commits ahead, 0 behind. Neither base branch was modified.
 - Local Node/PHP tests, TypeScript, Oxfmt, production build and visual/browser review remain unverified.
 - Next: Stage 5 mobile-first refinement across responsive shell/panels/forms/tables/drawers and safe-area handling without reducing glass fidelity or changing desktop behavior.
+
+
+## Stage 5 — responsive and mobile-first Liquid Glass (2026-12-30)
+
+- Implementation HEAD before this checkpoint refresh: `b3ed236fa753d0bfb1878669915b85c8d5873d7a`.
+- Added `resources/css/liquid-glass-responsive.css` and imported it after the dashboard layer in `resources/css/app.css`.
+- Refined mobile/compact command center sizing and scrolling, dialog widths/heights, sheet side/bottom layouts, dropdown/select/popover bounds, notification menu sizing, input sizing, textareas, interactive targets, mobile page padding, dock clearance, toast safe-area offset and narrow-screen header/dock spacing.
+- Mobile text/date/search/select inputs use a 16px font size to avoid browser auto-zoom. Interactive controls preserve or exceed 44px targets and have touch-specific press feedback.
+- Added the explicit `data-side={side}` attribute to the shared Sheet content primitive. This makes its already-selected side available to responsive CSS without changing the open/close state, portal, navigation or business behavior.
+- Existing mobile Dock and workspace rail responsive breakpoints remain authoritative. Safe-area insets, dynamic viewport height, coarse-pointer behavior, reduced-motion and unsupported-backdrop-filter fallback are covered.
+- Stage 5 files changed: `resources/css/liquid-glass-responsive.css` (new), `resources/css/app.css`, `resources/js/components/ui/sheet.tsx`, `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`.
+- Stage 5 commits: `d6fc250b916e717551830222f77b9d1a810b577f`, `035b3b340009150fdfb213457a685c128c32edf7`, `159d0096dabd0e87d5698800e2fd500bba3649a0`, `1b4238df34eb75d9f86f9eb7c6e8e473e65c14bc`, `24d7e0d3345d45d28eac9af051a4134b01cc2832`, `b3ed236fa753d0bfb1878669915b85c8d5873d7a`.
+- Static source checks: responsive CSS has balanced braces; app stylesheet imports the responsive layer; Sheet exposes `data-side`; contract source includes the matching assertion. These are source inspections, not an executed test suite.
+- Exact-HEAD Actions: security run `52862422293`, MySQL run `52862422233`, tests run `52862422248` were pending at the last poll. No pass is claimed.
+- Development drift: `development` advanced from the mission base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8` to `720b61babe3417fa68e2c9b4464b2db5aac28284` via three commits: `928f42bd26439b00ad9f818279ca001310f7166b` (duplicate app sidebar fix, `resources/js/app.tsx`), `3a791aef3662f11c3f291cff7ead5c130a341da2` (checkpoint documentation), and `720b61babe3417fa68e2c9b4464b2db5aac28284` (Club navigation regression contract). The mission branch does not contain those commits; no merge/rebase/cherry-pick or other sync was attempted.
+- Current compare before this checkpoint refresh: mission branch 27 commits ahead and 3 behind current development. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed by this mission.
+- Local frontend/PHP tests, TypeScript, Oxfmt, production build, browser acceptance and accessibility/performance audits remain outstanding.
+- Next: Stage 6 — product-wide page audit and migration of authenticated, settings, finance, specialist, public, auth and admin surfaces. Start with a route/style inventory, then apply shared material roles through CSS without changing page behavior.
