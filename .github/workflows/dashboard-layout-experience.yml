@@ -7,6 +7,7 @@ on:
     paths:
       - 'resources/js/components/dashboard/dashboard-layout-builder.tsx'
       - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/components/progressive-onboarding-checklist.tsx'
       - 'resources/css/dashboard-experience.css'
       - 'resources/css/dashboard-profile.css'
       - 'resources/css/user-activity-calendar.css'
@@ -21,6 +22,7 @@ on:
     paths:
       - 'resources/js/components/dashboard/dashboard-layout-builder.tsx'
       - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/components/progressive-onboarding-checklist.tsx'
       - 'resources/css/dashboard-experience.css'
       - 'resources/css/dashboard-profile.css'
       - 'resources/css/user-activity-calendar.css'

@@ -1835,7 +1835,8 @@
 
     .dashboard-active-workspace-grid,
     .dashboard-quick-link-grid,
-    .dashboard-insights-grid {
+    .dashboard-insights-grid,
+    .dashboard-onboarding-step-grid {
         grid-template-columns: minmax(0, 1fr);
     }
 

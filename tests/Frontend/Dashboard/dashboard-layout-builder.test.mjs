@@ -17,6 +17,9 @@ const profileStyles = read('resources/css/dashboard-profile.css');
 const activityCalendarStyles = read(
     'resources/css/user-activity-calendar.css',
 );
+const onboardingChecklist = read(
+    'resources/js/components/progressive-onboarding-checklist.tsx',
+);
 
 void test('dashboard widgets can be reordered without drag and drop', () => {
     assert.match(
@@ -204,7 +207,7 @@ void test('dashboard cards expose separate four-dot reorder and side width drag 
     assert.match(builder, /toggleWidgetSpan\(drag\.widgetId\)/);
     assert.match(builder, /onPointerDown=\{\(event\) =>\s*handleTouchDragStart\(event, item\.id\)\s*\}/);
     assert.match(builder, /event\.pointerType !== 'touch'/);
-    assert.match(builder, /document\.elementFromPoint\(event\.clientX, event\.clientY\)/);
+    assert.match(builder, /document\s*\.elementFromPoint\(event\.clientX, event\.clientY\)/);
     assert.match(builder, /dashboard-layout-item--dragging/);
     assert.match(builder, /dashboard-layout-item--drop-target/);
 });
@@ -216,6 +219,8 @@ void test('dashboard widget internals adapt to actual card width and narrow scre
     assert.match(profileStyles, /@container dashboard-profile \(max-width:\s*460px\)/);
     assert.match(activityCalendarStyles, /@container uac-card \(max-width:\s*460px\)/);
     assert.match(dashboard, /dashboard-insights-grid/);
+    assert.match(onboardingChecklist, /dashboard-onboarding-step-grid/);
+    assert.match(dashboardStyles, /dashboard-onboarding-step-grid/);
 });
 
 
