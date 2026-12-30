@@ -11876,3 +11876,24 @@ These are route and request-context signals only. The 131 pages are **not accept
 - MySQL run `52671553890` remains in progress in the complete Laravel suite against MySQL 8.4. Migrations succeeded; the migration rollback/reapply check is pending. No failed steps reported at the latest inspection.
 - No application files changed after the validated code/test head. The last documentation-only checkpoint commits are `2b0e650201447507af02ae885a2feaa81249dce3` and `1bac643c97c1be5bedd530007dad9618fc7b7058`; they add documentation only and leave the validated application/test head unchanged.
 - NEXT: inspect UX 131 artifact and prove all 131 page components mounted with zero serious/critical Axe violations, browser/execution errors, horizontal overflow, blocked mutations, or blocked external requests. Wait for the MySQL 8.4 suite and rollback/reapply to finish. Fix only reproduced failures, rerun affected exact-head checks, and keep `main` untouched. Do not merge any branch or PR.
+
+
+## UX 131 strict acceptance and MySQL verification complete — 2026-12-30
+
+- Branch: `development`. Application/test SHA validated by CI: `78354f079dea706e33618ad69adcb98102b93aa5`. Current branch tip before this documentation commit: `2450ab41394cd186e3f926979144a7569b98403a` (checkpoint-only commits after the application/test SHA). Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- UX 131 browser acceptance run `52671553888` completed successfully; artifact ID `18208656133` was downloaded and inspected:
+  - 131/131 components mounted successfully.
+  - Desktop RTL/light: 131/131 Axe scans, 3,614 passes, 0 violations.
+  - Mobile LTR/dark: 131/131 Axe scans, 3,540 passes, 0 violations.
+  - Tablet RTL/light: 131/131 render-ready viewport checks.
+  - Zero browser errors, execution errors, error-boundary pages, failed render states, or horizontal overflow in any inspected viewport.
+  - Zero blocked mutation requests and zero blocked external requests.
+  - Axe produced 250 incomplete items per desktop/mobile profile; these are inconclusive items, not violations, and require human review as applicable.
+- Route evidence for the 131-row UI inventory: 105 direct route links, 9 route-linked module aliases, 16 alias-only pages resolved to canonical modules, and one legacy unrouted component. The legacy component is `resources/js/pages/welcome.tsx`; root `/` currently renders the Blade `landing.index` view through `LandingController`, so no replacement route was invented.
+- Reviewed 121 concrete Laravel route records associated with the page scope: all 121 use the `web` middleware group, and all inherit `SetCurrentTenant` plus `SetCurrentWorkspace`; 116 have authenticated guards (`auth` / `auth:web`), five use `guest:web` for authentication screens, and 95 additionally require `verified`. The route exporter found ten source-level workspace-permission assertion signals; this is not a substitute for end-to-end authorization testing.
+- Full Tests workflow `52671553838`: success, including full SQLite PHPUnit, purchase receipt/workflow regressions, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, production build, loyalty regressions, Assistant4 browser/API/action-form E2E, Persian Piper/Faster-Whisper round trip, and Qwen3.5 inference/tool calls.
+- MySQL 8.4 workflow `52671553890`: success, including migrations, full Laravel suite, and migration rollback/reapply.
+- Frontend formatter `52671553830` and security audits `52671554022`, `52671562633` succeeded on the validated application/test SHA. A later docs-only security audit `52672476542` also succeeded.
+- Implementation commits for the Growth reminder contrast correction remain `e5748c6f9d7ba9279bb6fdf84c515b78f0816ff0` and regression test `78354f079dea706e33618ad69adcb98102b93aa5`. UX acceptance evidence is documented in `docs/UX_131_PAGE_ACCEPTANCE_CHECKPOINT.md`.
+- Remaining manual acceptance: keyboard-only journeys, real screen-reader behavior, and authenticated user/role/workspace/branch isolation. The browser fixture intentionally blocks mutating/outbound requests; automated Axe does not establish those manual gates. No claim is made that these manual tasks are complete.
+- NEXT: conduct manual assistive-technology and permission-boundary checks using a safe test account/data set and record page-specific evidence. Keep changes on `development`; leave `main` untouched and do not merge PR #182 or any branch without explicit authorization.
