@@ -289,3 +289,16 @@ The project owner explicitly authorizes the new branch `feature/lenya-financial-
 - External import/export adapters, webhook reliability, email/SMS adapter contracts and integration health.
 - Platform workspace capacity/usage, subscriptions/entitlements, audit/retention and organization-account administration.
 All work must remain on `feature/lenya-financial-commercial-platform`. Do not modify `development` or `main`; do not merge, rebase, cherry-pick, force-push, rewrite or delete any existing branch. PR creation is allowed only when the work is ready for review; merging requires separate explicit owner approval. Reuse existing domain services and ledgers, enforce tenant/workspace/branch authorization in backend code, never invent external provider contracts or claim live connectivity without credentials and verification, and maintain `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md` on this branch.
+
+## 19. Owner-assigned Lenya Media Upload Experience workstream (2026-12-30)
+
+The project owner explicitly authorized the dedicated branch `feature/lenya-media-upload-experience`, created from development HEAD `562fb266cafbcb5f0030560cf11c60b2f7a615da`. This is a narrow exception to the frozen-branch rule and applies only to the unified media-upload and media-selection experience.
+
+Scope:
+- Establish a shared, accessible media upload surface with drag-and-drop, multi-file selection where the domain accepts collections, keyboard operation, clear validation, preview thumbnails, queue states, per-file progress/error feedback, and safe removal/retry.
+- Apply a consistent visual language and motion treatment to all existing user-facing media upload entry points, including Growth media library, Growth article cover/inline media, and Workspace branding assets. Preserve domain semantics: one logo per branding variant and one article cover remain single-file choices; inline article media and the media library accept batches.
+- Preserve current media routes, private storage, MIME/size constraints, storage quota enforcement, retention, tenant/workspace authorization, metadata and article insertion contracts. No public media URL or weakened validation may be introduced.
+- Respect RTL/LTR, responsive layouts, focus-visible, screen-reader announcements and `prefers-reduced-motion`; avoid heavy animation dependencies and clean up object URLs/listeners.
+- Add focused frontend and backend regression coverage and keep exact test/CI outcomes in the workstream checkpoint.
+
+All work must remain on `feature/lenya-media-upload-experience`. Do not modify `development` or `main`, do not merge, rebase, cherry-pick, synchronize or create a PR without a separate explicit owner request. Preserve every existing branch and PR. Maintain `docs/lenya-media-upload/DEVELOPMENT_CHECKPOINT.md` and append accurate progress to `docs/DEVELOPMENT_CHECKPOINT.md` after each logical slice.
