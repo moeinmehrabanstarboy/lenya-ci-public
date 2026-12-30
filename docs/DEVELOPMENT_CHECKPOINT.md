@@ -12266,3 +12266,9 @@ NaN
 - Validation: source-level changes and test assertions were checked against the exact current branch files. The Node frontend contract suite, TypeScript, build, and real-browser visual checks have not been executed in this environment; do not treat them as passing. Browser QA remains required for RTL/LTR, light/dark, expanded/collapsed desktop states and reduced-motion.
 - `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` before this work and remains outside the write target.
 - Next: inspect exact-HEAD CI after these commits, fix only evidence-backed failures, then verify the scrollbar on the owner's WAMP browser.
+
+
+### Scrollbar contract selector follow-up — 2026-12-30
+- Tightened the navigation regression test's CSS selector so it checks the dedicated refined-scrollbar rule, not the earlier base layout declaration for the same navigation element.
+- Full Node test execution and browser QA remain pending; source-level verification will be repeated against the exact post-fix files.
+- Test correction commit: `83f5f8fdd554f38333e500b65594d9775575d609`.
