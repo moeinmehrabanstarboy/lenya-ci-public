@@ -1,0 +1,41 @@
+# Missions submission UX checkpoint
+
+- Date: 2026-12-30
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Feature branch: `feature/missions-evidence-form-ux-2026-12-30`
+- Feature implementation commit: `7452ebeb73a65d420a0028a0a0422c317795676a`
+- Branch base at creation: `23909dc0819917e3171b2b41f6a1f9ba4126468b` (`development`).
+- `development` advanced concurrently to `fb65ca39eddf754dffad4951d70f19973e8f3b9a` after the feature branch was created. No rebase, cherry-pick, merge, or integration has been performed.
+- `main` observed as `0339f608ea3055254128e7008210a1311838a14d`; not modified.
+
+## Delivered in implementation commit
+
+- Fixed the nested auto-disclosure interaction: `Card` now supports `disableAutoCollapse`, passed to `BusinessTaskCard` so a form-bearing mission card remains a normal, interactive card instead of generating a second hidden disclosure.
+- Mission cards use that opt-out and expand to the full two-column width on desktop; text controls and all form elements remain visible and focusable.
+- Rebuilt mission evidence entry with a taller resizable text area, character counter, labeled fields, accessible focus states, a drag-and-drop file zone, selected-file summary and remove action, and clear consent/submission states.
+- Removed the page-level nested `AppLayout` from the missions page. The application already assigns the persistent global `AppLayout` in `resources/js/app.tsx`; the page now renders only its content, leaving one primary workspace sidebar.
+- Added frontend contract tests for the disclosure opt-out, text/file interactions and single application shell.
+
+## Changed files
+
+- `resources/js/components/ui/card.tsx`
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx`
+- `resources/js/pages/missions/index.tsx`
+- `tests/Frontend/PlatformMissions/contract.test.mjs`
+- This checkpoint and `docs/DEVELOPMENT_CHECKPOINT.md`.
+
+## Validation
+
+- GitHub Actions were triggered for implementation commit `7452ebeb73a65d420a0028a0a0422c317795676a`:
+  - Security Audit run `52804475088`: in progress at checkpoint creation.
+  - Operations MySQL run `52804475048`: in progress.
+  - Tests run `52804475111`: queued.
+- No passing test, build, TypeScript or browser result is claimed yet.
+- Local WAMP/manual browser acceptance is not available from this GitHub-only environment.
+
+## Remaining
+
+1. Inspect all exact-head workflows and correct any feature-scope failure.
+2. Confirm Oxfmt, frontend contracts, TypeScript and production build through CI.
+3. Perform WAMP/browser validation for file selection/drop, text entry, validation errors, keyboard use, expanded card sizing, RTL/mobile and the single sidebar.
+4. Keep the branch isolated; do not merge or modify `development` or `main` without explicit authorization.
