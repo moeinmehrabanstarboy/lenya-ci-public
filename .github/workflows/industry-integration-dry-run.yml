@@ -270,16 +270,16 @@ jobs:
           ];
           foreach ($targets as $path) {
               $source = '/tmp/feature-'.sha1($path).'.php';
-              exec('git show origin/feature/lenya-industry-pack-platform:'.escapeshellarg($path).' > '.escapeshellarg($source), $code);
+              exec('git show origin/feature/lenya-industry-pack-platform:'.escapeshellarg($path).' > '.escapeshellarg($source), $output, $code);
               if ($code !== 0 || !is_file($source)) throw new RuntimeException("Could not read feature source: ".$path);
               mergeFile($path, $source);
-              exec('git add '.escapeshellarg($path), $code);
+              exec('git add '.escapeshellarg($path), $output, $code);
               if ($code !== 0) throw new RuntimeException("Could not stage merged source: ".$path);
           }
           $catalog = 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php';
-          exec('git show origin/feature/lenya-industry-pack-platform:'.escapeshellarg($catalog).' > '.escapeshellarg($catalog), $code);
+          exec('git show origin/feature/lenya-industry-pack-platform:'.escapeshellarg($catalog).' > '.escapeshellarg($catalog), $output, $code);
           if ($code !== 0) throw new RuntimeException("Could not restore feature Industry workflow catalog.");
-          exec('git add '.escapeshellarg($catalog), $code);
+          exec('git add '.escapeshellarg($catalog), $output, $code);
           if ($code !== 0) throw new RuntimeException("Could not stage feature catalog.");
           PHP
           php /tmp/merge-php-methods.php
