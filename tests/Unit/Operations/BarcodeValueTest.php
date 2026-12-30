@@ -4,7 +4,7 @@ namespace Tests\Unit\Operations;
 
 use App\Services\Operations\BarcodeValue;
 use Illuminate\Validation\ValidationException;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class BarcodeValueTest extends TestCase
 {

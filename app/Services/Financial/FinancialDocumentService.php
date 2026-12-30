@@ -6996,7 +6996,7 @@ class FinancialDocumentService
         $receivableMovementRows = DB::table('financial_receivable_payments')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount')
             ->unionAll(
                 DB::table('financial_receivable_payments')
                     ->where('tenant_id', $tenantId)
@@ -7022,6 +7022,7 @@ class FinancialDocumentService
             ->where('workspace_id', $workspaceId)
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount')
             ->selectRaw('refund_base_amount AS base_amount')
+            ->selectRaw('NULL AS account_amount')
             ->unionAll(
                 DB::table('financial_receivable_credit_note_refund_reversals as reversals')
                     ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
@@ -7034,7 +7035,8 @@ class FinancialDocumentService
                     ->select('refunds.tenant_id', 'refunds.workspace_id')
                     ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
                     ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount')
-                    ->selectRaw('refunds.refund_base_amount AS base_amount'),
+                    ->selectRaw('refunds.refund_base_amount AS base_amount')
+                    ->selectRaw('NULL AS account_amount'),
             );
 
         $creditRefundMovements = $this->bankAccountMovementMap(
@@ -7056,6 +7058,7 @@ class FinancialDocumentService
             ->selectRaw('refund_account_currency AS account_currency')
             ->selectRaw('refund_amount AS amount')
             ->selectRaw('refund_base_amount AS base_amount')
+            ->selectRaw('NULL AS account_amount')
             ->unionAll(
                 DB::table('financial_receivable_credit_note_reversals as reversals')
                     ->join('financial_receivable_credit_notes as notes', function ($join): void {
@@ -7072,7 +7075,8 @@ class FinancialDocumentService
                     ->addSelect('notes.financial_account_id', 'notes.currency')
                     ->selectRaw('notes.refund_account_currency AS account_currency')
                     ->selectRaw('notes.refund_amount AS amount')
-                    ->selectRaw('notes.refund_base_amount AS base_amount'),
+                    ->selectRaw('notes.refund_base_amount AS base_amount')
+                    ->selectRaw('NULL AS account_amount'),
             );
 
         $immediateCreditNoteRefundMovements = $this->bankAccountMovementMap(
@@ -7089,6 +7093,7 @@ class FinancialDocumentService
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
+            ->selectRaw('NULL AS account_amount')
             ->unionAll(
                 DB::table('financial_purchase_return_refund_reversals as reversals')
                     ->join('financial_purchase_return_refunds as refunds', function ($join): void {
@@ -7100,7 +7105,8 @@ class FinancialDocumentService
                     ->where('reversals.workspace_id', $workspaceId)
                     ->select('refunds.tenant_id', 'refunds.workspace_id')
                     ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
-                    ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount', 'refunds.base_amount'),
+                    ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount', 'refunds.base_amount')
+                    ->selectRaw('NULL AS account_amount'),
             );
 
         $purchaseReturnRefundMovements = $this->bankAccountMovementMap(
@@ -7238,6 +7244,7 @@ class FinancialDocumentService
                 'movement_rows.account_currency',
                 'movement_rows.amount',
                 'movement_rows.base_amount',
+                'movement_rows.account_amount',
             ])
             ->orderBy('movement_rows.journal_entry_id')
             ->orderBy('movement_rows.financial_account_id')
@@ -7280,6 +7287,7 @@ class FinancialDocumentService
                 'movement_rows.account_currency',
                 'movement_rows.amount',
                 'movement_rows.base_amount',
+                'movement_rows.account_amount',
             ]);
     }
 
@@ -7350,7 +7358,7 @@ class FinancialDocumentService
         $payableMovementRows = DB::table('financial_payable_payments')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount')
             ->unionAll(
                 DB::table('financial_payable_payments')
                     ->where('tenant_id', $tenantId)
@@ -7358,7 +7366,7 @@ class FinancialDocumentService
                     ->whereNotNull('reversal_journal_entry_id')
                     ->select('tenant_id', 'workspace_id')
                     ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
-                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount'),
+                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount'),
             );
 
         $payableAccountMovements = $this->bankAccountMovementMap(
@@ -7376,7 +7384,7 @@ class FinancialDocumentService
         $receivableMovementRows = DB::table('financial_receivable_payments')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount')
             ->unionAll(
                 DB::table('financial_receivable_payments')
                     ->where('tenant_id', $tenantId)
@@ -7384,7 +7392,7 @@ class FinancialDocumentService
                     ->whereNotNull('reversal_journal_entry_id')
                     ->select('tenant_id', 'workspace_id')
                     ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
-                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount'),
+                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount'),
             );
 
         $receivableAccountMovements = $this->bankAccountMovementMap(
@@ -7404,6 +7412,7 @@ class FinancialDocumentService
             ->where('workspace_id', $workspaceId)
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount')
             ->selectRaw('refund_base_amount AS base_amount')
+            ->selectRaw('NULL AS account_amount')
             ->unionAll(
                 DB::table('financial_receivable_credit_note_refund_reversals as reversals')
                     ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
@@ -7416,7 +7425,8 @@ class FinancialDocumentService
                     ->select('refunds.tenant_id', 'refunds.workspace_id')
                     ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
                     ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount')
-                    ->selectRaw('refunds.refund_base_amount AS base_amount'),
+                    ->selectRaw('refunds.refund_base_amount AS base_amount')
+                    ->selectRaw('NULL AS account_amount'),
             );
 
         $creditRefundAccountMovements = $this->bankAccountMovementMap(
@@ -7440,6 +7450,7 @@ class FinancialDocumentService
             ->selectRaw('refund_account_currency AS account_currency')
             ->selectRaw('refund_amount AS amount')
             ->selectRaw('refund_base_amount AS base_amount')
+            ->selectRaw('NULL AS account_amount')
             ->unionAll(
                 DB::table('financial_receivable_credit_note_reversals as reversals')
                     ->join('financial_receivable_credit_notes as notes', function ($join): void {
@@ -7456,7 +7467,8 @@ class FinancialDocumentService
                     ->addSelect('notes.financial_account_id', 'notes.currency')
                     ->selectRaw('notes.refund_account_currency AS account_currency')
                     ->selectRaw('notes.refund_amount AS amount')
-                    ->selectRaw('notes.refund_base_amount AS base_amount'),
+                    ->selectRaw('notes.refund_base_amount AS base_amount')
+                    ->selectRaw('NULL AS account_amount'),
             );
 
         $immediateCreditNoteRefundAccountMovements = $this->bankAccountMovementMap(
@@ -7475,6 +7487,7 @@ class FinancialDocumentService
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
+            ->selectRaw('NULL AS account_amount')
             ->unionAll(
                 DB::table('financial_purchase_return_refund_reversals as reversals')
                     ->join('financial_purchase_return_refunds as refunds', function ($join): void {
@@ -7486,7 +7499,8 @@ class FinancialDocumentService
                     ->where('reversals.workspace_id', $workspaceId)
                     ->select('refunds.tenant_id', 'refunds.workspace_id')
                     ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
-                    ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount', 'refunds.base_amount'),
+                    ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount', 'refunds.base_amount')
+                    ->selectRaw('NULL AS account_amount'),
             );
 
         $purchaseReturnRefundAccountMovements = $this->bankAccountMovementMap(

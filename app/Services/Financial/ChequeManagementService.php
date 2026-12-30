@@ -404,10 +404,15 @@ final class ChequeManagementService
             $storedRate = number_format($storedRate, 4, '.', '');
         }
 
-        // Settlement must preserve the immutable registration-time rate.
+        // Settlement must preserve the immutable registration-time rate;
+        // never resolve a newer revision when re-reading an existing cheque.
         $this->assertStoredChequeExchangeRate($chequeCurrency, $baseCurrency, $storedRate);
 
-        return $this->normalizeChequeExchangeRate($chequeCurrency, $baseCurrency, $storedRate);
+        if ($chequeCurrency === $baseCurrency) {
+            return '1.0000';
+        }
+
+        return $this->currencyPolicy->normalize((string) $storedRate, 4, 'half_up');
     }
 
     public function pageData(int $workspaceId, User $actor, array $filters = []): array
