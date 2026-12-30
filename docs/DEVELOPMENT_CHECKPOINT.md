@@ -13142,3 +13142,33 @@ NaN
 - Feature branch remains preserved at its original head; no force update, rebase or deletion was performed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - No database changes, destructive operations or deployment occurred.
+
+
+## Dashboard workspace directory filters and motion polish — implementation (2026-12-30)
+
+- Work branch: \`feature/dashboard-workspace-filter-polish\`, created from the exact current \`development\` head \`ddbe15eb7d4f7dde95c2a5899056ef60c893c3a7\`.
+- The latest development commit before this task was a checkpoint refresh following the workspace-profile merge PR #203.
+- \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\`; it was not modified.
+- Source review found the industrial filter count was derived from \`familyWorkspaces.industrial\`, which depends on the currently selected filter. The industrial count could therefore vary or become zero when another category was selected.
+- The family resolver and category-count calculation are now consistent and independent of the active category. Collaborative workspaces remain in their dedicated shared filter instead of leaking into family categories.
+- Search input and workspace fields now use the same Unicode/Persian-aware normalization (NFKC, Arabic yeh/kaf normalization, diacritic/tatweel removal and whitespace compaction).
+- Workspace groups now have stable React keys. Workspace cards use FLIP position/entry animations with restrained staggering and a reduced-motion fallback. Filter controls and count chips have smoother transitions and pressed feedback.
+- Changed files:
+  - \`resources/js/pages/dashboard.tsx\`
+  - \`resources/css/dashboard-experience.css\`
+  - \`tests/Frontend/Dashboard/dashboard-localization.test.mjs\`
+  - \`docs/DEVELOPMENT_CHECKPOINT.md\`
+- Regression contracts were added to the existing dashboard localization test file, which is already included in \`npm run test:frontend:contracts\`.
+- Validation status at commit time: pending; no local WAMP/browser, TypeScript or production-build validation is available in this GitHub-only session. Exact-head CI will be checked after the implementation commit.
+- No database, backend authorization, route, destructive operation, deployment, merge or PR merge is in scope. Implementation remains isolated on this feature branch.
+
+
+
+### Dashboard workspace filter polish — CI checkpoint refresh (2026-12-30)
+
+- Feature branch implementation commit: `5d63970d5979357da14fd90e4c70c1bf543b9b45`.
+- Exact-head Dependency Vulnerability Audit workflow run [52839932599](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52839932599): **success**. Composer and npm dependency audit steps both completed successfully.
+- Exact-head Tests workflow run [52839932552](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52839932552): **in progress** at this checkpoint refresh. The Quality job has completed environment setup and runtime route inventories successfully; the full SQLite PHPUnit suite is still in progress. Frontend contract tests and production build are not yet reported as run/pass. The conditional format job and optional live-AI/browser jobs were skipped; these are not formatting or browser pass results.
+- Exact-head Operations MySQL workflow run [52839932548](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52839932548): **in progress**. Container initialization, checkout, PHP setup and application dependency installation completed; MySQL 8.4 migration step is in progress. No MySQL suite or rollback/reapply pass is claimed.
+- Next: refresh these exact-head workflow results; in particular confirm full SQLite, frontend contract tests, production build, MySQL suite and migration rollback/reapply before claiming completion.
+- Source implementation changes remain isolated to this feature branch. No PR was created or merged. `development` remains `ddbe15eb7d4f7dde95c2a5899056ef60c893c3a7`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No database, deployment or destructive operation was performed.
