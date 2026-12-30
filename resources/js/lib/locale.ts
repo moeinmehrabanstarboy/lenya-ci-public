@@ -2416,6 +2416,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'profile.verification.resend': 'ارسال دوباره پیوند تأیید',
         'profile.field.name': 'نام',
         'profile.field.namePlaceholder': 'نام و نام خانوادگی',
+        'profile.field.firstName': 'نام',
+        'profile.field.firstNamePlaceholder': 'نام',
+        'profile.field.lastName': 'نام خانوادگی',
+        'profile.field.lastNamePlaceholder': 'نام خانوادگی',
         'profile.field.email': 'ایمیل',
         'profile.field.currentPassword': 'رمز عبور فعلی',
         'profile.field.currentPasswordPlaceholder': 'رمز عبور فعلی',
@@ -2424,11 +2428,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'profile.action.save': 'ذخیره تغییرات',
         'privacy.page.title': 'حریم خصوصی و داده‌های استفاده',
         'privacy.heading.description':
-            'انتخاب و مدیریت شفاف ثبت رویدادهای ضروری برای بهبود تجربه محصول',
+            'ثبت رویدادهای ساختاریافته استفاده از محصول به‌صورت خودکار انجام می‌شود و برای بهبود تجربه لنیا به کار می‌رود.',
         'privacy.analytics.title': 'تحلیل استفاده از محصول',
         'privacy.analytics.description':
-            'این انتخاب اختیاری است و به‌صورت پیش‌فرض خاموش می‌ماند. رویدادهای ساختاریافته برای شناخت استفاده از ماژول‌ها و قابلیت‌ها ثبت می‌شوند؛ محتوای شخصی شما وارد تحلیل نمی‌شود.',
-        'privacy.analytics.enabled': 'ثبت رویدادهای تحلیلی فعال است',
+            'رویدادهایی مانند مشاهده ماژول‌ها و استفاده از قابلیت‌ها به‌صورت خودکار ثبت می‌شوند. متن گفتگوها، ورودی‌های آزاد، رمزها و محتوای شخصی وارد این تحلیل نمی‌شوند.',
+        'privacy.analytics.enabled': 'جمع‌آوری خودکار داده‌های استفاده فعال است',
         'privacy.analytics.disabled': 'ثبت رویدادهای تحلیلی خاموش است',
         'privacy.action.saving': 'در حال ذخیره…',
         'privacy.action.disable': 'غیرفعال‌سازی و حذف سوابق تحلیلی',
@@ -3326,14 +3330,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.featureKicker': 'پذیرش قابلیت‌ها',
         'adminIntelligence.customer.featureAdoption':
             'استفاده از قابلیت‌ها در این حساب',
-        'adminIntelligence.customer.analyticsDisabled': 'تحلیل غیرفعال',
+        'adminIntelligence.customer.analyticsDisabled': 'ثبت خودکار فعالیت فعال است',
         'adminIntelligence.customer.consentRequired':
-            'رضایت تحلیل تجربه برای این حساب فعال نیست؛ بنابراین داده‌ای برای ارزیابی میزان استفاده از قابلیت‌ها جمع‌آوری نشده است.',
+            'رویدادهای ساختاریافته استفاده از محصول برای حساب‌های فعال به‌صورت خودکار ثبت می‌شوند؛ محتوای شخصی و متن آزاد جمع‌آوری نمی‌شود.',
         'adminIntelligence.customer.featuresWithEvents': 'قابلیت دارای رویداد',
         'adminIntelligence.customer.trackedFeatures': 'قابلیت تحت ردیابی',
         'adminIntelligence.customer.unknownFeatureKeys': 'کلید خارج از کاتالوگ',
         'adminIntelligence.customer.partialCoverage':
-            'این گزارش فقط رویدادهای ساختاریافته‌ای را نشان می‌دهد که با رضایت کاربر ثبت شده‌اند. «ثبت نشدن» به معنی اثبات استفاده نکردن نیست؛ پوشش ردیابی هنوز کامل نیست.',
+            'این گزارش فقط رویدادهای ساختاریافته و مجاز را نشان می‌دهد که به‌صورت خودکار ثبت می‌شوند. مشاهده‌نشدن یک قابلیت، اثبات استفاده‌نکردن از آن نیست؛ پوشش ردیابی هنوز کامل نیست.',
         'adminIntelligence.customer.tableCaption':
             'گزارش زمان و تعداد استفاده از قابلیت‌های این حساب',
         'adminIntelligence.customer.feature': 'قابلیت',
@@ -3723,9 +3727,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohort.all': 'همه حساب‌های فعال',
         'adminIntelligence.index.customers.cohort.new': 'حساب‌های جدید در بازه',
         'adminIntelligence.index.customers.cohort.active':
-            'کاربران دارای رویداد رضایت‌محور در بازه',
+            'کاربران دارای رویداد ثبت‌شده در بازه',
         'adminIntelligence.index.customers.cohort.consented':
-            'حساب‌های دارای رضایت تحلیل',
+            'همه حساب‌های فعال با ثبت خودکار',
         'adminIntelligence.index.customers.cohortCounts.all': 'کل حساب‌های فعال',
         'adminIntelligence.index.customers.cohortCounts.new': 'حساب‌های جدید',
         'adminIntelligence.index.customers.cohortCounts.newNote':
@@ -3734,9 +3738,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohortCounts.activeNote':
             'دارای رویداد رضایت‌محور در بازه',
         'adminIntelligence.index.customers.cohortCounts.consented':
-            'دارای رضایت تحلیل',
+            'حساب‌های تحت ثبت خودکار',
         'adminIntelligence.index.customers.cohortCounts.consentedNote':
-            'رضایت ثبت‌شده در حساب',
+            'ثبت خودکار برای حساب‌های فعال',
         'adminIntelligence.index.customers.cohortNote':
             'گروه‌ها هم‌پوشانی دارند. فعالیت فقط از رویدادهای ثبت‌شده با رضایت تحلیل و در بازهٔ انتخاب‌شده محاسبه می‌شود؛ نبود رویداد به معنی عدم استفاده نیست.',
         'adminIntelligence.index.customers.plan': 'پلن',
@@ -3754,13 +3758,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'فضاهای کسب‌وکار بر اساس نوع فعالیت',
         'adminIntelligence.index.customers.workspaceCountLabel': 'فضا',
         'adminIntelligence.index.customers.consentingMemberLabel':
-            'عضو دارای رضایت',
+            'اعضای فعال تحت ثبت خودکار',
         'adminIntelligence.index.customers.noPlanData':
             'اشتراک فعالی تا تاریخ پایان گزارش ثبت نشده است.',
         'adminIntelligence.index.customers.noWorkspaceProfileData':
-            'فضای کسب‌وکاری با عضو فعال دارای رضایت ثبت نشده است.',
+            'فضای کسب‌وکاری با عضو فعال ثبت نشده است.',
         'adminIntelligence.index.customers.dimensionMeasurementNote':
-            'پلن‌ها بر اساس اشتراک فعال در تاریخ پایان گزارش شمرده می‌شوند. پروفایل‌ها فقط فضاهای کسب‌وکاری غیرآرشیوی با حداقل یک عضو فعال و دارای رضایت تحلیل را نشان می‌دهند؛ این اعداد وضعیت فعلی‌اند، نه فعالیت رویدادی در بازه انتخابی.',
+            'پلن‌ها بر اساس اشتراک فعال در تاریخ پایان گزارش شمرده می‌شوند. پروفایل‌ها فقط فضاهای کسب‌وکاری غیرآرشیوی با حداقل یک عضو فعال را نشان می‌دهند؛ این اعداد وضعیت فعلی‌اند، نه فعالیت رویدادی در بازه انتخابی.',
         'adminIntelligence.index.customers.cohortTrendTitle':
             'روند روزانه ثبت‌نام و فعالیت',
         'adminIntelligence.index.customers.eventsInRange': 'رویدادها در بازه',
@@ -6602,6 +6606,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'profile.verification.resend': 'Resend verification link',
         'profile.field.name': 'Name',
         'profile.field.namePlaceholder': 'Full name',
+        'profile.field.firstName': 'First name',
+        'profile.field.firstNamePlaceholder': 'First name',
+        'profile.field.lastName': 'Last name',
+        'profile.field.lastNamePlaceholder': 'Last name',
         'profile.field.email': 'Email',
         'profile.field.currentPassword': 'Current password',
         'profile.field.currentPasswordPlaceholder': 'Current password',
@@ -6610,11 +6618,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'profile.action.save': 'Save changes',
         'privacy.page.title': 'Privacy and usage data',
         'privacy.heading.description':
-            'Choose and manage the structured events recorded to improve the product experience.',
+            'Structured product-usage events are collected automatically to help improve the Lenya experience.',
         'privacy.analytics.title': 'Product usage analytics',
         'privacy.analytics.description':
-            'This choice is optional and is off by default. Structured events help us understand how modules and features are used; your personal content is not included in analytics.',
-        'privacy.analytics.enabled': 'Usage analytics are enabled',
+            'Events such as module views and feature use are collected automatically. Conversations, free-form input, passwords, and personal content are not included.',
+        'privacy.analytics.enabled': 'Automatic usage collection is active',
         'privacy.analytics.disabled': 'Usage analytics are off',
         'privacy.action.saving': 'Saving…',
         'privacy.action.disable': 'Disable and delete analytics history',
@@ -7551,14 +7559,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.featureKicker': 'FEATURE ADOPTION',
         'adminIntelligence.customer.featureAdoption':
             'Feature usage for this account',
-        'adminIntelligence.customer.analyticsDisabled': 'Analytics disabled',
+        'adminIntelligence.customer.analyticsDisabled': 'Automatic activity tracking is active',
         'adminIntelligence.customer.consentRequired':
-            'Experience analytics consent is not enabled for this account, so feature-usage data has not been collected.',
+            'Structured product-usage events are collected automatically for active accounts; personal content and free-form text are not collected.',
         'adminIntelligence.customer.featuresWithEvents': 'Features with events',
         'adminIntelligence.customer.trackedFeatures': 'Tracked features',
         'adminIntelligence.customer.unknownFeatureKeys': 'Uncatalogued keys',
         'adminIntelligence.customer.partialCoverage':
-            'This report includes only structured events recorded with user consent. An unobserved feature is not proof of non-use; tracking coverage is not yet complete.',
+            'This report shows only allowlisted structured events collected automatically. An unobserved feature is not proof of non-use; tracking coverage is not yet complete.',
         'adminIntelligence.customer.tableCaption':
             'Feature usage counts and timestamps for this account',
         'adminIntelligence.customer.feature': 'Feature',
@@ -7959,9 +7967,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohort.all': 'All active accounts',
         'adminIntelligence.index.customers.cohort.new': 'New accounts in range',
         'adminIntelligence.index.customers.cohort.active':
-            'Users with consented events in range',
+            'Users with recorded events in range',
         'adminIntelligence.index.customers.cohort.consented':
-            'Accounts with analytics consent',
+            'All active accounts with automatic tracking',
         'adminIntelligence.index.customers.cohortCounts.all':
             'All active accounts',
         'adminIntelligence.index.customers.cohortCounts.new': 'New accounts',
@@ -7971,9 +7979,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohortCounts.activeNote':
             'Consented events in the selected range',
         'adminIntelligence.index.customers.cohortCounts.consented':
-            'Analytics consent',
+            'Automatically tracked accounts',
         'adminIntelligence.index.customers.cohortCounts.consentedNote':
-            'Current account consent setting',
+            'Automatic collection for active accounts',
         'adminIntelligence.index.customers.cohortNote':
             'Cohorts overlap. Activity uses only consented events in the selected date range; no observed event is not evidence of non-use.',
         'adminIntelligence.index.customers.plan': 'Plan',
@@ -7992,13 +8000,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Business workspaces by profile',
         'adminIntelligence.index.customers.workspaceCountLabel': 'workspaces',
         'adminIntelligence.index.customers.consentingMemberLabel':
-            'consenting members',
+            'active tracked members',
         'adminIntelligence.index.customers.noPlanData':
             'No active subscriptions were found by the report end date.',
         'adminIntelligence.index.customers.noWorkspaceProfileData':
-            'No business workspace with an active consenting member was found.',
+            'No business workspace with an active member was found.',
         'adminIntelligence.index.customers.dimensionMeasurementNote':
-            'Plans are counted when their subscription is active at the report end date. Profiles include only non-archived business workspaces with at least one active member who consented to analytics; these are current-state aggregates, not activity events in the selected window.',
+            'Plans are counted when their subscription is active at the report end date. Profiles include non-archived business workspaces with at least one active member; these are current-state aggregates, not activity events in the selected window.',
         'adminIntelligence.index.customers.cohortTrendTitle':
             'Daily sign-ups and activity',
         'adminIntelligence.index.customers.eventsInRange': 'Events in range',
@@ -10580,6 +10588,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'profile.verification.resend': '重新发送验证链接',
         'profile.field.name': '姓名',
         'profile.field.namePlaceholder': '姓名',
+        'profile.field.firstName': '名',
+        'profile.field.firstNamePlaceholder': '名',
+        'profile.field.lastName': '姓',
+        'profile.field.lastNamePlaceholder': '姓',
         'profile.field.email': '电子邮件',
         'profile.field.currentPassword': '当前密码',
         'profile.field.currentPasswordPlaceholder': '当前密码',
@@ -10587,11 +10599,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'profile.action.save': '保存更改',
         'privacy.page.title': '隐私与使用数据',
         'privacy.heading.description':
-            '选择并管理为改善产品体验而记录的结构化事件。',
+            '系统会自动收集结构化产品使用事件，以帮助改善 Lenya 体验。',
         'privacy.analytics.title': '产品使用分析',
         'privacy.analytics.description':
-            '此选项为自愿选择，默认关闭。结构化事件用于了解模块和功能的使用情况；不会将您的个人内容纳入分析。',
-        'privacy.analytics.enabled': '使用分析已启用',
+            '系统会自动记录模块浏览和功能使用等事件。不会收集对话、自由输入、密码或个人内容。',
+        'privacy.analytics.enabled': '自动使用数据收集已启用',
         'privacy.analytics.disabled': '使用分析已关闭',
         'privacy.action.saving': '正在保存…',
         'privacy.action.disable': '关闭并删除分析记录',
@@ -11428,14 +11440,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '汇总展示账户、成员关系、工作区、关联订阅以及 Lenya 中记录的结构化产品活动。',
         'adminIntelligence.customer.featureKicker': '功能采用情况',
         'adminIntelligence.customer.featureAdoption': '此账户的功能使用情况',
-        'adminIntelligence.customer.analyticsDisabled': '分析已关闭',
+        'adminIntelligence.customer.analyticsDisabled': '自动活动跟踪已启用',
         'adminIntelligence.customer.consentRequired':
-            '此账户尚未启用体验分析授权，因此未收集功能使用数据。',
+            '系统会为启用的账户自动记录结构化产品使用事件；不会收集个人内容或自由文本。',
         'adminIntelligence.customer.featuresWithEvents': '有事件的功能',
         'adminIntelligence.customer.trackedFeatures': '已跟踪功能',
         'adminIntelligence.customer.unknownFeatureKeys': '目录外的键',
         'adminIntelligence.customer.partialCoverage':
-            '本报告仅显示经用户授权记录的结构化事件。未观察到某项功能并不能证明用户没有使用；跟踪覆盖尚不完整。',
+            '此报告仅显示自动收集的允许列表结构化事件。未观察到某项功能并不代表用户没有使用；跟踪覆盖尚不完整。',
         'adminIntelligence.customer.tableCaption':
             '此账户功能使用次数和时间报告',
         'adminIntelligence.customer.feature': '功能',
@@ -11814,9 +11826,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohort.new':
             '所选时间范围内的新账户',
         'adminIntelligence.index.customers.cohort.active':
-            '所选时间范围内有授权事件的用户',
+            '所选范围内有记录事件的用户',
         'adminIntelligence.index.customers.cohort.consented':
-            '已同意分析的账户',
+            '所有启用自动跟踪的活跃账户',
         'adminIntelligence.index.customers.cohortCounts.all': '活跃账户总数',
         'adminIntelligence.index.customers.cohortCounts.new': '新账户',
         'adminIntelligence.index.customers.cohortCounts.newNote':
@@ -11825,9 +11837,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohortCounts.activeNote':
             '所选范围内的授权事件',
         'adminIntelligence.index.customers.cohortCounts.consented':
-            '已同意分析',
+            '自动跟踪的账户',
         'adminIntelligence.index.customers.cohortCounts.consentedNote':
-            '账户当前的授权设置',
+            '对活跃账户自动收集',
         'adminIntelligence.index.customers.cohortNote':
             '群组可能重叠。活跃情况仅依据所选日期范围内、经用户同意记录的事件；没有观察到事件并不代表用户未使用。',
         'adminIntelligence.index.customers.plan': '套餐',
@@ -11846,13 +11858,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '按行业类型统计的企业工作空间',
         'adminIntelligence.index.customers.workspaceCountLabel': '工作空间',
         'adminIntelligence.index.customers.consentingMemberLabel':
-            '已同意分析的成员',
+            '自动跟踪的活跃成员',
         'adminIntelligence.index.customers.noPlanData':
             '报告结束日期没有有效订阅。',
         'adminIntelligence.index.customers.noWorkspaceProfileData':
-            '没有找到包含有效且同意分析成员的企业工作空间。',
+            '未找到包含活跃成员的企业工作空间。',
         'adminIntelligence.index.customers.dimensionMeasurementNote':
-            '套餐按报告结束日期仍有效的订阅统计。行业类型仅统计未归档、至少有一名有效且同意分析成员的企业工作空间；这是当前状态汇总，而非所选时间范围内的活动事件。',
+            '套餐按报告结束日期仍有效的订阅统计。行业类型包括未归档且至少有一名活跃成员的企业工作空间；这是当前状态汇总，而非所选时间范围内的活动事件。',
         'adminIntelligence.index.customers.cohortTrendTitle':
             '每日注册与活跃情况',
         'adminIntelligence.index.customers.eventsInRange': '所选范围内的事件',
@@ -14776,6 +14788,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'profile.verification.resend': 'Renvoyer le lien de vérification',
         'profile.field.name': 'Nom',
         'profile.field.namePlaceholder': 'Nom complet',
+        'profile.field.firstName': 'Prénom',
+        'profile.field.firstNamePlaceholder': 'Prénom',
+        'profile.field.lastName': 'Nom',
+        'profile.field.lastNamePlaceholder': 'Nom',
         'profile.field.email': 'E-mail',
         'profile.field.currentPassword': 'Mot de passe actuel',
         'profile.field.currentPasswordPlaceholder': 'Mot de passe actuel',
@@ -14784,11 +14800,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'profile.action.save': 'Enregistrer les modifications',
         'privacy.page.title': 'Confidentialité et données d’utilisation',
         'privacy.heading.description':
-            'Choisir et gérer les événements structurés enregistrés pour améliorer l’expérience produit.',
+            'Les événements structurés d’utilisation du produit sont collectés automatiquement pour améliorer l’expérience Lenya.',
         'privacy.analytics.title': 'Analyse de l’utilisation du produit',
         'privacy.analytics.description':
-            'Ce choix est facultatif et désactivé par défaut. Les événements structurés nous aident à comprendre l’utilisation des modules et fonctionnalités ; votre contenu personnel n’est pas inclus dans l’analyse.',
-        'privacy.analytics.enabled': 'L’analyse d’utilisation est activée',
+            'Les événements tels que la consultation des modules et l’utilisation des fonctionnalités sont collectés automatiquement. Les conversations, les saisies libres, les mots de passe et le contenu personnel ne sont pas inclus.',
+        'privacy.analytics.enabled': 'La collecte automatique des usages est active',
         'privacy.analytics.disabled': 'L’analyse d’utilisation est désactivée',
         'privacy.action.saving': 'Enregistrement…',
         'privacy.action.disable':
@@ -15780,15 +15796,15 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'ADOPTION DES FONCTIONNALITÉS',
         'adminIntelligence.customer.featureAdoption':
             'Utilisation des fonctionnalités pour ce compte',
-        'adminIntelligence.customer.analyticsDisabled': 'Analytique désactivée',
+        'adminIntelligence.customer.analyticsDisabled': 'Le suivi automatique de l’activité est actif',
         'adminIntelligence.customer.consentRequired':
-            'Le consentement à l’analyse de l’expérience n’est pas activé pour ce compte ; aucune donnée d’utilisation n’a été collectée.',
+            'Les événements structurés d’utilisation sont collectés automatiquement pour les comptes actifs ; aucun contenu personnel ni texte libre n’est collecté.',
         'adminIntelligence.customer.featuresWithEvents':
             'Fonctionnalités avec événements',
         'adminIntelligence.customer.trackedFeatures': 'Fonctionnalités suivies',
         'adminIntelligence.customer.unknownFeatureKeys': 'Clés hors catalogue',
         'adminIntelligence.customer.partialCoverage':
-            'Ce rapport présente uniquement les événements structurés enregistrés avec le consentement de l’utilisateur. Une fonctionnalité non observée ne prouve pas sa non-utilisation ; le suivi reste incomplet.',
+            'Ce rapport présente uniquement les événements structurés autorisés collectés automatiquement. L’absence d’observation ne prouve pas une absence d’utilisation ; la couverture du suivi reste partielle.',
         'adminIntelligence.customer.tableCaption':
             'Nombre et dates d’utilisation des fonctionnalités pour ce compte',
         'adminIntelligence.customer.feature': 'Fonctionnalité',
@@ -16204,9 +16220,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohort.new':
             'Nouveaux comptes sur la période',
         'adminIntelligence.index.customers.cohort.active':
-            'Utilisateurs avec événements consentis sur la période',
+            'Utilisateurs avec événements enregistrés sur la période',
         'adminIntelligence.index.customers.cohort.consented':
-            'Comptes ayant consenti aux analyses',
+            'Tous les comptes actifs suivis automatiquement',
         'adminIntelligence.index.customers.cohortCounts.all': 'Comptes actifs',
         'adminIntelligence.index.customers.cohortCounts.new':
             'Nouveaux comptes',
@@ -16217,9 +16233,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohortCounts.activeNote':
             'Événements consentis sur la période',
         'adminIntelligence.index.customers.cohortCounts.consented':
-            'Consentement aux analyses',
+            'Comptes suivis automatiquement',
         'adminIntelligence.index.customers.cohortCounts.consentedNote':
-            'Consentement actuel du compte',
+            'Collecte automatique pour les comptes actifs',
         'adminIntelligence.index.customers.cohortNote':
             'Les groupes peuvent se chevaucher. L’activité repose uniquement sur les événements consentis pendant la période sélectionnée ; l’absence d’événement observé ne prouve pas une absence d’utilisation.',
         'adminIntelligence.index.customers.plan': 'Offre',
@@ -16240,13 +16256,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Espaces professionnels par profil',
         'adminIntelligence.index.customers.workspaceCountLabel': 'espaces',
         'adminIntelligence.index.customers.consentingMemberLabel':
-            'membres ayant consenti',
+            'membres actifs suivis',
         'adminIntelligence.index.customers.noPlanData':
             'Aucun abonnement actif à la date de fin du rapport.',
         'adminIntelligence.index.customers.noWorkspaceProfileData':
-            'Aucun espace professionnel avec membre actif ayant consenti.',
+            'Aucun espace professionnel avec membre actif n’a été trouvé.',
         'adminIntelligence.index.customers.dimensionMeasurementNote':
-            'Les offres sont comptées si leur abonnement est actif à la fin de la période. Les profils incluent uniquement les espaces professionnels non archivés avec au moins un membre actif ayant consenti; il s’agit d’un état actuel, pas des événements de la période sélectionnée.',
+            'Les offres sont comptées si leur abonnement est actif à la fin de la période. Les profils incluent les espaces professionnels non archivés ayant au moins un membre actif ; il s’agit d’un état actuel, pas des événements de la période sélectionnée.',
         'adminIntelligence.index.customers.cohortTrendTitle':
             'Inscriptions et activité quotidiennes',
         'adminIntelligence.index.customers.eventsInRange':
@@ -19178,6 +19194,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Отправить ссылку подтверждения повторно',
         'profile.field.name': 'Имя',
         'profile.field.namePlaceholder': 'Полное имя',
+        'profile.field.firstName': 'Имя',
+        'profile.field.firstNamePlaceholder': 'Имя',
+        'profile.field.lastName': 'Фамилия',
+        'profile.field.lastNamePlaceholder': 'Фамилия',
         'profile.field.email': 'Электронная почта',
         'profile.field.currentPassword': 'Текущий пароль',
         'profile.field.currentPasswordPlaceholder': 'Текущий пароль',
@@ -19186,11 +19206,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'profile.action.save': 'Сохранить изменения',
         'privacy.page.title': 'Конфиденциальность и данные использования',
         'privacy.heading.description':
-            'Выбор и управление структурированными событиями, которые записываются для улучшения продукта.',
+            'Структурированные события использования продукта собираются автоматически, чтобы улучшать работу Lenya.',
         'privacy.analytics.title': 'Аналитика использования продукта',
         'privacy.analytics.description':
-            'Это необязательный выбор, по умолчанию он выключен. Структурированные события помогают понять использование модулей и функций; личное содержимое не включается в аналитику.',
-        'privacy.analytics.enabled': 'Аналитика использования включена',
+            'Автоматически регистрируются такие события, как просмотр модулей и использование функций. Переписки, произвольный ввод, пароли и личное содержимое не включаются.',
+        'privacy.analytics.enabled': 'Автоматический сбор данных об использовании включён',
         'privacy.analytics.disabled': 'Аналитика использования выключена',
         'privacy.action.saving': 'Сохранение…',
         'privacy.action.disable': 'Отключить и удалить историю аналитики',
@@ -20142,14 +20162,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.customer.featureKicker': 'ИСПОЛЬЗОВАНИЕ ФУНКЦИЙ',
         'adminIntelligence.customer.featureAdoption':
             'Использование функций этой учётной записью',
-        'adminIntelligence.customer.analyticsDisabled': 'Аналитика отключена',
+        'adminIntelligence.customer.analyticsDisabled': 'Автоматическое отслеживание активности включено',
         'adminIntelligence.customer.consentRequired':
-            'Для этой учётной записи не включено согласие на анализ опыта, поэтому данные об использовании не собирались.',
+            'Структурированные события использования продукта автоматически регистрируются для активных аккаунтов; личное содержимое и произвольный текст не собираются.',
         'adminIntelligence.customer.featuresWithEvents': 'Функции с событиями',
         'adminIntelligence.customer.trackedFeatures': 'Отслеживаемые функции',
         'adminIntelligence.customer.unknownFeatureKeys': 'Ключи вне каталога',
         'adminIntelligence.customer.partialCoverage':
-            'В отчёте показаны только структурированные события, зарегистрированные с согласия пользователя. Отсутствие наблюдений не доказывает, что функция не использовалась; покрытие пока неполное.',
+            'В отчёте показаны только разрешённые структурированные события, собираемые автоматически. Отсутствие события не доказывает, что функция не использовалась; охват отслеживания пока неполный.',
         'adminIntelligence.customer.tableCaption':
             'Количество и время использования функций этой учётной записи',
         'adminIntelligence.customer.feature': 'Функция',
@@ -20565,9 +20585,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohort.new':
             'Новые аккаунты за период',
         'adminIntelligence.index.customers.cohort.active':
-            'Пользователи с событиями по согласию за период',
+            'Пользователи с зарегистрированными событиями за период',
         'adminIntelligence.index.customers.cohort.consented':
-            'Аккаунты с согласием на аналитику',
+            'Все активные аккаунты с автоматическим отслеживанием',
         'adminIntelligence.index.customers.cohortCounts.all':
             'Все активные аккаунты',
         'adminIntelligence.index.customers.cohortCounts.new': 'Новые аккаунты',
@@ -20578,9 +20598,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohortCounts.activeNote':
             'События с согласием за выбранный период',
         'adminIntelligence.index.customers.cohortCounts.consented':
-            'Согласие на аналитику',
+            'Автоматически отслеживаемые аккаунты',
         'adminIntelligence.index.customers.cohortCounts.consentedNote':
-            'Текущее согласие аккаунта',
+            'Автоматический сбор для активных аккаунтов',
         'adminIntelligence.index.customers.cohortNote':
             'Группы могут пересекаться. Активность учитывает только события, записанные с согласием за выбранный период; отсутствие события не означает отсутствие использования.',
         'adminIntelligence.index.customers.plan': 'Тариф',
@@ -20600,13 +20620,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Бизнес-пространства по профилям',
         'adminIntelligence.index.customers.workspaceCountLabel': 'пространств',
         'adminIntelligence.index.customers.consentingMemberLabel':
-            'участников с согласием',
+            'активных отслеживаемых участников',
         'adminIntelligence.index.customers.noPlanData':
             'На дату окончания отчета активные подписки не найдены.',
         'adminIntelligence.index.customers.noWorkspaceProfileData':
-            'Не найдено бизнес-пространств с активным участником, давшим согласие.',
+            'Не найдено бизнес-пространств с активными участниками.',
         'adminIntelligence.index.customers.dimensionMeasurementNote':
-            'Тарифы учитываются, если подписка активна на дату окончания отчета. Профили включают только неархивные бизнес-пространства хотя бы с одним активным участником с согласием на аналитику; это текущие агрегаты, а не события за выбранный период.',
+            'Тарифы учитываются, если подписка активна на дату окончания отчёта. Профили включают неархивные бизнес-пространства хотя бы с одним активным участником; это текущий срез, а не события за выбранный период.',
         'adminIntelligence.index.customers.cohortTrendTitle':
             'Ежедневные регистрации и активность',
         'adminIntelligence.index.customers.eventsInRange': 'События за период',
