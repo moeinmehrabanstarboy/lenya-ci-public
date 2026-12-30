@@ -401,7 +401,7 @@ export default function AnnouncementsIndex({
                                     )}</>}
                     dataTourTarget="announcements-overview"
                     
-                >>
+                >
                 <section className="relative overflow-hidden rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
                     {<>
 <div className="absolute -top-16 -left-12 size-48 rounded-full bg-primary/10 blur-3xl" />

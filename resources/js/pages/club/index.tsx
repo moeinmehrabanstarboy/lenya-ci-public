@@ -111,7 +111,7 @@ export default function LenyaClub({
                                 می‌کند. پیشرفتت به حساب خودت متصل است و به اشتراک
                                 یا عضویت در Workspace وابسته نیست.</>}
                     
-                >>
+                >
                 <section className="relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-6 shadow-sm sm:p-8">
                     {<>
 <div className="pointer-events-none absolute -top-20 -left-16 size-64 rounded-full bg-primary/10 blur-3xl" />
