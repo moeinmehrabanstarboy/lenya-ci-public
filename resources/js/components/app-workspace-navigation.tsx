@@ -672,6 +672,11 @@ export function AppWorkspaceNavigation({
                                                 ? branchGuideOpen
                                                 : undefined
                                         }
+                                        aria-controls={
+                                            needsBranchSetup(item)
+                                                ? branchGuideDialogId
+                                                : undefined
+                                        }
                                     >
                                         <Icon
                                             aria-hidden="true"
