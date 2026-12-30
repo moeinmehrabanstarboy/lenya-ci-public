@@ -12468,3 +12468,16 @@ NaN
 - The focused Docs browser/accessibility workflow and dependency security audit had already passed on prior head `f162b13bbb3dccbed178b0fe7eaeb6b5e9c8cb42`; rerun exact-head checks on the formatting-fix commit before integration.
 - Separate aggregate checks also reported style issues in existing Payments files (`StripeWebhookController.php`, `VandarSubscriptionBillingService.php`, `routes/console.php`, `VandarSubscriptionBillingTest.php`), which are outside this Docs workstream and were not modified.
 - `development` remains at `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`; `main` remains at `0339f608ea3055254128e7008210a1311838a14d`. No merge has occurred.
+
+
+## Public Docs non-blocking loading experience — integrated — 2026-12-30
+
+- Pull request: #187 — Improve non-blocking loading experience for public Docs.
+- Source branch: `feature/docs-nonblocking-loading`; final source HEAD: `e08ef5b16576e141e9fd5a084f95122127fe69d0` (preserved, not deleted or rewritten).
+- Target branch: `development`; pre-merge HEAD: `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`.
+- Merge commit: `68abf6b44039b71b506da94ab500e07fc2071fe4` (normal merge commit, parents: pre-merge development then feature HEAD).
+- Exact feature-head validations: Docs public feature tests 12 passed / 319 assertions; Docs frontend contracts 9 passed; Docs browser/responsive/accessibility tests 7 passed; Pint passed for all 3 changed Docs PHP files. Focused Docs browser workflow `52795979623`, dependency vulnerability audit `52795979681`, and security validation `52795979602` succeeded.
+- The synchronization preserved the existing Media Upload and Growth Agent history and frontend test registration. PR #187 contains only Docs implementation/tests, scoped workflow/governance and the related checkpoint/configuration changes.
+- Broader CI failures were isolated to existing, out-of-scope files: malformed regular expressions in `tests/Frontend/Dashboard/personal-profile-contract.test.mjs` and `tests/Frontend/Financial/money-input.test.mjs`; Pint findings in Payments controller/service, `routes/console.php` and Payments test files. Those files are not in PR #187 and were not modified.
+- The complete repository SQLite and MySQL suites were still running at merge time. Post-merge runs on `68abf6b44039b71b506da94ab500e07fc2071fe4` were launched/queued; inspect exact run conclusions before claiming repository-wide validation. No result is inferred from an in-progress run.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
