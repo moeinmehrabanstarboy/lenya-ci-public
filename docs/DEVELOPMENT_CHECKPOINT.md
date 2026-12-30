@@ -12432,3 +12432,20 @@ NaN
 - Post-merge exact-head workflows on `77cafce2d84f705438165a7dfdc1ff6f89d5236d` at checkpoint time: Growth frontend build/types, Growth backend tests, Growth dependency security audit, MySQL 8.4 Growth tests, repository Tests, Operations MySQL, Security Audit, Growth Agent waiting contract and UX 131-page browser acceptance were queued/pending. No post-merge CI pass is claimed here; inspect these exact-head runs before follow-up changes.
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: review exact-head post-merge CI results. Fix only confirmed regressions in the media upload scope; leave unrelated pre-existing TypeScript errors with their respective owners.
+
+
+## Pinned dashboard operations and navigation feedback — 2026-12-30
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Feature branch: `feature/pinned-dashboard-navigation-loading`.
+- Implementation base: verified `development` HEAD `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`.
+- Latest application-code commit before this checkpoint update: `63665a3477861a380acf07722c90d5ea685481f5`.
+- Delivered: the existing per-account navigation pins are reused; the dashboard Quick Access widget now shows a distinct “Pinned operations” section when pinned shortcuts are available. Entries are resolved against the active workspace's permission-aware shortcut catalog and branch prerequisites, and remain within the existing 12-pin limit. The dashboard falls back to the personal workspace when there is no current business workspace.
+- Navigation feedback: feature discovery cards and dashboard shortcut links display an active border/surface state, spinning progress icon, translated “Opening…” status and `aria-busy` while the Inertia visit is in progress; progress clears on visit finish. Feature discovery also exposes the update to assistive technology with a polite live status.
+- Localization: added dashboard pinned-operation labels and loading text for fa, en, zh, fr and ru.
+- Files changed: `resources/js/pages/features/index.tsx`, `resources/js/pages/dashboard.tsx`, `resources/js/lib/locale.ts`, `tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs`, `tests/Frontend/Dashboard/dashboard-localization.test.mjs`, and new `.github/workflows/pinned-dashboard-navigation-validation.yml`.
+- Validation: focused frontend contracts passed 12/12 on initial implementation commit `cca2a35eab50c7c222a727fe98c05b4f07998502`. Security Audit passed on predecessor code commit `8139b403c698d714fc9f227d8b7510cc31c958a9`. Do not treat either result as an exact-final-head result.
+- Build validation initially failed because the focused workflow lacked Composer/PHP dependencies required by Wayfinder; the workflow was corrected to set up PHP 8.4, install Composer dependencies and prepare the Laravel key before frontend build.
+- Oxfmt then reported formatting changes in four scoped frontend files on commit `357cde6e86178881deddb707f5fde624798d9ab3`. The focused workflow was extended to format and re-check only the scoped files on pushes to this feature branch, then commit/push the formatter result only when the remote branch still equals the checked-out SHA. PR runs remain check-only. Exact-head formatter/tests/build run `52797082573` for commit `63665a3477861a380acf07722c90d5ea685481f5` was queued at checkpoint time; inspect before claiming final validation.
+- No PR opened and no merge performed. `development` remains `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Remaining: verify the exact-head formatter / 12 focused tests / production build and current-head security audit; perform WAMP browser acceptance for the pinned dashboard section and navigation animation. Do not merge without explicit authorization.
