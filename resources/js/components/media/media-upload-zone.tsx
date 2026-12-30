@@ -171,7 +171,7 @@ export default function MediaUploadZone({
                 type="file"
                 accept={accept}
                 multiple={multiple}
-                required={required}
+                aria-required={required}
                 disabled={disabled || uploading}
                 onChange={handleInputChange}
                 aria-label={title}
