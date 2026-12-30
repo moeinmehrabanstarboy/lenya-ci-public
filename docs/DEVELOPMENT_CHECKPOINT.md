@@ -13612,3 +13612,16 @@ NaN
 - Exact-HEAD Actions at last poll: tests `52861867216` pending, MySQL `52861867215` pending, security audit `52861867267` queued. Earlier runs were auto-cancelled/superseded; do not claim them as passes. Stage 1 security audit succeeded; Stage 2 security audit succeeded. All full tests/typecheck/build/browser checks remain outstanding.
 - Main last observed as `0339f608ea3055254128e7008210a1311838a14d`, unchanged; development remains at the mission base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`, unchanged. No PR or merge.
 - Next: Stage 4 dashboard glass surfaces.
+
+
+## Liquid Glass Experience — Stage 4 dashboard — 2026-12-30
+
+- Working branch: `feature/lenya-liquid-glass-experience`; Stage 4 implementation HEAD before checkpoint refresh: `70ea6af43a13e555505df842f1248ab93e9d091e`.
+- Added `resources/css/liquid-glass-dashboard.css` and imported it from `resources/css/app.css`. Dashboard hero, account/plan strip, stats, workspace directory toolbar/search/sort/filters/cards, profile/achievements, active workspace summaries, quick access and activity calendar now use role-specific Liquid Glass layers.
+- All displayed information remains sourced from existing server props and attributes; dashboard TSX/business logic was not modified. Activity levels, selected day/achievement and active filters preserve their existing semantics.
+- Responsive ambient lighting, keyboard focus, reduced-motion and browser fallback styles are included.
+- Stage 4 commits: `7af86bb2fdfa4085e04e8fdf75c4763ba60c6d3b`, `8ec010d58d5c087eda959d3b7f4f048e3f3dd322`, `70ea6af43a13e555505df842f1248ab93e9d091e`.
+- Static source checks verified balanced dashboard CSS braces and import/test hook presence; no local test execution has occurred.
+- Exact-HEAD Actions: tests `52862129128` pending, MySQL `52862129034` pending, security audit `52862129106` queued. Do not mark as passed.
+- `development` remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`; neither modified. No PR or merge.
+- Next: Stage 5 mobile-first responsive refinement across shell, sheets, forms, cards, tables and safe-area surfaces.
