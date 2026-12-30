@@ -948,7 +948,7 @@ final class DataExportService
         $unsafe = 0;
 
         foreach ($expired as $export) {
-            $expectedFilePattern = '#^data-exchange/'.(int) $export->tenant_id.'/'.(int) $export->workspace_id.'/exports/[a-f0-9]{32}\\\\.(?:csv|xlsx)$#D';
+            $expectedFilePattern = '#^data-exchange/'.(int) $export->tenant_id.'/'.(int) $export->workspace_id.'/exports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
             if ((string) $export->disk !== 'local' || preg_match($expectedFilePattern, (string) $export->file_path) !== 1) {
                 $unsafe++;
 
