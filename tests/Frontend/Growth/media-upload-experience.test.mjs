@@ -15,6 +15,8 @@ void test('shared media dropzone includes multiple selection, safe previews, ani
         'onDrop',
         'role="group"',
         'isAccepted',
+        'const candidates = multiple ? accepted : accepted.slice(0, 1)',
+        'if (!multiple && accepted.length > 1)',
         'URL.createObjectURL',
         'URL.revokeObjectURL',
         'role="progressbar"',

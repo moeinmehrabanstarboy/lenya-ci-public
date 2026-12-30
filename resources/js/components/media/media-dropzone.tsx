@@ -125,8 +125,13 @@ export default function MediaDropzone({
             else accepted.push(file);
         }
 
+        const candidates = multiple ? accepted : accepted.slice(0, 1);
+        if (!multiple && accepted.length > 1) {
+            rejected.push('در این بخش فقط یک فایل می‌توانید انتخاب کنید.');
+        }
+
         const next = multiple ? [...files] : [];
-        for (const file of accepted) {
+        for (const file of candidates) {
             if (
                 !next.some(
                     (item) =>
