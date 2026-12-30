@@ -84,6 +84,42 @@ final class IndustryWorkflowCatalog
                             'parts_summary' => ['label' => 'اقلام و قطعات موردنیاز', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1200']],
                         ],
                     ],
+
+                    'labor_entry' => [
+                        'label' => 'ثبت زمان نیروی کار',
+                        'initial_status' => 'draft',
+                        'statuses' => [
+                            'draft' => 'پیش‌نویس',
+                            'submitted' => 'ارسال برای تأیید',
+                            'approved' => 'تأیید مدیر',
+                            'rejected' => 'نیازمند اصلاح',
+                            'cancelled' => 'لغوشده',
+                        ],
+                        'transitions' => [
+                            'draft' => ['submitted', 'cancelled'],
+                            'submitted' => ['approved', 'rejected'],
+                            'approved' => [],
+                            'rejected' => ['draft', 'cancelled'],
+                            'cancelled' => [],
+                        ],
+                        'fields' => [
+                            'service_order_reference' => ['label' => 'مرجع سفارش سرویس', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:40']],
+                            'technician' => ['label' => 'نام تکنسین', 'type' => 'text', 'required' => true, 'rules' => ['required', 'string', 'max:120']],
+                            'work_type' => [
+                                'label' => 'نوع فعالیت',
+                                'type' => 'select',
+                                'required' => true,
+                                'options' => ['inspection', 'diagnosis', 'repair', 'testing'],
+                                'option_labels' => ['inspection' => 'بازرسی', 'diagnosis' => 'عیب‌یابی', 'repair' => 'تعمیر', 'testing' => 'آزمایش و کنترل'],
+                                'rules' => ['required', 'string', 'in:inspection,diagnosis,repair,testing'],
+                            ],
+                            'started_at' => ['label' => 'زمان شروع کار', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
+                            'ended_at' => ['label' => 'زمان پایان کار', 'type' => 'datetime-local', 'required' => true, 'rules' => ['required', 'date']],
+                            'break_minutes' => ['label' => 'وقفه (دقیقه)', 'type' => 'number', 'required' => false, 'rules' => ['nullable', 'integer', 'min:0', 'max:1440']],
+                            'work_summary' => ['label' => 'خلاصه کار انجام‌شده', 'type' => 'textarea', 'required' => false, 'rules' => ['nullable', 'string', 'max:1200']],
+                        ],
+                    ]
+
                 ],
             ],
             'sports_facility' => [
