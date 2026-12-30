@@ -785,7 +785,9 @@ function QuickAccess({
                 (candidate) => candidate.href === item.href,
             ) === index,
     );
-    const items = uniqueItems.slice(0, 9);
+    const items = uniqueItems
+        .filter((item) => !pinnedHrefs.includes(item.href))
+        .slice(0, 9);
     const pinnedItems = pinnedHrefs
         .map((href) => allItems.find((item) => item.href === href))
         .filter((item): item is ShortcutItem => item !== undefined)
