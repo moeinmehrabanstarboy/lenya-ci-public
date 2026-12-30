@@ -25,6 +25,7 @@ void test('page context header registration is scoped to its mounted page and cl
     assert.match(pageContext, /return \(\) => register\(owner, null\)/);
     assert.match(pageContext, /current\?\.owner === owner \? null : current/);
     assert.match(pageContext, /export function usePageContextHeader/);
+    assert.match(pageContext, /dataTourTarget/);
 });
 
 void test('the shared navbar reserves balanced start, centered title and end action zones', () => {

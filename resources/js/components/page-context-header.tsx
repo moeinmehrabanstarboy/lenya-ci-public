@@ -57,6 +57,7 @@ export function PageContextHeaderProvider({
                     current.header.description === header.description &&
                     current.header.backHref === header.backHref &&
                     current.header.backLabel === header.backLabel &&
+                    current.header.dataTourTarget === header.dataTourTarget &&
                     current.header.actions === header.actions
                 ) {
                     return current;
@@ -111,8 +112,15 @@ export function PageContextHeader({
     useEffect(() => {
         if (!register) return;
 
-        register(owner, { title, description, backHref, backLabel, actions });
-    }, [register, owner, title, description, backHref, backLabel, actions]);
+        register(owner, {
+            title,
+            description,
+            backHref,
+            backLabel,
+            dataTourTarget,
+            actions,
+        });
+    }, [register, owner, title, description, backHref, backLabel, dataTourTarget, actions]);
 
     if (register) return null;
 

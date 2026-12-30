@@ -12793,3 +12793,12 @@ NaN
 - No local repository checkout or manual WAMP/browser run was available. Unconverted page headers remain unchanged.
 - `development` independently advanced to `9cb331939f59e8d5744bb94bfe11b4cd28ae6265`; this feature remains isolated and was not synchronized.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR or merge created.
+
+
+## Compact page-context navigation — expanded financial migration (2026-12-30)
+
+- Follow-up implementation commit: `6570d4d9e27a6b1a31797e42d4f8e591539f1b44`.
+- Migrated four additional finance screens to the shared navigation: `financial-accounts`, `financial-analytics`, `financial-receivables`, and `financial-reports`.
+- Page tour anchors are now carried by the shared `PageContextHeader` contract and attached to the relocated page heading, preserving existing guided-tour selectors.
+- The desktop navigation now explicitly places workspace switching on the right, page heading/back action in the center, and page actions/ancestor breadcrumbs on the left; the responsive layout retains both action and workspace controls.
+- Validation for the expanded exact head is running in GitHub Actions; no final pass is claimed yet.
