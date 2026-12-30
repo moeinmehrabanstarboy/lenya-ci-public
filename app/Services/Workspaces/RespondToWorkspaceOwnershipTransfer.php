@@ -179,7 +179,6 @@ class RespondToWorkspaceOwnershipTransfer
                     null,
                     'workspace.ownership_transfer.cancelled',
                     (int) $lockedTransfer->getKey(),
-                    ['reason' => 'membership_or_ownership_invariant_failed'],
                 );
 
                 return false;
