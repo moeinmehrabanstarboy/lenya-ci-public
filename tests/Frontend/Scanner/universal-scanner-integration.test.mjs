@@ -711,10 +711,15 @@ void test('branch transfer scans retain validated GS1 lot and serial identities 
     assert.doesNotMatch(applyBody, /form\.post\(|router\.post\(/);
 });
 
-
 void test('branch transfer history displays immutable lot and serial identities', () => {
-    assert.match(branchTransferPage, /traceability\?: \{ kind: 'lot' \| 'serial'; identifier: string; quantity: string \}\[\]/);
-    assert.match(branchTransferPage, /item\.traceability\.map\(\(entry, traceIndex\)/);
+    assert.match(
+        branchTransferPage,
+        /traceability\?: \{ kind: 'lot' \| 'serial'; identifier: string; quantity: string \}\[\]/,
+    );
+    assert.match(
+        branchTransferPage,
+        /item\.traceability\.map\(\(entry, traceIndex\)/,
+    );
     assert.match(branchTransferPage, /branchTransferPage\.scan\.kind\.serial/);
     assert.match(branchTransferPage, /branchTransferPage\.scan\.kind\.lot/);
 });
