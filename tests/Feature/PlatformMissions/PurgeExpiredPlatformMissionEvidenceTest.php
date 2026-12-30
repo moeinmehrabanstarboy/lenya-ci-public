@@ -338,4 +338,45 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
         ]);
     }
 
+
+    public function test_compatibility_alias_forwards_dry_run_without_purging_evidence(): void
+    {
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'evidence-alias-dry-run-'.str()->random(8),
+            'title' => 'پیش‌نمایش مسیر سازگاری',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 1,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+        $progress = UserMissionProgress::query()->create([
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => 'once',
+            'progress_value' => 0,
+            'target_value' => 1,
+            'status' => 'rejected',
+            'evidence_text' => 'مدرک متنی از مسیر سازگاری',
+            'evidence_retention_until' => now()->subDay(),
+            'submitted_at' => now()->subDays(2),
+        ]);
+
+        $this->artisan('platform-missions:prune-evidence --dry-run --limit=25')
+            ->expectsOutput('Dry run: inspected 1 expired mission evidence record(s); 1 eligible, 0 skipped because of unsafe storage metadata. No files or records were changed.')
+            ->assertExitCode(0);
+
+        $this->assertSame('مدرک متنی از مسیر سازگاری', $progress->fresh()->evidence_text);
+        $this->assertNull($progress->fresh()->evidence_purged_at);
+        $this->assertDatabaseMissing('platform_mission_audit_events', [
+            'event_key' => 'mission.evidence_purged',
+            'subject_id' => $progress->getKey(),
+        ]);
+    }
+
 }
