@@ -819,7 +819,10 @@ function QuickAccess({
             >
                 <span className="dashboard-quick-link-icon">
                     {navigating ? (
-                        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                        <LoaderCircle
+                            aria-hidden="true"
+                            className="size-4 animate-spin"
+                        />
                     ) : (
                         <Icon aria-hidden="true" className="size-4" />
                     )}
@@ -851,11 +854,17 @@ function QuickAccess({
                                 id="dashboard-pinned-operations-title"
                                 className="flex items-center gap-2 text-lg font-bold"
                             >
-                                <Pin aria-hidden="true" className="size-4 text-primary" />
+                                <Pin
+                                    aria-hidden="true"
+                                    className="size-4 text-primary"
+                                />
                                 {translate(locale, 'dashboard.pinned.title')}
                             </h3>
                             <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                                {translate(locale, 'dashboard.pinned.description')}
+                                {translate(
+                                    locale,
+                                    'dashboard.pinned.description',
+                                )}
                             </p>
                         </div>
                         <Link
@@ -866,7 +875,9 @@ function QuickAccess({
                         </Link>
                     </div>
                     <div className="dashboard-quick-link-grid">
-                        {pinnedItems.map((item) => renderShortcutLink(item, true))}
+                        {pinnedItems.map((item) =>
+                            renderShortcutLink(item, true),
+                        )}
                     </div>
                 </section>
             ) : null}
@@ -884,7 +895,9 @@ function QuickAccess({
                         <h2 id="dashboard-quick-access-title">
                             {translate(locale, 'dashboard.quick.title')}
                         </h2>
-                        <p>{translate(locale, 'dashboard.quick.description')}</p>
+                        <p>
+                            {translate(locale, 'dashboard.quick.description')}
+                        </p>
                     </div>
                 </div>
                 <div className="dashboard-quick-link-grid">
@@ -1040,7 +1053,9 @@ export default function Dashboard() {
     const activeWorkspace =
         tenancy.workspaces.find(
             (workspace) => workspace.id === tenancy.currentWorkspaceId,
-        ) ?? tenancy.personalWorkspace ?? null;
+        ) ??
+        tenancy.personalWorkspace ??
+        null;
 
     const dashboardLayoutItems: DashboardLayoutItem[] = [
         {

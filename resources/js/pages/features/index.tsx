@@ -294,9 +294,14 @@ export default function FeatureDiscoveryPage() {
                 data-navigating={navigating ? 'true' : undefined}
                 aria-busy={navigating}
             >
-                <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors ${navigating ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
+                <span
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors ${navigating ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary'}`}
+                >
                     {navigating ? (
-                        <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
+                        <LoaderCircle
+                            className="size-5 animate-spin"
+                            aria-hidden="true"
+                        />
                     ) : (
                         <Icon className="size-5" aria-hidden="true" />
                     )}
@@ -322,13 +327,23 @@ export default function FeatureDiscoveryPage() {
                         {item.title}
                         {navigating ? (
                             <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
-                                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                                {translate(locale, 'featureDiscovery.navigating')}
+                                <LoaderCircle
+                                    className="size-3.5 animate-spin"
+                                    aria-hidden="true"
+                                />
+                                {translate(
+                                    locale,
+                                    'featureDiscovery.navigating',
+                                )}
                             </span>
                         ) : null}
                     </Link>
                     {navigating ? (
-                        <span className="sr-only" role="status" aria-live="polite">
+                        <span
+                            className="sr-only"
+                            role="status"
+                            aria-live="polite"
+                        >
                             {translate(locale, 'featureDiscovery.navigating')}
                         </span>
                     ) : null}

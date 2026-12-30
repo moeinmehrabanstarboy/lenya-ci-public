@@ -664,7 +664,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.quick.description':
             'میانبرها بر اساس مجوزهای فضای کاری فعال انتخاب شده‌اند.',
         'dashboard.pinned.title': 'عملیات‌های سنجاق‌شده',
-        'dashboard.pinned.description': 'میانبرهایی که در مرکز کشف قابلیت‌ها سنجاق کرده‌ای، اینجا در دسترس تو هستند.',
+        'dashboard.pinned.description':
+            'میانبرهایی که در مرکز کشف قابلیت‌ها سنجاق کرده‌ای، اینجا در دسترس تو هستند.',
         'dashboard.pinned.manage': 'مدیریت سنجاق‌ها',
         'dashboard.workspace.groupEmpty': 'هنوز {title} ثبت نشده است.',
         'dashboard.workspace.accountLabel': 'حساب انتخاب‌شده',
@@ -4760,7 +4761,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.quick.description':
             'Shortcuts are selected using the permissions of your active workspace.',
         'dashboard.pinned.title': 'Pinned operations',
-        'dashboard.pinned.description': 'Shortcuts you pin in Feature Discovery stay close at hand here.',
+        'dashboard.pinned.description':
+            'Shortcuts you pin in Feature Discovery stay close at hand here.',
         'dashboard.pinned.manage': 'Manage pins',
         'dashboard.workspace.groupEmpty': 'No {title} yet.',
         'dashboard.workspace.accountLabel': 'Selected account',
@@ -8975,7 +8977,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.quick.title': '快速访问',
         'dashboard.quick.description': '快捷入口根据当前工作区的权限进行选择。',
         'dashboard.pinned.title': '已固定的操作',
-        'dashboard.pinned.description': '在功能探索中心固定的快捷入口会显示在这里。',
+        'dashboard.pinned.description':
+            '在功能探索中心固定的快捷入口会显示在这里。',
         'dashboard.pinned.manage': '管理固定项',
         'dashboard.workspace.groupEmpty': '尚未创建{title}。',
         'dashboard.workspace.accountLabel': '已选账户',
@@ -12843,7 +12846,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.quick.description':
             'Les raccourcis sont sélectionnés selon les autorisations de l’espace actif.',
         'dashboard.pinned.title': 'Opérations épinglées',
-        'dashboard.pinned.description': 'Les raccourcis épinglés dans le centre de découverte restent accessibles ici.',
+        'dashboard.pinned.description':
+            'Les raccourcis épinglés dans le centre de découverte restent accessibles ici.',
         'dashboard.pinned.manage': 'Gérer les épingles',
         'dashboard.workspace.groupEmpty':
             'Aucun espace {title} pour le moment.',
@@ -17290,7 +17294,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.quick.description':
             'Ярлыки выбраны с учётом разрешений активного рабочего пространства.',
         'dashboard.pinned.title': 'Закреплённые операции',
-        'dashboard.pinned.description': 'Здесь собраны ярлыки, закреплённые в центре возможностей.',
+        'dashboard.pinned.description':
+            'Здесь собраны ярлыки, закреплённые в центре возможностей.',
         'dashboard.pinned.manage': 'Управлять закреплениями',
         'dashboard.workspace.groupEmpty': 'Пока нет: {title}.',
         'dashboard.workspace.accountLabel': 'Выбранный аккаунт',
