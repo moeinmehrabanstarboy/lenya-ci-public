@@ -13389,3 +13389,29 @@ NaN
   - An earlier format run failed only after Oxfmt had passed its check and the workflow's bot push was rejected because `development` advanced during the run. The clean rerun above succeeded and pushed the formatter commit.
 - Main observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged. No PR was opened, no branch was merged, and no deployment, rebase, force push, database mutation or destructive action was performed.
 - Next: refresh tests, MySQL and browser workflows for the latest `development` head; verify RTL/LTR, trigger-to-panel hover travel, viewport corners, keyboard focus, Escape/outside-click dismissal and mobile widths in the live WAMP browser.
+
+
+## Page actions panel visual polish and close-transition stability (2026-12-30)
+
+- Branch: `development`.
+- Starting HEAD: `0cfd14f426c2562d9c7b6d49c9296e27d7b01a81`.
+- Implementation commit: `0ecf36fd466e3c4d8f26c8153155b4d4b6c83abc`.
+- Oxfmt formatting commit: `4cea67bce90cd022afcd232c3e1df20e56fa5cad`.
+- Root cause of the closing ghost panel: the close effect set `panelPosition` to `null` as soon as `isOpen` became false. The fixed panel therefore lost its inline viewport coordinates while its opacity/transform/visibility exit transition was still running, briefly falling back to its default top/left origin and appearing as a second floating window.
+- The position is now retained through the closed transition. Reopening recalculates it in `useLayoutEffect` before paint, preventing a stale-position flash.
+- Pointer leave is unified across trigger and portalled panel; moving between these DOM regions no longer creates competing enter/leave transitions. Closed panel becomes `inert`, `aria-hidden`, and pointer-inactive; click, Escape and focus handling remain.
+- Visual refinements: 1.4rem rounded corners, layered soft shadows, translucent surface with backdrop blur, consistent inner padding/gaps, clearer keyboard focus, and 180/240ms opacity/transform/visibility transitions. Mobile padding and `prefers-reduced-motion` are covered.
+- Regression tests now verify that position is not cleared on close, inert/closed state is applied, viewport bounds remain clamped, and rounded surface / shadow / transition rules are present.
+- Changed files:
+  - `resources/js/components/page-context-actions-dropdown.tsx`
+  - `resources/css/app-navigation.css`
+  - `tests/Frontend/DesignSystem/page-context-header.test.mjs`
+  - This checkpoint.
+- Validation:
+  - Implementation source assertions passed before commit.
+  - Oxfmt workflow run [52849859694](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52849859694): **success**; formatter committed `4cea67bce90cd022afcd232c3e1df20e56fa5cad`.
+  - Security audit on implementation commit `0ecf36fd466e3c4d8f26c8153155b4d4b6c83abc`: **success** (run 52849869797). A fresh audit for the formatter commit was in progress at the last refresh.
+  - Tests workflow for formatter commit: **pending** at last refresh. MySQL workflow: **in progress**. Browser acceptance and settings/workspace Playwright jobs were in progress on the source implementation commit; no final browser pass is claimed.
+  - Local WAMP/manual browser verification was not available in this session. Full automated test-suite, TypeScript and production build have not yet been confirmed for the formatter commit.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR, merge, rebase, deployment, database operation or destructive action was performed.
+- Next: refresh exact-head tests/security/MySQL and browser results; manually verify the menu opens/closes repeatedly without a second panel, in RTL/LTR and at narrow viewport widths.
