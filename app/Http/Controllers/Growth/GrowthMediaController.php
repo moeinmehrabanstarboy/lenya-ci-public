@@ -143,6 +143,7 @@ class GrowthMediaController extends Controller
                 }
             }, 3);
         } catch (Throwable $exception) {
+            // Database rollback cannot undo private-disk writes, so remove the files too.
             if ($storedPaths !== []) {
                 Storage::disk('local')->delete($storedPaths);
             }

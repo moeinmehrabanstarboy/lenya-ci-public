@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Growth;
 
+use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLandingPage;
-use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthMediaAsset;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
