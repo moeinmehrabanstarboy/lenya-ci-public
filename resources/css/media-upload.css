@@ -1,0 +1,173 @@
+/* Lenya media upload experience */
+.lenya-media-uploader {
+    --media-upload-accent: var(--primary);
+    position: relative;
+    display: grid;
+    min-width: 0;
+    gap: 0.9rem;
+    color: var(--foreground);
+}
+.lenya-media-uploader__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+.lenya-media-uploader__dropzone {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    overflow: hidden;
+    border: 1px dashed color-mix(in srgb, var(--media-upload-accent) 42%, var(--border));
+    border-radius: 1.35rem;
+    padding: clamp(1rem, 2.4vw, 1.5rem);
+    background:
+        radial-gradient(ellipse at 10% 0%, color-mix(in srgb, var(--media-upload-accent) 11%, transparent), transparent 54%),
+        linear-gradient(135deg, color-mix(in srgb, var(--card) 94%, var(--media-upload-accent)), var(--card));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
+    transition: border-color 240ms ease, background 300ms ease, box-shadow 300ms ease, transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lenya-media-uploader__dropzone::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(110deg, transparent 20%, color-mix(in srgb, var(--media-upload-accent) 9%, transparent) 48%, transparent 76%);
+    transform: translateX(-100%);
+    transition: opacity 240ms ease;
+}
+.lenya-media-uploader__symbol {
+    position: relative;
+    display: grid;
+    width: 3.25rem;
+    height: 3.25rem;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--media-upload-accent) 24%, var(--border));
+    border-radius: 1.05rem;
+    color: var(--media-upload-accent);
+    background: color-mix(in srgb, var(--media-upload-accent) 10%, var(--background));
+    box-shadow: 0 8px 26px color-mix(in srgb, var(--media-upload-accent) 13%, transparent);
+    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 320ms ease;
+}
+.lenya-media-uploader__symbol svg { width: 1.45rem; height: 1.45rem; }
+.lenya-media-uploader__copy { position: relative; display: grid; min-width: 0; gap: 0.28rem; }
+.lenya-media-uploader__copy strong { font-size: 0.94rem; font-weight: 780; letter-spacing: -0.02em; }
+.lenya-media-uploader__copy p { color: var(--muted-foreground); font-size: 0.78rem; line-height: 1.75; }
+.lenya-media-uploader__copy small,
+.lenya-media-uploader__formats { color: var(--muted-foreground); font-size: 0.67rem; line-height: 1.5; }
+.lenya-media-uploader__browse {
+    position: relative;
+    display: inline-flex;
+    min-height: 2.55rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid color-mix(in srgb, var(--media-upload-accent) 32%, var(--border));
+    border-radius: 0.85rem;
+    padding: 0.55rem 0.9rem;
+    color: var(--foreground);
+    background: color-mix(in srgb, var(--card) 88%, var(--media-upload-accent));
+    box-shadow: 0 2px 6px rgb(0 0 0 / 4%);
+    font-size: 0.76rem;
+    font-weight: 750;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+.lenya-media-uploader__browse:hover { transform: translateY(-2px); border-color: var(--media-upload-accent); box-shadow: 0 8px 22px color-mix(in srgb, var(--media-upload-accent) 15%, transparent); }
+.lenya-media-uploader__input:focus-visible + .lenya-media-uploader__dropzone .lenya-media-uploader__browse { outline: 2px solid var(--ring); outline-offset: 3px; }
+.lenya-media-uploader__formats { grid-column: 2 / -1; margin-top: -0.55rem; opacity: 0.86; }
+.lenya-media-uploader.is-dragging .lenya-media-uploader__dropzone {
+    transform: translateY(-2px) scale(1.006);
+    border-color: var(--media-upload-accent);
+    border-style: solid;
+    background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--media-upload-accent) 18%, transparent), transparent 64%), var(--card);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--media-upload-accent) 9%, transparent), 0 18px 48px color-mix(in srgb, var(--media-upload-accent) 13%, transparent);
+}
+.lenya-media-uploader.is-dragging .lenya-media-uploader__dropzone::before { opacity: 1; animation: lenya-media-shimmer 1.2s ease-in-out infinite; }
+.lenya-media-uploader.is-dragging .lenya-media-uploader__symbol { transform: translateY(-3px) scale(1.06) rotate(-5deg); box-shadow: 0 12px 32px color-mix(in srgb, var(--media-upload-accent) 24%, transparent); }
+.lenya-media-uploader.is-disabled { opacity: 0.62; }
+.lenya-media-uploader__queue { display: grid; min-width: 0; gap: 0.65rem; animation: lenya-media-rise 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.lenya-media-uploader__queue-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--muted-foreground); font-size: 0.7rem; font-weight: 700; }
+.lenya-media-uploader__live { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--media-upload-accent); }
+.lenya-media-uploader__files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.lenya-media-uploader__file {
+    display: flex;
+    min-width: 0;
+    min-height: 4.2rem;
+    align-items: center;
+    gap: 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 0.55rem;
+    background: color-mix(in srgb, var(--card) 94%, var(--muted));
+    box-shadow: 0 3px 12px rgb(0 0 0 / 3%);
+    animation: lenya-media-file-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.lenya-media-uploader__file:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--media-upload-accent) 38%, var(--border)); box-shadow: 0 9px 24px rgb(0 0 0 / 7%); }
+.lenya-media-uploader__thumbnail { display: grid; width: 3rem; height: 3rem; flex: 0 0 auto; overflow: hidden; place-items: center; border: 1px solid var(--border); border-radius: 0.75rem; color: var(--muted-foreground); background: var(--muted); }
+.lenya-media-uploader__thumbnail img { width: 100%; height: 100%; object-fit: cover; animation: lenya-media-preview-in 360ms ease both; }
+.lenya-media-uploader__thumbnail svg { width: 1.1rem; height: 1.1rem; }
+.lenya-media-uploader__file-copy { display: grid; min-width: 0; flex: 1 1 auto; gap: 0.2rem; }
+.lenya-media-uploader__file-copy strong { overflow: hidden; font-size: 0.73rem; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
+.lenya-media-uploader__file-copy small { color: var(--muted-foreground); font-size: 0.65rem; }
+.lenya-media-uploader__file-state { display: grid; width: 1.55rem; height: 1.55rem; flex: 0 0 auto; place-items: center; color: var(--media-upload-accent); }
+.lenya-media-uploader__ready-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: color-mix(in srgb, var(--media-upload-accent) 80%, #38a169); box-shadow: 0 0 0 4px color-mix(in srgb, var(--media-upload-accent) 10%, transparent); }
+.lenya-media-uploader__remove { display: grid; width: 2rem; height: 2rem; flex: 0 0 auto; place-items: center; border-radius: 0.65rem; color: var(--muted-foreground); cursor: pointer; transition: color 160ms ease, background 160ms ease, transform 160ms ease; }
+.lenya-media-uploader__remove:hover:not(:disabled) { transform: scale(1.06); color: var(--destructive); background: color-mix(in srgb, var(--destructive) 9%, transparent); }
+.lenya-media-uploader__remove:focus-visible,
+.lenya-media-uploader__browse:focus-visible,
+.lenya-media-uploader__error button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.lenya-media-uploader__remove svg { width: 0.95rem; height: 0.95rem; }
+.lenya-media-uploader__progress { position: relative; height: 0.38rem; overflow: hidden; border-radius: 999px; background: var(--muted); }
+.lenya-media-uploader__progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--media-upload-accent), color-mix(in srgb, var(--media-upload-accent) 46%, #73b5dc)); box-shadow: 0 0 14px color-mix(in srgb, var(--media-upload-accent) 30%, transparent); transition: width 180ms ease; }
+.lenya-media-uploader__progress > span.is-indeterminate { width: 34%; animation: lenya-media-progress 1.15s ease-in-out infinite; }
+.lenya-media-uploader__error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; border: 1px solid color-mix(in srgb, var(--destructive) 24%, var(--border)); border-radius: 0.85rem; padding: 0.65rem 0.8rem; color: var(--destructive); background: color-mix(in srgb, var(--destructive) 5%, var(--card)); font-size: 0.72rem; line-height: 1.7; }
+.lenya-media-uploader__error button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 0.35rem; font-weight: 750; cursor: pointer; }
+.lenya-media-uploader__error button svg { width: 0.9rem; height: 0.9rem; }
+.lenya-media-uploader__spinner { animation: lenya-media-spin 900ms linear infinite; }
+.lenya-media-uploader--compact .lenya-media-uploader__dropzone { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.65rem; border-radius: 1rem; padding: 0.72rem; }
+.lenya-media-uploader--compact .lenya-media-uploader__symbol { width: 2.45rem; height: 2.45rem; border-radius: 0.8rem; }
+.lenya-media-uploader--compact .lenya-media-uploader__copy strong { font-size: 0.78rem; }
+.lenya-media-uploader--compact .lenya-media-uploader__copy p { font-size: 0.68rem; }
+.lenya-media-uploader--compact .lenya-media-uploader__copy small,
+.lenya-media-uploader--compact .lenya-media-uploader__formats { display: none; }
+.lenya-media-uploader--compact .lenya-media-uploader__browse { min-height: 2.2rem; padding: 0.4rem 0.65rem; font-size: 0.68rem; }
+.admin-growth-page--media .media-library-card { transform: translateY(0); transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease; animation: lenya-media-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.admin-growth-page--media .media-library-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--primary) 36%, var(--border)); box-shadow: 0 18px 38px rgb(0 0 0 / 7%); }
+@keyframes lenya-media-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes lenya-media-file-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes lenya-media-preview-in { from { opacity: 0; transform: scale(1.035); } to { opacity: 1; transform: scale(1); } }
+@keyframes lenya-media-progress { from { transform: translateX(-120%); } to { transform: translateX(360%); } }
+@keyframes lenya-media-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes lenya-media-spin { to { transform: rotate(360deg); } }
+@media (max-width: 620px) {
+    .lenya-media-uploader__dropzone { grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; }
+    .lenya-media-uploader__browse { grid-column: 1 / -1; width: 100%; }
+    .lenya-media-uploader__formats { grid-column: 1 / -1; margin: -0.45rem 0 0; }
+    .lenya-media-uploader--compact .lenya-media-uploader__dropzone { grid-template-columns: auto minmax(0, 1fr); }
+    .lenya-media-uploader--compact .lenya-media-uploader__browse { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lenya-media-uploader *,
+    .lenya-media-uploader *::before,
+    .admin-growth-page--media .media-library-card {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+    .lenya-media-uploader__dropzone,
+    .lenya-media-uploader__browse,
+    .lenya-media-uploader__file,
+    .lenya-media-uploader__symbol,
+    .lenya-media-uploader__remove,
+    .admin-growth-page--media .media-library-card:hover { transform: none !important; }
+}
