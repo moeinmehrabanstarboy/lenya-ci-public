@@ -5,6 +5,7 @@ namespace Tests\Feature\Subscriptions;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Subscriptions\ManageSubscriptionCancellation;
+use App\Services\Payments\VandarSubscriptionBillingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -221,6 +222,41 @@ class SubscriptionLifecycleTest extends TestCase
         $this->assertTrue($subscription->fresh()->cancel_at_period_end);
         $this->assertSame(0, $subscription->fresh()->events()
             ->where('event_type', 'cancellation_resumed')
+            ->count());
+    }
+
+    public function test_vandar_resume_keeps_cancellation_when_next_renewal_cannot_be_scheduled(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription(cancelAtPeriodEnd: true);
+        app(CurrentTenant::class)->set($tenant);
+
+        $subscription->forceFill([
+            'payment_provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-resume-null-001',
+        ])->save();
+
+        $billing = \Mockery::mock(VandarSubscriptionBillingService::class);
+        $billing->shouldReceive('scheduleNextRenewal')
+            ->once()
+            ->with($subscription, true)
+            ->andReturn(null);
+        app()->instance(VandarSubscriptionBillingService::class, $billing);
+
+        try {
+            app(ManageSubscriptionCancellation::class)->resume($tenant, $owner);
+            $this->fail('A resumed cancellation must not be persisted when Vandar cannot prepare the next renewal.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('subscription', $exception->errors());
+        }
+
+        $this->assertTrue($subscription->fresh()->cancel_at_period_end);
+        $this->assertSame(0, $subscription->fresh()->events()
+            ->where('event_type', 'cancellation_resumed')
+            ->count());
+        $this->assertSame(0, DB::table('audit_events')
+            ->where('tenant_id', $tenant->id)
+            ->where('event_key', 'subscription.cancellation_resumed')
+            ->where('subject_id', $subscription->id)
             ->count());
     }
 

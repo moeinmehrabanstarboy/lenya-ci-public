@@ -118,7 +118,17 @@ class ManageSubscriptionCancellation
                 if ($schedule) {
                     $this->vandarBilling->cancelScheduledRenewal($subscription);
                 } else {
-                    $this->vandarBilling->scheduleNextRenewal($subscription, allowWhenCancellationResumed: true);
+                    $resumedPayment = $this->vandarBilling->scheduleNextRenewal(
+                        $subscription,
+                        allowWhenCancellationResumed: true,
+                    );
+
+                    if ($resumedPayment === null
+                        || in_array($resumedPayment->status, ['canceled', 'failed', 'expired'], true)) {
+                        throw ValidationException::withMessages([
+                            'subscription' => 'تمدید بعدی Vandar آماده نشد؛ لغو اشتراک در وضعیت محلی حفظ شد.',
+                        ]);
+                    }
                 }
             } elseif ($provider === 'stripe' && filled($providerSubscriptionId)) {
                 $secret = (string) config('services.stripe.secret');
