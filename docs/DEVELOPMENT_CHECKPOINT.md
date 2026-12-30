@@ -6218,3 +6218,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - New exact-head CI for `9fb792b...`: tests `52638440220`, MySQL `52638440183`, Security Audit `52638440200` were queued at the time of this checkpoint. Their outcomes are not yet claimed.
 - PR #180 remains open/unmerged and still targets `main`; feature vs `development` is diverged (1,848 ahead / 1,853 behind at capture). Neither protected branch was changed; no rebase, merge, cherry-pick or retarget was performed.
 - Detailed changes, exact run IDs and owner-gated release checks are in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
+
+## Financial-commercial continuation — 2026-12-30
+
+- Application/test HEAD on `feature/lenya-financial-commercial-platform`: `2c9c497f42c39a4ebefd2286e05fe1a754aadf37`.
+- Added four commits after `1958e94`: purchase payment reversal retry after account deactivation; Pint corrections; payment idempotency retry vs new inactive-account rejection; and streaming per-entry accounting-period close aggregation with expanded multi-currency coverage.
+- Exact `1958e94` CI: full SQLite suite, SQLite integration/workflow suites, SQLite migration rollback/reapply, MySQL 8.4 complete Laravel suite and MySQL rollback/reapply succeeded. Static Quality failed only the two Pint issues fixed by `f5d96f6`; OpenAPI/Frontend steps were skipped for that run.
+- Exact `2c9c497` CI at checkpoint time: tests job `162908619859` and MySQL job `162908617243` in progress; one security audit succeeded and duplicate security audit remained in progress. Do not claim final suite success until exact-head workflows complete.
+- PR #180 remains open/unmerged and still targets `main`; feature vs `development` is diverged (1,855 ahead / 1,862 behind at capture). Neither protected branch was changed; no rebase, merge, cherry-pick, retarget or force-push occurred.
+- Detailed implementation, test run IDs and owner-gated external dependencies are in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
