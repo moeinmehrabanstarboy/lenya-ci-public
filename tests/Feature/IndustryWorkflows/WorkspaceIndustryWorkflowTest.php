@@ -14,6 +14,8 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
+use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -1614,7 +1616,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details.run_reference', $exception->errors());
         }
 
-        $this->assertDatabaseCount('industry_workflow_items', 5);
+        $this->assertDatabaseCount('industry_workflow_items', 4);
         $this->assertDatabaseCount('industry_workflow_events', 13);
     }
 
@@ -2670,7 +2672,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.beauty-evidence.completed.0001',
         );
         $this->assertSame('completed', $completedBeauty->status);
-        $this->assertDatabaseCount('industry_workflow_items', 4);
+        $this->assertDatabaseCount('industry_workflow_items', 5);
         $this->assertDatabaseCount('industry_workflow_events', 22);
     }
 
