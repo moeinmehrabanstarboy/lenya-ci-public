@@ -427,11 +427,54 @@ jobs:
           }
 
           function replaceEntryBlock(section, oldBlock, newBlock, file, entryName) {
-            const index = section.indexOf(oldBlock);
-            if (index < 0 || section.indexOf(oldBlock, index + oldBlock.length) >= 0) {
-              throw new Error('Cannot uniquely replace ' + entryName + ' in ' + file);
+            const parts = entryName.split('.');
+            const key = parts[parts.length - 1];
+            let indent;
+            let parentCloseIndent;
+
+            if (parts.length === 1) {
+              indent = 12;
+              parentCloseIndent = 8;
+            } else if (key === 'record_types') {
+              indent = 16;
+              parentCloseIndent = 12;
+            } else if (key === 'fields') {
+              indent = 24;
+              parentCloseIndent = 20;
+            } else if (parts.length === 2) {
+              indent = 20;
+              parentCloseIndent = 16;
+            } else {
+              indent = 28;
+              parentCloseIndent = 24;
             }
-            return section.slice(0, index) + newBlock + section.slice(index + oldBlock.length);
+
+            const entryPrefix = ' '.repeat(indent) + "'" + key + "' =>";
+            const lines = section.split('\n');
+            const startLine = lines.findIndex((line) => line.startsWith(entryPrefix));
+            if (startLine < 0) {
+              throw new Error('Cannot locate entry ' + entryName + ' in ' + file);
+            }
+
+            let endLine = lines.length;
+            for (let index = startLine + 1; index < lines.length; index += 1) {
+              if (lines[index].startsWith(entryPrefix)) {
+                endLine = index;
+                break;
+              }
+              const leading = (lines[index].match(/^ */) || [''])[0].length;
+              if (leading === parentCloseIndent && /^(?:\],|\];)$/.test(lines[index].trim())) {
+                endLine = index;
+                break;
+              }
+            }
+
+            const mergedLines = [
+              ...lines.slice(0, startLine),
+              ...newBlock.split('\n'),
+              ...lines.slice(endLine),
+            ];
+            return mergedLines.join('\n');
           }
 
           function mergeFeatureWorkflowCatalog() {
