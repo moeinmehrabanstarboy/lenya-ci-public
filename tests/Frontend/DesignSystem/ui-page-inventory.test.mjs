@@ -629,6 +629,21 @@ await test('UX131 typed browser fixtures preserve safe canonical data for all al
     );
 });
 
+await test('UX131 keyboard acceptance resolves associated labels and requires accessible names', () => {
+    const browserHarness = readFileSync(
+        resolve(root, 'tests/Browser/UX131/ux131.browser.test.mjs'),
+        'utf8',
+    );
+
+    assert.ok(browserHarness.includes('Array.from(active.labels ?? [])'));
+    assert.ok(
+        browserHarness.includes(
+            'keyboard-focused-interactive-control-has-no-accessible-name',
+        ),
+    );
+    assert.ok(browserHarness.includes('requiresAccessibleName'));
+});
+
 await test('UX131 contrast and keyboard-scroll fixes remain in the shared page sources', () => {
     const source = (path) => readFileSync(resolve(root, path), 'utf8');
     const workspaceCss = source('resources/css/workspace-command-page.css');
