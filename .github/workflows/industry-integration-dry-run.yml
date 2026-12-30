@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - feature/lenya-industry-pack-platform
-    paths:
-      - '.github/workflows/industry-integration-dry-run.yml'
 
 permissions:
   contents: write
