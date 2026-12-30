@@ -8,15 +8,44 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class DocsCatalog
 {
+    private ?array $publishedDefinitionsCache = null;
+
+    private ?array $articleSummariesCache = null;
+
+    private ?array $articlesCache = null;
+
+    private array $markdownCache = [];
+
     public function articles(): array
     {
-        $definitions = array_values(array_filter(
-            config('docs.articles', []),
-            fn (array $definition): bool => ($definition['status'] ?? 'draft') === 'published'
-                && ($definition['access'] ?? 'private') === 'public'
-        ));
+        if ($this->articlesCache !== null) {
+            return $this->articlesCache;
+        }
 
-        return array_map(function (array $definition): array {
+        $this->articlesCache = array_map(
+            fn (array $article, array $definition): array => $article + [
+                'searchText' => $this->searchableText($this->readMarkdown($definition['file'])),
+            ],
+            $this->summaries(),
+            $this->publishedDefinitions()
+        );
+
+        return $this->articlesCache;
+    }
+
+    /**
+     * Lightweight published metadata used by navigation and article pages.
+     *
+     * Full Markdown-to-HTML conversion for search is deliberately deferred to
+     * articles(), which is only needed by the Docs index.
+     */
+    public function summaries(): array
+    {
+        if ($this->articleSummariesCache !== null) {
+            return $this->articleSummariesCache;
+        }
+
+        $this->articleSummariesCache = array_map(function (array $definition): array {
             $markdown = $this->readMarkdown($definition['file']);
             $category = collect(config('docs.categories', []))->firstWhere('slug', $definition['category']);
 
@@ -29,21 +58,21 @@ class DocsCatalog
                 'tags' => $definition['tags'] ?? [],
                 'popular' => (bool) ($definition['popular'] ?? false),
                 'featured' => (bool) ($definition['featured'] ?? false),
-                'related' => $definition['related'] ?? [],
                 'level' => $definition['level'] ?? 'مقدماتی',
                 'publishedAt' => $definition['published_at'],
                 'updatedAt' => $definition['updated_at'],
                 'status' => $definition['status'],
                 'access' => $definition['access'],
                 'readingMinutes' => $this->readingMinutes($markdown),
-                'searchText' => $this->searchableText($markdown),
             ];
-        }, $definitions);
+        }, $this->publishedDefinitions());
+
+        return $this->articleSummariesCache;
     }
 
     public function categories(): array
     {
-        $articles = $this->articles();
+        $articles = $this->summaries();
 
         return array_map(function (array $category) use ($articles): array {
             $items = array_values(array_map(
@@ -61,12 +90,16 @@ class DocsCatalog
             throw new NotFoundHttpException;
         }
 
-        $definition = collect(config('docs.articles', []))->firstWhere('slug', $slug);
-        if (! $definition || ($definition['status'] ?? 'draft') !== 'published' || ($definition['access'] ?? 'private') !== 'public') {
+        $definition = collect($this->publishedDefinitions())->firstWhere('slug', $slug);
+        if (! $definition) {
             throw new NotFoundHttpException;
         }
 
-        $article = collect($this->articles())->firstWhere('slug', $slug);
+        $article = collect($this->summaries())->firstWhere('slug', $slug);
+        if (! $article) {
+            throw new NotFoundHttpException;
+        }
+
         $markdown = $this->readMarkdown($definition['file']);
         $toc = [];
         $headingIndex = 0;
@@ -84,29 +117,68 @@ class DocsCatalog
         return $article + [
             'bodyHtml' => $html,
             'toc' => $toc,
-            'bodyText' => $this->searchableText($markdown),
         ];
     }
 
     public function related(string $slug): array
     {
-        $definition = collect(config('docs.articles', []))->firstWhere('slug', $slug);
+        $definition = collect($this->publishedDefinitions())->firstWhere('slug', $slug);
         $relatedSlugs = $definition['related'] ?? [];
 
-        return array_values(array_filter(
-            $this->articles(),
-            fn (array $item): bool => in_array($item['slug'], $relatedSlugs, true)
+        return array_values(array_map(
+            fn (array $item): array => $this->navigationSummary($item),
+            array_filter(
+                $this->summaries(),
+                fn (array $item): bool => in_array($item['slug'], $relatedSlugs, true)
+            )
         ));
+    }
+
+    public function adjacent(string $slug): array
+    {
+        $articles = $this->summaries();
+        $position = array_search($slug, array_column($articles, 'slug'), true);
+
+        return [
+            'previousArticle' => $position !== false && $position > 0
+                ? $this->navigationSummary($articles[$position - 1])
+                : null,
+            'nextArticle' => $position !== false && isset($articles[$position + 1])
+                ? $this->navigationSummary($articles[$position + 1])
+                : null,
+        ];
+    }
+
+    private function navigationSummary(array $article): array
+    {
+        return collect($article)->only(['slug', 'title', 'excerpt', 'readingMinutes'])->all();
+    }
+
+    private function publishedDefinitions(): array
+    {
+        if ($this->publishedDefinitionsCache === null) {
+            $this->publishedDefinitionsCache = array_values(array_filter(
+                config('docs.articles', []),
+                fn (array $definition): bool => ($definition['status'] ?? 'draft') === 'published'
+                    && ($definition['access'] ?? 'private') === 'public'
+            ));
+        }
+
+        return $this->publishedDefinitionsCache;
     }
 
     private function readMarkdown(string $filename): string
     {
-        $path = resource_path('docs/articles/'.$filename);
-        if (! File::isFile($path)) {
-            throw new NotFoundHttpException('محتوای این راهنما در دسترس نیست.');
+        if (! array_key_exists($filename, $this->markdownCache)) {
+            $path = resource_path('docs/articles/'.$filename);
+            if (! File::isFile($path)) {
+                throw new NotFoundHttpException('محتوای این راهنما در دسترس نیست.');
+            }
+
+            $this->markdownCache[$filename] = File::get($path);
         }
 
-        return File::get($path);
+        return $this->markdownCache[$filename];
     }
 
     private function searchableText(string $markdown): string

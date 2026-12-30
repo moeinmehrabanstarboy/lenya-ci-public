@@ -38,6 +38,10 @@ class DocsPublicAccessTest extends TestCase
                 ->has('article.toc')
                 ->has('categories')
                 ->has('relatedArticles')
+                ->missing('articles')
+                ->missing('article.searchText')
+                ->missing('article.bodyText')
+                ->missing('article.related')
             );
     }
 
@@ -69,6 +73,51 @@ class DocsPublicAccessTest extends TestCase
                 $this->assertContains($relatedSlug, $slugs, $article['slug'].' links to an unknown related article.');
             }
         }
+    }
+
+
+    public function test_catalog_reuses_markdown_reads_and_keeps_navigation_summaries_lightweight(): void
+    {
+        $filename = 'docs-catalog-cache-test.md';
+        $path = resource_path('docs/articles/'.$filename);
+
+        Config::set('docs.categories', [
+            ['slug' => 'getting-started', 'title' => 'شروع کار', 'description' => 'آغاز راهنماها', 'icon' => 'book'],
+        ]);
+        Config::set('docs.articles', [
+            [
+                'slug' => 'cached-guide',
+                'title' => 'راهنمای ذخیره‌شده',
+                'excerpt' => 'آزمون استفاده مجدد از متن Markdown.',
+                'category' => 'getting-started',
+                'file' => $filename,
+                'published_at' => '2026-12-19',
+                'updated_at' => '2026-12-19',
+                'status' => 'published',
+                'access' => 'public',
+                'tags' => ['آزمون'],
+                'related' => [],
+            ],
+        ]);
+
+        File::shouldReceive('isFile')->once()->with($path)->andReturnTrue();
+        File::shouldReceive('get')->once()->with($path)->andReturn("# راهنمای آزمایشی\n\nمتن Markdown برای بررسی کش.");
+
+        $catalog = new DocsCatalog;
+        $articles = $catalog->articles();
+        $categories = $catalog->categories();
+        $detail = $catalog->find('cached-guide');
+        $related = $catalog->related('cached-guide');
+        $adjacent = $catalog->adjacent('cached-guide');
+
+        $this->assertCount(1, $articles);
+        $this->assertStringContainsString('متن Markdown', $articles[0]['searchText']);
+        $this->assertCount(1, $categories[0]['items']);
+        $this->assertArrayNotHasKey('searchText', $detail);
+        $this->assertArrayNotHasKey('bodyText', $detail);
+        $this->assertSame([], $related);
+        $this->assertNull($adjacent['previousArticle']);
+        $this->assertNull($adjacent['nextArticle']);
     }
 
     public function test_published_article_markdown_links_resolve_to_public_guides(): void

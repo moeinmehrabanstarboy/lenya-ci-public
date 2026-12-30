@@ -310,6 +310,7 @@ export default function DocsIndex({
                                         </div>
                                         <Link
                                             href="/docs/start-with-lenya"
+                                            prefetch
                                             className="lenya-docs-text-link"
                                         >
                                             شروع از ابتدا{' '}
@@ -320,6 +321,7 @@ export default function DocsIndex({
                                         {featured.map((article, index) => (
                                             <Link
                                                 href={'/docs/' + article.slug}
+                                                prefetch
                                                 className={
                                                     'lenya-docs-feature-card lenya-docs-feature-card-' +
                                                     index
