@@ -66,7 +66,7 @@ export default function TaskDisclosure({
                             type="button"
                             className="lenya-task-disclosure__trigger group flex min-h-20 min-w-0 flex-1 items-center gap-3 p-4 text-start transition-colors duration-300 ease-out hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none"
                         >
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 ring-inset transition-[transform,background-color] duration-300 ease-out group-hover:scale-[1.04] group-active:scale-[0.98] motion-reduce:transition-none">
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 transition-[transform,background-color] duration-300 ease-out ring-inset group-hover:scale-[1.04] group-active:scale-[0.98] motion-reduce:transition-none">
                                 {icon ?? <ClipboardList className="size-5" />}
                             </span>
                             <span className="min-w-0 flex-1">
