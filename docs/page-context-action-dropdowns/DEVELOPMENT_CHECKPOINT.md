@@ -91,3 +91,12 @@ Poll exact-final-head Tests, Security Audit and Operations MySQL workflows. Fix 
 Integrate simplified payroll onboarding, automatic employee and contract identifiers, part-time contracts and RTL form layout. Preserve current development payroll updates.` (`60bc4de3c9ac163b1fdc1874d4d9d6de6c8ea997`). Its changed paths: `app/Services/Payroll/CreatePayrollContract.php`, `app/Services/Payroll/CreatePayrollEmployee.php`, `app/Services/Payroll/RevisePayrollContract.php`, `docs/DEVELOPMENT_CHECKPOINT.md`, `resources/js/pages/workspaces/payroll/index.tsx`, `tests/Feature/Payroll/CreatePayrollContractTest.php`, `tests/Feature/Payroll/CreatePayrollEmployeeTest.php`, `tests/Feature/Payroll/RevisePayrollContractTest.php`, `tests/Frontend/Financial/financial-module-contract.test.mjs`.
 - Compared changed-path sets: overlap detected; inspect before any future synchronization.
 - No synchronization, rebase, cherry-pick or merge was done. This remains a separate review branch.
+
+
+## Final branch-to-development comparison — 2026-12-30
+
+- Latest observed `development` HEAD: `4077774d28ac853bc10c65ae2f37ef3fc7036ad2` (`docs(payroll): record simplified onboarding merge and verification`).
+- Current feature-vs-development comparison: **19 commits ahead / 13 behind**. The feature branch remains based on the task-start development SHA `4b2bb3cabc07c18df118756c08ec1d92ac9939c8`; it was not rebased or synchronized.
+- The latest development commit changes only `docs/DEVELOPMENT_CHECKPOINT.md`. Across both branch deltas, the only overlapping path is this shared root checkpoint file; the feature's implementation files do not overlap with the changes from development.
+- Treat the shared root checkpoint as a documentation-only reconciliation point in any future explicitly authorized integration. The scoped checkpoint in `docs/page-context-action-dropdowns/DEVELOPMENT_CHECKPOINT.md` is the authoritative recovery record for this branch.
+- No PR or merge was opened/performed. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
