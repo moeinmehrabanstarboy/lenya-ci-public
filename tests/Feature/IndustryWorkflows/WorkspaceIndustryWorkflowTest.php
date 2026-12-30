@@ -3816,8 +3816,42 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details', $exception->errors());
         }
 
+        $membership = $service->updateDetails(
+            $workspace,
+            $branch,
+            $membership,
+            $owner,
+            ['plan_name' => 'عضویت ورزشی اصلاح‌شده'],
+            2,
+            'industry.sports.attendance.membership-label-after-checkin.0001',
+        );
+        $this->assertSame(3, (int) $membership->revision);
+
         try {
-            $service->updateDetails($workspace, $branch, $membership, $owner, ['end_date' => '2027-01-19'], 2, 'industry.sports.attendance.membership-date-after-checkin.0001');
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $membership,
+                $owner,
+                ['member_reference' => 'SPORT-MEMBER-OTHER'],
+                3,
+                'industry.sports.attendance.membership-reference-after-checkin.0001',
+            );
+            $this->fail('A membership reference cannot be changed after it has attendance records.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.member_reference', $exception->errors());
+        }
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $membership,
+                $owner,
+                ['end_date' => '2027-01-19'],
+                3,
+                'industry.sports.attendance.membership-date-after-checkin.0001',
+            );
             $this->fail('Membership validity cannot be shortened past an existing attendance date.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('details', $exception->errors());

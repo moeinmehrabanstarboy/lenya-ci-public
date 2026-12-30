@@ -530,7 +530,7 @@ final class WorkspaceIndustryWorkflowService
                 $lockedWorkspace,
                 $lockedBranch,
                 $lockedItem,
-                $details,
+                $normalizedDetails,
             );
 
             $currentDetails = $lockedItem->details ?? [];
@@ -1328,6 +1328,63 @@ final class WorkspaceIndustryWorkflowService
             throw ValidationException::withMessages([
                 'details' => 'پرونده پس از رسیدن به وضعیت نهایی قابل ویرایش نیست.',
             ]);
+        }
+
+        if ($item->domain_key === 'sports_facility' && $item->record_type === 'membership') {
+            $currentDetails = is_array($item->details) ? $item->details : [];
+            $currentMemberReference = trim((string) ($currentDetails['member_reference'] ?? ''));
+            $attendanceEntries = $currentMemberReference === ''
+                ? collect()
+                : IndustryWorkflowItem::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->getKey())
+                    ->where('domain_key', 'sports_facility')
+                    ->where('record_type', 'attendance_entry')
+                    ->lockForUpdate()
+                    ->get(['details'])
+                    ->filter(static fn (IndustryWorkflowItem $attendance): bool => Str::lower(trim((string) ($attendance->details['member_reference'] ?? '')))
+                        === Str::lower($currentMemberReference)
+                    )
+                    ->values();
+
+            if (! $attendanceEntries->isEmpty()) {
+                $nextMemberReference = trim((string) ($details['member_reference'] ?? ''));
+                if ($nextMemberReference !== $currentMemberReference) {
+                    throw ValidationException::withMessages([
+                        'details.member_reference' => 'شناسه عضویت پس از ثبت حضور مرتبط قابل تعویض نیست.',
+                    ]);
+                }
+
+                $startDate = isset($details['start_date'])
+                    ? CarbonImmutable::parse((string) $details['start_date'])->toDateString()
+                    : (isset($currentDetails['start_date'])
+                        ? CarbonImmutable::parse((string) $currentDetails['start_date'])->toDateString()
+                        : null);
+                $endDate = isset($details['end_date'])
+                    ? CarbonImmutable::parse((string) $details['end_date'])->toDateString()
+                    : (isset($currentDetails['end_date'])
+                        ? CarbonImmutable::parse((string) $currentDetails['end_date'])->toDateString()
+                        : null);
+
+                foreach ($attendanceEntries as $attendanceEntry) {
+                    $attendanceDate = isset($attendanceEntry->details['attendance_date'])
+                        ? CarbonImmutable::parse((string) $attendanceEntry->details['attendance_date'])->toDateString()
+                        : null;
+
+                    if (
+                        $attendanceDate === null
+                        || $startDate === null
+                        || $endDate === null
+                        || $attendanceDate < $startDate
+                        || $attendanceDate > $endDate
+                    ) {
+                        throw ValidationException::withMessages([
+                            'details' => 'بازه اعتبار عضویت پس از ثبت حضور نباید طوری تغییر کند که سوابق حضور خارج از اعتبار قرار گیرند.',
+                        ]);
+                    }
+                }
+            }
         }
 
         if ($item->domain_key === 'insurance_agency' && $item->record_type === 'claim_case') {
