@@ -6458,3 +6458,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Current feature ref before this append: `58b0caa1c6ab46e26b0170caaf5fd5657ac46f09`; `main` = `0339f608ea3055254128e7008210a1311838a14d`; `development` = `e6b70867d148b38d74e01a991060037eb10350fb`.
 - Current feature/development comparison: **1,954 ahead / 2,475 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. PR #180 remains open/unmerged and targets `main`; no retarget, rebase or merge.
 - Neither protected branch was changed. Branch is not merge-ready until exact-head MySQL validation and an owner-approved integration plan resolve the wrong PR target and large divergence; external provider, statutory, key custody, retention, production restore and SLA gates remain pending.
+
+
+## Financial/commercial branch — exact-head test closure and release blockers — 2026-12-30
+
+- Feature branch `feature/lenya-financial-commercial-platform`; validated code/test head `2063e531f8fe41009ebc138220190093392ad7f2`. Checkpoint/validation commit is being recorded on that feature branch only.
+- Tests run `52679063948`: **success** — SQLite 2,200 tests / 26,027 assertions / 36 skipped; receipt/workflow regressions and migration rollback/reapply; 591 frontend contracts; Static Quality, OpenAPI, production build, Wayfinder and loyalty regression all passed. npm audit: 0 vulnerabilities.
+- Operations MySQL run `52679063996`, job `163028461462`: **success** — MySQL 8.4 full Laravel suite 2,197 passed / 3 skipped / 25,625 assertions; migration rollback/reapply passed. Exact-code Security Audits `52679064011` and `52679070156`: success.
+- In-scope branch implementation and automated acceptance are complete at the validated code head. Remaining gates require owner/external evidence: provider sandboxes and official contracts, statutory/tax approval, KMS/HSM key custody, legal retention/hold policy, production restore with approved RPO/RTO, local WAMP/browser RTL/accessibility acceptance, and support/SLA ownership.
+- PR #180 remains open and targets `main`; no retarget or merge was performed. Feature vs `development`: 1,956 ahead / 2,475 behind, diverged (merge base `abdd55484c8502d63508554e6a93f324cce50d04`). The branch is not merge-ready pending an owner-approved integration plan.
+- Refs observed: `main` `0339f608ea3055254128e7008210a1311838a14d`; `development` `e6b70867d148b38d74e01a991060037eb10350fb`. Neither was modified; only the financial feature branch is updated.
