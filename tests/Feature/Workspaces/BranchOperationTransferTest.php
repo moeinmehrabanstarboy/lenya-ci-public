@@ -720,6 +720,7 @@ class BranchOperationTransferTest extends TestCase
             $destinationWarehouse,
             $source,
             $owner,
+            $earlyExpiry,
         ): int {
             $data = $this->transferData(
                 $destination,
