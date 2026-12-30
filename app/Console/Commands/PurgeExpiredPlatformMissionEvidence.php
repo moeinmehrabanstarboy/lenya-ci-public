@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 final class PurgeExpiredPlatformMissionEvidence extends Command
 {
-    protected $signature = 'platform-missions:purge-expired-evidence {--limit=500}';
+    protected $signature = 'platform-missions:purge-expired-evidence {--limit=500} {--dry-run : Inspect expired evidence without deleting files or changing records}';
 
     protected $description = 'Permanently remove private mission evidence after its approved retention period';
 
@@ -30,6 +30,57 @@ final class PurgeExpiredPlatformMissionEvidence extends Command
             ->orderBy('id')
             ->limit($limit)
             ->get(['id', 'user_id', 'platform_mission_id', 'evidence_path']);
+
+        if ($this->option('dry-run')) {
+            $eligible = 0;
+            $unsafe = 0;
+
+            foreach ($candidates as $candidate) {
+                $path = $candidate->evidence_path;
+                if ($path !== null
+                    && (! Str::startsWith($path, 'platform-missions/evidence/') || str_contains($path, '..'))) {
+                    $unsafe++;
+
+                    continue;
+                }
+
+                $tenantId = DB::table('tenants')
+                    ->where('personal_owner_id', (int) $candidate->user_id)
+                    ->value('id');
+
+                if ($tenantId !== null) {
+                    $storedEvidenceFiles = DB::table('tenant_storage_files')
+                        ->where('tenant_id', (int) $tenantId)
+                        ->where('source_type', 'mission_evidence')
+                        ->where('source_id', $candidate->getKey())
+                        ->where('status', 'stored')
+                        ->get(['disk', 'path']);
+
+                    $hasUnsafeStorageReference = $storedEvidenceFiles->contains(
+                        static fn (object $storedFile): bool => $storedFile->disk !== 'local'
+                            || ! Str::startsWith((string) $storedFile->path, 'platform-missions/evidence/')
+                            || str_contains((string) $storedFile->path, '..'),
+                    );
+
+                    if ($hasUnsafeStorageReference) {
+                        $unsafe++;
+
+                        continue;
+                    }
+                }
+
+                $eligible++;
+            }
+
+            $this->info(sprintf(
+                'Dry run: inspected %d expired mission evidence record(s); %d eligible, %d skipped because of unsafe storage metadata. No files or records were changed.',
+                $candidates->count(),
+                $eligible,
+                $unsafe,
+            ));
+
+            return self::SUCCESS;
+        }
 
         $purged = 0;
         foreach ($candidates as $candidate) {
