@@ -81,6 +81,8 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
         receipt: null as File | null,
         description: '',
     });
+    const [pendingReceiptFiles, setPendingReceiptFiles] = useState<File[]>([]);
+    const [receiptBatchProgress, setReceiptBatchProgress] = useState<number | null>(null);
     const form = useForm({
         name: '',
         industry_id: '',
@@ -147,26 +149,79 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
         );
     }
 
-    function submitReceipt(event: React.FormEvent) {
+    async function submitReceipt(event: React.FormEvent) {
         event.preventDefault();
-        if (!spendHistoryCampaign || !receiptSpend || !receiptForm.data.receipt)
+        if (
+            !spendHistoryCampaign ||
+            !receiptSpend ||
+            receiptForm.processing ||
+            pendingReceiptFiles.length === 0
+        ) {
             return;
+        }
 
-        receiptForm.post(
+        const files = pendingReceiptFiles;
+        const totalBytes = files.reduce((total, file) => total + file.size, 0);
+        let uploadedBytes = 0;
+        const endpoint =
             '/admin/growth/campaigns/' +
-                spendHistoryCampaign.id +
-                '/spends/' +
-                receiptSpend.id +
-                '/receipts',
-            {
-                forceFormData: true,
-                preserveScroll: true,
-                onSuccess: () => {
-                    receiptForm.reset();
-                    setReceiptSpend(null);
-                },
-            },
-        );
+            spendHistoryCampaign.id +
+            '/spends/' +
+            receiptSpend.id +
+            '/receipts';
+        setReceiptBatchProgress(0);
+
+        try {
+            for (let index = 0; index < files.length; index += 1) {
+                const file = files[index];
+                let succeeded = false;
+                receiptForm.clearErrors();
+                receiptForm.transform((data) => ({
+                    ...data,
+                    receipt: file,
+                }));
+
+                await new Promise<void>((resolve) => {
+                    receiptForm.post(endpoint, {
+                        forceFormData: true,
+                        preserveScroll: true,
+                        onProgress: (progress) => {
+                            const currentBytes =
+                                uploadedBytes +
+                                (file.size * (progress?.percentage ?? 0)) / 100;
+                            setReceiptBatchProgress(
+                                totalBytes > 0
+                                    ? Math.min(100, Math.round((currentBytes / totalBytes) * 100))
+                                    : 0,
+                            );
+                        },
+                        onSuccess: () => {
+                            succeeded = true;
+                        },
+                        onFinish: resolve,
+                    });
+                });
+
+                if (!succeeded) {
+                    setPendingReceiptFiles(files.slice(index));
+                    return;
+                }
+
+                uploadedBytes += file.size;
+                setPendingReceiptFiles(files.slice(index + 1));
+                setReceiptBatchProgress(
+                    totalBytes > 0
+                        ? Math.min(100, Math.round((uploadedBytes / totalBytes) * 100))
+                        : 100,
+                );
+            }
+
+            receiptForm.reset();
+            setPendingReceiptFiles([]);
+            setReceiptSpend(null);
+        } finally {
+            setReceiptBatchProgress(null);
+        }
     }
 
     return (
@@ -680,23 +735,25 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => setReceiptSpend(null)}
-                                    className="text-sm text-muted-foreground"
+                                    disabled={receiptForm.processing}
+                                    className="text-sm text-muted-foreground disabled:opacity-50"
                                 >
                                     بستن
                                 </button>
                             </div>
                             <MediaDropzone
                                 id="growth-receipt-file"
-                                title="انتخاب رسید خصوصی"
-                                description="PDF، JPG یا PNG · حداکثر ۱۰ مگابایت"
+                                title="انتخاب رسیدهای خصوصی"
+                                description="تا ۱۰ رسید PDF، JPG یا PNG را هم‌زمان انتخاب کنید؛ حداکثر ۱۰ مگابایت برای هر فایل."
                                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                                files={receiptForm.data.receipt ? [receiptForm.data.receipt] : []}
-                                onFilesChange={(files) => receiptForm.setData('receipt', files[0] ?? null)}
-                                maxFiles={1}
+                                files={pendingReceiptFiles}
+                                onFilesChange={setPendingReceiptFiles}
+                                multiple
+                                maxFiles={10}
                                 maxFileSize={10 * 1024 * 1024}
                                 disabled={receiptForm.processing}
                                 uploading={receiptForm.processing}
-                                progress={receiptForm.progress?.percentage ?? null}
+                                progress={receiptBatchProgress ?? receiptForm.progress?.percentage ?? null}
                                 error={receiptForm.errors.receipt ?? null}
                             />
                             <label className="grid gap-1 text-sm">
@@ -714,26 +771,21 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                     className="rounded-lg border bg-background p-3"
                                 />
                             </label>
-                            {Object.values(receiptForm.errors).length > 0 && (
-                                <p
-                                    role="alert"
-                                    className="text-sm text-rose-600"
-                                >
-                                    {Object.values(receiptForm.errors).join(
-                                        ' · ',
-                                    )}
+                            {receiptForm.errors.description && (
+                                <p role="alert" className="text-sm text-rose-600">
+                                    {receiptForm.errors.description}
                                 </p>
                             )}
                             <button
                                 disabled={
                                     receiptForm.processing ||
-                                    !receiptForm.data.receipt
+                                    pendingReceiptFiles.length === 0
                                 }
                                 className="w-full rounded-lg bg-primary px-4 py-3 font-bold text-primary-foreground disabled:opacity-50"
                             >
                                 {receiptForm.processing
-                                    ? 'در حال بارگذاری…'
-                                    : 'ذخیره خصوصی رسید'}
+                                    ? 'در حال بارگذاری رسیدها…'
+                                    : 'افزودن ' + pendingReceiptFiles.length.toLocaleString('fa-IR') + ' رسید'}
                             </button>
                         </form>
                     </div>

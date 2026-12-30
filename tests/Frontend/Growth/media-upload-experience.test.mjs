@@ -47,6 +47,9 @@ void test('Growth media library atomically stores a bounded multiple-file batch 
     const articleEditor = read(
         'resources/js/pages/admin/growth/articles/index.tsx',
     );
+    const projectDocuments = read(
+        'resources/js/pages/workspaces/projects/show.tsx',
+    );
     assert.ok(page.includes('MediaDropzone'));
     assert.ok(campaigns.includes('MediaDropzone'));
     assert.ok(page.includes('files: [] as File[]'));
@@ -76,6 +79,10 @@ void test('Growth media library atomically stores a bounded multiple-file batch 
     );
     assert.ok(articleEditor.includes('setInlineUploadProgress'));
     assert.ok(articleEditor.includes('progress={inlineUploadProgress}'));
+    assert.ok(projectDocuments.includes('multiple'));
+    assert.ok(projectDocuments.includes('setPendingDocumentFiles(files.slice(index))'));
+    assert.ok(campaigns.includes('multiple'));
+    assert.ok(campaigns.includes('setPendingReceiptFiles(files.slice(index))'));
     assert.ok(articleEditor.includes(': file.name;'));
     assert.ok(
         articleEditor.includes(
