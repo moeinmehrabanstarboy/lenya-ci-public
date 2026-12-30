@@ -603,13 +603,19 @@ function RequestCard({
     });
     const awardForm = useForm({ quote_id: '', reason: '' });
     const deliveryScheduleForm = useForm({
-        expected_delivery_at: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+        expected_delivery_at: new Date(Date.now() + 7 * 86400000)
+            .toISOString()
+            .slice(0, 10),
         supplier_reference: '',
         notes: '',
-        idempotency_key: 'procurement.delivery.schedule.' + request.id + '.' + Date.now(),
+        idempotency_key:
+            'procurement.delivery.schedule.' + request.id + '.' + Date.now(),
     });
     const requestDeliverySchedules = request.purchaseOrderId
-        ? deliverySchedules.filter((schedule) => schedule.purchaseOrderId === request.purchaseOrderId)
+        ? deliverySchedules.filter(
+              (schedule) =>
+                  schedule.purchaseOrderId === request.purchaseOrderId,
+          )
         : [];
 
     function submitUpdate(event: FormEvent<HTMLFormElement>) {
@@ -633,12 +639,27 @@ function RequestCard({
         event.preventDefault();
         quoteForm.post(base + '/requests/' + request.id + '/quotes', {
             preserveScroll: true,
-            onSuccess: () => quoteForm.reset('quote_reference', 'delivery_lead_days', 'price_score', 'quality_score', 'delivery_score', 'evaluation_notes'),
+            onSuccess: () =>
+                quoteForm.reset(
+                    'quote_reference',
+                    'delivery_lead_days',
+                    'price_score',
+                    'quality_score',
+                    'delivery_score',
+                    'evaluation_notes',
+                ),
         });
     }
     function submitAward(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        awardForm.post(base + '/requests/' + request.id + '/quotes/' + awardForm.data.quote_id + '/award', {
+        awardForm.post(
+            base +
+                '/requests/' +
+                request.id +
+                '/quotes/' +
+                awardForm.data.quote_id +
+                '/award',
+            {
             preserveScroll: true,
             onSuccess: () => awardForm.reset('quote_id', 'reason'),
         });
@@ -646,11 +667,22 @@ function RequestCard({
     function submitDeliverySchedule(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!request.purchaseOrderId || !isPrimaryPurchaseOrderRequest) return;
-        deliveryScheduleForm.post(base + '/purchase-orders/' + request.purchaseOrderId + '/delivery-schedules', {
+        deliveryScheduleForm.post(
+            base +
+                '/purchase-orders/' +
+                request.purchaseOrderId +
+                '/delivery-schedules',
+            {
             preserveScroll: true,
             onSuccess: () => {
                 deliveryScheduleForm.reset('supplier_reference', 'notes');
-                deliveryScheduleForm.setData('idempotency_key', 'procurement.delivery.schedule.' + request.id + '.' + Date.now());
+                deliveryScheduleForm.setData(
+                    'idempotency_key',
+                    'procurement.delivery.schedule.' +
+                        request.id +
+                        '.' +
+                        Date.now(),
+                );
             },
         });
     }
@@ -684,11 +716,18 @@ function RequestCard({
                         درخواست‌دهنده: {request.requesterName}
                         {request.department ? ' · ' + request.department : ''}
                         {request.branchName ? ' · ' + request.branchName : ''}
-                        {request.costCenterName ? ' · مرکز هزینه: ' + request.costCenterName : ''}
+                        {request.costCenterName
+                            ? ' · مرکز هزینه: ' + request.costCenterName
+                            : ''}
                     </p>
                 </div>
                 <div className="min-w-[150px] text-left" dir="ltr">
-                    <p className="text-lg font-bold tabular-nums">{formatCurrencyAmount(request.estimatedTotal, request.currency)}</p>
+                    <p className="text-lg font-bold tabular-nums">
+                        {formatCurrencyAmount(
+                            request.estimatedTotal,
+                            request.currency,
+                        )}
+                    </p>
                     <p className="mt-1 text-xs text-muted-foreground">برآورد درخواست</p>
                 </div>
             </div>
@@ -759,13 +798,41 @@ function RequestCard({
                                     <div key={schedule.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-background p-3 text-sm">
                                         <div>
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <span className="font-medium">تحویل موردانتظار: {new Date(schedule.expectedDeliveryAt + 'T00:00:00').toLocaleDateString('fa-IR')}</span>
-                                                <Badge variant={schedule.status === 'confirmed' ? 'default' : schedule.status === 'delayed' ? 'destructive' : schedule.status === 'cancelled' ? 'secondary' : 'outline'}>
+                                                <span className="font-medium">
+                                                    تحویل موردانتظار:{' '}
+                                                    {new Date(
+                                                        schedule.expectedDeliveryAt +
+                                                            'T00:00:00',
+                                                    ).toLocaleDateString('fa-IR')}
+                                                </span>
+                                                <Badge
+                                                    variant={
+                                                        schedule.status ===
+                                                        'confirmed'
+                                                            ? 'default'
+                                                            : schedule.status ===
+                                                                'delayed'
+                                                              ? 'destructive'
+                                                              : schedule.status ===
+                                                                  'cancelled'
+                                                                ? 'secondary'
+                                                                : 'outline'
+                                                    }
+                                                >
                                                     {{ scheduled: 'برنامه‌ریزی‌شده', confirmed: 'تأییدشده', delayed: 'با تأخیر', cancelled: 'لغوشده' }[schedule.status]}
                                                 </Badge>
                                             </div>
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                {schedule.supplierName ?? 'تأمین‌کننده'}{schedule.supplierReference ? ' · مرجع: ' + schedule.supplierReference : ''}{schedule.creatorName ? ' · ثبت‌کننده: ' + schedule.creatorName : ''}
+                                                {schedule.supplierName ??
+                                                    'تأمین‌کننده'}
+                                                {schedule.supplierReference
+                                                    ? ' · مرجع: ' +
+                                                      schedule.supplierReference
+                                                    : ''}
+                                                {schedule.creatorName
+                                                    ? ' · ثبت‌کننده: ' +
+                                                      schedule.creatorName
+                                                    : ''}
                                             </p>
                                             {schedule.notes && <p className="mt-1 text-xs text-muted-foreground">{schedule.notes}</p>}
                                             {schedule.statusNote && <p className="mt-1 text-xs text-muted-foreground">آخرین توضیح: {schedule.statusNote}</p>}
@@ -775,10 +842,22 @@ function RequestCard({
                                                 type="button"
                                                 size="sm"
                                                 variant="outline"
-                                                onClick={() => router.patch(base + '/delivery-schedules/' + schedule.id + '/status', {
-                                                    revision: schedule.revision,
-                                                    status: 'confirmed',
-                                                }, { preserveScroll: true })}
+                                                onClick={() =>
+                                                    router.patch(
+                                                        base +
+                                                            '/delivery-schedules/' +
+                                                            schedule.id +
+                                                            '/status',
+                                                        {
+                                                            revision:
+                                                                schedule.revision,
+                                                            status: 'confirmed',
+                                                        },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
                                             >
                                                 تأیید برنامه
                                             </Button>
@@ -790,17 +869,52 @@ function RequestCard({
                         <form onSubmit={submitDeliverySchedule} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                             <div className="space-y-1.5">
                                 <Label>تاریخ موردانتظار</Label>
-                                <Input type="date" min={new Date().toISOString().slice(0, 10)} value={deliveryScheduleForm.data.expected_delivery_at} onChange={(event) => deliveryScheduleForm.setData('expected_delivery_at', event.target.value)} required />
+                                <Input
+                                    type="date"
+                                    min={new Date().toISOString().slice(0, 10)}
+                                    value={
+                                        deliveryScheduleForm.data
+                                            .expected_delivery_at
+                                    }
+                                    onChange={(event) =>
+                                        deliveryScheduleForm.setData(
+                                            'expected_delivery_at',
+                                            event.target.value,
+                                        )
+                                    }
+                                    required
+                                />
                                 <FieldError message={deliveryScheduleForm.errors.expected_delivery_at} />
                             </div>
                             <div className="space-y-1.5">
                                 <Label>مرجع اعلام تأمین‌کننده</Label>
-                                <Input value={deliveryScheduleForm.data.supplier_reference} onChange={(event) => deliveryScheduleForm.setData('supplier_reference', event.target.value)} maxLength={120} />
+                                <Input
+                                    value={
+                                        deliveryScheduleForm.data
+                                            .supplier_reference
+                                    }
+                                    onChange={(event) =>
+                                        deliveryScheduleForm.setData(
+                                            'supplier_reference',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={120}
+                                />
                                 <FieldError message={deliveryScheduleForm.errors.supplier_reference} />
                             </div>
                             <div className="space-y-1.5 sm:col-span-2">
                                 <Label>توضیحات برنامه</Label>
-                                <Input value={deliveryScheduleForm.data.notes} onChange={(event) => deliveryScheduleForm.setData('notes', event.target.value)} maxLength={500} />
+                                <Input
+                                    value={deliveryScheduleForm.data.notes}
+                                    onChange={(event) =>
+                                        deliveryScheduleForm.setData(
+                                            'notes',
+                                            event.target.value,
+                                        )
+                                    }
+                                    maxLength={500}
+                                />
                                 <FieldError message={deliveryScheduleForm.errors.notes} />
                             </div>
                             <div className="flex items-end sm:col-span-2 xl:col-span-4">
@@ -1574,7 +1688,14 @@ export default function WorkspaceProcurement({
                                         budgets={budgets}
                                         costCenters={costCenters}
                                         deliverySchedules={deliverySchedules}
-                                        isPrimaryPurchaseOrderRequest={!request.purchaseOrderId || requests.find((candidate) => candidate.purchaseOrderId === request.purchaseOrderId)?.id === request.id}
+                                        isPrimaryPurchaseOrderRequest={
+                                            !request.purchaseOrderId ||
+                                            requests.find(
+                                                (candidate) =>
+                                                    candidate.purchaseOrderId ===
+                                                    request.purchaseOrderId,
+                                            )?.id === request.id
+                                        }
                                         permissions={permissions}
                                         currentRole={currentRole}
                                         currentUserId={currentUserId}

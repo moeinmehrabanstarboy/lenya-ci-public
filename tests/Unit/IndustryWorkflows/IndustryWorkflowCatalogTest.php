@@ -65,12 +65,17 @@ final class IndustryWorkflowCatalogTest extends TestCase
                     if ($field['type'] === 'select') {
                         if (
                             $domainKey === 'auto_service'
-                            && $recordType === 'part_request'
-                            && $fieldKey === 'store_warehouse_id'
+                            && (
+                                ($recordType === 'part_request' && $fieldKey === 'store_warehouse_id')
+                                || (
+                                    $recordType === 'service_order'
+                                    && in_array($fieldKey, ['service_bay_resource_id', 'technician_resource_id'], true)
+                                )
+                            )
                         ) {
-                            // This selector is populated at runtime from warehouses
-                            // the signed-in user can access; it must not expose a
-                            // static, potentially cross-branch list in the catalogue.
+                            // These selectors are populated at runtime from active resources
+                            // the signed-in user can access in the current branch. Keeping
+                            // their static catalogue lists empty prevents cross-branch leakage.
                             $this->assertSame([], $field['options']);
                             $this->assertSame([], $field['option_labels']);
 

@@ -4442,3 +4442,19 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Updated the Distribution roadmap task, Feature Gap Matrix and Acceptance Matrix.
 - No tests, Static checks, CI workflows or security audits were run in this development-first stage. No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
 - Governance: `feature/lenya-industry-pack-platform` only; no protected branch changes; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
+
+
+## CI failure correction — dynamic Auto Service selectors, Distribution partial fixture, Procurement replay and TSX formatting
+
+- Starting HEAD: `1bf592bd9b1381b8eb1a9c4f954522f8609535b3` on `feature/lenya-industry-pack-platform`.
+- Industry Validation run `52695136545` failed in three jobs:
+  - MySQL 8.4: 2 failed / 187 passed. The catalogue test treated branch-populated Auto Service `service_bay_resource_id` as a static select; the Distribution collection replay fixture attempted a partial-delivery status after delivering its entire 1-of-1 order line.
+  - SQLite: the same catalogue assertion failed (1 failed / 67 passed).
+  - Static/Frontend: Prettier rejected the new min/target Inventory policy TSX panel and supplier delivery schedule TSX additions. PHP static checks passed.
+- Corrected the catalogue test to treat bay and technician resource selectors as runtime-populated, branch-scoped selectors with intentionally empty static option maps. Existing service logic loads their options from the selected branch's active resources and validates the selected IDs at the write boundary.
+- Corrected the Distribution collection replay fixture to a coherent partial delivery: order line quantity 2 at 500 EUR per unit; delivered quantity remains 1 and canonical receivable/order total remains 1,000 EUR. The service rule that a partial stop must have a positive yet outstanding quantity is unchanged.
+- Corrected the Procurement multi-step regression: exact approval retry with the same actor/decision/reason must be a no-op with no extra event; a different reason is a conflicting replay and correctly raises ValidationException. The old test incorrectly expected AuthorizationException for that conflict.
+- Reformatted the Inventory reorder policy panel and supplier delivery schedule JSX/handlers to follow the repository's existing multiline Prettier style; no UI behavior, request payload or endpoint was changed by the formatting.
+- Security Audit on `1bf592bd9b1381b8eb1a9c4f954522f8609535b3` succeeded. The three Industry Validation jobs failed as detailed above; full tests workflow was cancelled and therefore does not establish a full SQLite result on this HEAD.
+- New exact-head CI is required for SQLite, Industry MySQL 8.4, static/Prettier/frontend contracts/OpenAPI/build, full SQLite, Operations MySQL and migration rollback/reapply. No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
+- Governance: `development` and `main` remain untouched; PR #174 remains open and Draft; no merge/rebase/force-push.

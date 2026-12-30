@@ -1117,7 +1117,10 @@ export default function OperationsLivePage({
     const [editingWarehouseId, setEditingWarehouseId] = useState<number | null>(
         null,
     );
-    const [editingInventoryReorderPolicyId, setEditingInventoryReorderPolicyId] = useState<number | null>(null);
+    const [
+        editingInventoryReorderPolicyId,
+        setEditingInventoryReorderPolicyId,
+    ] = useState<number | null>(null);
     const [query, setQuery] = useState(String(props.filters?.search ?? ''));
     const [editingPartyId, setEditingPartyId] = useState<number | null>(null);
     const [feedback, setFeedback] = useState('');
@@ -3848,25 +3851,56 @@ export default function OperationsLivePage({
                                 onSubmit={(event) => {
                                     event.preventDefault();
                                     const policy = inventoryReorderPolicies.find(
-                                        (row) => Number(row.id) === editingInventoryReorderPolicyId,
+                                        (row) =>
+                                            Number(row.id) ===
+                                            editingInventoryReorderPolicyId,
                                     );
-                                    const editing = editingInventoryReorderPolicyId !== null && policy;
+                                    const editing =
+                                        editingInventoryReorderPolicyId !== null &&
+                                        policy;
                                     const data: OperationPayload = {
-                                        minimum_quantity: val('reorder_minimum_quantity'),
-                                        target_quantity: val('reorder_target_quantity'),
+                                        minimum_quantity: val(
+                                            'reorder_minimum_quantity',
+                                        ),
+                                        target_quantity: val(
+                                            'reorder_target_quantity',
+                                        ),
                                         status: val('reorder_status', 'active'),
-                                        idempotency_key: 'inventory.reorder.' + workspaceId + '.' + (editingInventoryReorderPolicyId ?? 'new') + '.' + Date.now(),
+                                        idempotency_key:
+                                            'inventory.reorder.' +
+                                            workspaceId +
+                                            '.' +
+                                            (editingInventoryReorderPolicyId ??
+                                                'new') +
+                                            '.' +
+                                            Date.now(),
                                         ...(editing
-                                            ? { expected_revision: Number(policy.revision) }
-                                            : { warehouse_id: Number(val('reorder_warehouse_id')), product_id: Number(val('reorder_product_id')) }),
+                                            ? {
+                                                  expected_revision: Number(
+                                                      policy.revision,
+                                                  ),
+                                              }
+                                            : {
+                                                  warehouse_id: Number(
+                                                      val('reorder_warehouse_id'),
+                                                  ),
+                                                  product_id: Number(
+                                                      val('reorder_product_id'),
+                                                  ),
+                                              }),
                                     };
                                     send(
-                                        editing ? '/inventory/reorder-policies/' + editingInventoryReorderPolicyId : '/inventory/reorder-policies',
+                                        editing
+                                            ? '/inventory/reorder-policies/' +
+                                                  editingInventoryReorderPolicyId
+                                            : '/inventory/reorder-policies',
                                         data,
                                         editing ? 'patch' : 'post',
                                         false,
                                         () => {
-                                            setEditingInventoryReorderPolicyId(null);
+                                            setEditingInventoryReorderPolicyId(
+                                                null,
+                                            );
                                             set('reorder_warehouse_id', '');
                                             set('reorder_product_id', '');
                                             set('reorder_minimum_quantity', '');
@@ -3880,44 +3914,129 @@ export default function OperationsLivePage({
                                 <SelectField
                                     label="انبار"
                                     value={val('reorder_warehouse_id')}
-                                    onChange={(value) => set('reorder_warehouse_id', value)}
-                                    options={optionRows(warehouses.filter((warehouse) => warehouse.status === 'active' && canManageWarehouse(warehouse)))}
+                                    onChange={(value) =>
+                                        set('reorder_warehouse_id', value)
+                                    }
+                                    options={optionRows(
+                                        warehouses.filter(
+                                            (warehouse) =>
+                                                warehouse.status === 'active' &&
+                                                canManageWarehouse(warehouse),
+                                        ),
+                                    )}
                                     required={!editingInventoryReorderPolicyId}
-                                    disabled={editingInventoryReorderPolicyId !== null}
+                                    disabled={
+                                        editingInventoryReorderPolicyId !== null
+                                    }
                                 />
                                 <SelectField
                                     label="کالا"
                                     value={val('reorder_product_id')}
-                                    onChange={(value) => set('reorder_product_id', value)}
-                                    options={optionRows(products.filter((product) => product.status === 'active' && product.type === 'product' && product.track_inventory === true).map((product) => ({ ...product, name: display(product.name) + ' · ' + display(product.sku) })))}
+                                    onChange={(value) =>
+                                        set('reorder_product_id', value)
+                                    }
+                                    options={optionRows(
+                                        products
+                                            .filter(
+                                                (product) =>
+                                                    product.status === 'active' &&
+                                                    product.type === 'product' &&
+                                                    product.track_inventory ===
+                                                        true,
+                                            )
+                                            .map((product) => ({
+                                                ...product,
+                                                name:
+                                                    display(product.name) +
+                                                    ' · ' +
+                                                    display(product.sku),
+                                            })),
+                                    )}
                                     required={!editingInventoryReorderPolicyId}
-                                    disabled={editingInventoryReorderPolicyId !== null}
+                                    disabled={
+                                        editingInventoryReorderPolicyId !== null
+                                    }
                                 />
                                 <label className="grid gap-1 text-sm">
                                     <span>حداقل موجودی</span>
-                                    <Input type="number" min="0" step="0.0001" value={val('reorder_minimum_quantity')} onChange={(event) => set('reorder_minimum_quantity', event.target.value)} required />
+                                    <Input
+                                        type="number"
+                                        min="0"
+                                        step="0.0001"
+                                        value={val('reorder_minimum_quantity')}
+                                        onChange={(event) =>
+                                            set(
+                                                'reorder_minimum_quantity',
+                                                event.target.value,
+                                            )
+                                        }
+                                        required
+                                    />
                                 </label>
                                 <label className="grid gap-1 text-sm">
                                     <span>سطح هدف تأمین</span>
-                                    <Input type="number" min="0.0001" step="0.0001" value={val('reorder_target_quantity')} onChange={(event) => set('reorder_target_quantity', event.target.value)} required />
+                                    <Input
+                                        type="number"
+                                        min="0.0001"
+                                        step="0.0001"
+                                        value={val('reorder_target_quantity')}
+                                        onChange={(event) =>
+                                            set(
+                                                'reorder_target_quantity',
+                                                event.target.value,
+                                            )
+                                        }
+                                        required
+                                    />
                                 </label>
                                 <SelectField
                                     label="وضعیت سیاست"
                                     value={val('reorder_status', 'active')}
-                                    onChange={(value) => set('reorder_status', value)}
-                                    options={[{ id: 'active', name: 'فعال' }, { id: 'inactive', name: 'غیرفعال' }]}
+                                    onChange={(value) =>
+                                        set('reorder_status', value)
+                                    }
+                                    options={[
+                                        { id: 'active', name: 'فعال' },
+                                        { id: 'inactive', name: 'غیرفعال' },
+                                    ]}
                                 />
                                 <div className="flex flex-wrap items-end gap-2 md:col-span-2 xl:col-span-5">
-                                    <Button disabled={!canManageInventory || processing}>{editingInventoryReorderPolicyId ? 'ذخیره سیاست' : 'ثبت سیاست'}</Button>
-                                    {editingInventoryReorderPolicyId !== null ? (
-                                        <Button type="button" variant="outline" onClick={() => {
-                                            setEditingInventoryReorderPolicyId(null);
-                                            set('reorder_warehouse_id', '');
-                                            set('reorder_product_id', '');
-                                            set('reorder_minimum_quantity', '');
-                                            set('reorder_target_quantity', '');
-                                            set('reorder_status', 'active');
-                                        }}>انصراف</Button>
+                                    <Button
+                                        disabled={
+                                            !canManageInventory || processing
+                                        }
+                                    >
+                                        {editingInventoryReorderPolicyId
+                                            ? 'ذخیره سیاست'
+                                            : 'ثبت سیاست'}
+                                    </Button>
+                                    {editingInventoryReorderPolicyId !==
+                                    null ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => {
+                                                setEditingInventoryReorderPolicyId(
+                                                    null,
+                                                );
+                                                set('reorder_warehouse_id', '');
+                                                set('reorder_product_id', '');
+                                                set(
+                                                    'reorder_minimum_quantity',
+                                                    '',
+                                                );
+                                                set(
+                                                    'reorder_target_quantity',
+                                                    '',
+                                                );
+                                                set(
+                                                    'reorder_status',
+                                                    'active',
+                                                );
+                                            }}
+                                        >
+                                            انصراف
+                                        </Button>
                                     ) : null}
                                 </div>
                             </form>
@@ -3928,16 +4047,35 @@ export default function OperationsLivePage({
                                     { key: 'warehouse_name', label: 'انبار' },
                                     { key: 'product_name', label: 'کالا' },
                                     { key: 'sku', label: 'کد' },
-                                    { key: 'available_quantity', label: 'موجودی آزاد' },
-                                    { key: 'minimum_quantity', label: 'حداقل' },
+                                    {
+                                        key: 'available_quantity',
+                                        label: 'موجودی آزاد',
+                                    },
+                                    {
+                                        key: 'minimum_quantity',
+                                        label: 'حداقل',
+                                    },
                                     { key: 'target_quantity', label: 'هدف' },
-                                    { key: 'suggested_replenishment', label: 'مقدار پیشنهادی' },
+                                    {
+                                        key: 'suggested_replenishment',
+                                        label: 'مقدار پیشنهادی',
+                                    },
                                     {
                                         key: 'reorder_required',
                                         label: 'وضعیت تأمین',
                                         render: (row) => (
-                                            <Badge variant={row.reorder_required ? 'destructive' : 'secondary'}>
-                                                {row.status !== 'active' ? 'غیرفعال' : row.reorder_required ? 'نیازمند تأمین' : 'در محدوده'}
+                                            <Badge
+                                                variant={
+                                                    row.reorder_required
+                                                        ? 'destructive'
+                                                        : 'secondary'
+                                                }
+                                            >
+                                                {row.status !== 'active'
+                                                    ? 'غیرفعال'
+                                                    : row.reorder_required
+                                                      ? 'نیازمند تأمین'
+                                                      : 'در محدوده'}
                                             </Badge>
                                         ),
                                     },
@@ -3945,14 +4083,45 @@ export default function OperationsLivePage({
                                         key: 'actions',
                                         label: 'عملیات',
                                         render: (row) => (
-                                            <Button size="sm" variant="outline" disabled={!canManageWarehouse(row) || processing} onClick={() => {
-                                                setEditingInventoryReorderPolicyId(Number(row.id));
-                                                set('reorder_warehouse_id', String(row.warehouse_id));
-                                                set('reorder_product_id', String(row.product_id));
-                                                set('reorder_minimum_quantity', scalarString(row.minimum_quantity));
-                                                set('reorder_target_quantity', scalarString(row.target_quantity));
-                                                set('reorder_status', scalarString(row.status));
-                                            }}>ویرایش</Button>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={
+                                                    !canManageWarehouse(row) ||
+                                                    processing
+                                                }
+                                                onClick={() => {
+                                                    setEditingInventoryReorderPolicyId(
+                                                        Number(row.id),
+                                                    );
+                                                    set(
+                                                        'reorder_warehouse_id',
+                                                        String(row.warehouse_id),
+                                                    );
+                                                    set(
+                                                        'reorder_product_id',
+                                                        String(row.product_id),
+                                                    );
+                                                    set(
+                                                        'reorder_minimum_quantity',
+                                                        scalarString(
+                                                            row.minimum_quantity,
+                                                        ),
+                                                    );
+                                                    set(
+                                                        'reorder_target_quantity',
+                                                        scalarString(
+                                                            row.target_quantity,
+                                                        ),
+                                                    );
+                                                    set(
+                                                        'reorder_status',
+                                                        scalarString(row.status),
+                                                    );
+                                                }}
+                                            >
+                                                ویرایش
+                                            </Button>
                                         ),
                                     },
                                 ]}

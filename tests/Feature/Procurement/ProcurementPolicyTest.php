@@ -1198,16 +1198,42 @@ class ProcurementPolicyTest extends TestCase
             'status' => 'pending',
         ]);
 
+        $firstApprovalEventCount = DB::table('procurement_events')
+            ->where('procurement_request_id', $requestId)
+            ->count();
+        $procurement->decide(
+            $workspace,
+            $requestId,
+            $manager,
+            'approve',
+            'مرحله اول تأیید شد.',
+        );
+        $this->assertSame(
+            $firstApprovalEventCount,
+            DB::table('procurement_events')
+                ->where('procurement_request_id', $requestId)
+                ->count(),
+            'An exact approval retry must not append another event.',
+        );
+
         try {
             $procurement->decide(
                 $workspace,
                 $requestId,
                 $manager,
                 'approve',
-                'تلاش برای تکرار مرحله اول',
+                'تلاش برای تکرار مرحله اول با دلیل متفاوت',
             );
-            $this->fail('An approver must not repeat a completed step.');
-        } catch (AuthorizationException) {
+            $this->fail('A conflicting replay must not overwrite a completed approval.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('decision', $exception->errors());
+            $this->assertDatabaseHas('procurement_approval_steps', [
+                'procurement_request_id' => $requestId,
+                'sequence' => 1,
+                'role_key' => 'manager',
+                'status' => 'approved',
+                'decided_by' => $manager->getKey(),
+            ]);
             $this->assertDatabaseHas('procurement_approval_steps', [
                 'procurement_request_id' => $requestId,
                 'sequence' => 2,
