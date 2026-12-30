@@ -12941,3 +12941,29 @@ NaN
 - Source-level structural checks passed before the implementation commit. Local Node tests, TypeScript, formatter, production build, browser/accessibility and WAMP visual validation were not run in this environment.
 - `main` remained at `0339f608ea3055254128e7008210a1311838a14d`, untouched. No force push, rebase, or direct main change.
 - Next: refresh the merged PR CI runs, then pull `origin/development` locally and verify selection collapse, quota hover/focus/touch behavior, search focus, RTL and narrow-screen layout.
+
+
+## Settings experience polish — latest sync and CI refresh (2026-12-30)
+
+- Feature branch: `feature/settings-experience-polish`.
+- Feature source HEAD before this synchronization: `aac27821b1354073a7e51057684504b061fee196`.
+- Latest development HEAD being integrated: `748c4efa54e6c6e0a086bb9c09eb0c7665785264`.
+- New development work carried forward without modifying Settings feature files:
+  - `resources/css/business-workspace-onboarding.css`
+  - `resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx`
+  - `resources/js/pages/workspaces/create.tsx`
+  - `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs`
+  - latest `docs/DEVELOPMENT_CHECKPOINT.md`
+- Earlier development updates are also preserved: FinancialDocumentService/ChequeManagement and Payroll contract/employee/revision services, tests, workspace payroll view and financial frontend contract.
+- Settings implementation remains as documented above: split full-name fields persisted into the existing name field; compact profile/security controls; creative settings icons; transparent automatic structured usage collection; pointer-vs-keyboard focus modality; updated intelligence cohorts/customer detail and locale copy.
+- Latest validation history:
+  - Security audit on candidate `0e146724f9ee98b206483f6130a1bb6b74320a36`: **success** (run `52829145933`).
+  - Scanner browser on the same candidate: **success** (run `52829145902`).
+  - Settings browser on preceding synchronized candidate `f06489b6283a5def2502a34ae9748d13e02542cd`: **success** (run `52828329941`).
+  - Repository Oxfmt check on `f06489b6283a5def2502a34ae9748d13e02542cd` still reported `resources/js/lib/locale.ts` as unformatted. Follow-up commits `eaac69d3ed4a772841b97b87b0413b5a7310cd7f` and `0e146724f9ee98b206483f6130a1bb6b74320a36` wrapped long tracked labels and settings translations; a successful Oxfmt result has not yet been observed.
+  - Full SQLite tests for candidate `0e146724f9ee98b206483f6130a1bb6b74320a36` were canceled when the branch advanced; a new test run was queued for `aac27821b1354073a7e51057684504b061fee196`. No fresh full-suite pass is claimed.
+  - Prior completed full-suite results remain recorded above: SQLite 2,423 tests / 1 error / 2 failures / 37 skipped; MySQL 8.4 2,416 passed / 4 failed / 3 skipped. Failures were Financial ChequeManagement/FinancialDocumentService FX-rate cases and Industry Workflow event-count expectations, not Settings/Privacy.
+  - No production build or manual WAMP acceptance has been performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- This synchronization tree includes all development changes up through `748c4efa54e6c6e0a086bb9c09eb0c7665785264`. Re-check current branch refs before committing; rerun Oxfmt and Settings browser on the final head before merge PR #197.
+

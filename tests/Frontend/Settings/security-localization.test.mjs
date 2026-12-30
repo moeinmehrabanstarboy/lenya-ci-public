@@ -59,6 +59,11 @@ void test('security settings use the selected locale and preserve LTR credential
     assert.match(security.page, /title: 'security\.page\.title'/);
 });
 
+void test('security password controls use compact, consistent input dimensions', () => {
+    assert.match(security.page, /max-w-md/);
+    assert.match(security.page, /h-10 min-h-10 w-full text-sm/);
+});
+
 void test('session revocation and global sign-out keep password-protected DELETE routes', () => {
     assert.match(security.page, /\/settings\/sessions/);
     assert.match(security.page, /session\.reference/);

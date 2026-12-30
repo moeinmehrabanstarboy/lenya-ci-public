@@ -45,40 +45,28 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_customer_cohorts_are_date_bounded_and_only_use_consented_activity(): void
+    public function test_customer_cohorts_are_date_bounded_and_use_automatic_tracking(): void
     {
         $admin = User::factory()->create();
         $activeCustomer = User::factory()->create();
-        $quietConsentedCustomer = User::factory()->create();
-        $unconsentedNewCustomer = User::factory()->create();
+        $quietCustomer = User::factory()->create();
+        $newCustomer = User::factory()->create();
         $oldCustomer = User::factory()->create();
 
-        $activeCustomer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
-        $quietConsentedCustomer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
         $oldCustomer->forceFill(['created_at' => now()->subDays(60)])->save();
 
-        PlatformIntelligenceEvent::query()->create([
-            'event_uuid' => (string) Str::uuid(),
-            'event_name' => 'module.viewed',
-            'user_id' => $activeCustomer->getKey(),
-            'module' => 'dashboard',
-            'source' => 'web',
-            'session_fingerprint' => hash('sha256', 'active-customer-session'),
-            'schema_version' => 1,
-            'occurred_at' => now()->subDays(2),
-        ]);
-
-        // A legacy event from a user without consent must never enter a cohort count.
-        PlatformIntelligenceEvent::query()->create([
-            'event_uuid' => (string) Str::uuid(),
-            'event_name' => 'module.viewed',
-            'user_id' => $unconsentedNewCustomer->getKey(),
-            'module' => 'dashboard',
-            'source' => 'web',
-            'session_fingerprint' => hash('sha256', 'unconsented-customer-session'),
-            'schema_version' => 1,
-            'occurred_at' => now()->subDays(2),
-        ]);
+        foreach ([$activeCustomer, $newCustomer] as $customer) {
+            PlatformIntelligenceEvent::query()->create([
+                'event_uuid' => (string) Str::uuid(),
+                'event_name' => 'module.viewed',
+                'user_id' => $customer->getKey(),
+                'module' => 'dashboard',
+                'source' => 'web',
+                'session_fingerprint' => hash('sha256', 'automatic-customer-'.$customer->getKey()),
+                'schema_version' => 1,
+                'occurred_at' => now()->subDays(2),
+            ]);
+        }
 
         config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
         $from = now()->subDays(14)->toDateString();
@@ -92,58 +80,46 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('filters.cohort', 'active')
                 ->where('data.cohort_counts.all', 5)
                 ->where('data.cohort_counts.new', 4)
-                ->where('data.cohort_counts.active', 1)
-                ->where('data.cohort_counts.consented', 2)
-                ->where('data.summary.tracked_users', 1)
-                ->where('data.filtered_users', 1)
-                ->where('data.customers.0.id', (int) $activeCustomer->getKey())
-                ->missing('data.customers.1'));
+                ->where('data.cohort_counts.active', 2)
+                ->where('data.cohort_counts.tracked', 5)
+                ->where('data.summary.tracked_users', 2)
+                ->where('data.filtered_users', 2)
+                ->where('data.customers', function ($items) use ($activeCustomer, $newCustomer): bool {
+                    $this->assertEqualsCanonicalizing(
+                        [$activeCustomer->getKey(), $newCustomer->getKey()],
+                        collect($items)->pluck('id')->all(),
+                    );
+
+                    return true;
+                }));
 
         $this->actingAs($admin)
-            ->get('/admin/intelligence/customers?from='.$from.'&to='.$to.'&cohort=consented')
+            ->get('/admin/intelligence/customers?from='.$from.'&to='.$to.'&cohort=tracked')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('filters.cohort', 'consented')
-                ->where('data.filtered_users', 2));
+                ->where('filters.cohort', 'tracked')
+                ->where('data.filtered_users', 5));
     }
 
-    public function test_customer_cohort_trend_is_daily_aggregated_and_excludes_unconsented_activity(): void
+    public function test_customer_cohort_trend_counts_automatically_tracked_accounts(): void
     {
         $admin = User::factory()->create();
-        $activeCustomer = User::factory()->create();
-        $unconsentedCustomer = User::factory()->create();
-
-        $activeCustomer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+        $firstCustomer = User::factory()->create();
+        $secondCustomer = User::factory()->create();
         $activeEventAt = now()->subDay()->setTime(10, 0);
 
-        PlatformIntelligenceEvent::query()->create([
-            'event_uuid' => (string) Str::uuid(),
-            'event_name' => 'module.viewed',
-            'user_id' => $activeCustomer->getKey(),
-            'module' => 'dashboard',
-            'source' => 'web',
-            'session_fingerprint' => hash('sha256', 'cohort-trend-active-session'),
-            'schema_version' => 1,
-            'occurred_at' => $activeEventAt,
-        ]);
-
-        // A legacy event without consent must not be counted as active telemetry.
-        DB::table('platform_intelligence_events')->insert([
-            'event_uuid' => (string) Str::uuid(),
-            'event_name' => 'module.viewed',
-            'user_id' => $unconsentedCustomer->getKey(),
-            'tenant_id' => null,
-            'workspace_id' => null,
-            'module' => 'dashboard',
-            'feature_key' => null,
-            'source' => 'web',
-            'session_fingerprint' => null,
-            'properties' => null,
-            'schema_version' => 1,
-            'occurred_at' => $activeEventAt,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        foreach ([$firstCustomer, $secondCustomer] as $customer) {
+            PlatformIntelligenceEvent::query()->create([
+                'event_uuid' => (string) Str::uuid(),
+                'event_name' => 'module.viewed',
+                'user_id' => $customer->getKey(),
+                'module' => 'dashboard',
+                'source' => 'web',
+                'session_fingerprint' => hash('sha256', 'cohort-trend-'.$customer->getKey()),
+                'schema_version' => 1,
+                'occurred_at' => $activeEventAt,
+            ]);
+        }
 
         config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
 
@@ -164,24 +140,20 @@ final class PlatformIntelligenceAccessTest extends TestCase
                     $this->assertNotNull($todayPoint);
                     $this->assertNotNull($activePoint);
                     $this->assertSame(3, (int) $todayPoint['new_users']);
-                    $this->assertSame(1, (int) $activePoint['active_users']);
+                    $this->assertSame(2, (int) $activePoint['active_users']);
                     $this->assertSame(0, (int) $activePoint['new_users']);
 
                     return true;
                 }));
     }
 
-    public function test_customer_dimension_breakdowns_are_aggregate_and_consent_scoped(): void
+    public function test_customer_dimension_breakdowns_include_all_active_members_without_identity_data(): void
     {
         $admin = User::factory()->create();
-        $consentedMember = User::factory()->create();
-        $unconsentedMember = User::factory()->create();
-
-        $consentedMember->forceFill([
-            'intelligence_analytics_consent_at' => now(),
-        ])->save();
-
+        $retailMember = User::factory()->create();
+        $restaurantMember = User::factory()->create();
         $now = now();
+
         $businessPlanId = DB::table('plans')->where('code', 'business')->value('id');
         $growthPlanId = DB::table('plans')->where('code', 'growth')->value('id');
         $personalPlanId = DB::table('plans')->where('code', 'personal')->value('id');
@@ -247,20 +219,8 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ]);
         };
 
-        $createBusinessTenant(
-            $consentedMember,
-            'Consented tenant',
-            'consented-workspace',
-            'commercial.retail',
-            (int) $businessPlanId,
-        );
-        $createBusinessTenant(
-            $unconsentedMember,
-            'Unconsented tenant',
-            'unconsented-workspace',
-            'commercial.restaurant',
-            (int) $growthPlanId,
-        );
+        $createBusinessTenant($retailMember, 'Retail tenant', 'retail-workspace', 'commercial.retail', (int) $businessPlanId);
+        $createBusinessTenant($restaurantMember, 'Restaurant tenant', 'restaurant-workspace', 'commercial.restaurant', (int) $growthPlanId);
 
         $expiredTenantId = DB::table('tenants')->insertGetId([
             'name' => 'Expired subscription tenant',
@@ -301,10 +261,11 @@ final class PlatformIntelligenceAccessTest extends TestCase
                     return true;
                 })
                 ->where('data.workspace_profile_breakdown', function ($items): bool {
-                    $this->assertCount(1, $items);
-                    $this->assertSame('commercial.retail', $items[0]['profile_id']);
-                    $this->assertSame(1, (int) $items[0]['workspaces']);
-                    $this->assertSame(1, (int) $items[0]['consenting_members']);
+                    $profiles = collect($items)->keyBy('profile_id');
+
+                    $this->assertCount(2, $profiles);
+                    $this->assertSame(1, (int) $profiles['commercial.retail']['tracked_members']);
+                    $this->assertSame(1, (int) $profiles['commercial.restaurant']['tracked_members']);
                     $this->assertArrayNotHasKey('workspace_id', $items[0]);
                     $this->assertArrayNotHasKey('user_id', $items[0]);
 
@@ -331,7 +292,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
     public function test_authenticated_users_can_submit_minimal_module_view_events(): void
     {
         $user = User::factory()->create();
-        $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
 
         $this->actingAs($user)
             ->postJson('/intelligence/events', [
@@ -357,7 +317,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
     public function test_feature_usage_events_store_allowlisted_keys_in_the_structured_column(): void
     {
         $user = User::factory()->create();
-        $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
 
         $this->actingAs($user)
             ->postJson('/intelligence/events', [
@@ -379,7 +338,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
     public function test_internal_event_taxonomy_persists_only_allowlisted_lifecycle_metadata(): void
     {
         $user = User::factory()->create();
-        $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
         $recorder = app(RecordPlatformIntelligenceEvent::class);
 
         $this->assertTrue($recorder->record(
@@ -545,7 +503,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
             'name' => 'Customer 360 business owner',
             'email' => 'customer-360-owner@lenya.test',
         ]);
-        $customer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
 
         $tenant = app(ProvisionPersonalTenant::class)->execute($customer);
         $growthPlan = Plan::query()->where('code', 'growth_3')->firstOrFail();
@@ -615,15 +572,11 @@ final class PlatformIntelligenceAccessTest extends TestCase
         ]);
     }
 
-    public function test_customer_360_reports_consent_gated_feature_adoption_counts_and_unknown_keys(): void
+    public function test_customer_360_reports_automatically_tracked_feature_adoption_for_active_accounts(): void
     {
         $admin = User::factory()->create();
         $customer = User::factory()->create();
         $otherCustomer = User::factory()->create();
-        $unconsentedCustomer = User::factory()->create();
-
-        $customer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
-        $otherCustomer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
 
         $recorder = app(RecordPlatformIntelligenceEvent::class);
 
@@ -673,19 +626,9 @@ final class PlatformIntelligenceAccessTest extends TestCase
             module: 'workspace',
             properties: ['feature_key' => 'workspace.experimental.unlisted'],
         ));
-
         $this->assertTrue($recorder->record(
             eventName: 'feature.used',
             userId: (int) $otherCustomer->getKey(),
-            tenantId: null,
-            workspaceId: null,
-            module: 'workspace',
-            properties: ['feature_key' => 'workspace.branch.create'],
-        ));
-
-        $this->assertFalse($recorder->record(
-            eventName: 'feature.used',
-            userId: (int) $unconsentedCustomer->getKey(),
             tenantId: null,
             workspaceId: null,
             module: 'workspace',
@@ -699,36 +642,20 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/intelligence/customer')
-                ->where('data.analytics_consent', true)
+                ->where('data.analytics_tracking_enabled', true)
                 ->where('data.feature_usage_status', 'partial')
                 ->where('data.feature_usage_summary.total_recorded_uses', 4)
                 ->where('data.feature_usage_summary.known_feature_uses', 3)
                 ->where('data.feature_usage_summary.observed_features', 2)
                 ->where('data.feature_usage_summary.unregistered_features', 1)
-                ->where('data.feature_usage.2.feature_key', 'workspace.branch.create')
-                ->where('data.feature_usage.2.uses', 2)
                 ->where('data.feature_usage', function ($featureUsage) use ($firstUsedAt, $lastUsedAt): bool {
-                    $branchUsage = collect($featureUsage)->firstWhere(
-                        'feature_key',
-                        'workspace.branch.create',
-                    );
-
+                    $branchUsage = collect($featureUsage)->firstWhere('feature_key', 'workspace.branch.create');
                     $this->assertNotNull($branchUsage);
                     $this->assertSame(2, $branchUsage['uses']);
-                    $this->assertSame(
-                        $firstUsedAt->toDateTimeString(),
-                        $branchUsage['first_used_at'],
-                    );
-                    $this->assertSame(
-                        $lastUsedAt->toDateTimeString(),
-                        $branchUsage['last_used_at'],
-                    );
+                    $this->assertSame($firstUsedAt->toDateTimeString(), $branchUsage['first_used_at']);
+                    $this->assertSame($lastUsedAt->toDateTimeString(), $branchUsage['last_used_at']);
 
-                    $financialUsage = collect($featureUsage)->firstWhere(
-                        'feature_key',
-                        'financial.transaction.record',
-                    );
-
+                    $financialUsage = collect($featureUsage)->firstWhere('feature_key', 'financial.transaction.record');
                     $this->assertNotNull($financialUsage);
                     $this->assertSame(1, $financialUsage['uses']);
 
@@ -738,56 +665,44 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.unknown_features.0.uses', 1));
 
         $this->actingAs($admin)
-            ->get('/admin/intelligence/customers/'.$unconsentedCustomer->getKey())
+            ->get('/admin/intelligence/customers/'.$otherCustomer->getKey())
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/intelligence/customer')
-                ->where('data.analytics_consent', false)
-                ->where('data.feature_usage_status', 'consent_required')
-                ->has('data.feature_usage', 0)
-                ->has('data.unknown_features', 0)
-                ->where('data.feature_usage_summary.total_recorded_uses', 0));
+                ->where('data.analytics_tracking_enabled', true)
+                ->where('data.feature_usage_status', 'partial')
+                ->where('data.feature_usage_summary.total_recorded_uses', 1)
+                ->where('data.feature_usage', function ($featureUsage): bool {
+                    $branchUsage = collect($featureUsage)->firstWhere('feature_key', 'workspace.branch.create');
+                    $this->assertNotNull($branchUsage);
+                    $this->assertSame(1, $branchUsage['uses']);
+
+                    return true;
+                })
+                ->has('data.unknown_features', 0));
     }
 
-    public function test_customer_health_needs_and_personalization_use_only_consented_telemetry(): void
+    public function test_customer_health_needs_and_personalization_use_automatically_tracked_telemetry(): void
     {
         $admin = User::factory()->create();
-        $consented = User::factory()->create([
-            'name' => 'Consented insight account',
-            'email' => 'consented-insight@lenya.test',
+        $firstCustomer = User::factory()->create([
+            'name' => 'First active account',
+            'email' => 'first-active@lenya.test',
         ]);
-        $notConsented = User::factory()->create([
-            'name' => 'Unconsented account',
-            'email' => 'unconsented-insight@lenya.test',
+        $secondCustomer = User::factory()->create([
+            'name' => 'Second active account',
+            'email' => 'second-active@lenya.test',
         ]);
-        $consented->forceFill(['intelligence_analytics_consent_at' => now()])->save();
 
-        $this->actingAs($consented)
-            ->postJson('/intelligence/events', [
-                'event_uuid' => (string) Str::uuid(),
-                'event_name' => 'module.viewed',
-                'module' => 'dashboard',
-            ])
-            ->assertJson(['accepted' => true]);
-
-        // Simulate a legacy event from before consent existed. It must not be
-        // visible in any current analytics aggregate for a non-consenting user.
-        DB::table('platform_intelligence_events')->insert([
-            'event_uuid' => (string) Str::uuid(),
-            'event_name' => 'module.viewed',
-            'user_id' => $notConsented->getKey(),
-            'tenant_id' => null,
-            'workspace_id' => null,
-            'module' => 'projects',
-            'feature_key' => null,
-            'source' => 'web',
-            'session_fingerprint' => null,
-            'properties' => null,
-            'schema_version' => 1,
-            'occurred_at' => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        foreach ([[$firstCustomer, 'dashboard'], [$secondCustomer, 'projects']] as [$customer, $module]) {
+            $this->actingAs($customer)
+                ->postJson('/intelligence/events', [
+                    'event_uuid' => (string) Str::uuid(),
+                    'event_name' => 'module.viewed',
+                    'module' => $module,
+                ])
+                ->assertJson(['accepted' => true]);
+        }
 
         config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
 
@@ -796,9 +711,15 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/intelligence/index')
-                ->where('data.summary.measured_users', 1)
-                ->where('data.summary.at_risk', 1)
-                ->where('data.health_customers.0.name', 'Consented insight account'));
+                ->where('data.summary.measured_users', 3)
+                ->where('data.summary.at_risk', 3)
+                ->where('data.health_customers', function ($customers): bool {
+                    $names = collect($customers)->pluck('name')->all();
+                    $this->assertContains('First active account', $names);
+                    $this->assertContains('Second active account', $names);
+
+                    return true;
+                }));
 
         $this->actingAs($admin)
             ->get('/admin/intelligence/needs')
@@ -812,8 +733,13 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/intelligence/index')
-                ->where('data.module_interests.0.module', 'dashboard')
-                ->missing('data.module_interests.1'));
+                ->where('data.module_interests', function ($modules): bool {
+                    $keys = collect($modules)->pluck('module')->all();
+                    $this->assertContains('dashboard', $keys);
+                    $this->assertContains('projects', $keys);
+
+                    return true;
+                }));
     }
 
     public function test_guests_cannot_submit_product_behavior_events(): void

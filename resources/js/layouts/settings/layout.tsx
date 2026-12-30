@@ -1,5 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Bell, Sparkles } from 'lucide-react';
+import {
+    Bell,
+    Database,
+    MessageSquareText,
+    Palette,
+    ShieldCheck,
+    Sparkles,
+    UserRound,
+} from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -15,7 +23,7 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'settings.nav.profile',
         href: edit(),
-        icon: null,
+        icon: UserRound,
     },
     {
         title: 'settings.nav.avatar',
@@ -25,12 +33,12 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'settings.nav.security',
         href: editSecurity(),
-        icon: null,
+        icon: ShieldCheck,
     },
     {
         title: 'settings.nav.privacy',
         href: '/settings/privacy',
-        icon: null,
+        icon: Database,
     },
     {
         title: 'settings.nav.notifications',
@@ -40,12 +48,12 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'settings.nav.feedback',
         href: '/settings/feedback',
-        icon: null,
+        icon: MessageSquareText,
     },
     {
         title: 'settings.nav.appearance',
         href: editAppearance(),
-        icon: null,
+        icon: Palette,
     },
 ];
 
@@ -91,7 +99,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                         }
                                     >
                                         {item.icon && (
-                                            <item.icon className="h-4 w-4" />
+                                            <item.icon className={cn('h-4 w-4', active ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
                                         )}
                                         {translate(locale, item.title)}
                                     </Link>
@@ -104,7 +112,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 <Separator className="my-6 lg:hidden" />
 
                 <div className="lenya-settings-content min-w-0 flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
+                    <section className="mx-auto w-full max-w-xl space-y-12">
                         {children}
                     </section>
                 </div>

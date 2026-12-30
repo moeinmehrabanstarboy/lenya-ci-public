@@ -236,3 +236,13 @@
         transition-duration: 1ms !important;
     }
 }
+
+
+/* Suppress pointer-only focus rings while retaining visible keyboard navigation focus. */
+@layer base {
+    :root[data-input-modality='pointer'] :where(a, button, input, select, textarea, [tabindex]):focus-visible,
+    :root[data-input-modality='pointer'] :where(a, button, input, select, textarea, [tabindex]):focus:not(:focus-visible) {
+        outline: none !important;
+        box-shadow: none !important;
+    }
+}

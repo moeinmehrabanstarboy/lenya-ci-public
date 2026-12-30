@@ -48,6 +48,35 @@ void createInertiaApp({
     progress: false,
 });
 
+function initializeFocusModality(): void {
+    if (typeof document === 'undefined') return;
+
+    const root = document.documentElement;
+    root.dataset.inputModality = 'pointer';
+
+    document.addEventListener(
+        'pointerdown',
+        () => {
+            root.dataset.inputModality = 'pointer';
+        },
+        true,
+    );
+
+    document.addEventListener(
+        'keydown',
+        (event) => {
+            if (
+                event.key === 'Tab' ||
+                !['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)
+            ) {
+                root.dataset.inputModality = 'keyboard';
+            }
+        },
+        true,
+    );
+}
+
+initializeFocusModality();
 initializeTheme();
 initializeLenyaPalette();
 registerPwa();

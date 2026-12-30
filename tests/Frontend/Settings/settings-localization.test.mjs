@@ -17,6 +17,8 @@ const sessionFormDrafts = read(
     '../../../resources/js/lib/session-form-drafts.ts',
 );
 const appearance = read('../../../resources/js/pages/settings/appearance.tsx');
+const app = read('../../../resources/js/app.tsx');
+const appCss = read('../../../resources/css/app.css');
 const workspaceSettings = read(
     '../../../resources/js/pages/workspaces/settings/edit.tsx',
 );
@@ -55,6 +57,10 @@ const settingsKeys = [
     'profile.verification.resend',
     'profile.field.name',
     'profile.field.namePlaceholder',
+    'profile.field.firstName',
+    'profile.field.firstNamePlaceholder',
+    'profile.field.lastName',
+    'profile.field.lastNamePlaceholder',
     'profile.field.email',
     'profile.field.currentPassword',
     'profile.field.currentPasswordPlaceholder',
@@ -164,7 +170,9 @@ void test('profile settings use locale-aware copy and preserve email verificatio
         profile,
         /verificationForm\.post\('\/email\/verification-notification'\)/,
     );
-    assert.match(profile, /value=\{profileForm\.data\.name\}/);
+    assert.match(profile, /value=\{profileForm\.data\.first_name\}/);
+    assert.match(profile, /value=\{profileForm\.data\.last_name\}/);
+    assert.match(profile, /name: \[data\.first_name\.trim\(\), data\.last_name\.trim\(\)\]/);
     assert.match(profile, /value=\{profileForm\.data\.email\}/);
     assert.match(profile, /canDeleteAccount=\{canDeleteAccount\}/);
     assert.match(profile, /id="email"[\s\S]{0,80}dir="ltr"/);
@@ -174,16 +182,30 @@ void test('profile settings use locale-aware copy and preserve email verificatio
     assert.doesNotMatch(profile, /[\u0600-\u06FF]/);
 });
 
-void test('privacy controls keep opt-in default, consent endpoint and transparent retention details', () => {
-    assert.match(privacy, /useForm\(\{ analytics_consent: true \}\)/);
-    assert.match(privacy, /useForm\(\{ analytics_consent: false \}\)/);
-    assert.match(privacy, /\/settings\/privacy\/intelligence-consent/);
-    assert.match(privacy, /formatLocaleDateTime\(consentedAt, locale\)/);
-    assert.match(privacy, /privacy\.disableNotice/);
+void test('privacy settings explain automatic structured collection without a toggle', () => {
+    assert.match(privacy, /privacy\.analytics\.enabled/);
+    assert.match(privacy, /privacy\.analytics\.description/);
     assert.match(privacy, /privacy\.recorded\.session/);
     assert.match(privacy, /privacy\.notRecorded\.credentials/);
+    assert.match(privacy, /privacy\.export\.action/);
+    assert.match(privacy, /CheckCircle2|Database|Fingerprint/);
     assert.match(privacy, /dir=\{direction\}/);
+    assert.doesNotMatch(privacy, /analytics_consent|intelligence-consent|consentedAt|privacy\.action\.(enable|disable)/);
     assert.doesNotMatch(privacy, /[\u0600-\u06FF]|toLocaleString\('fa-IR'\)/);
+});
+
+void test('settings navigation has distinct icons and centered content', () => {
+    for (const icon of ['UserRound', 'ShieldCheck', 'Database', 'MessageSquareText', 'Palette']) {
+        assert.ok(settingsLayout.includes(icon), icon + ' settings icon must be present');
+    }
+    assert.match(settingsLayout, /mx-auto w-full max-w-xl/);
+});
+
+void test('pointer clicks suppress focus decoration while keyboard navigation keeps focus visible', () => {
+    assert.match(app, /root\.dataset\.inputModality = 'pointer'/);
+    assert.match(app, /event\.key === 'Tab'/);
+    assert.match(appCss, /data-input-modality='pointer'/);
+    assert.match(appCss, /:focus-visible/);
 });
 
 void test('feedback draft recovery is scoped to the signed-in user and current tab session', () => {

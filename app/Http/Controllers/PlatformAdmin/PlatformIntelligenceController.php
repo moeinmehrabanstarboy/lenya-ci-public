@@ -119,7 +119,7 @@ final class PlatformIntelligenceController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'search' => ['nullable', 'string', 'max:80'],
-            'cohort' => ['nullable', 'in:all,new,active,consented'],
+            'cohort' => ['nullable', 'in:all,new,active,tracked,consented'],
         ]);
 
         $to = isset($validated['to'])

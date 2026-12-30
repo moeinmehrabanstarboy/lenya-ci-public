@@ -67,18 +67,26 @@ export default function Profile() {
         string,
         string | undefined
     >;
+    const [initialFirstName = '', ...initialLastNameParts] =
+        auth.user.name.trim().split(/\s+/);
     const profileForm = useForm({
-        name: auth.user.name,
+        first_name: initialFirstName,
+        last_name: initialLastNameParts.join(' '),
         email: auth.user.email,
         current_password: '',
     });
     const profileValidation = useSmartFormValidation(
         profileForm.data,
         {
-            name: {
-                label: translate(locale, 'profile.field.name'),
+            first_name: {
+                label: translate(locale, 'profile.field.firstName'),
                 required: true,
-                maxLength: 255,
+                maxLength: 120,
+            },
+            last_name: {
+                label: translate(locale, 'profile.field.lastName'),
+                required: true,
+                maxLength: 134,
             },
             email: {
                 label: translate(locale, 'profile.field.email'),
@@ -109,6 +117,13 @@ export default function Profile() {
             return;
         }
 
+        profileForm.transform((data) => ({
+            name: [data.first_name.trim(), data.last_name.trim()]
+                .filter(Boolean)
+                .join(' '),
+            email: data.email.trim(),
+            current_password: data.current_password,
+        }));
         profileForm.patch('/settings/profile', {
             preserveScroll: true,
             onSuccess: () => {
@@ -196,57 +211,98 @@ export default function Profile() {
                     data-lenya-tour-target="account-profile-form"
                     noValidate
                     onSubmit={updateProfile}
-                    className="space-y-6"
+                    className="mx-auto w-full max-w-md space-y-5"
                 >
                     <div
-                        className="grid gap-2"
+                        className="grid gap-3 sm:grid-cols-2"
                         data-lenya-tour-target="account-profile-fields"
                     >
-                        <Label htmlFor="name">
-                            {translate(locale, 'profile.field.name')}
-                        </Label>
-                        <Input
-                            id="name"
-                            dir={direction}
-                            className="mt-1 block w-full"
-                            value={profileForm.data.name}
-                            onChange={(event) => {
-                                profileForm.setData('name', event.target.value);
-                                profileForm.clearErrors('name');
-                                profileValidation.clearFieldError('name');
-                            }}
-                            onBlur={() =>
-                                profileValidation.validateField('name')
-                            }
-                            name="name"
-                            required
-                            autoComplete="name"
-                            aria-invalid={Boolean(
-                                profileForm.errors.name ??
-                                profileValidation.errors.name,
-                            )}
-                            aria-describedby={
-                                profileForm.errors.name ||
-                                profileValidation.errors.name
-                                    ? 'profile-name-error'
-                                    : undefined
-                            }
-                            placeholder={translate(
-                                locale,
-                                'profile.field.namePlaceholder',
-                            )}
-                        />
-                        <InputError
-                            id="profile-name-error"
-                            role="alert"
-                            className="mt-2"
-                            message={
-                                profileForm.errors.name ??
-                                profileValidation.errors.name
-                            }
-                        />
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="name">
+                                {translate(locale, 'profile.field.firstName')}
+                            </Label>
+                            <Input
+                                id="name"
+                                dir={direction}
+                                className="h-10 min-h-10 w-full text-sm"
+                                value={profileForm.data.first_name}
+                                onChange={(event) => {
+                                    profileForm.setData('first_name', event.target.value);
+                                    profileForm.clearErrors('first_name', 'name');
+                                    profileValidation.clearFieldError('first_name');
+                                }}
+                                onBlur={() => profileValidation.validateField('first_name')}
+                                name="first_name"
+                                required
+                                maxLength={120}
+                                autoComplete="given-name"
+                                aria-invalid={Boolean(
+                                    profileForm.errors.first_name ??
+                                    profileForm.errors.name ??
+                                    profileValidation.errors.first_name,
+                                )}
+                                aria-describedby={
+                                    profileForm.errors.first_name ||
+                                    profileForm.errors.name ||
+                                    profileValidation.errors.first_name
+                                        ? 'profile-first-name-error'
+                                        : undefined
+                                }
+                                placeholder={translate(locale, 'profile.field.firstNamePlaceholder')}
+                            />
+                            <InputError
+                                id="profile-first-name-error"
+                                role="alert"
+                                className="mt-1"
+                                message={
+                                    profileForm.errors.first_name ??
+                                    profileForm.errors.name ??
+                                    profileValidation.errors.first_name
+                                }
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="last_name">
+                                {translate(locale, 'profile.field.lastName')}
+                            </Label>
+                            <Input
+                                id="last_name"
+                                dir={direction}
+                                className="h-10 min-h-10 w-full text-sm"
+                                value={profileForm.data.last_name}
+                                onChange={(event) => {
+                                    profileForm.setData('last_name', event.target.value);
+                                    profileForm.clearErrors('last_name');
+                                    profileValidation.clearFieldError('last_name');
+                                }}
+                                onBlur={() => profileValidation.validateField('last_name')}
+                                name="last_name"
+                                required
+                                maxLength={134}
+                                autoComplete="family-name"
+                                aria-invalid={Boolean(
+                                    profileForm.errors.last_name ??
+                                    profileValidation.errors.last_name,
+                                )}
+                                aria-describedby={
+                                    profileForm.errors.last_name ||
+                                    profileValidation.errors.last_name
+                                        ? 'profile-last-name-error'
+                                        : undefined
+                                }
+                                placeholder={translate(locale, 'profile.field.lastNamePlaceholder')}
+                            />
+                            <InputError
+                                id="profile-last-name-error"
+                                role="alert"
+                                className="mt-1"
+                                message={
+                                    profileForm.errors.last_name ??
+                                    profileValidation.errors.last_name
+                                }
+                            />
+                        </div>
                     </div>
-
                     <div className="grid gap-2">
                         <Label htmlFor="email">
                             {translate(locale, 'profile.field.email')}
@@ -255,7 +311,7 @@ export default function Profile() {
                             id="email"
                             dir="ltr"
                             type="email"
-                            className="mt-1 block w-full text-left"
+                            className="h-10 min-h-10 w-full text-left text-sm"
                             value={profileForm.data.email}
                             onChange={(event) => {
                                 profileForm.setData(
@@ -308,6 +364,7 @@ export default function Profile() {
                             id="current_password"
                             dir="ltr"
                             type="password"
+                            className="h-10 min-h-10 w-full text-sm"
                             value={profileForm.data.current_password}
                             onChange={(event) => {
                                 profileForm.setData(

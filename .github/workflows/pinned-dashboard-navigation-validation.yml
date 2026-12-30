@@ -14,6 +14,7 @@ on:
   push:
     branches:
       - feature/pinned-dashboard-navigation-loading
+      - feature/settings-experience-polish
       - development
     paths:
       - 'resources/js/pages/dashboard.tsx'
@@ -68,7 +69,7 @@ jobs:
         run: npm ci
 
       - name: Format scoped frontend files on this feature branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/pinned-dashboard-navigation-loading'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/pinned-dashboard-navigation-loading' || github.ref == 'refs/heads/feature/settings-experience-polish')
         run: |
           set -euo pipefail
 

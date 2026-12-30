@@ -52,9 +52,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('settings/feedback', [ProductFeedbackController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('feedback.store');
-    Route::patch('settings/privacy/intelligence-consent', [PrivacySettingsController::class, 'update'])
-        ->middleware('throttle:10,1')
-        ->name('privacy.intelligence-consent.update');
     Route::get('settings/privacy/export', [PrivacySettingsController::class, 'export'])
         ->middleware([RequirePassword::class, 'throttle:2,1'])
         ->name('privacy.export');

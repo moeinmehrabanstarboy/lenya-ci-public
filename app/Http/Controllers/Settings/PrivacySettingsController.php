@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -14,11 +13,7 @@ final class PrivacySettingsController extends Controller
 {
     public function edit(Request $request): Response
     {
-        $user = $request->user();
-
         return Inertia::render('settings/privacy', [
-            'analyticsEnabled' => $user->intelligence_analytics_consent_at !== null,
-            'consentedAt' => $user->intelligence_analytics_consent_at?->toIso8601String(),
             'retentionDays' => (int) config('intelligence.retention_days', 180),
         ]);
     }
@@ -118,38 +113,33 @@ final class PrivacySettingsController extends Controller
                 ->all();
 
             $retentionDays = min(3650, max(1, (int) config('intelligence.retention_days', 180)));
-            $analyticsConsentEnabled = $user->intelligence_analytics_consent_at !== null;
             $analyticsQuery = DB::table('platform_intelligence_events')
                 ->where('user_id', $userId);
 
-            $analyticsEventCount = $analyticsConsentEnabled
-                ? (clone $analyticsQuery)->count()
-                : 0;
-            $analyticsEvents = $analyticsConsentEnabled
-                ? $analyticsQuery
-                    ->orderBy('occurred_at')
-                    ->orderBy('id')
-                    ->limit(10000)
-                    ->get([
-                        'event_uuid',
-                        'event_name',
-                        'tenant_id',
-                        'workspace_id',
-                        'module',
-                        'feature_key',
-                        'source',
-                        'occurred_at',
-                    ])
-                    ->map(static fn (object $row): array => (array) $row)
-                    ->all()
-                : [];
+            $analyticsEventCount = (clone $analyticsQuery)->count();
+            $analyticsEvents = $analyticsQuery
+                ->orderBy('occurred_at')
+                ->orderBy('id')
+                ->limit(10000)
+                ->get([
+                    'event_uuid',
+                    'event_name',
+                    'tenant_id',
+                    'workspace_id',
+                    'module',
+                    'feature_key',
+                    'source',
+                    'occurred_at',
+                ])
+                ->map(static fn (object $row): array => (array) $row)
+                ->all();
 
             $payload = [
                 'format' => 'lenya.account-identity-export',
                 'format_version' => 1,
                 'generated_at' => now()->toIso8601String(),
                 'scope' => [
-                    'description' => 'This export contains account identity, Tenant/Workspace/Branch membership history, and consented structured product-analytics event metadata.',
+                    'description' => 'This export contains account identity, Tenant/Workspace/Branch membership history, and the account’s structured product-analytics event metadata.',
                     'excluded' => [
                         'shared Workspace operational and financial records',
                         'audit-event metadata that may contain information about other people',
@@ -168,8 +158,7 @@ final class PrivacySettingsController extends Controller
                     'updated_at' => $user->updated_at?->toIso8601String(),
                 ],
                 'privacy' => [
-                    'analytics_consent_enabled' => $analyticsConsentEnabled,
-                    'analytics_consented_at' => $user->intelligence_analytics_consent_at?->toIso8601String(),
+                    'analytics_collection_automatic' => true,
                     'analytics_retention_days' => $retentionDays,
                 ],
                 'tenant_memberships' => $tenantMemberships,
@@ -178,14 +167,12 @@ final class PrivacySettingsController extends Controller
                 'workspace_memberships' => $workspaceMemberships,
                 'branch_memberships' => $branchMemberships,
                 'usage_analytics' => [
-                    'included' => $analyticsConsentEnabled,
+                    'included' => true,
                     'event_count' => $analyticsEventCount,
                     'exported_event_count' => count($analyticsEvents),
                     'truncated' => $analyticsEventCount > count($analyticsEvents),
                     'events' => $analyticsEvents,
-                    'note' => $analyticsConsentEnabled
-                        ? 'Only allowlisted event metadata is included; session fingerprints and arbitrary properties are excluded.'
-                        : 'Analytics consent is off; no analytics event rows are included.',
+                    'note' => 'Structured product-usage events are collected automatically for active accounts. Only allowlisted event metadata is included; session fingerprints and arbitrary properties are excluded.',
                 ],
             ];
 
@@ -210,39 +197,5 @@ final class PrivacySettingsController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
             ],
         );
-    }
-
-    public function update(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'analytics_consent' => ['required', 'boolean'],
-        ]);
-
-        $userId = (int) $request->user()->getAuthIdentifier();
-        $enabled = (bool) $validated['analytics_consent'];
-
-        DB::transaction(function () use ($userId, $enabled): void {
-            $user = User::query()->lockForUpdate()->findOrFail($userId);
-
-            if ($enabled) {
-                $user->forceFill([
-                    'intelligence_analytics_consent_at' => now(),
-                ])->save();
-
-                return;
-            }
-
-            $user->forceFill([
-                'intelligence_analytics_consent_at' => null,
-            ])->save();
-
-            // Delete only product telemetry for this account.
-            // Operational, financial, subscription, audit and AI conversation records remain untouched.
-            DB::table('platform_intelligence_events')
-                ->where('user_id', $userId)
-                ->delete();
-        }, 3);
-
-        return to_route('privacy.edit');
     }
 }
