@@ -930,6 +930,41 @@ final class DataExportService
         );
     }
 
+    /**
+     * @return array{selected:int, eligible:int, unsafe:int}
+     */
+    public function previewExpired(): array
+    {
+        $expired = DB::table('data_exports')
+            ->where('status', 'completed')
+            ->whereNotNull('download_expires_at')
+            ->where('download_expires_at', '<=', now())
+            ->whereNotNull('file_path')
+            ->orderBy('id')
+            ->limit(500)
+            ->get(['id', 'tenant_id', 'workspace_id', 'disk', 'file_path']);
+
+        $eligible = 0;
+        $unsafe = 0;
+
+        foreach ($expired as $export) {
+            $expectedFilePattern = '#^data-exchange/'.(int) $export->tenant_id.'/'.(int) $export->workspace_id.'/exports/[a-f0-9]{32}\\\\.(?:csv|xlsx)$#D';
+            if ((string) $export->disk !== 'local' || preg_match($expectedFilePattern, (string) $export->file_path) !== 1) {
+                $unsafe++;
+
+                continue;
+            }
+
+            $eligible++;
+        }
+
+        return [
+            'selected' => $expired->count(),
+            'eligible' => $eligible,
+            'unsafe' => $unsafe,
+        ];
+    }
+
     public function pruneExpired(): int
     {
         $expired = DB::table('data_exports')
