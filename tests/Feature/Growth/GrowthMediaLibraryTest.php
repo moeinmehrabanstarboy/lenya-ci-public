@@ -88,6 +88,7 @@ class GrowthMediaLibraryTest extends TestCase
         ]);
     }
 
+    // Each uploaded asset is audited separately while the batch remains atomic.
     public function test_growth_admin_can_upload_multiple_private_media_files_atomically(): void
     {
         Storage::fake('local');

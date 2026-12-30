@@ -72,6 +72,7 @@ class GrowthMediaController extends Controller
 
         $preparedFiles = [];
         $totalBytes = 0;
+        // Validate the complete batch before writing any file to private storage.
         foreach ($files as $index => $file) {
             $fileSize = $file->getSize();
             $extension = strtolower((string) $file->guessExtension());
