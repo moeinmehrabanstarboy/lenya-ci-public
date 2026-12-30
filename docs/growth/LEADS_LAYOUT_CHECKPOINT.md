@@ -65,7 +65,7 @@ Presentation-only refinement of `/admin/growth/leads`. No backend, database, rou
 - The conflict was isolated to the concurrently appended `docs/DEVELOPMENT_CHECKPOINT.md`; `development` added the Growth-demo GET/POST fix while this branch added the Leads layout entry.
 - Resolved on the source branch by replacing the root checkpoint with the full latest `development` checkpoint and appending the Leads layout record. The demo fix documentation is preserved.
 - All source files, dedicated checkpoint and the existing branch audit history remain intact.
-- Next: verify GitHub marks PR #184 mergeable, await exact-head test/MySQL/security workflows, then merge using a normal merge commit. Keep `main` untouched.
+- Historical resolution step is complete: PR #184 has since been merged into `development` at `21529b3c553d62cc460960773f041d2b5bb2b3df`; the latest development formatting commit is `16cd9cb335dc3de0d107e36f022a5498dddcd958`. See **Final integration outcome** below for final validation and remaining owner-side browser acceptance.
 
 
 ## Final integration outcome — 2026-12-30
