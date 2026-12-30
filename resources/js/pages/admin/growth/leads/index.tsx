@@ -488,7 +488,7 @@ export default function GrowthLeads({
                                     className={
                                         'flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ' +
                                         (reminder.read_at
-                                            ? 'opacity-70'
+                                            ? 'border-slate-200 bg-slate-50 dark:border-neutral-700 dark:bg-neutral-900/60'
                                             : 'border-amber-500/40')
                                     }
                                 >
