@@ -1864,41 +1864,95 @@ class SharedOperationsServiceTest extends TestCase
     public function test_sales_return_database_guards_preserve_parent_and_immutable_lines(): void
     {
         [$owner, $tenant, $workspace] = $this->business('حفاظت شواهد مرجوعی فروش در پایگاه داده');
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['currency' => 'USD', 'currency_precision' => 2]);
+
         $operations = app(SharedOperationsService::class);
         $productId = $this->product($owner, $workspace, 'SALE-RETURN-DB-GUARD-01');
         $warehouseId = $this->warehouse($owner, $workspace, 'SALE-RETURN-DB-GUARD-WH');
         $customerId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'مشتری حفاظت مرجوعی فروش',
+            'type' => 'customer',
+        ]);
+
         $operations->adjustInventory($workspace->getKey(), $owner, [
             'product_id' => $productId,
             'warehouse_id' => $warehouseId,
+            'direction' => 'in',
             'quantity' => '5.0000',
             'unit_cost' => '2.0000',
+            'currency' => 'USD',
             'idempotency_key' => 'sale-return-db-guard-opening-stock',
+        ]);
+
         $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
             'idempotency_key' => 'sale-return-db-guard-order',
+            'items' => [[
                 'product_id' => $productId,
+                'quantity' => '2.0000',
                 'unit_price' => '3.0000',
+            ]],
+        ]);
         $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
         $saleItemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('sale_order_id', $saleId)
+            ->value('id');
+
         $operations->returnSale($workspace->getKey(), $saleId, $owner, [
             'idempotency_key' => 'sale-return-db-guard-return',
             'reason' => 'آزمون یکپارچگی مرجوعی فروش',
+            'items' => [[
                 'order_item_id' => $saleItemId,
+                'quantity' => '1.0000',
+            ]],
+        ]);
+
         $saleReturn = DB::table('operations_sales_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('idempotency_key', 'sale-return-db-guard-return')
+            ->firstOrFail();
         $returnItem = DB::table('operations_sales_return_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('sale_return_id', $saleReturn->id)
+            ->firstOrFail();
+
         $this->assertNotNull($saleReturn->ledger_entry_id);
         $this->assertDatabaseHas('financial_receivable_credit_notes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
             'sale_return_id' => $saleReturn->id,
             'journal_entry_id' => $saleReturn->ledger_entry_id,
+        ]);
+
         $foreignSaleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
             'idempotency_key' => 'sale-return-db-guard-foreign-order',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '3.0000',
+            ]],
+        ]);
         $operations->postSale($workspace->getKey(), $foreignSaleId, $owner, []);
         $foreignSaleItemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->where('sale_order_id', $foreignSaleId)
+            ->value('id');
+
+        try {
             DB::table('operations_sales_return_items')->insert([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -1912,25 +1966,66 @@ class SharedOperationsServiceTest extends TestCase
             $this->fail('A sale-return line from another sale order must be rejected by the database guard.');
         } catch (QueryException $exception) {
             $this->assertNotSame('', $exception->getMessage());
+        }
+
+        try {
             DB::table('operations_sales_return_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
                 ->where('id', $returnItem->id)
                 ->update(['quantity' => '0.5000']);
             $this->fail('Sales-return line quantities are immutable after posting.');
+        } catch (QueryException $exception) {
+            $this->assertNotSame('', $exception->getMessage());
+        }
+
+        try {
+            DB::table('operations_sales_return_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $returnItem->id)
                 ->delete();
             $this->fail('Sales-return line evidence cannot be deleted.');
+        } catch (QueryException $exception) {
+            $this->assertNotSame('', $exception->getMessage());
+        }
+
+        try {
             DB::table('operations_sales_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
                 ->where('id', $saleReturn->id)
                 ->update(['sale_order_id' => $foreignSaleId]);
             $this->fail('A sales return must not be rebound to a different sale order.');
+        } catch (QueryException $exception) {
+            $this->assertNotSame('', $exception->getMessage());
+        }
+
+        try {
+            DB::table('operations_sales_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $saleReturn->id)
+                ->delete();
             $this->fail('Sales-return history cannot be deleted.');
+        } catch (QueryException $exception) {
+            $this->assertNotSame('', $exception->getMessage());
+        }
+
         $this->assertDatabaseHas('operations_sales_return_items', [
             'id' => $returnItem->id,
+            'sale_return_id' => $saleReturn->id,
             'sale_order_item_id' => $saleItemId,
             'quantity' => '1.0000',
+        ]);
         $this->assertDatabaseHas('operations_sales_returns', [
             'id' => $saleReturn->id,
             'sale_order_id' => $saleId,
             'ledger_entry_id' => $saleReturn->ledger_entry_id,
+            'reason' => 'آزمون یکپارچگی مرجوعی فروش',
+        ]);
+    }
+
     public function test_sale_finalization_is_single_use_and_sale_return_restores_stock(): void
     {
         [$owner, , $workspace] = $this->business();
