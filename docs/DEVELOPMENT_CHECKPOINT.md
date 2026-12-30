@@ -6413,3 +6413,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Added tests for AI safe/unsafe paths, Data Import/Export file/record/quota/Audit preservation, and SMS/API preview preserving expired rows before normal deletion.
 - The full CI pipeline passed on earlier code head `d6fc0c2`; new preview code head `2e8535a` has fresh Tests/Operations MySQL/Security Audit workflows queued or pending. Do not treat the earlier green CI as validation of these latest changes.
 - Current protected refs at last read: `main` = `0339f608ea3055254128e7008210a1311838a14d`; `development` = `0e88c3ab723682bbe15e811815aea1868052836a`. PR #180 remains open/unmerged targeting `main`; no merge/rebase/retarget.
+
+## Financial branch latest retention-preview validation — 2026-12-30
+
+- Removed duplicate Data Exchange preview-test declarations after MySQL run `52675200966` failed before PHPUnit with a PHP redeclaration fatal; commit `bc97f0e`. No app logic or migrations failed in that run.
+- Aligned Export preview path validation with its actual purge pattern in `e84d4b9`; Import path validation parity was corrected in `2e8535a`.
+- Exact-head Security Audit `52675868705` passed. MySQL run `52675859855` passed installation and migrations and is executing the full Laravel suite. Tests run `52675859966` is pending runner assignment; older SQLite run `52675683048` is on `bc97f0e`, before final Export regex correction.
+- Previous full CI green on `d6fc0c2` validates the prior mission-evidence force/dry-run slice only, not the latest scheduled retention preview changes. No latest-head green claim yet.
+- Protected refs remained `main` = `0339f608ea3055254128e7008210a1311838a14d`, `development` = `5d6780922a2bdcf0067f9277e89b248debfe316d`. PR #180 remains open/unmerged and still targets `main`.
