@@ -45,6 +45,18 @@ const liquidGlassSpecialist = readFileSync(
     fromRoot('../../../resources/css/liquid-glass-specialist.css'),
     'utf8',
 );
+const liquidGlassMarketing = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-marketing.css'),
+    'utf8',
+);
+const landingHeader = readFileSync(
+    fromRoot('../../../resources/js/components/landing/header.tsx'),
+    'utf8',
+);
+const publicPlansPage = readFileSync(
+    fromRoot('../../../resources/js/pages/plans/public.tsx'),
+    'utf8',
+);
 const liquidGlassAi = readFileSync(
     fromRoot('../../../resources/js/components/ai/liquid-glass-ai.css'),
     'utf8',
@@ -910,4 +922,45 @@ void test('specialist finance, operations, admin and workspace page styles share
     assert.match(liquidGlassSpecialist, /@media \(max-width: 48rem\)/);
     assert.match(liquidGlassSpecialist, /prefers-reduced-motion:\s*reduce/);
     assert.match(liquidGlassSpecialist, /@supports not/);
+});
+
+
+void test('landing and public pricing use role-specific Liquid Glass materials', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-marketing\.css';/);
+    for (const selector of [
+        '.landing-site-header',
+        '.landing-site-nav-link',
+        '.landing-mobile-menu-trigger',
+        '.landing-mobile-nav',
+        '.landing-hero-eyebrow',
+        '.landing-public-ecosystem .ecosystem-core',
+        '.landing-public-ecosystem .ecosystem-node',
+        '.landing-public-features .grid > article',
+        '.lenya-public-plans',
+        '.lenya-public-plans__header',
+        '.lenya-public-plans__hero',
+        '.lenya-public-plans__card',
+        '.lenya-public-plans__comparison',
+        '.lenya-public-plans__faq-item',
+    ]) {
+        assert.ok(liquidGlassMarketing.includes(selector), `Missing marketing glass selector: ${selector}`);
+    }
+    for (const hook of [
+        'landing-mobile-nav',
+        'landing-mobile-menu-trigger',
+    ]) {
+        assert.ok(landingHeader.includes(hook), `Missing landing navigation hook: ${hook}`);
+    }
+    for (const hook of [
+        'lenya-public-plans',
+        'lenya-public-plans__hero',
+        'lenya-public-plans__card',
+        'lenya-public-plans__comparison',
+        'lenya-public-plans__faq-item',
+    ]) {
+        assert.ok(publicPlansPage.includes(hook), `Missing public pricing semantic hook: ${hook}`);
+    }
+    assert.match(liquidGlassMarketing, /safe-area-inset-left/);
+    assert.match(liquidGlassMarketing, /prefers-reduced-motion:\\s*reduce/);
+    assert.match(liquidGlassMarketing, /@supports not/);
 });
