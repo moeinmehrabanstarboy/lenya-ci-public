@@ -308,6 +308,13 @@ function sampleStringValue(propertyName) {
         .toLowerCase();
 
     if (/(?:email|e_mail)/u.test(key)) return 'ux131@example.test';
+    if (
+        /^(?:errors|source_data|raw_data|payload_json|invoice_json|metadata_json)$/u.test(
+            key,
+        )
+    ) {
+        return '{}';
+    }
     if (/(?:time_?zone|timezone)/u.test(key)) return 'Asia/Tehran';
     if (/(?:phone|mobile|telephone|tel)/u.test(key)) return '+989120000000';
     if (/(?:url|href|website|avatar|image)/u.test(key))
