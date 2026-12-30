@@ -12893,48 +12893,64 @@ NaN
 
 
 
-## Settings experience polish — synchronized with latest development (2026-12-30)
+## Payroll onboarding simplification — integration into current development (2026-12-30)
+
+- Target: development at base HEAD 4b2bb3cabc07c18df118756c08ec1d92ac9939c8; isolated integration branch: feature/payroll-simplified-compensation-integration.
+- Original feature branch feature/payroll-simplified-compensation-setup is preserved. PR #199 is open but GitHub reports it non-mergeable because it diverged from current development; this integration branch reapplies the feature to current development instead of overwriting later work.
+- Reapplied implementation: server-generated workspace-unique employee codes, generated contract numbers, default title/start date/organization currency, part-time contract creation and revision, separate employment-type/pay-frequency selectors, daily/weekly period creation, reduced visible required inputs, optional metadata disclosure, right-aligned forms / left-side personnel list in RTL, and permanently visible default-cost-center guide.
+- Preserved the latest development changes to the payroll page by applying the UI changes to the current development copy rather than copying the older divergent page wholesale.
+- Existing tenant/workspace/branch authorization, employee encryption, audit trail, duplicate checks and exact currency precision remain in the backend path.
+- Validation evidence on the original feature head: Security Audit run 52825187375 success. The first SQLite full-suite run 52825187277 failed because $requestedEmployeeCode was not captured in the employee transaction closure (49 related errors) and two unrelated test assertions (ChequeManagement currency and IndustryWorkflows event count). The closure capture was fixed in commit 41785b32918e8c08c88fac713b88b16bc1270926; exact-head tests and MySQL reruns were queued/in progress when this integration port began.
+- Previous MySQL run 52825187316: MySQL 8.4 migrations and rollback/reapply verification success; full Laravel suite was cancelled before completion. Do not claim a full MySQL pass.
+- New clean integration branch tests and Actions are required; no local WAMP/browser acceptance is claimed.
+- No changes to main. The integration PR will target development only. No force update, rebase or branch deletion.
+- Next: complete branch checks, verify GitHub PR mergeability, merge with a normal merge commit, close superseded PR #199, and refresh this checkpoint with the final merge SHA and CI outcome.
+
+
+## Payroll onboarding simplification — merged into development (2026-12-30)
+
+- PR #200: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/200 — closed and merged into development.
+- Integration branch: `feature/payroll-simplified-compensation-integration`, source head: `b18910d5c28e4811892bd38be13a6e7fda4ea5e1`.
+- Target development immediately before merge: `1bdb5a39c103f70135acaf0d576c3a093610b615`.
+- Merge method: normal two-parent merge commit. Final development merge HEAD: `60bc4de3c9ac163b1fdc1874d4d9d6de6c8ea997`.
+- Original feature branch `feature/payroll-simplified-compensation-setup` is preserved at its own head; superseded PR #199 was closed without merging. Neither feature branch was deleted or force-updated.
+- Delivered: automatic employee-code generation (retaining compatibility for API clients that still provide a code); automatic contract numbers; contract defaults for title, start date and organization currency; part-time support in create/revise contract validation; concise contract setup with employee, employment type, pay basis and amount; monthly/weekly/daily/hourly options; period frequency choices; secondary identity/contact/contract details collapsed as optional; employee and contract forms positioned on the right with personnel roster on the left in RTL.
+- The workspace default-cost-center guide remains visible outside the collapsed employee details. Later development improvements to the payroll page were preserved by porting the UI changes onto the latest development version before PR creation.
+- Security and integrity safeguards preserved: workspace/tenant/branch authorization, encrypted employee data, audit events, duplicate checks, organization currency precision and existing cost-center flow.
+- Added regressions for auto-generated employee codes and audit metadata, minimal hourly/part-time contracts and generated numbers, part-time contract revisions, layout ordering, optional sections and always-visible cost-center guidance.
+- Pre-merge CI on PR #200: Security Audit run `52828181896` **success**. Tests run `52828181827` was in progress in the full SQLite PHPUnit suite at merge time. Operations MySQL run `52828181976` was in progress after container initialization. Do not claim full SQLite or MySQL suite passes from those runs.
+- Earlier post-fix SQLite suite on the original feature branch completed with 1 Financial/ChequeManagement error and 2 failures in ChequeManagement and IndustryWorkflows; no Payroll failures/errors were reported. The development base then received the cheque FX/snapshot fix in commit `1bdb5a39c103f70135acaf0d576c3a093610b615`, which is included in the PR merge.
+- Exact merge-commit CI runs started: Tests `52828711747`, Operations MySQL `52828712005`, Security Audit `52828711712`, development frontend formatting `52828711750` and `52828711895`, UX browser acceptance `52828712175`, ColorTown Android APK `52828711753`. Their statuses must be checked before claiming completion.
+- Local WAMP/browser visual acceptance was not available in this environment. Verify `/workspaces/11/payroll` locally after pulling development.
+- `main` remained at `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No rebase, force push, branch deletion, or direct changes to main.
+- Next: refresh merge-commit CI and verify the payroll page locally in WAMP; address only payroll-related regressions if any are found.
+
+
+## Settings experience polish — latest development reconciliation (2026-12-30)
 
 - Feature source branch: `feature/settings-experience-polish`.
-- Feature source HEAD before synchronization: `a361e7cf04b6662cab76583b9102b62d8734c3c5`.
-- Latest development HEAD included: `4b2bb3cabc07c18df118756c08ec1d92ac9939c8`.
-- Development changes since the previous synchronization were reviewed. They touched only:
-  - `app/Services/Financial/FinancialDocumentService.php`
-  - `tests/Feature/Financial/ChequeManagementTest.php`
-  - `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`
-  These changes were carried into the merge tree without modifying their content.
-- Shared page files were reconciled with development's current PageContextHeader architecture:
-  - Profile and Security keep the new shared page header and all existing verification, account deletion, session, 2FA and passkey flows.
-  - Profile collects first name and last name separately, transforms them into the existing backend `name` field, and uses compact centered responsive inputs.
-  - Security inputs and password controls use compact consistent dimensions.
-  - Settings navigation has dedicated icons for profile, security, privacy/data, feedback and appearance.
-  - Privacy has a transparent automatic structured-usage collection page, without an opt-in/opt-out control or consent mutation route.
-  - Admin Intelligence and Customer 360 keep the latest development hero/layout while using automatic-tracking cohort and data fields.
-- Backend behavior retained from the feature:
-  - Enabled accounts automatically record only allowlisted structured product-usage events.
-  - Admin metrics, Customer 360, cohort filters and account data exports use automatic tracking.
-  - Conversation bodies, free-form text, passwords, arbitrary properties and session fingerprints remain outside telemetry records/exports.
-  - Pointer focus decoration is suppressed after pointer use; keyboard focus indicators remain.
-  - Locale copy and regression contracts are updated for fa/en/zh/fr/ru.
-- Validation results from the previous candidate `a361e7cf04b6662cab76583b9102b62d8734c3c5`:
-  - Security audit run `52823239387`: **success**.
-  - Settings RTL/responsive/accessibility Playwright run `52823330655`: **success**.
-  - SQLite full suite run `52823330931`: 2,423 tests, 28,342 assertions, 1 error, 2 failures, 37 skipped. The error/failures were in Financial ChequeManagement FX-rate scenarios and Industry Workflow event-count expectations; no Settings or Platform Intelligence regression was listed.
-  - MySQL 8.4 run `52823330685`: 2,416 passed, 4 failed, 3 skipped. Logged failures include FinancialDocumentService FX-rate validation and an Industry Workflow event-count expectation (23 vs 22); no Settings failure was listed. The final three migration rollback/reapply checks completed successfully.
-  - Frontend repository static check in run `52823330675` failed on two existing `no-floating-promises` errors and nine warnings in `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs`, outside the Settings changes.
-  - No production build pass or manual WAMP/browser acceptance is claimed.
-- Current `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
-- This checkpoint update accompanies the synchronization commit. The new synchronized commit must receive fresh CI checks before the PR is merged.
-
-
-
-
-### Development synchronization refresh — 2026-12-30
-
-- Latest development head included after the second synchronization: `1bdb5a39c103f70135acaf0d576c3a093610b615`.
-- Development advanced from `4b2bb3cabc07c18df118756c08ec1d92ac9939c8` with only two changes:
-  - `app/Services/Financial/FinancialDocumentService.php`
-  - `tests/Feature/Financial/ChequeManagementTest.php`
-- Both files were copied from the latest development head into the feature merge tree without modifying their contents; no overlap with Settings/Privacy/Intelligence work was found.
-- Feature branch CI was restarted after the formatting-only fix to `resources/js/lib/locale.ts` (the four automatic-tracking locale keys now follow Oxfmt line wrapping). The new current-head checks must be read before merge.
+- Feature source HEAD at reconciliation: `0e146724f9ee98b206483f6130a1bb6b74320a36`.
+- Latest development HEAD included: `ad821ad676812f1b022fba4fae9d42b804696306`.
+- Changes in development since the previous synchronization were preserved:
+  - Updated financial document service and cheque-management tests.
+  - Added payroll contract/employee/revision services and their feature tests.
+  - Updated the workspace payroll page and financial frontend contract test.
+  - The workspace payroll page had a second small edit after the prior synchronization; the newest development version was copied in.
+- No overlapping Settings, Privacy, Platform Intelligence or locale files were found in these newer development commits.
+- Settings feature implementation retained:
+  - Split first/last name inputs transformed to the existing backend `name` field.
+  - Compact, centered profile and security inputs with responsive layout.
+  - Distinct settings icons with the latest shared PageContextHeader architecture.
+  - Privacy information page explains automatic structured usage collection; no user opt-in/opt-out control or consent update route.
+  - Active-user event recording, Platform Intelligence, Customer 360, cohort metrics and account exports use automatic tracking of allowlisted structured events.
+  - Free-form text, conversation contents, credentials, arbitrary event properties and session fingerprints remain excluded.
+  - Pointer click focus decoration is suppressed without removing keyboard focus visibility.
+- Latest validation history:
+  - Settings RTL/responsive/accessibility Playwright passed on prior candidate `3f72fe603828c0729c265189918e5768b547f716` (run `52826971385` had passed in the earlier candidate sequence; the latest settings-browser run on `f06489b6283a5def2502a34ae9748d13e02542cd` was in progress at last inspection).
+  - Security audit passed on `f06489b6283a5def2502a34ae9748d13e02542cd` (run `52828329656`).
+  - The focused Oxfmt check found `resources/js/lib/locale.ts` needed wrapping for long translated strings. Follow-up formatting-only changes were committed in `eaac69d3ed4a772841b97b87b0413b5a7310cd7f` and `0e146724f9ee98b206483f6130a1bb6b74320a36`; the second pass has not yet been verified by a completed formatter check.
+  - Full SQLite and MySQL test history from the previous candidate: SQLite 2,423 tests / 28,342 assertions / 1 error / 2 failures / 37 skipped; MySQL 8.4 2,416 passed / 4 failed / 3 skipped. Failures were in Financial ChequeManagement/FinancialDocumentService FX-rate paths and Industry Workflow event-count expectations, not Settings/Privacy.
+  - The latest full-test and browser runs on the new candidate are pending/in progress; no full pass is claimed. No production build or manual WAMP acceptance has been performed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No merge into development has been performed yet. Re-run the focused Settings browser, Oxfmt, and security checks on the final synchronized head before merging PR #197.
+

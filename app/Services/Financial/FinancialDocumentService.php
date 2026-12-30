@@ -7759,6 +7759,7 @@ class FinancialDocumentService
                     || Decimal::compare((string) $allocation->amount, '0') <= 0
                 ) {
                     $snapshot['valid'] = false;
+
                     continue;
                 }
 
@@ -7770,6 +7771,7 @@ class FinancialDocumentService
 
                 if ($accountAmount === null || Decimal::compare($accountAmount, '0') <= 0) {
                     $snapshot['valid'] = false;
+
                     continue;
                 }
 
@@ -7780,6 +7782,7 @@ class FinancialDocumentService
                     || ($snapshot['currency'] !== null && $snapshot['currency'] !== $paymentCurrency)
                 ) {
                     $snapshot['valid'] = false;
+
                     continue;
                 }
 
@@ -9525,9 +9528,9 @@ class FinancialDocumentService
 
                     $paymentCurrency = strtoupper((string) $payment->currency);
                     $paymentAccountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
-                    $paymentBankAmount = $paymentCurrency === $paymentAccountCurrency
-                        ? (string) $payment->amount
-                        : (string) $payment->base_amount;
+                    $paymentBankAmount = $payment->account_amount !== null
+                        ? (string) $payment->account_amount
+                        : ($paymentAccountCurrency === $paymentCurrency ? (string) $payment->amount : null);
                     $paymentTimestamp = $payment->{$paymentTimestampColumn};
                     $entryBranchId = DB::table('ledger_entries')
                         ->where('tenant_id', $tenant->getKey())
@@ -9535,7 +9538,9 @@ class FinancialDocumentService
                         ->where('id', $allocation->journal_entry_id)
                         ->value('branch_id');
 
-                    if (Decimal::compare($paymentBankAmount, (string) $item->amount) !== 0
+                    if ($paymentBankAmount === null
+                        || Decimal::compare($paymentBankAmount, '0') <= 0
+                        || Decimal::compare($paymentBankAmount, (string) $item->amount) !== 0
                         || CarbonImmutable::parse($paymentTimestamp, 'UTC')
                             ->setTimezone((string) $organization->timezone)
                             ->toDateString() !== (string) $bank->transaction_date

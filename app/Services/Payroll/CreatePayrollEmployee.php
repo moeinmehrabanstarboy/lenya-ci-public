@@ -9,6 +9,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
@@ -22,8 +23,10 @@ final class CreatePayrollEmployee
 
     public function execute(Workspace $workspace, User $actor, array $data): PayrollEmployee
     {
+        $data['hired_at'] = filled($data['hired_at'] ?? null) ? $data['hired_at'] : now()->toDateString();
+
         $validated = Validator::make($data, [
-            'employee_code' => ['required', 'string', 'max:48', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'employee_code' => ['nullable', 'string', 'max:48', 'regex:/^[A-Za-z0-9._-]+$/'],
             'full_name' => ['required', 'string', 'min:2', 'max:180'],
             'national_id' => ['nullable', 'string', 'max:64'],
             'mobile_phone' => ['nullable', 'string', 'max:64'],
@@ -36,9 +39,10 @@ final class CreatePayrollEmployee
             'cost_center_id' => ['nullable', 'integer', 'min:1'],
         ])->validate();
 
+        $requestedEmployeeCode = filled($validated['employee_code'] ?? null) ? trim((string) $validated['employee_code']) : null;
         $tenant = $this->currentTenant->require();
 
-        return DB::transaction(function () use ($workspace, $actor, $validated, $tenant): PayrollEmployee {
+        return DB::transaction(function () use ($workspace, $actor, $validated, $tenant, $requestedEmployeeCode): PayrollEmployee {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
@@ -91,10 +95,10 @@ final class CreatePayrollEmployee
                 true,
             );
 
-            if (PayrollEmployee::query()
+            if ($requestedEmployeeCode !== null && PayrollEmployee::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('employee_code', trim($validated['employee_code']))
+                ->where('employee_code', $requestedEmployeeCode)
                 ->exists()) {
                 throw ValidationException::withMessages([
                     'employee_code' => 'کد پرسنلی در این فضای کاری قبلاً ثبت شده است.',
@@ -129,7 +133,7 @@ final class CreatePayrollEmployee
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
                 'cost_center_id' => $costCenterId,
-                'employee_code' => trim($validated['employee_code']),
+                'employee_code' => $requestedEmployeeCode ?? ('TMP-'.Str::upper(Str::random(32))),
                 'full_name' => trim($validated['full_name']),
                 'national_id' => $nationalId !== '' ? $nationalId : null,
                 'national_id_fingerprint' => $fingerprint,
@@ -142,6 +146,24 @@ final class CreatePayrollEmployee
                 'created_by' => $actor->getKey(),
             ]);
 
+            if ($requestedEmployeeCode === null) {
+                $baseGeneratedCode = 'EMP-'.str_pad((string) $employee->getKey(), 6, '0', STR_PAD_LEFT);
+                $generatedCode = $baseGeneratedCode;
+                $suffix = 1;
+
+                while (PayrollEmployee::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('employee_code', $generatedCode)
+                    ->where('id', '<>', $employee->getKey())
+                    ->exists()) {
+                    $generatedCode = $baseGeneratedCode.'-'.$suffix;
+                    $suffix++;
+                }
+
+                $employee->forceFill(['employee_code' => $generatedCode])->save();
+            }
+
             $this->audit->execute(
                 $tenant,
                 $lockedWorkspace,
@@ -149,7 +171,7 @@ final class CreatePayrollEmployee
                 'payroll.employee.created',
                 (int) $employee->getKey(),
                 [
-                    'employee_code' => trim($validated['employee_code']),
+                    'employee_code' => $employee->employee_code,
                     'branch_id' => $branchId,
                     'cost_center_id' => $costCenterId,
                     'has_national_id' => $nationalId !== '',
