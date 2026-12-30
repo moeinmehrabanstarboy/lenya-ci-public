@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import {
+
+import { PageContextHeader } from '@/components/page-context-header';import {
     ArrowRight,
     ClipboardList,
     Pencil,
@@ -696,31 +697,33 @@ export default function IndustryWorkflowsIndex({
                 dir="rtl"
                 className="workspace-command-page mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-2">
-                        <p className="text-xs font-medium text-muted-foreground">
-                            Lenya · {definition.workflowTitle}
-                        </p>
-                        <h1 className="text-2xl font-bold">
-                            {definition.title}
-                        </h1>
-                        <p className="text-sm leading-7 text-muted-foreground">
-                            {definition.description}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                            {workspace.name} · {branch.name}
-                        </p>
-                    </div>
-                    <Button variant="outline" asChild>
-                        <Link href="/dashboard">
-                            <ArrowRight
-                                className="ml-2 size-4"
-                                aria-hidden="true"
-                            />
-                            بازگشت به داشبورد
-                        </Link>
-                    </Button>
-                </header>
+                <PageContextHeader
+                                    title={<>{definition.title}</>}
+                                    description={<>{definition.description}</>}
+                                    backAction={<>
+                <Button variant="outline" asChild>
+                                        <Link href="/dashboard">
+                                            <ArrowRight
+                                                className="ml-2 size-4"
+                                                aria-hidden="true"
+                                            />
+                                            بازگشت به داشبورد
+                                        </Link>
+                                    </Button>
+                </>}
+                                    eyebrow={<>Lenya · {definition.workflowTitle}</>}
+                                >
+                                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-2">
+                                        
+                                        
+                                        
+                                        <p className="text-xs text-muted-foreground">
+                                            {workspace.name} · {branch.name}
+                                        </p>
+                                    </div>
+                                    </div>
+                                </PageContextHeader>
 
                 {!canManage && (
                     <div
