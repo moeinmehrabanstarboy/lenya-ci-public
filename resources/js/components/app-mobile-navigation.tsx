@@ -131,6 +131,8 @@ export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
                                 className="lenya-mobile-dock-item"
                                 onClick={() => setBranchGuideOpen(true)}
                                 aria-label={item.title}
+                                aria-haspopup="dialog"
+                                aria-expanded={branchGuideOpen}
                             >
                                 <Icon aria-hidden="true" />
                                 <span>{item.title}</span>
