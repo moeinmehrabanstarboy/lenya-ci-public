@@ -279,6 +279,64 @@ jobs:
           function mergeFile(path) {
             const target = fs.readFileSync(path, 'utf8');
             const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+
+            if (path === 'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php') {
+              const developmentMethods = methodBlocks(target, path);
+              const featureMethods = methodBlocks(feature, path);
+              const developmentOnly = [...developmentMethods.entries()].filter(([name]) => !featureMethods.has(name));
+
+              const featureImports = imports(feature, path);
+              const developmentImports = imports(target, path);
+              const importAliases = new Map(featureImports.map((line) => [importAlias(line), line.trim()]));
+              const additionalImports = [];
+              for (const line of developmentImports) {
+                const alias = importAlias(line);
+                const existing = importAliases.get(alias);
+                if (existing && existing !== line.trim()) {
+                  throw new Error('Conflicting test import alias "' + alias + '" in ' + path + ': ' + existing + ' vs ' + line.trim());
+                }
+                if (!existing) {
+                  additionalImports.push(line.trim());
+                  importAliases.set(alias, line.trim());
+                }
+              }
+
+              let mergedTests = feature;
+              if (additionalImports.length > 0) {
+                const header = mergedTests.slice(0, headerEnd(mergedTests, path));
+                const matches = [...header.matchAll(/^[ \t]*use\s+(?!function\b|const\b)[^;]+;/gm)];
+                if (matches.length === 0) {
+                  throw new Error('Cannot safely preserve development-only test imports: ' + path);
+                }
+                const last = matches[matches.length - 1];
+                const insertAt = last.index + last[0].length;
+                mergedTests = mergedTests.slice(0, insertAt)
+                  + '\n' + additionalImports.join('\n')
+                  + mergedTests.slice(insertAt);
+              }
+
+              if (developmentOnly.length > 0) {
+                const classClose = mergedTests.lastIndexOf('\n}');
+                if (classClose < 0) {
+                  throw new Error('Class closing brace not found while preserving development-only tests: ' + path);
+                }
+                const methodText = developmentOnly.map(([, block]) => block).join('\n\n');
+                mergedTests = mergedTests.slice(0, classClose + 1)
+                  + methodText + '\n'
+                  + mergedTests.slice(classClose + 1);
+              }
+
+              fs.writeFileSync(path, mergedTests);
+              execFileSync('git', ['add', path], { stdio: 'inherit' });
+              execFileSync('php', ['-l', path], { stdio: 'inherit' });
+              console.log(
+                path + ': feature=' + featureMethods.size
+                  + ', preserved development-only tests=' + developmentOnly.length
+                  + ', additional imports=' + additionalImports.length
+              );
+              return;
+            }
+
             const targetMethods = methodBlocks(target, path);
             const featureMethods = methodBlocks(feature, path);
             const missing = [...featureMethods.entries()].filter(([name]) => {
