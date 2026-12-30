@@ -4,8 +4,8 @@ namespace Tests\Feature\Subscriptions;
 
 use App\Models\Payment;
 use App\Models\User;
-use App\Services\Subscriptions\ManageSubscriptionCancellation;
 use App\Services\Payments\VandarSubscriptionBillingService;
+use App\Services\Subscriptions\ManageSubscriptionCancellation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -238,7 +238,7 @@ class SubscriptionLifecycleTest extends TestCase
         $billing = \Mockery::mock(VandarSubscriptionBillingService::class);
         $billing->shouldReceive('scheduleNextRenewal')
             ->once()
-            ->with($subscription, true)
+            ->withArgs(fn ($candidate, $allow): bool => (int) $candidate->getKey() === (int) $subscription->getKey() && $allow === true)
             ->andReturn(null);
         app()->instance(VandarSubscriptionBillingService::class, $billing);
 
