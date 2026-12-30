@@ -94,6 +94,8 @@ const [
 const currentUrlHook = await readSource(
     '../../../resources/js/hooks/use-current-url.ts',
 );
+const clubPage = await readSource('../../../resources/js/pages/club/index.tsx');
+const clubStyles = await readSource('../../../resources/css/lenya-club.css');
 
 const [workspaceProfilePage, assistantHost, viewportScrollbar] =
     await Promise.all([
@@ -755,4 +757,25 @@ void test('Lenya Club is a global liquid-glass destination across sidebar, mobil
             key + ' must be translated in all five supported locales.',
         );
     }
+});
+
+
+void test('Lenya Club sections share the responsive Liquid Glass surface system', () => {
+    assert.ok(clubPage.includes("import '../../../css/lenya-club.css';"));
+    assert.ok(clubPage.includes('className="lenya-club-page'));
+    assert.ok(clubPage.includes('lenya-club-hero'));
+    assert.ok(clubPage.includes('lenya-club-progress-card'));
+    assert.ok(clubPage.includes('lenya-club-stat-card'));
+    assert.ok(clubPage.includes('lenya-club-level-card'));
+    assert.ok(clubPage.includes('lenya-club-section-card'));
+    assert.ok(clubPage.includes('lenya-club-mission'));
+    assert.ok(clubPage.includes('lenya-club-activity'));
+    assert.ok(clubPage.includes('lenya-club-tool-link'));
+    assert.ok(clubPage.includes('lenya-club-badge-card'));
+    assert.ok(clubPage.includes('lenya-club-history-card'));
+    assert.ok(clubPage.includes('profile.totalXp'));
+    assert.ok(clubStyles.includes(".lenya-club-page [data-slot='card']"));
+    assert.ok(clubStyles.includes('backdrop-filter: blur(28px) saturate(1.35)'));
+    assert.ok(clubStyles.includes('prefers-reduced-motion: reduce'));
+    assert.ok(clubStyles.includes('@media (max-width: 639px)'));
 });

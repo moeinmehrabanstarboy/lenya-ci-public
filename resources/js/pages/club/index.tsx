@@ -23,6 +23,8 @@ import {
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+import '../../../css/lenya-club.css';
+
 type Level = {
     key: string;
     title: string;
@@ -104,7 +106,7 @@ export default function LenyaClub({
             <Head title="Lenya Club" />
             <main
                 dir="rtl"
-                className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+                className="lenya-club-page mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
                     title={<>به Lenya Club خوش آمدی</>}
@@ -116,7 +118,7 @@ export default function LenyaClub({
                         </>
                     }
                 >
-                    <section className="relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-6 shadow-sm sm:p-8">
+                    <section className="lenya-club-hero relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-6 shadow-sm sm:p-8">
                         {
                             <>
                                 <div className="pointer-events-none absolute -top-20 -left-16 size-64 rounded-full bg-primary/10 blur-3xl" />
@@ -145,7 +147,7 @@ export default function LenyaClub({
                                         </div>
                                     </div>
                                     <div className="grid min-w-0 grid-cols-2 gap-3 sm:min-w-[280px]">
-                                        <div className="rounded-2xl border bg-background/75 p-4 backdrop-blur">
+                                        <div className="lenya-club-hero-stat rounded-2xl border bg-background/75 p-4 backdrop-blur">
                                             <Trophy className="mb-3 size-5 text-amber-500" />
                                             <p className="text-xs text-muted-foreground">
                                                 سطح فعلی
@@ -155,7 +157,7 @@ export default function LenyaClub({
                                                     'جوانه'}
                                             </p>
                                         </div>
-                                        <div className="rounded-2xl border bg-background/75 p-4 backdrop-blur">
+                                        <div className="lenya-club-hero-stat rounded-2xl border bg-background/75 p-4 backdrop-blur">
                                             <Zap className="mb-3 size-5 text-primary" />
                                             <p className="text-xs text-muted-foreground">
                                                 XP کل
@@ -180,7 +182,7 @@ export default function LenyaClub({
                     </div>
                 )}
                 <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-                    <Card className="overflow-hidden">
+                    <Card className="lenya-club-progress-card overflow-hidden">
                         <CardHeader className="pb-2">
                             <CardTitle className="flex items-center justify-between gap-3">
                                 <span className="flex items-center gap-2">
@@ -272,7 +274,7 @@ export default function LenyaClub({
                                 icon: <Flame className="size-5" />,
                             },
                         ].map((item) => (
-                            <Card key={item.label}>
+                            <Card key={item.label} className="lenya-club-stat-card">
                                 <CardContent className="flex h-full min-h-28 flex-col justify-between p-4">
                                     <span className="text-primary">
                                         {item.icon}
@@ -314,9 +316,9 @@ export default function LenyaClub({
                             <Card
                                 key={level.key}
                                 className={
-                                    level.isCurrent
-                                        ? 'border-primary/50 bg-primary/[0.04] shadow-sm'
-                                        : ''
+                                    'lenya-club-level-card' +
+                                    (level.isCurrent ? ' is-current' : '') +
+                                    (!level.isUnlocked ? ' is-locked' : '')
                                 }
                             >
                                 <CardContent className="p-4">
@@ -355,7 +357,7 @@ export default function LenyaClub({
                 </section>
 
                 <section className="grid gap-6 lg:grid-cols-2">
-                    <Card>
+                    <Card className="lenya-club-section-card">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Target className="size-5 text-primary" />{' '}
@@ -367,7 +369,7 @@ export default function LenyaClub({
                                 missions.map((mission) => (
                                     <div
                                         key={mission.id}
-                                        className="flex items-center justify-between gap-3 rounded-xl border p-3"
+                                        className="lenya-club-mission flex items-center justify-between gap-3 rounded-xl border p-3"
                                     >
                                         <div className="min-w-0">
                                             <p className="truncate text-sm font-bold">
@@ -449,7 +451,7 @@ export default function LenyaClub({
                             </Link>
                         </CardContent>
                     </Card>
-                    <Card>
+                    <Card className="lenya-club-section-card">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Gamepad2 className="size-5 text-primary" />{' '}
@@ -457,7 +459,7 @@ export default function LenyaClub({
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <div className="rounded-xl border p-4">
+                            <div className="lenya-club-activity rounded-xl border p-4">
                                 <p className="font-bold">
                                     چالش انبار و هوش مالی
                                 </p>
@@ -473,7 +475,7 @@ export default function LenyaClub({
                                     <ArrowLeft className="size-4" />
                                 </Link>
                             </div>
-                            <div className="rounded-xl border p-4">
+                            <div className="lenya-club-activity rounded-xl border p-4">
                                 <p className="font-bold">
                                     آزمایشگاه هوشمند شعله
                                 </p>
@@ -503,7 +505,7 @@ export default function LenyaClub({
                 <section className="grid gap-3 sm:grid-cols-2">
                     <Link
                         href="/club/qr"
-                        className="group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="lenya-club-tool-link group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                             <QrCode className="size-5" />
@@ -518,7 +520,7 @@ export default function LenyaClub({
                     </Link>
                     <Link
                         href="/club/posters"
-                        className="group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="lenya-club-tool-link group flex items-center gap-4 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                             <ImagePlus className="size-5" />
@@ -570,9 +572,8 @@ export default function LenyaClub({
                                 <Card
                                     key={badge.key}
                                     className={
-                                        badge.earned
-                                            ? 'border-primary/30 bg-primary/[0.03]'
-                                            : 'opacity-75'
+                                        'lenya-club-badge-card' +
+                                        (badge.earned ? ' is-earned' : ' is-locked')
                                     }
                                 >
                                     <CardContent className="flex min-h-32 gap-3 p-4">
@@ -610,7 +611,7 @@ export default function LenyaClub({
                         })}
                     </div>
                 </section>
-                <Card>
+                <Card className="lenya-club-history-card">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                             <Zap className="size-5 text-primary" /> تاریخچه XP

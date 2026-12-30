@@ -1,0 +1,237 @@
+/* Lenya Club — layered Liquid Glass surfaces, tuned for the authenticated workspace. */
+.lenya-club-page {
+    position: relative;
+    isolation: isolate;
+}
+
+.lenya-club-page [data-slot='card'] {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 15%,
+        var(--lenya-color-border)
+    );
+    border-radius: 1.4rem;
+    background: linear-gradient(
+        142deg,
+        color-mix(in srgb, var(--lenya-color-surface) 86%, transparent),
+        color-mix(in srgb, var(--lenya-color-interactive) 3%, var(--lenya-color-surface))
+    );
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 48%, transparent),
+        0 18px 42px -36px
+            color-mix(in srgb, var(--lenya-color-content) 25%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.18);
+    backdrop-filter: blur(20px) saturate(1.18);
+    transition:
+        border-color 200ms ease,
+        box-shadow 220ms ease,
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lenya-club-page [data-slot='card']::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+        118deg,
+        color-mix(in srgb, white 20%, transparent),
+        transparent 34%,
+        transparent 70%,
+        color-mix(in srgb, var(--lenya-color-interactive) 5%, transparent)
+    );
+    content: '';
+    pointer-events: none;
+}
+
+.lenya-club-hero {
+    position: relative;
+    isolation: isolate;
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 28%,
+        var(--lenya-color-border)
+    );
+    background: linear-gradient(
+        128deg,
+        color-mix(in srgb, var(--lenya-color-surface) 78%, transparent),
+        color-mix(in srgb, var(--lenya-color-interactive) 12%, var(--lenya-color-surface)) 54%,
+        color-mix(in srgb, oklch(0.72 0.13 305) 9%, var(--lenya-color-surface))
+    );
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 62%, transparent),
+        0 26px 62px -44px
+            color-mix(in srgb, var(--lenya-color-content) 35%, transparent),
+        0 12px 30px -22px
+            color-mix(in srgb, var(--lenya-color-interactive) 52%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(1.35);
+    backdrop-filter: blur(28px) saturate(1.35);
+}
+
+.lenya-club-hero::after {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -8rem;
+    inset-inline-end: -4rem;
+    width: 23rem;
+    aspect-ratio: 1;
+    border: 1px solid color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 14%,
+        transparent
+    );
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent),
+        transparent 68%
+    );
+    box-shadow:
+        0 0 0 2rem color-mix(in srgb, var(--lenya-color-interactive) 3%, transparent),
+        0 0 0 4rem color-mix(in srgb, oklch(0.72 0.13 305) 3%, transparent);
+    content: '';
+    pointer-events: none;
+}
+
+.lenya-club-hero-stat {
+    border-color: color-mix(in srgb, white 36%, var(--lenya-color-border));
+    background: color-mix(in srgb, var(--lenya-color-surface) 70%, transparent);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 64%, transparent),
+        0 12px 28px -22px
+            color-mix(in srgb, var(--lenya-color-content) 36%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.lenya-club-progress-card {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 23%, var(--lenya-color-border)) !important;
+}
+
+.lenya-club-stat-card {
+    min-height: 7rem;
+}
+
+.lenya-club-level-card {
+    min-height: 9.5rem;
+}
+
+.lenya-club-level-card.is-current {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 48%, transparent) !important;
+    background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--lenya-color-interactive) 11%, var(--lenya-color-surface)),
+        color-mix(in srgb, var(--lenya-color-surface) 82%, transparent)
+    ) !important;
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 60%, transparent),
+        0 14px 32px -24px
+            color-mix(in srgb, var(--lenya-color-interactive) 56%, transparent) !important;
+}
+
+.lenya-club-level-card.is-locked,
+.lenya-club-badge-card.is-locked {
+    opacity: 0.7;
+}
+
+.lenya-club-mission,
+.lenya-club-activity {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 14%, var(--lenya-color-border));
+    background: color-mix(in srgb, var(--lenya-color-surface) 68%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, white 42%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+}
+
+.lenya-club-mission {
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+}
+
+.lenya-club-mission:has(a:hover) {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 36%, var(--lenya-color-border));
+    background: color-mix(in srgb, var(--lenya-color-interactive) 5%, var(--lenya-color-surface));
+}
+
+.lenya-club-activity {
+    min-height: 8rem;
+}
+
+.lenya-club-tool-link {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 18%, var(--lenya-color-border));
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--lenya-color-surface) 86%, transparent),
+        color-mix(in srgb, var(--lenya-color-interactive) 5%, var(--lenya-color-surface))
+    );
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 50%, transparent),
+        0 14px 32px -26px
+            color-mix(in srgb, var(--lenya-color-content) 28%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.16);
+    backdrop-filter: blur(18px) saturate(1.16);
+    transition:
+        transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        border-color 200ms ease,
+        box-shadow 200ms ease;
+}
+
+.lenya-club-tool-link:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 42%, var(--lenya-color-border));
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 62%, transparent),
+        0 18px 38px -26px
+            color-mix(in srgb, var(--lenya-color-interactive) 40%, transparent);
+}
+
+.lenya-club-badge-card.is-earned {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 32%, var(--lenya-color-border));
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--lenya-color-interactive) 7%, var(--lenya-color-surface)),
+        color-mix(in srgb, var(--lenya-color-surface) 88%, transparent)
+    );
+}
+
+.lenya-club-history-card [data-slot='card-content'] > div {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 13%, var(--lenya-color-border));
+}
+
+@media (max-width: 639px) {
+    .lenya-club-page {
+        padding-inline: 0.9rem;
+    }
+
+    .lenya-club-page [data-slot='card'] {
+        border-radius: 1.2rem;
+        -webkit-backdrop-filter: blur(15px) saturate(1.12);
+        backdrop-filter: blur(15px) saturate(1.12);
+    }
+
+    .lenya-club-hero {
+        border-radius: 1.6rem;
+        padding: 1.2rem;
+    }
+
+    .lenya-club-hero-stat {
+        padding: 0.85rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-club-page [data-slot='card'],
+    .lenya-club-mission,
+    .lenya-club-tool-link {
+        transition: none !important;
+    }
+
+    .lenya-club-tool-link:hover {
+        transform: none !important;
+    }
+}
