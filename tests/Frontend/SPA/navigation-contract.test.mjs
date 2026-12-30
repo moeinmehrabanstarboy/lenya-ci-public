@@ -161,7 +161,23 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.ok(appContent.includes("destination.pathname.startsWith('/ai/')"));
     assert.match(branchSetupDialog, /router\.visit\(branchesUrl/);
     assert.match(branchSetupDialog, /onOpenChange\(false\)/);
-    assert.match(appContent, /aria-busy=\{navigationPending\}/);
+    assert.match(
+        appContent,
+        /const \[contentBusy, setContentBusy\] = useState\(false\)/,
+    );
+    assert.equal(
+        (appContent.match(/aria-busy=\{contentBusy\}/g) ?? []).length,
+        3,
+    );
+    assert.doesNotMatch(appContent, /aria-busy=\{navigationPending\}/);
+    assert.match(
+        appContent,
+        /pendingVisit\.current = destination\.href;\s*setContentBusy\(true\);/,
+    );
+    assert.match(
+        appContent,
+        /setContentBusy\(false\);\s*clearLoadingTimer\(\)/,
+    );
     assert.match(appContent, /data-active=\{navigationPending\}/);
     assert.match(appContent, /is-page-entering/);
     assert.match(appContent, /previous\.component\.startsWith\('ai\/'\)/);
