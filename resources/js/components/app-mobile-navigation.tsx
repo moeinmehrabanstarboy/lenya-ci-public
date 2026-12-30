@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 import {
     buildShortcutGroups,
@@ -37,6 +37,7 @@ export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
+    const branchGuideDialogId = useId();
 
     const activeWorkspace =
         tenancy.workspaces.find(
@@ -133,6 +134,7 @@ export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
                                 aria-label={item.title}
                                 aria-haspopup="dialog"
                                 aria-expanded={branchGuideOpen}
+                                aria-controls={branchGuideDialogId}
                             >
                                 <Icon aria-hidden="true" />
                                 <span>{item.title}</span>
@@ -175,6 +177,7 @@ export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
             <WorkspaceBranchSetupDialog
                 open={branchGuideOpen}
                 onOpenChange={setBranchGuideOpen}
+                dialogId={branchGuideDialogId}
                 workspace={activeWorkspace}
             />
         </>
