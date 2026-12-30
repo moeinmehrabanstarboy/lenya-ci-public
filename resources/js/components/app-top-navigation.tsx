@@ -63,6 +63,7 @@ import {
 import AppLogo from '@/components/app-logo';
 import { NotificationCenter } from '@/components/notification-center';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { PageContextActionsDropdown } from '@/components/page-context-actions-dropdown';
 import { usePageContextHeader } from '@/components/page-context-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -2042,8 +2043,13 @@ export function AppTopNavigation({
                             dir={direction}
                         >
                             {pageContextHeader.actions ? (
-                                <div className="lenya-nav-page-actions flex min-w-0 flex-wrap items-center gap-2">
-                                    {pageContextHeader.actions}
+                                <div className="lenya-nav-page-actions min-w-0">
+                                    <PageContextActionsDropdown
+                                        key={currentUrl}
+                                        direction={direction}
+                                    >
+                                        {pageContextHeader.actions}
+                                    </PageContextActionsDropdown>
                                 </div>
                             ) : null}
                             <Breadcrumbs
