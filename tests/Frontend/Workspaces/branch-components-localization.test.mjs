@@ -404,7 +404,7 @@ void test('branch transfers page localizes workflow actions, inventory form, his
         'branchTransferPage.scan.title',
         'branchTransferPage.scan.entityLabel',
         'branchTransferPage.scan.addItems',
-        'branchTransferPage.scan.notice.traceability',
+        'branchTransferPage.scan.notice.traceabilitySelected',
         'branchTransferPage.scan.notice.empty',
         'branchTransferPage.scan.notice.added',
         'branchTransferPage.scan.notice.merged',

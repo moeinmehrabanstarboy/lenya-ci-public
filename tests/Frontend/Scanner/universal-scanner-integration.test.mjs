@@ -1001,7 +1001,10 @@ void test('domain draft adapters reject unmapped GS1 metadata instead of silentl
         manufacturingEnd,
     );
     assert.ok(manufacturingStart >= 0 && manufacturingEnd > manufacturingStart);
-    assert.match(manufacturingApply, /hasGs1SupplementalMetadata\(item\.gs1\)/);
+    assert.match(
+        manufacturingApply,
+        /items\.some\(\(item\) => hasGs1SupplementalMetadata\(item\.gs1\)\)/,
+    );
     assert.ok(
         manufacturingApply.indexOf('hasGs1SupplementalMetadata') <
             manufacturingApply.indexOf("materialForm.setData('quantity'"),
