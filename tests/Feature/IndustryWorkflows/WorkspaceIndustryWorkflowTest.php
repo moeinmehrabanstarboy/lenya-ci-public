@@ -4770,7 +4770,94 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details.booking_reference', $exception->errors());
         }
 
-        $attendancePage = $service->pageData($sportWorkspace, $sportBranch, $sportOwner);
+        $unrelatedBooking = $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'facility_booking',
+            'title' => 'رزرو خارج از فیلتر گزارش',
+            'idempotency_key' => 'industry-workflow.sport-evidence.booking-unrelated.0001',
+            'details' => [
+                'facility_name' => 'سالن مستقل',
+                'instructor_name' => 'مربی مستقل',
+                'capacity' => 1,
+                'scheduled_at' => '2027-01-21 10:00:00',
+                'duration_minutes' => 60,
+            ],
+        ]);
+        $unrelatedBooking = $service->updateDetails(
+            $sportWorkspace,
+            $sportBranch,
+            $unrelatedBooking,
+            $sportOwner,
+            ['booking_reference' => 'SPORT-BOOKING-UNRELATED-001'],
+            1,
+            'industry-workflow.sport-evidence.booking-unrelated-reference.0001',
+        );
+        $unrelatedBooking = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $unrelatedBooking,
+            $sportOwner,
+            'confirmed',
+            2,
+            'industry-workflow.sport-evidence.booking-unrelated-confirmed.0001',
+        );
+        $unrelatedBooking = $service->transition(
+            $sportWorkspace,
+            $sportBranch,
+            $unrelatedBooking,
+            $sportOwner,
+            'checked_in',
+            3,
+            'industry-workflow.sport-evidence.booking-unrelated-checked-in.0001',
+        );
+        $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'attendance_entry',
+            'idempotency_key' => 'industry-workflow.sport-evidence.attendance-unrelated.0001',
+            'details' => [
+                'booking_reference' => 'SPORT-BOOKING-UNRELATED-001',
+                'member_reference' => 'SPORT-MEMBER-002',
+                'attendance_date' => '2027-01-21',
+                'attendance_result' => 'late',
+            ],
+        ]);
+
+        $attendanceSummaryQueryCount = 0;
+        $attendanceSummarySql = '';
+        $attendanceSummaryBindings = [];
+        $captureAttendanceSummary = true;
+        DB::listen(static function ($query) use (
+            &$attendanceSummaryQueryCount,
+            &$attendanceSummarySql,
+            &$attendanceSummaryBindings,
+            &$captureAttendanceSummary,
+        ): void {
+            if (
+                ! $captureAttendanceSummary
+                || ! str_contains($query->sql, 'industry_workflow_items')
+                || ! str_contains($query->sql, 'booking_reference')
+                || ! in_array('attendance_entry', $query->bindings, true)
+                || ! in_array('recorded', $query->bindings, true)
+            ) {
+                return;
+            }
+
+            $attendanceSummaryQueryCount++;
+            $attendanceSummarySql = $query->sql;
+            $attendanceSummaryBindings = $query->bindings;
+        });
+
+        $attendancePage = $service->pageData($sportWorkspace, $sportBranch, $sportOwner, [
+            'q' => 'رزرو کلاس گروهی',
+        ]);
+        $captureAttendanceSummary = false;
+
+        $this->assertSame(1, $attendanceSummaryQueryCount);
+        $this->assertContains('sport-booking-001', $attendanceSummaryBindings);
+        $this->assertNotContains('sport-booking-unrelated-001', $attendanceSummaryBindings);
+        $this->assertStringContainsString(
+            DB::connection()->getDriverName() === 'mysql' ? 'JSON_EXTRACT' : 'json_extract',
+            $attendanceSummarySql,
+        );
+
         $bookingRow = collect($attendancePage['items'])->firstWhere('id', (int) $confirmedBooking->getKey());
         $this->assertNotNull($bookingRow);
         $this->assertFalse($bookingRow['attendanceSummary']['limited']);

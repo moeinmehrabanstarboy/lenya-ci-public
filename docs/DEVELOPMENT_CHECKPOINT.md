@@ -4402,3 +4402,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No local PHP/PHPUnit/MySQL/WAMP/browser execution is claimed.
 - Protected refs at this checkpoint: `development` `c92dbf1f56df46b776c4768b213bae977a7df4a4`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. PR #174 remains open, Draft, unmerged; no merge/rebase/force-push.
 - Next: collect full SQLite and full MySQL results; fix only reproducible regressions; then address the bounded sports attendance summary query so irrelevant branch attendance rows do not consume its 10,000-row cap; update Checkpoint again.
+
+
+## Sports attendance summary bounded-query correction — 2026-12-30
+
+- Replaced the branch-wide first-10,001 attendance scan in `pageData()` with a SQL filter on the normalized booking references visible in the current page. MySQL uses `JSON_EXTRACT/JSON_UNQUOTE`; SQLite uses `json_extract`; other drivers retain the branch-scoped fallback.
+- The 10,000-row cap now applies to relevant attendance rows rather than every recorded attendance entry in the branch. This prevents unrelated bookings from making a small, filtered page appear truncated.
+- Extended `test_sports_medical_and_beauty_workflows_require_their_operational_evidence` with an unrelated same-branch checked-in booking/attendance entry. The test asserts a single summary query includes only the visible booking reference, excludes the unrelated reference, uses the database JSON expression and preserves the visible booking's aggregate counters.
+- Exact-head parent `1ad0be0d46c9ecb82bd5f7958d65bd42090f9522`: Industry Validation SUCCESS (MySQL 8.4 Feature/Unit, migration rollback/reapply, SQLite Unit, Pint/static, frontend contracts, OpenAPI, production build and dependency audits); Security Audit SUCCESS. General full SQLite PHPUnit and Operations full MySQL Laravel suite were still in progress at the last observation. This new query/test change requires fresh exact-head CI; no test result is claimed.
+- Governance: `feature/lenya-industry-pack-platform` only; no modification to `development` or `main`; no merge, rebase or force-push. PR #174 remains open/Draft/unmerged.

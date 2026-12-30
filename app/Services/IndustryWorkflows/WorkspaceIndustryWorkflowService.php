@@ -667,11 +667,28 @@ final class WorkspaceIndustryWorkflowService
 
             if ($bookingReferences !== []) {
                 // The summary is intentionally aggregate-only. Select no member
-                // reference or other detail fields; cap the source scan and omit
-                // counts when a complete branch snapshot cannot be guaranteed.
-                $attendanceRows = (clone $baseQuery)
+                // reference or other detail fields. Filter to the visible bookings
+                // in SQL before applying the bounded scan so unrelated attendance
+                // cannot exhaust this page's reporting cap.
+                $attendanceReferenceExpression = match (DB::connection()->getDriverName()) {
+                    'mysql' => "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(industry_workflow_items.details, '$.booking_reference'))))",
+                    'sqlite' => "LOWER(TRIM(json_extract(industry_workflow_items.details, '$.booking_reference')))",
+                    default => null,
+                };
+
+                $attendanceQuery = (clone $baseQuery)
                     ->where('record_type', 'attendance_entry')
-                    ->where('status', 'recorded')
+                    ->where('status', 'recorded');
+
+                if ($attendanceReferenceExpression !== null) {
+                    $placeholders = implode(',', array_fill(0, count($bookingReferences), '?'));
+                    $attendanceQuery->whereRaw(
+                        $attendanceReferenceExpression.' IN ('.$placeholders.')',
+                        $bookingReferences,
+                    );
+                }
+
+                $attendanceRows = $attendanceQuery
                     ->orderBy('id')
                     ->limit(10001)
                     ->get([
