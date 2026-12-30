@@ -913,7 +913,7 @@ class LedgerTransactionTest extends TestCase
 
     public function test_generic_ledger_reversal_rejects_customer_credit_note_entries(): void
     {
-        [$owner, $tenant, $workspace, , ] = $this->createFinancialWorkspace();
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
         $operations = app(SharedOperationsService::class);
         $customerId = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'مشتری سند بستانکاری',
