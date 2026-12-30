@@ -276,3 +276,33 @@ void test('the page-action panel keeps registered controls in one horizontal str
     assert.match(featureDiscoveryPage, /setSelectedGroup\(group\.id\)/);
     assert.match(featureDiscoveryPage, /setSearch\(event\.target\.value\)/);
 });
+
+
+void test('workspace switching lives in the primary sticky navbar without a duplicate context label', () => {
+    const mainNavStart = topNavigation.indexOf(
+        '<div className="lenya-app-nav-main',
+    );
+    const contextStart = topNavigation.indexOf(
+        'lenya-app-nav-context border-t',
+        mainNavStart,
+    );
+    const mainNav = topNavigation.slice(mainNavStart, contextStart);
+    const pageContext = topNavigation.slice(contextStart);
+
+    assert.ok(mainNavStart >= 0);
+    assert.match(
+        mainNav,
+        /lenya-app-nav-workspace-switcher[\\s\\S]*?<WorkspaceSwitcher/,
+    );
+    assert.doesNotMatch(pageContext, /<WorkspaceSwitcher/);
+    assert.doesNotMatch(topNavigation, /lenya-nav-active-workspace/);
+    assert.doesNotMatch(topNavigation, /lenya-nav-live-dot/);
+    assert.match(
+        navigationCss,
+        /\\.lenya-app-nav-workspace-switcher[\\s\\S]*?max-width:\\s*13rem/,
+    );
+    assert.match(
+        navigationCss,
+        /@media \\(max-width:\\s*639px\\)[\\s\\S]*?lenya-app-nav-workspace-switcher/,
+    );
+});
