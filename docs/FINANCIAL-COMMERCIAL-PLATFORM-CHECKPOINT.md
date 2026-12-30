@@ -5389,3 +5389,13 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Frontend contract tests: **591 passed / 0 failed**. Static Quality, public OpenAPI lint, production frontend build, Wayfinder generation, npm installation and loyalty regression: **success**. npm audit in that job reported **0 vulnerabilities**.
 - Exact-code Security Audit runs `52679064011` and `52679070156`: **success**.
 - MySQL 8.4 run `52679063996`, job `163028461462`: migrations passed; full Laravel suite remains in progress and migration rollback/reapply is pending. No exact-head MySQL success claim yet.
+
+## Latest final ref poll — 2026-12-30
+
+- Current implementation/test code head: `2063e531f8fe41009ebc138220190093392ad7f2` (the subsequent commits only updated documentation/checkpoints).
+- Exact-head Tests run `52679063948`: **success** — 2,200 SQLite PHPUnit tests / 26,027 assertions / 36 skipped; receipt integrity, workflow regression, SQLite migration rollback/reapply, Static Quality, OpenAPI lint, 591 frontend contract tests, frontend build and loyalty regression all passed.
+- Exact code-head Security Audit `52679064011` / `52679070156`: **success**. Latest checkpoint Security Audits `52680272304`, `52680457289`: **success**.
+- MySQL 8.4 Operations run `52679063996`, job `163028461462`: setup, install and initial migrations passed; complete Laravel suite is still in progress; migration rollback/reapply remains pending. Earlier functional equivalent `e84d4b9` completed 2,197 passed / 3 skipped / 25,625 assertions and rollback/reapply, but exact `2063e53` MySQL outcome is not yet confirmed.
+- Latest branch ref before this checkpoint append: `58b0caa1c6ab46e26b0170caaf5fd5657ac46f09`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`; `development` is now `e6b70867d148b38d74e01a991060037eb10350fb`.
+- Fresh compare: feature branch is **1,954 ahead / 2,475 behind** development, diverged; merge base `abdd55484c8502d63508554e6a93f324cce50d04`. PR #180 remains open/unmerged targeting `main`; no merge, rebase or retarget.
+- No changes were made to `main` or `development`. This branch is not merge-ready until the exact-head MySQL run completes and an owner-approved branch integration/PR-target plan resolves the severe divergence. Provider contracts/sandboxes, statutory policy, KMS/HSM custody, legal hold/retention, production restore/RPO/RTO and support/SLA remain owner-gated.
