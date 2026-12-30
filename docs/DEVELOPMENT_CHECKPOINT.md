@@ -12459,3 +12459,12 @@ NaN
 - Both events used the same concurrency group (`lenya-docs-browser-feature/docs-nonblocking-loading`), so GitHub cancelled the PR browser run before setup completed.
 - Added the event kind to the concurrency group so push and pull_request validations cannot cancel each other. Multiple runs of the same PR still share the PR-number group.
 - No application behavior changed. Exact-head Docs browser QA must be rerun after this workflow correction.
+
+
+## Docs non-blocking loading experience — PHP style correction — 2026-12-30
+
+- Exact-head checks identified one formatting defect in the new `tests/Feature/Docs/DocsPublicAccessTest.php`: `class_attributes_separation` (two blank lines between test methods).
+- Removed the redundant blank line in commit `121ad735c92b6b7a134310b4caab86d06a25b518`. No runtime behavior changed.
+- The focused Docs browser/accessibility workflow and dependency security audit had already passed on prior head `f162b13bbb3dccbed178b0fe7eaeb6b5e9c8cb42`; rerun exact-head checks on the formatting-fix commit before integration.
+- Separate aggregate checks also reported style issues in existing Payments files (`StripeWebhookController.php`, `VandarSubscriptionBillingService.php`, `routes/console.php`, `VandarSubscriptionBillingTest.php`), which are outside this Docs workstream and were not modified.
+- `development` remains at `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`; `main` remains at `0339f608ea3055254128e7008210a1311838a14d`. No merge has occurred.
