@@ -938,8 +938,12 @@ export function AppWorkspaceNavigation({
                                                     }
                                                     aria-label={item.title}
                                                     aria-haspopup="dialog"
-                                                    aria-expanded={branchGuideOpen}
-                                                    aria-controls={branchGuideDialogId}
+                                                    aria-expanded={
+                                                        branchGuideOpen
+                                                    }
+                                                    aria-controls={
+                                                        branchGuideDialogId
+                                                    }
                                                     tabIndex={expanded ? 0 : -1}
                                                     title={item.title}
                                                 >
