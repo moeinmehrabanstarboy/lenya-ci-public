@@ -17,6 +17,7 @@ import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    dialogId: string;
     workspace: WorkspaceSummary | null;
     featureTitle?: string;
 };
@@ -24,6 +25,7 @@ type Props = {
 export default function WorkspaceBranchSetupDialog({
     open,
     onOpenChange,
+    dialogId,
     workspace,
     featureTitle,
 }: Props) {
@@ -43,6 +45,7 @@ export default function WorkspaceBranchSetupDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                id={dialogId}
                 dir={direction}
                 className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-lg"
             >
