@@ -642,9 +642,17 @@ await test('UX131 keyboard acceptance resolves associated labels and requires ac
         ),
     );
     assert.ok(browserHarness.includes('requiresAccessibleName'));
-    assert.ok(browserHarness.includes("requestUrl.hostname === 'fonts.googleapis.com'"));
+    assert.ok(
+        browserHarness.includes(
+            "requestUrl.hostname === 'fonts.googleapis.com'",
+        ),
+    );
     assert.ok(browserHarness.includes("contentType: 'text/css'"));
-    assert.ok(browserHarness.includes('const maxTabStops = Math.min(focusableCount, 6);'));
+    assert.ok(
+        browserHarness.includes(
+            'const maxTabStops = Math.min(focusableCount, 6);',
+        ),
+    );
     assert.ok(browserHarness.includes('{ timeout: 720_000 }'));
 
     const labelledByIndex = browserHarness.indexOf('labelledBy ||');
