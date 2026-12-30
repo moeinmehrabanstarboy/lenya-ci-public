@@ -14,6 +14,8 @@ import {
     ShieldCheck,
     Factory,
     FolderKanban,
+    LoaderCircle,
+    Pin,
     Users,
     Store,
     Trophy,
@@ -42,6 +44,10 @@ import {
     buildShortcutGroups,
     type ShortcutItem,
 } from '@/components/app-top-navigation';
+import {
+    recordNavigationShortcutUse,
+    type NavigationShortcutPreferences,
+} from '@/lib/navigation-preferences';
 import type { User } from '@/types/auth';
 import type { Tenancy, WorkspaceSummary } from '@/types';
 import {
@@ -90,6 +96,7 @@ type DashboardProps = {
     uxPreferences?: {
         dashboardLayout?: DashboardLayoutValue;
         density?: 'comfortable' | 'compact';
+        navigation?: NavigationShortcutPreferences;
     };
 };
 type WorkspaceFilter =
@@ -734,11 +741,14 @@ function QuickAccess({
     locale,
     workspace,
     canCreateWorkspace,
+    pinnedHrefs,
 }: {
     locale: string;
     workspace: WorkspaceSummary | null;
     canCreateWorkspace: boolean;
+    pinnedHrefs: string[];
 }) {
+    const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
     const groups = buildShortcutGroups(workspace, canCreateWorkspace, locale);
     const allItems = groups.flatMap((group) => group.items);
     const globalPaths = [
@@ -776,9 +786,86 @@ function QuickAccess({
             ) === index,
     );
     const items = uniqueItems.slice(0, 9);
+    const pinnedItems = pinnedHrefs
+        .map((href) => allItems.find((item) => item.href === href))
+        .filter((item): item is ShortcutItem => item !== undefined)
+        .filter(
+            (item) =>
+                !item.requiresActiveBranch ||
+                (workspace?.active_branches_count ?? 0) > 0,
+        )
+        .slice(0, 12);
+
+    function renderShortcutLink(item: ShortcutItem, pinned = false) {
+        const Icon = item.icon;
+        const navigating = navigatingHref === item.href;
+
+        return (
+            <Link
+                className={`dashboard-quick-link ${pinned ? 'dashboard-pinned-operation' : ''} ${navigating ? 'is-navigating' : ''}`}
+                href={item.href}
+                key={item.href}
+                onStart={() => {
+                    setNavigatingHref(item.href);
+                    recordNavigationShortcutUse(item.href);
+                }}
+                onFinish={() =>
+                    setNavigatingHref((current) =>
+                        current === item.href ? null : current,
+                    )
+                }
+                aria-busy={navigating}
+            >
+                <span className="dashboard-quick-link-icon">
+                    {navigating ? (
+                        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                    ) : (
+                        <Icon aria-hidden="true" className="size-4" />
+                    )}
+                </span>
+                <span className="dashboard-quick-link-copy">
+                    <strong>{item.title}</strong>
+                    <small>
+                        {navigating
+                            ? translate(locale, 'featureDiscovery.navigating')
+                            : item.description}
+                    </small>
+                </span>
+            </Link>
+        );
+    }
 
     return (
-        <section
+        <>
+            {pinnedItems.length > 0 ? (
+                <section
+                    className="space-y-4 rounded-3xl border border-primary/15 bg-primary/[0.025] p-4 sm:p-5"
+                    aria-labelledby="dashboard-pinned-operations-title"
+                    data-dashboard-reveal
+                >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                            <span className="dashboard-section-kicker">
+                                <Pin aria-hidden="true" className="size-4" />
+                                {translate(locale, 'dashboard.pinned.title')}
+                            </span>
+                            <h3 id="dashboard-pinned-operations-title" className="mt-1 text-lg font-bold">
+                                {translate(locale, 'dashboard.pinned.title')}
+                            </h3>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                                {translate(locale, 'dashboard.pinned.description')}
+                            </p>
+                        </div>
+                        <Link href="/features" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                            {translate(locale, 'dashboard.pinned.manage')}
+                        </Link>
+                    </div>
+                    <div className="dashboard-quick-link-grid">
+                        {pinnedItems.map((item) => renderShortcutLink(item, true))}
+                    </div>
+                </section>
+            ) : null}
+            <section
             className="dashboard-quick-access"
             aria-labelledby="dashboard-quick-access-title"
             data-dashboard-reveal
@@ -796,27 +883,10 @@ function QuickAccess({
                 </div>
             </div>
             <div className="dashboard-quick-link-grid">
-                {items.map((item) => {
-                    const Icon = item.icon;
-
-                    return (
-                        <Link
-                            className="dashboard-quick-link"
-                            href={item.href}
-                            key={item.href}
-                        >
-                            <span className="dashboard-quick-link-icon">
-                                <Icon aria-hidden="true" className="size-4" />
-                            </span>
-                            <span className="dashboard-quick-link-copy">
-                                <strong>{item.title}</strong>
-                                <small>{item.description}</small>
-                            </span>
-                        </Link>
-                    );
-                })}
+                {items.map((item) => renderShortcutLink(item))}
             </div>
-        </section>
+            </section>
+        </>
     );
 }
 
@@ -965,7 +1035,7 @@ export default function Dashboard() {
     const activeWorkspace =
         tenancy.workspaces.find(
             (workspace) => workspace.id === tenancy.currentWorkspaceId,
-        ) ?? null;
+        ) ?? tenancy.personalWorkspace ?? null;
 
     const dashboardLayoutItems: DashboardLayoutItem[] = [
         {
@@ -1041,6 +1111,7 @@ export default function Dashboard() {
                     locale={locale}
                     workspace={activeWorkspace}
                     canCreateWorkspace={canCreate}
+                    pinnedHrefs={uxPreferences?.navigation?.pinned ?? []}
                 />
             ),
             span: 'full',
