@@ -12780,3 +12780,15 @@ NaN
 - Manual WAMP/browser acceptance has not been performed.
 - `main` before merge: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 
+
+
+## Compact page-context navigation — initial assignment (2026-12-30)
+
+- Feature branch: `feature/compact-page-context-navigation`, created from verified `development` HEAD `febcdbd3e09ba840578de3a531d7608b44b1cadd` (parent tree `f3472aa9b73412ab321b267367f39eba44b6a8be`).
+- Latest `development` at start: `febcdbd3e09ba840578de3a531d7608b44b1cadd`, commit message `style(frontend): apply repository Oxfmt`. It follows merge commit `68db0e036280aac19a4f65377edadc77ca7ce7a5`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; no changes made to it.
+- Scope: consolidate opt-in page headings, descriptions, back links and primary actions into the existing `lenya-app-nav-context` row; preserve workspace controls, breadcrumbs, page behavior and access control; migrate representative authenticated workspace pages first.
+- Initial investigation: `AppTopNavigation` already renders the shared context row; `AppSidebarLayout` mounts it before page content. The supplied example maps to `resources/js/pages/workspaces/financial-balances/index.tsx`.
+- Files changed: governance and recovery records only at branch creation (`AGENTS.md`, `docs/coordination/branch-governance.md`, `docs/DEVELOPMENT_CHECKPOINT.md`, new scoped checkpoint).
+- Tests: not run yet; implementation has not started.
+- Next: implement shared page-context registration/rendering, adapt the nav context row for responsive three-zone layout, migrate financial balances and fixed assets, add focused contracts, then run formatting and targeted tests.
