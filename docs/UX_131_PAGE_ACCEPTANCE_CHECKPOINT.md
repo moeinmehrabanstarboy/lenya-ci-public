@@ -478,3 +478,23 @@ NaN
   - Qwen/Piper live smoke jobs were skipped because this was a workflow_dispatch run. Separate previously successful live smoke evidence remains in the general Checkpoint.
 - The strict 131-page run itself is green: UX131 run 52677870185 and artifact 18210717315 remain the acceptance source for mount, Axe, keyboard, accessible names, route context, responsive, error, and blocked-request totals.
 - NEXT: record completion of Tests run 52677958011, including SQLite PHPUnit, Assistant4 browser/Axe, static checks, frontend contracts, build, and any migration/loyalty regressions; leave manual screen-reader and real authenticated permission checks separate.
+
+
+## Final all-green automated acceptance — UX, SQLite, Assistant4 and MySQL — 2026-12-30
+
+- UX131 run 52677870185 (code/test harness ee993632c1706322f735383548dce7e6892e807e), artifact 18210717315: success.
+  - 131/131 mounted pages, 131/131 keyboard smoke, 768 tab stops, zero keyboard-focus issues, zero interactive missing-name targets.
+  - Login remember checkbox native Persian accessible label captured successfully: “مرا به خاطر بسپار”.
+  - 121 route records (116 authenticated, five guest), zero missing web/auth/Tenant/Workspace context, zero route issues.
+  - Desktop RTL/light Axe: 131 scans, 3,614 passes, 0 violations.
+  - Mobile LTR/dark Axe: 131 scans, 3,540 passes, 0 violations.
+  - Mobile + tablet: 262 renders checked, zero overflow; zero browser/execution errors, failed renders, or error boundaries.
+  - Zero blocked mutation/external requests. There are 250 Axe incomplete checks in each desktop/mobile profile; they are not violations but remain inconclusive for human review.
+  - UI inventory remains 114 direct route-linked, 16 alias-only, one legacy unrouted module; root route is intentionally documented and unchanged.
+- Complete Tests workflow_dispatch 52677958011 on equivalent app/test source SHA 04f032 completed success:
+  - Assistant4 browser/Axe, real unmocked browser-to-Laravel API, and real action/form E2E all passed.
+  - Full SQLite PHPUnit, purchase receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, production build, Wayfinder generation, SQLite loyalty regression all passed.
+  - Workflow skipped live Qwen/Piper smoke jobs due to workflow_dispatch event; previous live smoke success remains documented in the general Checkpoint.
+- MySQL 8.4 workflow_dispatch 52677960948 on SHA 04f032 completed success: all migrations, complete Laravel test suite, migration rollback/reapply, cleanup.
+- Security audit workflow_dispatch 52677963920 and Oxfmt workflow 52677870163 passed on the code/test source. Code snapshot 04f032 and current development tree differ only in checkpoint documentation after the workflow runs.
+- Remaining manual: actual screen-reader use, real device/browser visual focus review, and authenticated tenant/workspace/branch authorization journeys with a test account. No merge or main change.
