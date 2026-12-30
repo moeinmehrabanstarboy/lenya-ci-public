@@ -687,7 +687,7 @@ class BranchOperationTransferTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('purchase_order_id', $purchaseOrder)
             ->value('id');
-        $utcToday = new \\DateTimeImmutable('today', new \\DateTimeZone('UTC'));
+        $utcToday = new \DateTimeImmutable('today', new \DateTimeZone('UTC'));
         $earlyExpiry = $utcToday->modify('+30 days')->format('ymd');
         $lateExpiry = $utcToday->modify('+60 days')->format('ymd');
 
@@ -730,7 +730,7 @@ class BranchOperationTransferTest extends TestCase
             );
             $data['idempotency_key'] = $idempotencyKey;
             $data['items'][0]['traceability'] = [[
-                'raw_value' => '(01)00036000291452(10)LOT-SELECTED-STALE(17)280229',
+                'raw_value' => '(01)00036000291452(10)LOT-SELECTED-STALE(17)'.$earlyExpiry,,
                 'quantity' => '2.0000',
                 'format' => 'GS1-128',
             ]];
@@ -792,7 +792,6 @@ class BranchOperationTransferTest extends TestCase
             'code' => 'BT-'.$staleTransferId,
         ]);
     }
-
 
     public function test_branch_receipt_keeps_each_item_bound_to_its_own_shipped_lots(): void
     {
