@@ -165,26 +165,30 @@ jobs:
               throw new RuntimeException("Could not find tokenized method closing brace: ".$methodName." (open=".$open.", depth=".$depth.")");
           }
           function methods(string $source): array {
-              $pattern = '/^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/m';
+              $pattern = '/^[ \\t]*(?:public|protected|private)\\s+(?:(?:static|final|abstract|readonly)\\s+)*function\\s*&?\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(/m';
               preg_match_all($pattern, $source, $matches, PREG_OFFSET_CAPTURE);
-              $result = [];
+              $declarations = [];
               foreach ($matches[0] as $index => $match) {
-                  $start = $match[1];
-                  $name = $matches[1][$index][0];
-                  $search = $start + strlen($match[0]);
-                  $offset = 0;
-                  $open = null;
-                  foreach (token_get_all($source) as $token) {
-                      $value = is_array($token) ? $token[1] : $token;
-                      if ($offset >= $search && ! is_array($token) && $token === '{') {
-                          $open = $offset;
-                          break;
-                      }
-                      $offset += strlen($value);
+                  $lineStart = strrpos(substr($source, 0, $match[1]), "\\n");
+                  $lineStart = $lineStart === false ? 0 : $lineStart + 1;
+                  $prefix = substr($source, 0, $lineStart);
+                  if (preg_match('/(?:[ \\t]*\\/\\*\\*[\\s\\S]*?\\*\\/[ \\t]*\\n|[ \\t]*#\\[[^\\n]+\\][ \\t]*\\n)+\\z/', $prefix, $leading)) {
+                      $lineStart -= strlen($leading[0]);
                   }
-                  if ($open === null) throw new RuntimeException("Missing method body: ".$name);
-                  $end = bodyEnd($source, $open, $name);
-                  $result[$name] = substr($source, $start, $end - $start);
+                  $declarations[] = [
+                      'name' => $matches[1][$index][0],
+                      'start' => $lineStart,
+                  ];
+              }
+              $classClose = strrpos($source, "\\n}");
+              $classEnd = $classClose === false ? strlen($source) : $classClose + 1;
+              $result = [];
+              foreach ($declarations as $index => $declaration) {
+                  $nextStart = $declarations[$index + 1]['start'] ?? $classEnd;
+                  $chunk = trim(substr($source, $declaration['start'], $nextStart - $declaration['start']));
+                  if ($chunk !== '') {
+                      $result[$declaration['name']] = $chunk;
+                  }
               }
               return $result;
           }
