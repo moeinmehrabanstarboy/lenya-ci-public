@@ -273,7 +273,9 @@ void test('shared page actions are rendered through the accessible hover and cli
     assert.ok(pageActionDropdown.includes('useLayoutEffect(() => {'));
     assert.ok(!pageActionDropdown.includes('setPanelPosition(null)'));
     assert.ok(pageActionDropdown.includes('inert={!isOpen}'));
-    assert.ok(pageActionDropdown.includes("data-state={isOpen ? 'open' : 'closed'}"));
+    assert.ok(
+        pageActionDropdown.includes("data-state={isOpen ? 'open' : 'closed'}"),
+    );
     assert.match(
         pageActionDropdown,
         /target\.closest\('a, button, \[role="button"\]'\)/,

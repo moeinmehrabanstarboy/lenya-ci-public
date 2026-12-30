@@ -255,7 +255,9 @@ export function PageContextActionsDropdown({
                           onPointerLeave={handlePointerLeave}
                           onClickCapture={handleActionClick}
                       >
-                          <div className="lenya-page-actions-panel-inner">{children}</div>
+                          <div className="lenya-page-actions-panel-inner">
+                              {children}
+                          </div>
                       </div>,
                       portalHost,
                   )
