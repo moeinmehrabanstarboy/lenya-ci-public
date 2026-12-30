@@ -4450,8 +4450,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Availability follows your account, role and current plan',
         'featureDiscovery.availableCount': '{count} available features',
         'featureDiscovery.visibleCount': '{count} features found',
-        'featureDiscovery.searchPlaceholder':
         'featureDiscovery.navigating': 'Opening…',
+        'featureDiscovery.searchPlaceholder':
             'Search features, tools or sections…',
         'featureDiscovery.allGroups': 'All sections',
         'featureDiscovery.pinnedHeading': 'Pinned features',
@@ -12522,8 +12522,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'featureDiscovery.availableCount':
             '{count} fonctionnalités disponibles',
         'featureDiscovery.visibleCount': '{count} fonctionnalités trouvées',
-        'featureDiscovery.searchPlaceholder':
         'featureDiscovery.navigating': 'Ouverture…',
+        'featureDiscovery.searchPlaceholder':
             'Rechercher une fonctionnalité, un outil ou une section…',
         'featureDiscovery.allGroups': 'Toutes les sections',
         'featureDiscovery.pinnedHeading': 'Fonctionnalités épinglées',
@@ -16977,8 +16977,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Доступность зависит от аккаунта, роли и текущего тарифа',
         'featureDiscovery.availableCount': 'Доступно функций: {count}',
         'featureDiscovery.visibleCount': 'Найдено функций: {count}',
-        'featureDiscovery.searchPlaceholder':
         'featureDiscovery.navigating': 'Открываем…',
+        'featureDiscovery.searchPlaceholder':
             'Поиск функций, инструментов или разделов…',
         'featureDiscovery.allGroups': 'Все разделы',
         'featureDiscovery.pinnedHeading': 'Закреплённые функции',
