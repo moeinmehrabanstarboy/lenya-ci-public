@@ -292,17 +292,21 @@ void test('workspace switching lives in the primary sticky navbar without a dupl
     assert.ok(mainNavStart >= 0);
     assert.match(
         mainNav,
-        /lenya-app-nav-workspace-switcher[\\s\\S]*?<WorkspaceSwitcher/,
+        /lenya-app-nav-workspace-switcher[\s\S]*?<WorkspaceSwitcher/,
+    );
+    assert.equal(
+        (topNavigation.match(/<WorkspaceSwitcher/g) ?? []).length,
+        1,
     );
     assert.doesNotMatch(pageContext, /<WorkspaceSwitcher/);
     assert.doesNotMatch(topNavigation, /lenya-nav-active-workspace/);
     assert.doesNotMatch(topNavigation, /lenya-nav-live-dot/);
     assert.match(
         navigationCss,
-        /\\.lenya-app-nav-workspace-switcher[\\s\\S]*?max-width:\\s*13rem/,
+        /\.lenya-app-nav-workspace-switcher[\s\S]*?max-width:\s*13rem/,
     );
     assert.match(
         navigationCss,
-        /@media \\(max-width:\\s*639px\\)[\\s\\S]*?lenya-app-nav-workspace-switcher/,
+        /@media \(max-width:\s*639px\)[\s\S]*?lenya-app-nav-workspace-switcher/,
     );
 });
