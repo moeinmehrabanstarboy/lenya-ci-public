@@ -310,3 +310,19 @@ void test('workspace switching lives in the primary sticky navbar without a dupl
         /@media \(max-width:\s*639px\)[\s\S]*?lenya-app-nav-workspace-switcher/,
     );
 });
+
+
+void test('workspace selector and primary controls remain compact on narrow phone widths', () => {
+    assert.match(
+        navigationCss,
+        /@media \\(max-width:\\s*479px\\)[\\s\\S]*?\.lenya-app-nav-brand \.lenya-app-logo-name\\s*\\{\\s*display:\\s*none;/,
+    );
+    assert.match(
+        navigationCss,
+        /\.lenya-app-nav-workspace-switcher\\s*\\{[\\s\\S]*?width:\\s*5\\.5rem;[\\s\\S]*?flex-basis:\\s*5\\.5rem;/,
+    );
+    assert.match(
+        navigationCss,
+        /\.lenya-app-nav-main\\s*>\\s*\\.ms-auto\\s*\\{[\\s\\S]*?gap:\\s*0\\.35rem;/,
+    );
+});
