@@ -10,6 +10,7 @@ The following exact branches are currently authorized for active assistant devel
 - Assistant 2 — manufacturing, costing, WIP and project accounting: `assistant-2-manufacturing-costing`
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 3 — Lenya Growth platform acquisition, CRM, campaigns, analytics, experiments and content: `feature/lenya-growth-platform` (owner-assigned 2026-12-11; exact branch and scope only)
+- Owner-directed Growth leads UI refinement: `feature/growth-leads-layout` (owner-assigned 2026-12-30; exact presentation-only scope).
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
 - Jack — Lenya Home and business-specific dashboards (Gaming, Hospitality, Restaurant/Cafe, Store), owner/operator experience, and scoped Gaming customer-payment permission: `feature/lenya-business-dashboards-jack` (owner-assigned 2026-12-12; exact branch and scope only)
 - FAKI — Lenya AI assistant identity and the `/ai` visual/interaction experience, three conversation modes, reference regression and recovery documentation: `feature/lenya-ai-experience-faki` (owner-assigned 2026-12-13; exact branch and scope only)
@@ -181,3 +182,12 @@ Rules:
 - Preserve all other branches and workstream scopes. Reuse existing Financial, Payments, Operations, DataExchange, Integrations, Subscriptions, Tenancy and PlatformAdmin services; do not create parallel ledgers, subscription systems or tenant boundaries.
 - Do not claim live external connectivity without configured credentials and verified provider contracts. Production payment, SMS, email and external side effects remain disabled unless separately approved.
 - Maintain `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md` after each logical implementation slice. Complete implementation before the broad final test matrix; perform only essential safety checks during development.
+
+
+## Owner-assigned Growth leads layout workstream (2026-12-30)
+
+The project owner explicitly assigned the isolated visual and layout refinement of `/admin/growth/leads` to `feature/growth-leads-layout`, created from the verified `development` HEAD `98bc62282851a657c734dea89bfe87ba4d12a34a`.
+
+Scope is presentation-only: improve whitespace, hierarchy, responsive Kanban lane/card widths, form spacing, and list-view readability. Preserve lead data, CRM workflows, permissions, routes, server contracts, pagination, drag-and-drop, assignment, follow-up, bulk actions, payment/refund ledger behavior, and all existing labels/content semantics.
+
+Keep all implementation, tests, and recovery records on `feature/growth-leads-layout`. Do not commit to `development` or `main`; do not merge, rebase, cherry-pick, synchronize, or open a PR unless the owner explicitly requests that step. Keep `main` untouched and preserve every existing branch.

@@ -12285,20 +12285,39 @@ NaN
 - Implementation commits: new stylesheet `d727b4db3d7010f4798e5f5c23bc98a85e3d9d77`; app import `f1d03fdc5630834a69c14f3c44d1e444e9f74099`; design-system regression contract `1ab3967ed818c1c3aec06efcb9bfb0d461f7d513`.
 
 
-## Media upload experience — 2026-12-30
+## Growth demo GET/POST handling — 2026-12-30
 
-- Active feature branch: feature/media-upload-experience.
-- Latest implementation/test commit: 3d9a8e3675af9b3dcbe20e4ed99a29dc68f7c63e. The branch was created from development SHA 98bc62282851a657c734dea89bfe87ba4d12a34a. A checkpoint-only documentation update follows the implementation.
-- main last verified at 0339f608ea3055254128e7008210a1311838a14d. No main commit, push, merge, rebase or PR was made.
-- development HEAD at this update: d2a00901e27ed4d6d4bdcab408e4060d1c46102e. GitHub compare reports 25 commits ahead and 19 behind, with merge base 98bc62282851a657c734dea89bfe87ba4d12a34a. No development commits were copied, rebased or merged into the feature branch.
-- Added a shared MediaDropzone with multi-file selection, MIME/extension and size validation, duplicate filtering, configurable limits, drag/drop, safe object-URL previews and cleanup, individual removal, accessible grouping/status/progress, responsive presentation, entry/hover/drag motion, and reduced-motion support.
-- Growth Media Library supports up to 10 private files per request and 10 MiB per file. The backend validates aggregate size against shared server quota once, writes all records/audit events in one database transaction, preserves the existing single-file field contract, deletes stored paths if a batch transaction fails, and clears stored paths from abandoned attempts before a deadlock retry.
-- Shared upload UI is integrated into the Growth media library, article inline/cover images, workspace branding logos, project documents, and private campaign receipts. Article images, project documents and campaign receipts support multi-selection and sequential posting to their existing single-file endpoints; completed queue items are removed, retries retain only failed and remaining files, and batch progress is shown. Logo stays single-file because it represents one selected logo variant.
-- Existing per-feature MIME/size limits, workspace authorization, private storage, route contracts and per-file persistence remain in place. Campaign receipts are recorded as separate private receipt rows; project documents get a fresh idempotency key per file.
-- Added multi-file private media feature coverage and frontend contracts; registered the shared uploader contract in the frontend contracts command. Static contracts also cover resumable article/project/campaign queues and completion callbacks.
-- Added a formatter workflow restricted to feature/media-upload-experience. It formats only changed media-feature frontend files and can only push to that branch. The latest exact-code formatter run passed; it made no additional changes after the current implementation commit.
-- Files changed: .github/workflows/media-upload-formatter.yml; app/Http/Controllers/Growth/GrowthMediaController.php; docs/DEVELOPMENT_CHECKPOINT.md; package.json; resources/css/app.css; resources/css/media-upload.css; resources/js/components/media/media-dropzone.tsx; resources/js/pages/admin/growth/articles/index.tsx; resources/js/pages/admin/growth/campaigns/index.tsx; resources/js/pages/admin/growth/media/index.tsx; resources/js/pages/workspaces/branding/edit.tsx; resources/js/pages/workspaces/projects/show.tsx; tests/Feature/Growth/GrowthMediaLibraryTest.php; tests/Frontend/Growth/media-upload-experience.test.mjs; tests/Frontend/Growth/platform-articles.test.mjs.
-- Validation at latest implementation/test commit 3d9a8e3675af9b3dcbe20e4ed99a29dc68f7c63e: feature-only Oxfmt succeeded; Security Audit succeeded. Tests workflow run 52782303221 is in_progress with full SQLite PHPUnit suite active. MySQL 8.4 workflow run 52782303234 is in_progress with full Laravel suite active. No exact-head SQLite/PHPUnit or MySQL suite has passed yet; TypeScript, frontend contracts, and production build are still part of the active quality job and are not claimed as passed.
-- A prior SQLite full-suite attempt on a pre-final snapshot reported four unrelated foreign-exchange-rate errors and one FEFO inventory traceability failure; none of those services/tests are among this branch's changed paths. The current exact-head run remains authoritative.
-- Scanner-browser passed on an earlier implementation SHA, not the current exact HEAD. No local WAMP, mobile, real-browser visual, keyboard or screen-reader review has been run; these remain owner-side acceptance checks.
-- NEXT: poll the exact-head Tests and MySQL workflows; fix evidence-backed media-related failures only. Do not rebase or merge into the independently advanced development or main without explicit owner approval.
+- Branch: `development`.
+- Base HEAD before this fix: `98bc62282851a657c734dea89bfe87ba4d12a34a`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; it was not modified.
+- Root cause: `POST /admin/growth/demos/{scenario}/run` is intentionally state-changing: it creates a demo session, event, and audit log. Opening the same URL in a browser sends GET and previously produced an unhandled 405. The existing React button already submits via Inertia `router.post`.
+- Added a safe GET handler for the same URL. It validates the scenario and feature flag, redirects to the demo index with an explanatory flash notice, and does not execute the sandbox or create persisted records. The original throttled POST route remains the only execution endpoint.
+- The demo index now displays the one-time notice accessibly with `role="status"` and `aria-live="polite"`.
+- Added `tests/Feature/Growth/GrowthDemoHttpMethodTest.php` covering the valid GET redirect, absence of session/event creation, and 404 for an unknown scenario.
+- Files changed: `routes/growth.php`, `app/Http/Controllers/Growth/GrowthDemoController.php`, `resources/js/pages/admin/growth/demos/index.tsx`, `tests/Feature/Growth/GrowthDemoHttpMethodTest.php`, and this checkpoint.
+- Validation: source-level route/controller/UI/test review completed. PHPUnit, frontend tests, TypeScript, build, and browser validation were not executable in this GitHub-only environment; no passing test result is claimed.
+- Next: run `php artisan test tests/Feature/Growth/GrowthDemoHttpMethodTest.php`, then frontend/type/build checks locally or verify exact-head CI. Keep work on `development`; do not modify `main` or merge anything without explicit authorization.
+
+
+## Growth leads CRM visual-layout workstream — 2026-12-30
+
+- Isolated source branch: `feature/growth-leads-layout`, based on development HEAD `98bc62282851a657c734dea89bfe87ba4d12a34a`; PR #184 targets `development`.
+- Updated `/admin/growth/leads` presentation: spacious responsive page/filter/reminder surfaces; 18–20rem horizontally scrollable Kanban lanes; larger lead cards and clearer metadata; taller controls and separated follow-up actions; wider list table with padded cells and sticky header; refined payment/refund ledger surfaces.
+- Preserved CRM routes, permissions, server contracts, lead data, pagination, drag/drop, assignment, follow-up, bulk actions, immutable payment/refund records, idempotency and audit behavior. No backend or database behavior changed.
+- Added `tests/Frontend/Growth/leads-layout.test.mjs` to `test:frontend:contracts`; source-level assertions confirm the Kanban layout, RTL/list view and existing workflow endpoints.
+- Governance: `AGENTS.md` and `docs/coordination/branch-governance.md` register the scoped branch. Detailed recovery notes live in `docs/growth/LEADS_LAYOUT_CHECKPOINT.md`.
+- The branch was created before two unrelated Growth-demo commits landed on development. Those demo route/controller/UI/test changes and their checkpoint entry have been retained from current development in this checkpoint merge-resolution commit; no branch rebase/cherry-pick was performed.
+- Pull request #184 was merged into `development` on 2026-12-30 at merge commit `21529b3c553d62cc460960773f041d2b5bb2b3df`. The source branch `feature/growth-leads-layout` remains preserved at `d7ef29c7f3a891b1222c200d7cadd2b444c1e9c7`. The root checkpoint retained both concurrent Growth-demo changes and the Leads workstream entry.
+- Validation after merge: Growth security audit passed; Growth MySQL 8.4 migrations and all 89 Growth tests / 916 assertions passed; frontend production build passed. TypeScript failed on five unrelated existing errors (`dialogId` missing in three existing components and duplicate `chequeLinked` in `financial-receivables`). Pint failed on two unchanged files (`routes/console.php`, `GrowthPublicAcquisitionTest.php`). Full repository SQLite suite reported pre-existing exchange-rate fixture errors and one FEFO traceability failure; static checks also reported three syntax/regex errors in unchanged Financial, SharedOperations and Dashboard frontend contracts. These issues are outside the seven-file PR diff. WAMP/browser visual acceptance remains outstanding.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+### Growth leads layout — final merge and verification — 2026-12-30
+
+- PR #184 `Improve Growth leads CRM layout and readability` merged into `development` using a normal merge commit: `21529b3c553d62cc460960773f041d2b5bb2b3df`.
+- Formatter workflow then ran successfully on `development` and committed the repository Oxfmt output as `16cd9cb335dc3de0d107e36f022a5498dddcd958` (parent: merge commit above).
+- Preserved source branch: `feature/growth-leads-layout` at `d7ef29c7f3a891b1222c200d7cadd2b444c1e9c7`.
+- Growth CI on merge commit: security audit passed; production build passed; MySQL 8.4 migrations and Growth tests passed (89 tests / 916 assertions). TypeScript reported five existing errors in unrelated app-top-navigation, WorkspaceCard, features index, and financial-receivables files. Pint reported two unchanged files: `routes/console.php` and `tests/Feature/Growth/GrowthPublicAcquisitionTest.php`.
+- Full repository validation did not complete green: SQLite suite reported four missing exchange-rate fixture errors and one FEFO traceability failure; three pre-existing frontend contract syntax/regex errors were also reported in Financial, SharedOperations and Dashboard tests. None of these files are in the PR's changed-file set.
+- Focused layout source assertions passed; the automated frontend contract suite was skipped when earlier quality checks stopped the workflow. Owner WAMP/browser visual review remains outstanding.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.

@@ -135,6 +135,7 @@ Route::prefix('admin/growth')
         Route::patch('/experiments/{experiment}/status', [GrowthExperimentController::class, 'updateStatus'])->middleware('throttle:20,1')->name('experiments.status');
         Route::get('/experiments/{experiment}/report', [GrowthExperimentController::class, 'report'])->name('experiments.report');
         Route::get('/demos', [GrowthDemoController::class, 'index'])->name('demos.index');
+        Route::get('/demos/{scenario}/run', [GrowthDemoController::class, 'redirectGetRun'])->name('demos.run.get');
         Route::post('/demos/{scenario}/run', [GrowthDemoController::class, 'run'])->middleware('throttle:20,1')->name('demos.run');
         Route::get('/agent', fn () => Inertia::render('admin/growth/agent/index', ['prompt' => '', 'response' => null, 'runtime_status' => 'idle', 'data_window' => null]))->name('agent.index');
         Route::post('/agent', GrowthMarketingAgentController::class)->middleware('throttle:10,1')->name('agent.ask');

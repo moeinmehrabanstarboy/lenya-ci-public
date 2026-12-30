@@ -16,6 +16,7 @@ Only the following branches may receive new assistant development work:
 | 2 | Manufacturing, factory, costing, WIP and project accounting | `assistant-2-manufacturing-costing` | No open PR at audit time |
 | 3 | Subscription/billing, loyalty, messaging, APIs and integrations | `assistant-3-billing-customer-ux` | No open PR (PR #68 closed) |
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
+| Owner-directed Growth leads UI | Presentation-only refinement of `/admin/growth/leads` | `feature/growth-leads-layout` | No PR requested |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
 | FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |\n| Flame AI Assistant | Transparent glyph flame, global AI launcher and flame-aligned `/ai` presentation using existing AI contracts | `feature/flame-ai-assistant` | Owner-assigned 2026-12-16; no PR requested |
@@ -289,3 +290,16 @@ The project owner explicitly authorizes the new branch `feature/lenya-financial-
 - External import/export adapters, webhook reliability, email/SMS adapter contracts and integration health.
 - Platform workspace capacity/usage, subscriptions/entitlements, audit/retention and organization-account administration.
 All work must remain on `feature/lenya-financial-commercial-platform`. Do not modify `development` or `main`; do not merge, rebase, cherry-pick, force-push, rewrite or delete any existing branch. PR creation is allowed only when the work is ready for review; merging requires separate explicit owner approval. Reuse existing domain services and ledgers, enforce tenant/workspace/branch authorization in backend code, never invent external provider contracts or claim live connectivity without credentials and verification, and maintain `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md` on this branch.
+
+## Owner-assigned Growth leads visual-layout workstream (2026-12-30)
+
+The project owner explicitly assigned the isolated `/admin/growth/leads` presentation refinement to the new branch `feature/growth-leads-layout`, created from the verified `development` HEAD `98bc62282851a657c734dea89bfe87ba4d12a34a`. This is a narrow superseding exception to the frozen-`feature/*` rule and applies only to this page's visual/layout scope.
+
+Scope:
+- Establish comfortable whitespace, clear visual hierarchy and consistent spacing across the leads CRM page.
+- Replace the compressed eight-column Kanban grid with readable, consistently sized lanes and lead cards; retain horizontal scrolling where needed.
+- Improve card surfaces, form-control sizing, reminders, filters, pagination and list-view density across RTL and responsive breakpoints.
+- Preserve all CRM data, routes, permissions, server-side validation, pagination, drag-and-drop, bulk actions, assignment, follow-up reminders, and immutable payment/refund ledger behavior.
+- Do not change backend logic, database schema, business rules, API payloads, or unrelated Growth pages.
+
+Keep all implementation, focused frontend contracts and the recovery checkpoint only on `feature/growth-leads-layout`. Do not commit directly to `development` or `main`; do not merge, rebase, cherry-pick, synchronize, or open a PR without a separate explicit owner request. Preserve all existing branch histories and keep `main` untouched.
