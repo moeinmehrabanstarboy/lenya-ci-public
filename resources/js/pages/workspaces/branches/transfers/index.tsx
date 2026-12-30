@@ -289,6 +289,7 @@ export default function BranchTransfersPage({
         let skipped = 0;
         let invalidTraceability = false;
         let mixedTraceability = false;
+        let duplicateSerial = false;
 
         for (const item of scanned) {
             if (item.status !== 'matched' || !item.productId) {
@@ -351,6 +352,17 @@ export default function BranchTransfersPage({
             }
 
             if (existing) {
+                if (
+                    traceabilityScan?.kind === 'serial' &&
+                    existing.traceability.some(
+                        (entry) =>
+                            entry.kind === 'serial' &&
+                            entry.identifier === traceabilityScan.identifier,
+                    )
+                ) {
+                    duplicateSerial = true;
+                    break;
+                }
                 existing.quantityUnits += scannedUnits;
                 if (traceabilityScan) {
                     existing.traceability.push(traceabilityScan);
@@ -364,13 +376,15 @@ export default function BranchTransfersPage({
             }
         }
 
-        if (invalidTraceability || mixedTraceability) {
+        if (invalidTraceability || mixedTraceability || duplicateSerial) {
             setNotice(
                 translate(
                     locale,
-                    invalidTraceability
-                        ? 'branchTransferPage.scan.notice.invalidTraceability'
-                        : 'branchTransferPage.scan.notice.mixedTraceability',
+                    duplicateSerial
+                        ? 'branchTransferPage.scan.notice.duplicateSerial'
+                        : invalidTraceability
+                          ? 'branchTransferPage.scan.notice.invalidTraceability'
+                          : 'branchTransferPage.scan.notice.mixedTraceability',
                 ),
             );
             setScannerOpen(false);
@@ -433,6 +447,7 @@ export default function BranchTransfersPage({
                     .filter((entry) => entry.kind === 'serial')
                     .map((entry) => entry.identifier);
                 if (new Set(serials).size !== serials.length) {
+                    duplicateSerial = true;
                     incompatibleExisting = true;
                     break;
                 }
@@ -476,7 +491,9 @@ export default function BranchTransfersPage({
             setNotice(
                 translate(
                     locale,
-                    'branchTransferPage.scan.notice.mixedTraceability',
+                    duplicateSerial
+                        ? 'branchTransferPage.scan.notice.duplicateSerial'
+                        : 'branchTransferPage.scan.notice.mixedTraceability',
                 ),
             );
             setScannerOpen(false);

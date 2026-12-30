@@ -942,7 +942,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'اسکن GS1 باید شامل GTIN و شناسه بچ یا سریال معتبر باشد؛ هیچ مقداری اعمال نشد.',
         'branchTransferPage.scan.notice.mixedTraceability':
             'اسکن عادی و اسکن بچ/سریال برای یک کالا را در یک مرحله ترکیب نکنید؛ ردیف موجود را جداگانه تکمیل کنید.',
-        'branchTransferPage.scan.notice.traceabilitySelected':
+
+        'branchTransferPage.scan.notice.duplicateSerial':
+            'یک شماره سریال را دوبار اسکن کرده‌اید؛ هر سریال فقط یک‌بار در انتقال ثبت می‌شود.',        'branchTransferPage.scan.notice.traceabilitySelected':
             'شناسه‌های بچ/سریال به این قلم متصل شدند؛ جمع مقدار قفل شد تا با ردیابی ناسازگار نشود.',
         'branchTransferPage.scan.kind.lot': 'بچ',
         'branchTransferPage.scan.kind.serial': 'سریال',
@@ -4916,7 +4918,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'A GS1 scan must include the product GTIN and a valid lot or serial identity. Nothing was applied.',
         'branchTransferPage.scan.notice.mixedTraceability':
             'Do not mix ordinary and lot/serial scans for the same product in one batch. Complete the existing row separately.',
-        'branchTransferPage.scan.notice.traceabilitySelected':
+
+        'branchTransferPage.scan.notice.duplicateSerial':
+            'The same serial was scanned more than once. Each serial can appear only once in a transfer.',        'branchTransferPage.scan.notice.traceabilitySelected':
             'Scanned lot/serial identities are attached to this item. Its quantity is locked to keep traceability consistent.',
         'branchTransferPage.scan.kind.lot': 'Lot',
         'branchTransferPage.scan.kind.serial': 'Serial',
@@ -8963,7 +8967,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'GS1 扫描必须包含商品 GTIN 以及有效的批次或序列号；未应用任何数据。',
         'branchTransferPage.scan.notice.mixedTraceability':
             '同一批次中不要混合扫描同一商品的普通条码与批次/序列号条码。请单独完成现有行。',
-        'branchTransferPage.scan.notice.traceabilitySelected':
+
+        'branchTransferPage.scan.notice.duplicateSerial':
+            '同一序列号被重复扫描。一个调拨中每个序列号只能出现一次。',        'branchTransferPage.scan.notice.traceabilitySelected':
             '已将扫描的批次/序列号绑定到此商品；数量已锁定以保持追溯一致。',
         'branchTransferPage.scan.kind.lot': '批次',
         'branchTransferPage.scan.kind.serial': '序列号',
@@ -12749,7 +12755,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Un scan GS1 doit contenir le GTIN du produit et un lot ou numéro de série valide. Aucune donnée n’a été appliquée.',
         'branchTransferPage.scan.notice.mixedTraceability':
             'Ne mélangez pas les scans ordinaires et les scans de lot/série pour un même produit. Complétez la ligne existante séparément.',
-        'branchTransferPage.scan.notice.traceabilitySelected':
+
+        'branchTransferPage.scan.notice.duplicateSerial':
+            'Le même numéro de série a été scanné plusieurs fois. Chaque numéro ne peut apparaître qu’une fois dans un transfert.',        'branchTransferPage.scan.notice.traceabilitySelected':
             'Les identifiants de lot/série sont associés à cet article. La quantité est verrouillée pour préserver la traçabilité.',
         'branchTransferPage.scan.kind.lot': 'Lot',
         'branchTransferPage.scan.kind.serial': 'Série',
@@ -17045,7 +17053,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Скан GS1 должен содержать GTIN товара и корректный номер партии или серийный номер. Данные не применены.',
         'branchTransferPage.scan.notice.mixedTraceability':
             'Не смешивайте обычные штрихкоды и коды партии/серийного номера одного товара в одной партии сканирования. Заполните строку отдельно.',
-        'branchTransferPage.scan.notice.traceabilitySelected':
+
+        'branchTransferPage.scan.notice.duplicateSerial':
+            'Один и тот же серийный номер отсканирован повторно. В одной передаче каждый серийный номер может встречаться только один раз.',        'branchTransferPage.scan.notice.traceabilitySelected':
             'Идентификаторы партии/серийные номера добавлены к позиции. Количество заблокировано для сохранения прослеживаемости.',
         'branchTransferPage.scan.kind.lot': 'Партия',
         'branchTransferPage.scan.kind.serial': 'Серийный номер',

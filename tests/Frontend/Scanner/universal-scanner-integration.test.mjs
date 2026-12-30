@@ -695,6 +695,7 @@ void test('branch transfer scans retain validated GS1 lot and serial identities 
     assert.match(applyBody, /kind: serial \? 'serial' : 'lot'/);
     assert.match(applyBody, /traceability: group\.traceability/);
     assert.match(applyBody, /mixedTraceability/);
+    assert.match(applyBody, /duplicateSerial/);
     assert.match(
         branchTransferPage,
         /const emptyItem = \(\): DraftItem => \(\{[\s\S]*?source_warehouse_id: '',[\s\S]*?destination_warehouse_id: ''[\s\S]*?traceability: \[\]/,
