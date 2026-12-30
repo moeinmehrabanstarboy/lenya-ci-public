@@ -6236,3 +6236,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Current exact code/test CI: tests run `52643551086` pending; MySQL run `52643550970` in progress at migrations; Security Audit `52643551034` succeeded (duplicate `52643559837` succeeded). Await final outcomes before calling validation complete.
 - Branch governance: feature vs `development` is diverged (1,860 ahead / 1,868 behind, merge base `abdd55484c8502d63508554e6a93f324cce50d04`). PR #180 remains open/unmerged and still targets `main`. Observed `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; `development` HEAD `1386df6efdff3b1d33143aec1dee9ba3b4d8f514`. Neither protected branch was changed; no rebase, merge, cherry-pick, retarget or force-push was performed.
 - Detailed source/test paths and CI evidence are in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
+
+
+## Financial-commercial continuation — 2026-12-30 (provider and retention guards)
+
+- Application/test HEAD: `32d529811b4b45c3451d3c470349056bef08ceab`.
+- Subscription cancellation now fails closed for incomplete or unsupported provider identities; only subscriptions with no provider and no remote ID use the local-only path. Vandar resume requires provider identity on the subscription row itself. Stripe cancel→resume→cancel idempotency is versioned by immutable cancellation-event IDs.
+- Platform retention metrics now flag a running job with a missing heartbeat as stale without mutating its state. Regression tests cover the subscription and retention cases; a prior StoreVerticalRoutesTest ledger-baseline CI error was fixed in `cc08a41...`.
+- Exact-HEAD CI: tests run `52644801391` pending; MySQL run `52644801384` in progress; security audit runs `52644801487` and `52644810336` in progress. No exact-HEAD pass is claimed yet. Local Laravel tests were not run.
+- Feature vs `development`: diverged (1,862 ahead / 1,871 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`). PR #180 is open/unmerged and remains targeted at `main`. Observed `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; `development` HEAD `19bfed99b2b233bce8563255af42d284f67dd37e`. Neither protected branch was changed.
+- Detailed source/test paths and validation/owner gates are in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
