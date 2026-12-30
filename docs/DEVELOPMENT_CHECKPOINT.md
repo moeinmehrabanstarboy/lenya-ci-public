@@ -4411,3 +4411,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Extended `test_sports_medical_and_beauty_workflows_require_their_operational_evidence` with an unrelated same-branch checked-in booking/attendance entry. The test asserts a single summary query includes only the visible booking reference, excludes the unrelated reference, uses the database JSON expression and preserves the visible booking's aggregate counters.
 - Exact-head parent `1ad0be0d46c9ecb82bd5f7958d65bd42090f9522`: Industry Validation SUCCESS (MySQL 8.4 Feature/Unit, migration rollback/reapply, SQLite Unit, Pint/static, frontend contracts, OpenAPI, production build and dependency audits); Security Audit SUCCESS. General full SQLite PHPUnit and Operations full MySQL Laravel suite were still in progress at the last observation. This new query/test change requires fresh exact-head CI; no test result is claimed.
 - Governance: `feature/lenya-industry-pack-platform` only; no modification to `development` or `main`; no merge, rebase or force-push. PR #174 remains open/Draft/unmerged.
+
+
+## Sports attendance summary regression fixture count correction — 2026-12-30
+
+- Exact MySQL 8.4 Industry run `52688026244` on parent `64ea29951f9ad880a8cccfe6c73c4bb1e0931280` ran 188 focused tests and reported 187 passed / 1 failed. The only failure was the pre-existing final item/event count in `test_sports_medical_and_beauty_workflows_require_their_operational_evidence`: the newly added unrelated booking and attendance correctly add two workflow items and five append-only events, while the old fixture totals still expected 6 items / 25 events.
+- Updated the end-of-test expected totals to 8 workflow items and 30 events. No production query, lifecycle, permission, database or business behavior changed in this correction.
+- Parent exact-head CI evidence: SQLite Industry Unit SUCCESS; Static/Pint/Frontend/OpenAPI/Build SUCCESS; Security Audit SUCCESS. The focused MySQL failure was only the stale test fixture totals. The separate Operations MySQL full suite and general full SQLite suite had not yet completed; no outcome is claimed.
+- The corrected counts are: original fixture 6 items / 25 events + unrelated booking and attendance = 8 items / 30 events.
+- New exact-head CI is required; no local PHPUnit/MySQL/WAMP/browser run is claimed.
+- Governance: `feature/lenya-industry-pack-platform` only; no modification to `development` or `main`; no merge, rebase or force-push. PR #174 remains open/Draft/unmerged.

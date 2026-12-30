@@ -5118,8 +5118,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'industry-workflow.beauty-evidence.completed.0001',
         );
         $this->assertSame('completed', $completedBeauty->status);
-        $this->assertDatabaseCount('industry_workflow_items', 6);
-        $this->assertDatabaseCount('industry_workflow_events', 25);
+        $this->assertDatabaseCount('industry_workflow_items', 8);
+        $this->assertDatabaseCount('industry_workflow_events', 30);
     }
 
     public function test_specialist_workflow_read_model_filters_and_paginates_without_searching_private_details(): void
