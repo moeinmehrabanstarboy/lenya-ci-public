@@ -12242,3 +12242,13 @@ NaN
 - Validation at merge: Security Audit for implementation commit `097987456b7eb52f738376a4810359a36d34023b` was **success**. Tests run `52772331115` was still pending with zero jobs and is not recorded as passing.
 - New development-head CI for merge commit `657ebcbd058ecdca9d546a40fef1dee8715c189a` was queued/in progress at the last check: Tests `52772882780`, Security Audit `52772882815`, Operations MySQL `52772882786`, UX 131-page browser acceptance `52772882727`, Growth validation `52772882825`, and frontend format checks `52772882748` / `52772882734`. Settings and workspace browser jobs `52772882722` and `52772882729` were in progress. No result is claimed as passed yet.
 - NEXT: inspect those exact-head CI runs and address only confirmed failures; then record final test results. Do not modify `main`.
+
+
+### CI follow-up after merge — 2026-12-30
+
+- Security Audit on merge commit `657ebcbd058ecdca9d546a40fef1dee8715c189a` (`52772882815`) completed **success**. Growth dependency security audit (`52772882825`) also completed **success**.
+- Development formatter run `52772882748` reports **failure**, but the log shows Oxfmt completed and `vp fmt --check` reported “All matched files use the correct format.” The formatter prepared a local formatting commit, then correctly refused to push because the remote `development` ref had advanced from merge commit `657ebcbd` to checkpoint commit `5e444b296` during that run. It is a guarded push-race failure, not a formatter diagnostic. Formatting changes from that ephemeral runner commit were not pushed.
+- A subsequent formatter workflow (`52772882734`) was queued at the last observation.
+- Tests workflow `52772882780`, Operations MySQL `52772882786`, UX 131-page browser acceptance `52772882727`, and Growth validation `52772882825` remain in progress/queued at the last observation. In the Tests workflow, live Qwen Persian and Assistant4 browser jobs were in progress; the full quality job was queued. In Operations MySQL, migrations and the Laravel test suite remain in progress. Growth validation's MySQL migrations/tests, backend tests and frontend build/types jobs remain in progress.
+- No complete test suite, type check, production build or browser acceptance result is claimed as passed yet.
+- NEXT: poll the exact-head runs above. If formatter changes are still required, apply them only on `development` after the formatter workflow's ref is reconciled; do not force-push or touch `main`.
