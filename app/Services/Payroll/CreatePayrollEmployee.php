@@ -42,7 +42,7 @@ final class CreatePayrollEmployee
         $requestedEmployeeCode = filled($validated['employee_code'] ?? null) ? trim((string) $validated['employee_code']) : null;
         $tenant = $this->currentTenant->require();
 
-        return DB::transaction(function () use ($workspace, $actor, $validated, $tenant): PayrollEmployee {
+        return DB::transaction(function () use ($workspace, $actor, $validated, $tenant, $requestedEmployeeCode): PayrollEmployee {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
