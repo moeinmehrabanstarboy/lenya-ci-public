@@ -388,3 +388,19 @@
 - Exact-head workflows for `ac441f899469f976713d8a3ddbe42deab4fd93f6` are active/queued: UX131 `52673511674`, Tests `52673511687`, MySQL `52673511671`, Security Audit `52673511659` / `52673518344`. No result is claimed yet.
 - Previous code baseline remains green: UX131 `52671553888` (131/131, zero Axe violations), Tests `52671553838`, MySQL 8.4 `52671553890` (full suite and rollback/reapply), formatter `52671553830`, and security audits `52671554022` / `52671562633`.
 - NEXT: inspect exact-head CI and keyboard evidence artifact. Fix any concrete focus issue; if the smoke passes, keep manual screen-reader, focus-indicator visual review, and authenticated tenant/branch authorization checks explicitly open.
+
+
+## Keyboard harness formatter correction and retest — 2026-12-30
+
+- Harness code is now formatted using the repository-pinned Oxfmt through the existing development formatter workflow. The first run for the unformatted file failed only at format:check:changed after the formatter detected tests/Browser/UX131/ux131.browser.test.mjs; the static check itself had reported zero lint warnings/errors in 423 files.
+- Corrective CI change: commit e3616fd1241feb5ce931b99bc0f6a48d3dc9eead adds tests/Browser/UX131/** to the formatter workflow trigger and tests/Browser/UX131/ux131.browser.test.mjs to its pinned Oxfmt file list.
+- Formatter run 52674348375 succeeded. Its log shows vp fmt and vp fmt --check ran on the browser harness, followed by commit 7cca65ccbab1c04dbd95e8736b09459908b91001 (style(frontend): apply repository Oxfmt) pushed to development. Formatter run concluded success.
+- A workflow-comment-only commit 4c45d81812d023c8441f8f1936b227666c4663a9 documents the newly included keyboard/route checks in .github/workflows/ux131-acceptance.yml, ensuring the UX131 push workflow is dispatched on the formatted commit. It changes no application code.
+- Exact retest state:
+  - UX131 run 52674541434 on commit 4c45d81812d023c8441f8f1936b227666c4663a9: queued (no jobs assigned at last inspection).
+  - Tests workflow dispatch 52674414143 on code/test SHA 7cca65ccbab1c04dbd95e8736b09459908b91001: pending.
+  - MySQL 8.4 workflow dispatch 52674417044 on code/test SHA 7cca65ccbab1c04dbd95e8736b09459908b91001: active at migrations.
+  - Security audit 52674420219 on the same code/test SHA: success.
+- Earlier in-progress runs on preformatted SHA ac441f899469f976713d8a3ddbe42deab4fd93f6 are superseded and are not the current acceptance evidence. The old static-quality failure was corrected by formatting, not by weakening or removing any test.
+- Current development tip is 4c45d81812d023c8441f8f1936b227666c4663a9; the application/test code under test is 7cca65ccbab1c04dbd95e8736b09459908b91001. Protected main remains 0339f608ea3055254128e7008210a1311838a14d.
+- NEXT: inspect final UX131 artifact for keyboard focus issues and route-context failures; verify full Tests and MySQL workflows on 7cca65c. Keep manual screen-reader, focus-indicator visual review, and authenticated tenant/branch authorization checks explicitly open.
