@@ -198,11 +198,11 @@ void test('dashboard cards expose separate four-dot reorder and side width drag 
     assert.match(builder, /data-dashboard-layout-resize-handle/);
     assert.match(
         builder,
-        /onPointerDown=\{\(event\) =>\s*handleWidthPointerDown\(event, item\.id\)\}/,
+        /onPointerDown=\{\(event\) =>\s*handleWidthPointerDown\(event, item\.id\)\s*\}/,
     );
     assert.match(builder, /Math\.abs\(event\.clientX - drag\.startX\) >= 28/);
     assert.match(builder, /toggleWidgetSpan\(drag\.widgetId\)/);
-    assert.match(builder, /onPointerDown=\{\(event\) =>\s*handleTouchDragStart\(event, item\.id\)\}/);
+    assert.match(builder, /onPointerDown=\{\(event\) =>\s*handleTouchDragStart\(event, item\.id\)\s*\}/);
     assert.match(builder, /event\.pointerType !== 'touch'/);
     assert.match(builder, /document\.elementFromPoint\(event\.clientX, event\.clientY\)/);
     assert.match(builder, /dashboard-layout-item--dragging/);
