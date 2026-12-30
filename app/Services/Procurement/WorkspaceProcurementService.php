@@ -2279,7 +2279,7 @@ final class WorkspaceProcurementService
     }
 
     /**
-     * @param list<array<string, mixed>> $lines
+     * @param  list<array<string, mixed>>  $lines
      * @return array{list<array<string, mixed>>, string}
      */
     private function normalizeLines(

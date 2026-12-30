@@ -4380,3 +4380,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No production behavior, schema, permission catalog or role assignment semantics changed.
 - Parent exact-head CI for `e2f26c170023ce8cbe015a2f09d890ecbb674d98` was still running when this test was added; the new commit requires its own Static/SQLite/MySQL/Full tests/Security checks. No unrun test is represented as passing.
 - Governance: `feature/lenya-industry-pack-platform` only; `development` and `main` unchanged; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
+
+
+## Procurement Pint PHPDoc alignment — 2026-12-30
+
+- The prior Industry Validation run on `e2f26c170023ce8cbe015a2f09d890ecbb674d98` passed SQLite but the Static/Frontend/OpenAPI/Build job stopped on one Pint `unary_operator_spaces` formatting difference in the `normalizeLines()` array PHPDoc. Fixed the spacing exactly as Pint requested.
+- The same run's Procurement and Fixed Asset service files otherwise passed the changed-file style check after the previous cleanup.
+- New branch HEAD `27119ef26dfb8f60425e8e9c0c9f51b328016f7b` adds the custom-role Industry Workflow integration regression; its Security Audit succeeded. Industry Validation and full test jobs were queued/pending; Operations MySQL was running.
+- This style-only follow-up requires a fresh exact-head CI run. No local static/PHPUnit/MySQL result is claimed.
+- Governance: `feature/lenya-industry-pack-platform` only; no changes to `development` or `main`; PR #174 open/Draft/unmerged. No merge, rebase or force-push.
