@@ -44,3 +44,10 @@ No merge into development or main is performed by this synchronization commit. N
 - All other 11 Docs Feature tests, including the new one-read request-cache regression test, passed in that run; one existing metadata test failed because of the missing key. Frontend and browser steps were skipped after the backend failure.
 - Security Audit succeeded on pre-sync exact head fd843d0374d5808d085c996682f1c06d7430a0ca. The synchronized head requires fresh exact-head validation.
 - Next: run focused Docs backend/frontend/browser checks against the fix commit before opening/merging the PR.
+
+## Docs browser workflow concurrency correction — 2026-12-30
+
+- PR #187 initially started the Docs browser workflow while the same feature-branch push workflow was still active.
+- Both events used the same concurrency group (`lenya-docs-browser-feature/docs-nonblocking-loading`), so GitHub cancelled the PR browser run before setup completed.
+- Added the event kind to the concurrency group so push and pull_request validations cannot cancel each other. Multiple runs of the same PR still share the PR-number group.
+- No application behavior changed. Exact-head Docs browser QA must be rerun after this workflow correction.

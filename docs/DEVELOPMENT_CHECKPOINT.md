@@ -12452,3 +12452,10 @@ NaN
 - Fix is committed separately; exact-head rerun is required. No merge has been made into development.
 - main remains untouched at 0339f608ea3055254128e7008210a1311838a14d.
 
+
+## Docs browser workflow concurrency correction — 2026-12-30
+
+- PR #187 initially started the Docs browser workflow while the same feature-branch push workflow was still active.
+- Both events used the same concurrency group (`lenya-docs-browser-feature/docs-nonblocking-loading`), so GitHub cancelled the PR browser run before setup completed.
+- Added the event kind to the concurrency group so push and pull_request validations cannot cancel each other. Multiple runs of the same PR still share the PR-number group.
+- No application behavior changed. Exact-head Docs browser QA must be rerun after this workflow correction.
