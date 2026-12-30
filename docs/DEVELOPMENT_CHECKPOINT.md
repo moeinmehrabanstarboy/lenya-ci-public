@@ -6257,3 +6257,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head CI: Security Audit `52645583461` succeeded; Tests `52645576864` pending; Operations MySQL `52645576857` in progress at MySQL migrations. No SQLite/MySQL pass is claimed yet. Local Laravel tests were not run.
 - Branch governance: feature vs `development` diverged (1,867 ahead / 1,872 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`). PR #180 remains open/unmerged and still targets `main`. Observed `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; `development` HEAD `11177c3a1038ed8c5a3c4b8aff58f3d681266146`. Neither protected branch was changed.
 - Owner-gated provider sandbox approval, marketplace/POS adapter credentials and contract validation, KMS/HSM custody/rotation, legal data retention, production restore/RPO/RTO evidence, local WAMP/browser acceptance, and support/SLA remain open. See detailed finance checkpoint.
+
+
+## Financial-commercial continuation — 2026-12-30 (Stripe refund recovery)
+
+- Source/test HEAD: `acb577e8d288429dd6be9ad5e19381b37d1ac778`.
+- Stripe refund retries now reconcile every pre-existing `refund_pending` record with Stripe before any further POST, including legacy rows without a reconciliation flag. Exact refund ID, PaymentIntent, payment metadata, amount and currency are required; missing/ambiguous results remain pending without another POST. Added tests for 5xx recovery, no-evidence no-retry, and legacy pending rows.
+- Exact-head CI: Tests `52646434034` in progress on full SQLite PHPUnit suite; MySQL `52646434106` in progress on full Laravel suite; Security Audit `52646434097` and `52646442304` succeeded. No complete test pass claimed; no local Laravel suite run.
+- A defensive Vandar refund tenant-scope patch is prepared as unattached blobs and will be committed after current CI finishes.
+- Governance: `development` HEAD `0e0ac26586d67b22dba993d36c53dcb332396cf1`, `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; PR #180 remains open/unmerged targeting `main`. Feature vs development: 1871 ahead / 1876 behind, `diverged`. Protected branches untouched.
+- Owner-gated provider sandbox, tax/legal, KMS/HSM, retention, production restore/RPO/RTO, local WAMP/browser and support/SLA approvals remain open.
