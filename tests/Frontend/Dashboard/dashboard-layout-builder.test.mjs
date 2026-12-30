@@ -228,6 +228,7 @@ void test('dashboard width drag handle keeps a 44px minimum touch target on desk
 void test('dashboard handles reveal on desktop hover and keyboard focus', () => {
     assert.match(dashboardStyles, /@media \(hover:\s*hover\) and \(pointer:\s*fine\)/);
     assert.match(dashboardStyles, /\.dashboard-layout-item:hover \.dashboard-layout-drag-handle/);
+    assert.match(dashboardStyles, /\.dashboard-layout-item:hover \.dashboard-layout-visibility-handle/);
     assert.match(dashboardStyles, /\.dashboard-layout-item:focus-within \.dashboard-layout-width-handle/);
     assert.match(builder, /tabIndex=\{0\}/);
     assert.match(builder, /role="group"/);
@@ -247,4 +248,18 @@ void test('layout changes are saved automatically through the existing preferenc
     assert.match(builder, /attemptedLayoutRef/);
     assert.match(builder, /setSavedLayout\(nextLayout\)/);
     assert.doesNotMatch(builder, /onClick=\{saveLayout\}/);
+});
+
+
+void test('hideable dashboard cards remain recoverable without the editor panel', () => {
+    assert.match(builder, /const toggleHidden =/);
+    assert.match(builder, /activeProfile\\.hidden\\.filter/);
+    assert.match(builder, /dashboard-layout-visibility-handle/);
+    assert.match(builder, /dashboard-layout-hidden-menu/);
+    assert.match(builder, /hiddenItems\\.map/);
+    assert.equal(
+        locale.split("'dashboard.layout.hiddenWidgets':").length - 1,
+        5,
+        'hidden-card recovery labels must exist in all supported locales',
+    );
 });
