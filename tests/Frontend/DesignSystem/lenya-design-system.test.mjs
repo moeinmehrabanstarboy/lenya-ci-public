@@ -29,6 +29,10 @@ const liquidGlassShell = readFileSync(
     fromRoot('../../../resources/css/liquid-glass-shell.css'),
     'utf8',
 );
+const liquidGlassDashboard = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-dashboard.css'),
+    'utf8',
+);
 const appUiSystem = readFileSync(
     fromRoot('../../../resources/css/app-ui-system.css'),
     'utf8',
@@ -747,4 +751,28 @@ void test('authenticated navigation, workspace rail and mobile dock use spatial 
     assert.match(liquidGlassShell, /safe-area-inset-right/);
     assert.match(liquidGlassShell, /prefers-reduced-motion:\s*reduce/);
     assert.match(liquidGlassShell, /@supports not/);
+});
+
+
+void test('dashboard profile, workspace, statistics and activity use distinct Liquid Glass tiers', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-dashboard\.css';/);
+    for (const selector of [
+        '.dashboard-experience .dashboard-hero',
+        '.dashboard-experience .dashboard-stat-card',
+        '.dashboard-experience .dashboard-workspace-toolbar',
+        '.dashboard-experience .dashboard-workspace-item',
+        '.dashboard-experience .dashboard-profile-card',
+        '.dashboard-experience .dashboard-most-active',
+        '.dashboard-experience .dashboard-quick-access',
+        '.dashboard-experience .uac-card',
+        '.dashboard-experience .uac-stat',
+        '.dashboard-experience .uac-day',
+    ]) {
+        assert.ok(liquidGlassDashboard.includes(selector), `Missing dashboard glass selector: ${selector}`);
+    }
+    assert.match(liquidGlassDashboard, /data-selected='true'/);
+    assert.match(liquidGlassDashboard, /aria-pressed='true'/);
+    assert.match(liquidGlassDashboard, /@media \(max-width: 48rem\)/);
+    assert.match(liquidGlassDashboard, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassDashboard, /@supports not/);
 });
