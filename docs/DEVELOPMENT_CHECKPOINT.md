@@ -12878,3 +12878,16 @@ NaN
 - Added a frontend regression assertion for the centered class and rejection of the previous `text-start` class.
 - Validation: no GitHub Actions check-runs were present for the feature head at merge time; focused Node test, Oxfmt, TypeScript/build and manual WAMP/browser verification remain unverified.
 - Verified after merge: `development` points to `d97f76f8d2e5fcbe2a5ca3072463ebc625dad204`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+
+## Loyalty dashboard ambiguous tenant scope fix — 2026-12-30
+
+- Base branch: `development`; starting HEAD: `17f09894c1bd9de189eb74fd028728d247f799a8`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; left untouched.
+- Root cause: the dashboard applied an unqualified `tenant_id` / `workspace_id` filter to a joined `loyalty_memberships` query. Both joined tables also contain these columns, so MySQL raised error 1052 while building the paginator count query.
+- Fixed all three joined membership dashboard queries (member list, tier distribution and top members) by applying explicitly qualified `loyalty_memberships.tenant_id` and `loyalty_memberships.workspace_id` filters. Single-table queries continue using the existing shared scope.
+- Added a regression test that loads the dashboard and exercises the member paginator, active-member summary, top-members query and tier distribution.
+- Files changed: `app/Services/Loyalty/LoyaltyService.php`, `tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php`, and this checkpoint.
+- Validation in this GitHub-only environment: source-level checks confirm all three joined queries use the qualified scope; PHP/Pest execution and local MySQL/WAMP browser verification have not been run here. Exact-head CI must be checked before claiming the automated test passed.
+- Next: inspect CI for the implementation commit and verify `/workspaces/11/loyalty` locally.
+

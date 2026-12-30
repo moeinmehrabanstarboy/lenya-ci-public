@@ -109,6 +109,24 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_dashboard_scopes_joined_membership_queries_without_ambiguous_tenant_columns(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('Loyalty dashboard tenant scoping');
+        $workspaceId = (int) $workspace->getKey();
+        $partyId = $this->customer($owner, $workspaceId);
+        $loyalty = app(LoyaltyService::class);
+        $this->configureProgram($workspaceId, $owner);
+
+        $membershipId = $loyalty->enroll($workspaceId, $partyId, $owner);
+        $dashboard = $loyalty->dashboard($workspaceId, $owner);
+
+        $this->assertSame(1, $dashboard['members']->total());
+        $this->assertSame($membershipId, (int) $dashboard['members']->first()->id);
+        $this->assertSame(1, (int) $dashboard['summary']['members']);
+        $this->assertSame(1, $dashboard['analytics']['topMembers']->count());
+        $this->assertSame(1, $dashboard['analytics']['tierDistribution']->sum('members_count'));
+    }
+
     public function test_sale_points_are_idempotent_and_partial_returns_reverse_them_proportionally(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Loyalty return workflow');
