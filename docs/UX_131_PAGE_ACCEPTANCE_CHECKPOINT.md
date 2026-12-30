@@ -514,3 +514,13 @@ NaN
 - Current branch has only documentation updates and an Oxfmt-only test-contract formatting adjustment after the validated application harness; no merge or main change. PR #182 remains unmerged.
 - Manual human acceptance remains open: actual screen-reader use, complete keyboard-only journeys beyond the six-stop/page automated smoke, visual focus indicator review, and authenticated user/role/workspace/branch access isolation. The automated scanner is not a manual sign-off.
 - NEXT: keep main untouched; continue any remaining manual UX/accessibility/security checks separately and record their evidence before declaring the entire UX mission fully complete.
+
+
+## All-focusable accessible-name preflight added — exact retest pending — 2026-12-30
+
+- Harness commit 8b903c0b6c1d79cebb4cea4cc8c785cd008d088a adds a single DOM preflight per page that enumerates all visible, enabled keyboard-focusable candidates, selects interactive native/ARIA controls and computes accessible names via aria-labelledby, aria-label, native labels, visible text, image alt, SVG title, title, placeholder, input value and alt.
+- The report carries keyboard_interactive_name_candidates and accessible_name_issues. The strict acceptance requires zero missing names across the whole focusable interactive control inventory. This is broader than the existing six Tab stops/page keyboard-order check and does not add six or more browser round trips per component.
+- Oxfmt formatter commit e6b70867d148b38d74e01a991060037eb10350fb contains formatting-only changes to the two UX test files; formatter workflow 52680495284 succeeded.
+- Current exact-run IDs: UX131 push run 52680495249 started on the unformatted implementation commit 8b903c0; Tests dispatch 52680549068 and MySQL dispatch 52680551648 run against formatted commit e6b7086. Their final outcomes still need checking. The new UX run should also be checked on the formatted code before final closure.
+- Previous green UX artifact 18210717315 remains valid for the prior harness: 131/131 pages, 768 keyboard stops, zero name/focus/route problems, zero Axe violations, zero render/browser/overflow/blocked requests. It does not validate the new DOM-wide name preflight, which is awaiting the above retest.
+- NEXT: inspect the latest test and MySQL jobs; get a fresh UX131 run on e6b7086 and require zero accessible-name issues from the full focusable inventory, alongside all established 131-page Axe/render/route checks. No change or merge on main.
