@@ -33,6 +33,13 @@ final class DataExportService
 
     private function context(int $workspaceId, User $actor, string $permission = 'operations.view'): array
     {
+        $freshActor = User::query()->find($actor->getKey());
+
+        if (! $freshActor || $freshActor->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to build or access exports.');
+        }
+
+        $actor = $freshActor;
         $tenant = $this->currentTenant->require();
         $workspace = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
@@ -411,10 +418,30 @@ final class DataExportService
         string $processingToken,
         string $resourceKey,
         string $permission,
+        User $actor,
+        ?array $initialAllowedBranchIds,
     ): bool {
-        // A long-running export can outlive a subscription change. Recheck the
-        // selected resource (including every Workspace Bundle adapter) whenever
-        // the streaming worker renews its lease.
+        // A long-running export can outlive account, membership, permission,
+        // branch or subscription changes. Re-resolve the actor context at each
+        // heartbeat before continuing to stream tenant data.
+        [, , , $currentAllowedBranchIds] = $this->context(
+            (int) $workspace->getKey(),
+            $actor,
+            $permission,
+        );
+        $this->assertResourceScope($resourceKey, $currentAllowedBranchIds);
+
+        if (
+            ($initialAllowedBranchIds === null && $currentAllowedBranchIds !== null)
+            || (
+                $initialAllowedBranchIds !== null
+                && $currentAllowedBranchIds !== null
+                && array_diff($initialAllowedBranchIds, $currentAllowedBranchIds) !== []
+            )
+        ) {
+            throw new AuthorizationException('Branch access changed while the export was being generated.');
+        }
+
         app(DataExchangeModulePolicy::class)->assertExportResource(
             $workspace,
             $resourceKey,
@@ -547,6 +574,8 @@ final class DataExportService
                             $processingToken,
                             $resourceKey,
                             $permission,
+                            $actor,
+                            $allowedBranchIds,
                         ),
                     );
                     $sheets[] = [
@@ -575,6 +604,8 @@ final class DataExportService
                         $processingToken,
                         $resourceKey,
                         $permission,
+                        $actor,
+                        $allowedBranchIds,
                     ),
                 );
 
@@ -587,13 +618,22 @@ final class DataExportService
                     ]], $absolute);
             }
 
-            // Entitlements can change after the last 500-row heartbeat. Recheck
-            // immediately before making the private artifact downloadable.
-            app(DataExchangeModulePolicy::class)->assertExportResource(
+            // Authorization can change after the last heartbeat, including for
+            // small exports. Recheck immediately before publishing the artifact.
+            if (! $this->touchExportLease(
+                $tenant,
                 $workspace,
+                $exportId,
+                $processingToken,
                 $resourceKey,
                 $permission,
-            );
+                $actor,
+                $allowedBranchIds,
+            )) {
+                Storage::disk('local')->delete($relative);
+
+                return;
+            }
 
             $updated = DB::table('data_exports')
                 ->where('tenant_id', $tenant->getKey())

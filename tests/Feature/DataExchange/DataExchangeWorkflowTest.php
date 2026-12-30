@@ -510,6 +510,132 @@ final class DataExchangeWorkflowTest extends TestCase
         }
     }
 
+    public function test_processing_stops_before_the_next_row_when_owner_account_is_disabled_mid_job(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Mid-job import account disable');
+        $workspaceId = (int) $workspace->getKey();
+        $imports = app(DataImportService::class);
+        $file = UploadedFile::fake()->createWithContent(
+            'parties.csv',
+            "name,type,email\nFirst Active Customer,customer,first-active@example.test\nSecond Disabled Customer,customer,second-disabled@example.test\n",
+        );
+        $importId = $imports->upload(
+            $workspaceId,
+            $owner,
+            $file,
+            'parties',
+            'mid-job-import-account-disable-0001',
+        );
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+        $imports->prepare($importId);
+        app(CurrentTenant::class)->set($tenant);
+        $imports->confirm($workspaceId, $importId, $owner);
+
+        $disabled = false;
+        DB::listen(function ($query) use ($owner, &$disabled): void {
+            $sql = strtolower(ltrim((string) $query->sql));
+
+            if (! $disabled && str_starts_with($sql, 'insert into') && str_contains($sql, 'operations_parties')) {
+                DB::table('users')
+                    ->where('id', $owner->getKey())
+                    ->update(['disabled_at' => now()]);
+                $disabled = true;
+            }
+        });
+
+        try {
+            $imports->process($importId);
+            $this->fail('Import processing must stop when its owner account is disabled between rows.');
+        } catch (AuthorizationException) {
+            $this->assertTrue($disabled, 'The fixture must disable the owner after the first row is written.');
+            $this->assertDatabaseHas('operations_parties', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'name' => 'First Active Customer',
+            ]);
+            $this->assertDatabaseMissing('operations_parties', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'name' => 'Second Disabled Customer',
+            ]);
+            $this->assertDatabaseHas('data_imports', [
+                'id' => $importId,
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'status' => 'failed',
+            ]);
+        } finally {
+            $disabled = true;
+            app(CurrentTenant::class)->set($tenant);
+        }
+    }
+
+    public function test_export_is_failed_before_publish_when_owner_account_is_disabled_during_generation(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Mid-build export account disable');
+        $workspaceId = (int) $workspace->getKey();
+        app(SharedOperationsService::class)->storeParty($workspaceId, $owner, [
+            'name' => 'Export account disable customer',
+            'type' => 'customer',
+            'email' => 'export-disabled@example.test',
+        ]);
+
+        $exports = app(DataExportService::class);
+        $exportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'mid-build-export-account-disable-0001',
+        );
+
+        $disabled = false;
+        DB::listen(function ($query) use ($owner, &$disabled): void {
+            $sql = strtolower(ltrim((string) $query->sql));
+
+            if (! $disabled && str_starts_with($sql, 'select') && str_contains($sql, 'operations_parties')) {
+                DB::table('users')
+                    ->where('id', $owner->getKey())
+                    ->update(['disabled_at' => now()]);
+                $disabled = true;
+            }
+        });
+
+        try {
+            $exports->build($exportId);
+            app(CurrentTenant::class)->set($tenant);
+
+            $this->assertTrue($disabled, 'The fixture must disable the owner while export rows are read.');
+            $this->assertDatabaseHas('data_exports', [
+                'id' => $exportId,
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'status' => 'failed',
+                'file_path' => null,
+            ]);
+            Storage::disk('local')->assertDirectoryEmpty(
+                'data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/exports',
+            );
+        } finally {
+            $disabled = true;
+            app(CurrentTenant::class)->set($tenant);
+        }
+    }
+
     public function test_processing_stops_before_the_next_row_when_module_entitlement_is_revoked_mid_job(): void
     {
         Storage::fake('local');

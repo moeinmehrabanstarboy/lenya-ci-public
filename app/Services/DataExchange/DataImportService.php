@@ -1229,6 +1229,12 @@ final class DataImportService
                                 return false;
                             }
 
+                            $freshActor = $this->assertImportActorStillAuthorized(
+                                $tenant,
+                                $workspace,
+                                $actor,
+                                (string) $lockedImport->resource_key,
+                            );
                             app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $lockedImport->resource_key);
 
                             $row = DB::table('data_import_rows')
@@ -1265,7 +1271,7 @@ final class DataImportService
                             $result = $adapter->importRow(
                                 $this->operations,
                                 (int) $workspace->getKey(),
-                                $actor,
+                                $freshActor,
                                 $mapped,
                                 $duplicate,
                                 $policy,
@@ -1322,6 +1328,12 @@ final class DataImportService
                     return;
                 }
 
+                $this->assertImportActorStillAuthorized(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    (string) $lockedImport->resource_key,
+                );
                 app(DataExchangeModulePolicy::class)->assertImportResource(
                     $workspace,
                     (string) $lockedImport->resource_key,
@@ -1553,6 +1565,47 @@ final class DataImportService
                 $importId,
             );
         });
+    }
+
+    private function assertImportActorStillAuthorized(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        string $resourceKey,
+    ): User {
+        $freshActor = User::query()->find($actor->getKey());
+
+        if (! $freshActor || $freshActor->disabled_at !== null) {
+            throw new AuthorizationException('The Import owner account is no longer active.');
+        }
+
+        $tenantMembershipActive = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $freshActor->getKey())
+            ->where('status', 'active')
+            ->exists();
+        $workspaceMembership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $freshActor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        if (! $tenantMembershipActive || ! $workspaceMembership) {
+            throw new AuthorizationException('The Import owner membership is no longer active.');
+        }
+
+        $role = (string) $workspaceMembership->role;
+        $this->permissions->assert($role, 'operations.manage', (int) $workspace->getKey());
+        $this->workspaceWideAccess->assert(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $freshActor->getKey(),
+            $role,
+        );
+        app(DataExchangeModulePolicy::class)->assertImportResource($workspace, $resourceKey);
+
+        return $freshActor;
     }
 
     private function jobContext(object $import): array
