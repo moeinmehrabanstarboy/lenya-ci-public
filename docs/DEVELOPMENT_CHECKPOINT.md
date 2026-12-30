@@ -12742,3 +12742,13 @@ NaN
 - TypeScript and production build have not yet run because the broad test gate stopped first. No pass is claimed.
 - Feature branch remains isolated; main unchanged; no merge.
 
+
+
+### TypeScript and build validation handling — 2026-12-30
+
+- The latest focused run passed all three disclosure regression assertions and Oxfmt.
+- The full repository TypeScript check then failed before the production build. Inspection of the repository's existing test workflow showed it generates Wayfinder definitions before type checking; that preparation step was missing from this feature workflow.
+- Added `php artisan wayfinder:generate --with-form` before TypeScript. The build now runs even when repository-wide TypeScript reports a failure, and the final check remains failed when that baseline check is red, so the build result is not hidden or mislabeled.
+- Remaining current TypeScript diagnostics observed before Wayfinder generation included unrelated `dialogId` prop mismatches and duplicate `chequeLinked` identifiers. Recheck after generation; no such errors are changed in this feature.
+- No final build result claimed yet.
+

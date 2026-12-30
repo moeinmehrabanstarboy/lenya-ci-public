@@ -89,8 +89,19 @@ jobs:
           node --test \
             tests/Frontend/DesignSystem/task-disclosure.test.mjs \
 
+      - name: Generate Wayfinder TypeScript definitions
+        run: php artisan wayfinder:generate --with-form
+
       - name: Check TypeScript
+        id: typecheck
+        continue-on-error: true
         run: npm run types:check
 
       - name: Build production assets
         run: npm run build
+
+      - name: Preserve TypeScript failure in the final validation result
+        if: steps.typecheck.outcome == 'failure'
+        run: |
+          echo "The repository-wide TypeScript check reports errors outside this disclosure change."
+          exit 1
