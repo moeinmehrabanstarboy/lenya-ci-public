@@ -12790,3 +12790,16 @@ NaN
 - Starting `development` HEAD: `590ec240cfbac9b0471d3d7218a4147d978a2875`; fix committed directly to `development` (no feature branch or PR).
 - `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and left untouched.
 - Full `npm run build` must still be verified by CI and the local WAMP checkout; no full build pass is claimed from this static check.
+
+
+## Shared Persian date-picker modal — owner-assigned branch (2026-12-30)
+
+- Task branch: `feature/global-date-picker-modal`; base: `development` at `2f62e4e128ca0f21ceb910ed61ccaede5161e359`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; it remains untouched.
+- Scope: make the existing shared Persian calendar portal/modal the default presentation for every shared date and datetime field, replacing in-card popovers; retain the backdrop blur, selection/close animation, focus restoration, body-scroll lock, existing ISO form values and range validation.
+- Root cause confirmed: `resources/js/components/ui/persian-date-picker.tsx` already supports the modal portal, but both `PersianDateField` and `PersianDateInput` default to `popover`; only two cheque fields explicitly request the modal.
+- Initial code changes: not started in this metadata checkpoint commit.
+- Planned implementation/test files: shared date picker, `tests/Frontend/PersianCalendar/component-contract.test.mjs`, and this checkpoint.
+- Validation: pending; do not claim local tests/build/browser execution from this GitHub-only environment.
+- Integration boundary: feature branch only; no PR, merge, rebase, synchronization, or changes to `main` without a separate explicit owner instruction.
+- Next: switch the shared Persian date-field default to modal, strengthen the overlay's reduced-motion/focus behavior if needed, add targeted assertions, and update the dedicated checkpoint with exact results.

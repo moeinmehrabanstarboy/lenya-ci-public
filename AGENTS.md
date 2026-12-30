@@ -219,3 +219,10 @@ The owner authorized integration of `feature/dashboard-layout-experience` into `
 - The source branch is preserved as a historical audit/recovery ref and is no longer an active workstream.
 - Follow-up changes belong on `development` unless the project owner explicitly assigns another branch.
 - `main` remains untouched.
+
+
+## Owner-assigned shared Persian date-picker modal UX (2026-12-30)
+
+The project owner explicitly assigned the shared Persian date-picker modal refinement to `feature/global-date-picker-modal`, created from the verified `development` HEAD `2f62e4e128ca0f21ceb910ed61ccaede5161e359`. This is a narrow exception to the general frozen-`feature/*` rule and applies only to the common date-picker presentation and its focused regression coverage.
+
+All implementation, tests and recovery records for this task belong exclusively on `feature/global-date-picker-modal`. The shared Persian date picker must open a centered, viewport-level portal modal with a dimmed/blurred backdrop by default for Persian date and datetime fields; retain the existing calendar math, ISO payloads, min/max constraints, and non-Persian native locale behavior. Do not commit to `development` or `main`. Do not merge, rebase, cherry-pick, synchronize or open a PR unless the owner explicitly asks for that exact action. Preserve all existing branches and keep `main` untouched. Maintain `docs/payroll/DATE_PICKER_MODAL_CHECKPOINT.md` and append an accurate record to `docs/DEVELOPMENT_CHECKPOINT.md` after each logical step.

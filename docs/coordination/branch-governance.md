@@ -18,6 +18,9 @@ Only the following branches may receive new assistant development work:
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
 | Owner-directed Growth leads UI | Presentation-only refinement of `/admin/growth/leads` | `feature/growth-leads-layout` | No PR requested |
 | Owner-assigned Docs loading UX | Non-blocking public Docs navigation, catalog reuse and scoped validation | `feature/docs-nonblocking-loading` | Merged PR #187 (2026-12-30); source branch preserved |
+
+| Owner-assigned shared date-picker modal UX | Global Persian date selection overlay across shared form controls, including payroll time entries | `feature/global-date-picker-modal` | No PR requested; merge/integration requires separate explicit authorization |
+
 | Owner-directed announcements inbox UI | Stable announcement-card geometry across inbox filters and accessible request state | `feature/announcements-filter-card-stability` | Merged PR #191 (2026-12-30); source branch preserved |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
@@ -366,3 +369,16 @@ The owner explicitly requested integration of `feature/announcements-filter-card
 - Merged source head: `ccf93f45737af6b5ca8ce6303e400ca50534de3b`; source branch remains preserved for audit/recovery.
 - The feature is no longer an active branch exception. Follow-up implementation belongs on `development` unless explicitly reassigned.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+## Owner-assigned shared Persian date-picker modal UX (2026-12-30)
+
+The project owner explicitly assigned a shared date-picker interaction refinement to `feature/global-date-picker-modal`, created from the verified `development` HEAD `2f62e4e128ca0f21ceb910ed61ccaede5161e359`.
+
+Scope:
+- Make the shared Persian date input open its calendar in a viewport-level modal/portal rather than an in-card popover by default.
+- Keep the calendar above the application content, with a dimmed and blurred backdrop, clear close/selection behavior, and correct focus/scroll restoration.
+- Apply the behavior to all shared date and datetime form controls without changing stored ISO values, validation, date limits, or non-Persian native locale controls.
+- Cover payroll time-entry date fields and add focused regression contracts for the shared component.
+
+Keep all implementation, tests and checkpoint updates on `feature/global-date-picker-modal`. Do not commit directly to `development` or `main`; do not merge, rebase, cherry-pick, synchronize or open a PR unless the owner explicitly requests that exact next step. Preserve every existing branch and keep `main` untouched. Maintain `docs/payroll/DATE_PICKER_MODAL_CHECKPOINT.md` and append accurate progress to `docs/DEVELOPMENT_CHECKPOINT.md` after each logical step.
