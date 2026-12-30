@@ -35,3 +35,13 @@
 ## Next action
 
 Inspect exact-head GitHub Actions, repair only feature-scoped findings, and update both checkpoints with the verified results. Keep `main` untouched and do not merge without explicit authorization.
+
+## Integration and CI continuation — 2026-12-30
+
+- Pull request #191 is open, targeting `development`; no merge has occurred.
+- Normal merge synchronization commits: `5b4c3bef407dcd424ab9f227e5b8bc4eeeaf6030` (development `7a9866ce1782c1b87c95cca8a73228bb20432853`) and `15b2e5ab92c5e97998e3508a2dd7a03d71dcc6f0` (development `0341871b6c5bda6b8cfb74499925fe02c300b759`). The latest synchronization manually reconciled the concurrently updated root checkpoint.
+- Latest development observed after synchronization: `27d8235161c6be229f0355ae9208926752f898db`. Two commits since the synchronized base modify Missions / BusinessTaskCard paths; no announcements implementation/test overlap was found.
+- Security Audit on exact implementation/integration SHA `15b2e5ab92c5e97998e3508a2dd7a03d71dcc6f0` succeeded on push run `52806408615` and PR run `52806418373`.
+- Tests on that exact head remained pending (push `52806408449`, PR `52806418343`); MySQL was in progress (push `52806408447`, PR `52806418329`). Do not claim suite, build or browser validation as passed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. PR #191 is not merged.
+- Next: verify the latest PR-head Tests and MySQL workflows, then merge only after required checks pass.

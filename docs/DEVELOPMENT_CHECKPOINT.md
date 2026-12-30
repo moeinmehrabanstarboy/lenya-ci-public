@@ -12631,3 +12631,15 @@ NaN
 - Exact-head CI for implementation commit `c46bc1abe4d8e99a288935f05b71feebbb37f4d9`: Security Audit succeeded (run [52803569807](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803569807)); Tests run [52803569808](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803569808) remained pending with no jobs started at last check; Operations MySQL run [52803570682](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803570682) remained in progress. No full test/build/browser pass is claimed; local execution was unavailable.
 - `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and untouched.
 - Next: verify formatting, focused announcements contracts, TypeScript/build and available browser checks on this exact branch HEAD; record actual results before any integration proposal.
+
+## Integration and CI continuation — 2026-12-30
+
+- Pull request #191: `feature/announcements-filter-card-stability` → `development`; open, not merged.
+- Branch synchronization is recorded by normal two-parent merge commits:
+  - `5b4c3bef407dcd424ab9f227e5b8bc4eeeaf6030` merged development `7a9866ce1782c1b87c95cca8a73228bb20432853`.
+  - `15b2e5ab92c5e97998e3508a2dd7a03d71dcc6f0` merged development `0341871b6c5bda6b8cfb74499925fe02c300b759`; the concurrently appended root checkpoint was manually reconciled so the Missions checkpoint was preserved.
+- Development currently observed at `27d8235161c6be229f0355ae9208926752f898db`; its two subsequent commits change Missions / BusinessTaskCard paths and do not overlap the announcement implementation or contract test. PR mergeability was reported true; no conflict reported.
+- Exact-head security checks on `15b2e5ab92c5e97998e3508a2dd7a03d71dcc6f0` succeeded: push audit run `52806408615` and PR audit run `52806418373`.
+- Exact-head Tests runs `52806408449` (push) and `52806418343` (PR) were pending at the last observation. Operations MySQL runs `52806408447` and `52806418329` were in progress. No full test/build/browser pass is claimed yet.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+- No merge performed. Next: verify current PR-head Tests and MySQL results; merge PR #191 only after the required checks pass.
