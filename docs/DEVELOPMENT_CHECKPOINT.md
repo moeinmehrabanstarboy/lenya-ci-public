@@ -12303,16 +12303,21 @@ NaN
 
 - Work branch: `feature/lenya-media-upload-redesign`.
 - Branch creation base: `c7fd5b59ebac9e8bdcaf0244ff097be2da062822` (the observed `development` HEAD when the task began).
-- Current `development` observed later at `d2a00901e27ed4d6d4bdcab408e4060d1c46102e`; compare now reports this isolated branch 5 commits ahead / 17 behind. No rebase, merge, cherry-pick or sync was performed; keep the branch isolated until explicit approval.
+- Current `development`: `d2a00901e27ed4d6d4bdcab408e4060d1c46102e`; compare reports this isolated branch 10 commits ahead / 17 behind. No rebase, merge, cherry-pick or sync was performed; keep the branch isolated until explicit approval.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no write was made to it.
-- Latest implementation commit before this checkpoint: `ea721c8d48a943b37376b935bed1920fc6ae2398`.
+- Latest implementation commit: `9442e1222ec6829960018a79716755a68e7bfbe7`.
 - Implementation commits:
   - `f6f469ee4b02590e2e4f7211ab4030ef5ef1676b` — shared animated upload surface, shared CSS and global import.
   - `b65a3cc305dabaf1d3f332e8d7a2f75e74d3d086` — atomic multi-file Growth and article media endpoints, quota key support and PHP feature tests.
   - `3a5e641122a0f0b8125a41e3483816416e914656` — Growth library, article inline/cover, workspace branding, project-document integration and frontend contract.
   - `cb3de2c8211fa551d08da1a8c6a50f9301c9b675` — article batch markdown escaping and newline correction.
   - `ea721c8d48a943b37376b935bed1920fc6ae2398` — clear stale media-library form errors and keep file selection required.
-- Shared uploader UX: multi-selection, up to 20 files where the endpoint supports batches, drag/drop, duplicate filtering, image previews, document-type icons, removable queue entries, per-file size/type checks, progress/indeterminate state, retry/error feedback, keyboard focus treatment, responsive layout, semantic theme tokens and reduced-motion handling.
+  - `deac22b0fb912f466b1f7bb97b2049ad1526863d` — root and branch-specific checkpoint.
+  - `4a7fb74ecb63431cedd25a8365c680803c30e31b` — workspace logo upload progress feedback.
+  - `5f8d4285c54a08a4ee0d978a6252011306230474` — expose required state accessibly on the hidden picker.
+  - `6308ccb674e75a93fcb7b6ec1a8f38578548cfe0` — regression contract for accessible required semantics.
+  - `9442e1222ec6829960018a79716755a68e7bfbe7` — stable preview identity across parent progress/state re-renders.
+- Shared uploader UX: multi-selection, up to 20 files where the endpoint supports batches, drag/drop, duplicate filtering, image previews, document-type icons, removable queue entries, per-file size/type checks, progress/indeterminate state, retry/error feedback, keyboard focus treatment, responsive layout, semantic theme tokens and reduced-motion handling. Preview object URLs are kept stable when parent forms rerender with the same file selection.
 - Integrated upload surfaces:
   - Growth Media Library: batch of up to 20 private JPG/JPEG/PNG/WebP/PDF files, 10 MB per file; existing shared alt/caption and retention inputs remain.
   - Growth article inline media: batch of up to 20 JPG/PNG/WebP files; the returned assets are added to the media library and inserted into Markdown in one operation.
@@ -12320,18 +12325,36 @@ NaN
   - Workspace logo variants: one image at a time, up to 5 MB.
   - Project documents: one PDF/JPG/PNG/DOCX/XLSX file at a time, up to 20 MB, preserving the existing single-file server contract.
   - Preset avatar selection and bank CSV data import are not media-upload endpoints and were not changed.
-- Backend behavior: both Growth batch endpoints validate each file, apply the shared server quota per item, write private local assets and audit rows within one DB transaction attempt, preserve legacy single-file article response compatibility, and clean up stored paths if the batch transaction fails. `ServerUploadQuota::assertCanStore` now accepts an optional indexed validation-error key.
+- Backend behavior: both Growth batch endpoints validate each file, apply the shared server quota per item, write private local assets and audit rows within one DB transaction attempt, preserve legacy single-file article response compatibility, and clean up stored paths if the batch transaction fails. `ServerUploadQuota::assertCanStore` accepts an optional indexed validation-error key.
 - Regression coverage added:
   - `test_growth_admin_can_upload_multiple_private_media_files_in_one_batch`
   - `test_growth_media_batch_rolls_back_all_files_when_shared_quota_is_exceeded`
   - `test_article_inline_media_upload_accepts_a_batch_and_keeps_each_asset_private`
   - `test_article_inline_media_batch_uses_shared_quota_and_rolls_back_partial_storage`
-  - `tests/Frontend/Growth/media-upload-experience.test.mjs`, registered in `test:frontend:contracts`.
-- Exact-head validation:
-  - Dependency security audit run `52779330220` on code commit `cb3de2c8211fa551d08da1a8c6a50f9301c9b675`: **success**.
-  - Full Tests run `52779330114` on `cb3de2c8211fa551d08da1a8c6a50f9301c9b675`: **in progress at last observation**; its SQLite PHPUnit quality job was running.
-  - MySQL 8.4 run `52779089463` was still running against the earlier code commit `3a5e641122a0f0b8125a41e3483816416e914656`.
-  - The latest small follow-up commit `ea721c8d48a943b37376b935bed1920fc6ae2398` did not yet have a reported workflow run at checkpoint time. No test suite is claimed as passed for this latest exact HEAD.
-  - Local PHPUnit, Node contracts, TypeScript, build, browser RTL/LTR, keyboard, screen-reader and reduced-motion acceptance have not been executed in this session.
+  - `tests/Frontend/Growth/media-upload-experience.test.mjs`, registered in `test:frontend:contracts`; it checks the shared uploader, integrated surfaces, backend batch safeguards and accessible required-state behavior.
+- Exact latest-code validation for `9442e1222ec6829960018a79716755a68e7bfbe7`:
+  - GitHub Actions `operations-mysql` run `52780679212`: **in progress** at checkpoint time.
+  - GitHub Actions `tests` run `52780679172`: **pending** at checkpoint time.
+  - GitHub Actions `security-audit` run `52780679228`: **in progress** at checkpoint time.
+  - Earlier security audit on `4a7fb74ecb63431cedd25a8365c680803c30e31b`, run `52780150026`: **success**. It does not replace the exact-latest-head audit above.
+  - The earlier full SQLite test run `52780150143` was still running at last poll; its full PHPUnit step was in progress and no final result was available.
+  - Local PHPUnit, Node contracts, TypeScript, build, browser RTL/LTR, keyboard, screen-reader and reduced-motion acceptance have not been executed in this session. No suite is claimed as passed for the latest exact HEAD.
+- Files changed:
+  - `resources/js/components/media/media-upload-zone.tsx`
+  - `resources/css/media-upload.css`
+  - `resources/css/app.css`
+  - `resources/js/pages/admin/growth/media/index.tsx`
+  - `resources/js/pages/admin/growth/articles/index.tsx`
+  - `resources/js/pages/workspaces/branding/edit.tsx`
+  - `resources/js/pages/workspaces/projects/show.tsx`
+  - `app/Http/Controllers/Growth/GrowthMediaController.php`
+  - `app/Http/Controllers/Growth/PlatformArticleAdminController.php`
+  - `app/Services/Storage/ServerUploadQuota.php`
+  - `tests/Feature/Growth/GrowthMediaLibraryTest.php`
+  - `tests/Feature/Growth/PlatformArticlesTest.php`
+  - `tests/Frontend/Growth/media-upload-experience.test.mjs`
+  - `package.json`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+  - `docs/lenya-media-upload/DEVELOPMENT_CHECKPOINT.md`
 - No pull request was opened and no merge was performed.
-- Next: verify CI against the latest exact HEAD, fix any evidenced failures, perform visual/accessibility acceptance, then wait for explicit owner approval before any PR synchronization or merge.
+- Next: verify current exact-head CI results, fix only evidence-backed failures, perform visual/accessibility acceptance, then wait for explicit owner approval before any PR synchronization or merge.
