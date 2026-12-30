@@ -85,6 +85,105 @@ class VandarRefundTest extends TestCase
         }
     }
 
+    public function test_vandar_refund_request_cannot_lock_a_payment_through_another_tenant_reference(): void
+    {
+        config([
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $owner = User::factory()->create();
+        $otherOwner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $otherTenant = app(ProvisionPersonalTenant::class)->execute($otherOwner);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $tenant->subscription()->firstOrFail()->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_payment_id' => 'vandar-tenant-scope-refund-001',
+            'status' => 'paid',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
+        ]);
+
+        $forgedReference = clone $payment;
+        $forgedReference->setAttribute('tenant_id', $otherTenant->getKey());
+        Http::fake();
+
+        try {
+            app(VandarRefundService::class)->requestFullRefund($forgedReference);
+            $this->fail('A Payment ID must not be sufficient when its Tenant reference does not match.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            $this->assertDatabaseHas('payments', [
+                'id' => $payment->getKey(),
+                'tenant_id' => $tenant->getKey(),
+                'status' => 'paid',
+            ]);
+        }
+
+        Http::assertNothingSent();
+        $this->assertSame('paid', $payment->fresh()->status);
+    }
+
+    public function test_vandar_refund_callback_rejects_a_payment_number_shared_across_tenants(): void
+    {
+        $firstOwner = User::factory()->create();
+        $secondOwner = User::factory()->create();
+        $firstTenant = app(ProvisionPersonalTenant::class)->execute($firstOwner);
+        $secondTenant = app(ProvisionPersonalTenant::class)->execute($secondOwner);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $paymentNumber = 'LENYA-REFUND-DUPLICATE-CROSS-TENANT-001';
+
+        $payments = collect([
+            [$firstTenant, 'vandar-refund-duplicate-tenant-a'],
+            [$secondTenant, 'vandar-refund-duplicate-tenant-b'],
+        ])->map(fn (array $entry): Payment => Payment::query()->create([
+            'tenant_id' => $entry[0]->getKey(),
+            'subscription_id' => $entry[0]->subscription()->firstOrFail()->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_payment_id' => $entry[1],
+            'status' => 'refund_pending',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => [
+                'vandar_flow' => 'ipg',
+                'vandar_refund_payment_number' => $paymentNumber,
+                'refund_provider_status' => 'accepted_pending_bank',
+                'vandar_refund_requests' => [[
+                    'id' => 'refund-duplicate-item',
+                    'gateway_transaction_id' => '192203075699',
+                    'amount' => 1200000,
+                    'status' => 'PENDING',
+                ]],
+            ],
+        ]));
+
+        $this->post(route('payments.vandar.refund.notify'), [
+            'id' => 'vandar-refund-duplicate-callback',
+            'transaction_id' => '192203075699',
+            'amount' => '1200000',
+            'payment_number' => $paymentNumber,
+            'status' => 'DONE',
+        ])->assertStatus(422);
+
+        foreach ($payments as $payment) {
+            $fresh = $payment->fresh();
+            $this->assertSame('refund_pending', $fresh->status);
+            $this->assertSame('PENDING', $fresh->tax_snapshot['vandar_refund_requests'][0]['status']);
+        }
+
+        $this->assertSame(0, PaymentEvent::query()
+            ->whereIn('payment_id', $payments->pluck('id'))
+            ->where('event_type', 'payment.vandar_refund_item_updated')
+            ->count());
+    }
+
     public function test_vandar_refund_notifications_complete_all_refund_items_idempotently(): void
     {
         config([

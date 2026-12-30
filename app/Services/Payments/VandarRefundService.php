@@ -47,6 +47,7 @@ class VandarRefundService
         // cannot submit the same refund twice.
         $lockedPayment = DB::transaction(function () use ($payment): Payment {
             $locked = Payment::query()
+                ->where('tenant_id', $payment->tenant_id)
                 ->whereKey($payment->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -104,7 +105,11 @@ class VandarRefundService
             // A 4xx response is an explicit rejection; 5xx may be ambiguous.
             if ($response->clientError()) {
                 DB::transaction(function () use ($lockedPayment, $response): void {
-                    $current = Payment::query()->lockForUpdate()->findOrFail($lockedPayment->getKey());
+                    $current = Payment::query()
+                        ->where('tenant_id', $lockedPayment->tenant_id)
+                        ->whereKey($lockedPayment->getKey())
+                        ->lockForUpdate()
+                        ->firstOrFail();
                     if ($current->status === 'refund_pending') {
                         $current->forceFill([
                             'status' => 'refund_failed',
@@ -182,9 +187,15 @@ class VandarRefundService
                 $manualReviewReason,
             ): void {
                 $current = Payment::query()
+                    ->where('tenant_id', $lockedPayment->tenant_id)
                     ->whereKey($lockedPayment->getKey())
                     ->lockForUpdate()
                     ->firstOrFail();
+
+                if ($current->status !== 'refund_pending') {
+                    return;
+                }
+
                 $snapshot = $current->tax_snapshot ?? [];
 
                 $current->forceFill([
@@ -210,15 +221,29 @@ class VandarRefundService
             ]);
         }
 
-        $lockedPayment->forceFill([
-            'tax_snapshot' => [
-                ...($lockedPayment->tax_snapshot ?? []),
-                'vandar_refund_requests' => $normalizedRefunds,
-                'refund_provider_status' => 'accepted_pending_bank',
-                'refund_provider_total' => $refundedAmount,
-                'refund_response_received_at' => now()->toIso8601String(),
-            ],
-        ])->save();
+        DB::transaction(function () use ($lockedPayment, $normalizedRefunds, $refundedAmount): void {
+            $current = Payment::query()
+                ->where('tenant_id', $lockedPayment->tenant_id)
+                ->whereKey($lockedPayment->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // A fast provider callback may have finalized the refund before
+            // this submission response is persisted. Never overwrite it.
+            if ($current->status !== 'refund_pending') {
+                return;
+            }
+
+            $current->forceFill([
+                'tax_snapshot' => [
+                    ...($current->tax_snapshot ?? []),
+                    'vandar_refund_requests' => $normalizedRefunds,
+                    'refund_provider_status' => 'accepted_pending_bank',
+                    'refund_provider_total' => $refundedAmount,
+                    'refund_response_received_at' => now()->toIso8601String(),
+                ],
+            ])->save();
+        }, attempts: 1);
 
         // Vandar submits refunds asynchronously. Do not mark the payment refunded
         // until a provider-confirmed final status is available.
@@ -255,11 +280,22 @@ class VandarRefundService
             $status,
             $notification,
         ): Payment {
-            $payment = Payment::query()
+            $matchingPayments = Payment::query()
                 ->where('provider', 'vandar')
                 ->where('tax_snapshot->vandar_refund_payment_number', $paymentNumber)
+                ->limit(2)
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->get();
+
+            // The callback contains no tenant ID. Its random provider payment
+            // number must therefore resolve to one and only one tenant record.
+            if ($matchingPayments->count() !== 1) {
+                throw ValidationException::withMessages([
+                    'notification' => 'شناسه درخواست بازپرداخت وندار پیدا نشد یا به بیش از یک پرداخت تعلق دارد.',
+                ]);
+            }
+
+            $payment = $matchingPayments->first();
 
             $snapshot = $payment->tax_snapshot ?? [];
             $storedPaymentNumber = (string) ($snapshot['vandar_refund_payment_number'] ?? '');
@@ -427,5 +463,4 @@ class VandarRefundService
             return $payment->fresh();
         }, attempts: 1);
     }
-
 }

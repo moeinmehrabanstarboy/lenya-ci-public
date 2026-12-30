@@ -230,5 +230,4 @@ class StripeRefundTest extends TestCase
 
         $this->assertSame(['POST', 'GET'], $methods);
     }
-
 }
