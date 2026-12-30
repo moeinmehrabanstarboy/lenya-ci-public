@@ -53,7 +53,7 @@
 
 ## Hover-first layout controls — isolated follow-up (2026-12-30)
 
-- Work branch: `feature/dashboard-hover-layout-controls`, created from the latest verified `development` HEAD `dc33ff98e439c89afdca32eb02f56f2ec8af5cba`.
+- Work branch: `feature/dashboard-hover-layout-controls`, created from the latest verified `development` HEAD `9a8701728fbc5b0170bba6ebec8936a3c5999948`.
 - Removed the expanded `.dashboard-layout-editor` panel and its edit-mode toggle. Profile selection, compact profile create/delete actions and existing per-account preference storage remain.
 - Reorder and resize handles remain mounted on dashboard cards. Desktop reveal is driven by card hover or keyboard focus; mobile reveal uses a 460ms press-and-hold on a non-interactive card surface. Movement before activation cancels the hold to preserve scrolling.
 - Keyboard reorder with ArrowUp/ArrowDown and touch pointer drag remain available. Width handle still supports pointer drag and click/keyboard activation.
