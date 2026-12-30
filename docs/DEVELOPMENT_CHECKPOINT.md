@@ -13429,3 +13429,11 @@ NaN
   - Full tests: **in progress** (run `52849179618`; its quality job was still running the full SQLite PHPUnit suite, before frontend contracts/build).
   - MySQL operations: **in progress** (run `52849179572`; full MySQL Laravel suite active).
 - The above test runs were created for `058908...`, before this CSS/test-only refinement. No CI pass is claimed for branch HEAD `d7ee33...`; no local typecheck/build/browser validation was run in this connector session.
+
+### CI refresh for the shortened marker — 2026-12-30
+
+- Fresh CI was triggered by source/test refinement commit `d7ee33ac657bce376778f8fbc69f040303c7f676`, so it includes the 10% dash change:
+  - Tests run `52849628913`: **pending** at last poll.
+  - Security audit run `52849628878`: **in progress** at last poll.
+  - MySQL operations run `52849628895`: **in progress** at last poll.
+- The previous successful security audit and scanner-browser run belong to implementation commit `058908...`, not the refined source. Do not treat them as final-head CI.
