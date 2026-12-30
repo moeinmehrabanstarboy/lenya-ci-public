@@ -690,6 +690,14 @@ class ManageBranchMembers
         Workspace $workspace,
         User $actor,
     ): ?object {
+        $account = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->first(['disabled_at']);
+
+        if (! $account || $account->disabled_at !== null) {
+            return null;
+        }
+
         $hasTenantMembership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())

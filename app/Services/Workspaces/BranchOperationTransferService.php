@@ -859,7 +859,11 @@ class BranchOperationTransferService
 
     private function workspaceMembership(Tenant $tenant, Workspace $workspace, User $actor): ?object
     {
-        if ($actor->disabled_at !== null) {
+        $account = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->first(['disabled_at']);
+
+        if (! $account || $account->disabled_at !== null) {
             throw new AuthorizationException('An active account is required to access branch transfers.');
         }
 

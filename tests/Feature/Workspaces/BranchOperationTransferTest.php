@@ -28,7 +28,8 @@ class BranchOperationTransferTest extends TestCase
     public function test_disabled_account_cannot_read_branch_transfer_history_through_service(): void
     {
         [$owner, , , , $source] = $this->scenario();
-        $owner->forceFill(['disabled_at' => now()])->save();
+        DB::table('users')->where('id', $owner->getKey())->update(['disabled_at' => now()]);
+        $this->assertNull($owner->disabled_at, 'The fixture intentionally retains a stale branch-transfer User instance.');
 
         $this->expectException(AuthorizationException::class);
 
@@ -274,6 +275,39 @@ class BranchOperationTransferTest extends TestCase
         // Each lot/serial identity produces outbound and inbound events for both legs:
         // source -> transit and transit -> destination.
         $this->assertSame(12, (clone $transferEvents)->count());
+    }
+
+    public function test_disabled_branch_manager_cannot_manage_staff_through_fallback_authorization(): void
+    {
+        [$owner, , $tenant, $workspace, $source] = $this->scenario();
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+
+        $members = app(ManageBranchMembers::class);
+        $members->add($source, $owner, (int) $manager->getKey(), 'branch_manager');
+
+        $target = User::factory()->create();
+        $tenant->users()->attach($target->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($target->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $members->add($source, $owner, (int) $target->getKey(), 'employee');
+
+        DB::table('users')
+            ->where('id', $manager->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($manager->disabled_at, 'The fixture intentionally retains a stale branch-manager User instance.');
+        $this->expectException(AuthorizationException::class);
+
+        $members->update($source, $manager, $target, 'employee', 'inactive');
     }
 
     public function test_inactive_tenant_member_cannot_use_stale_branch_role_to_read_transfer_history(): void
