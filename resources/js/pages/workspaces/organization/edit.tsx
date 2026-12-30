@@ -1,7 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
 import { PageContextHeader } from '@/components/page-context-header';
-import { ArrowRight, Save } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Boxes, Palette, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -396,14 +396,19 @@ export default function EditOrganization({ workspace, organization }: Props) {
 
     return (
         <>
-            <Head title="تنظیمات سازمان" />
+            <Head title="پروفایل فضای کاری" />
             <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--organization workspace-organization-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <PageContextHeader
-                    title={<>تنظیمات سازمان</>}
-                    description={<>فضای کاری: {workspace.name}</>}
+                    title={<>پروفایل فضای کاری</>}
+                    description={
+                        <>
+                            اطلاعات هویتی و تنظیمات اصلی فضای کاری {workspace.name}
+                            را از یک مسیر مدیریت کنید.
+                        </>
+                    }
                     backAction={
                         <>
                             <Button variant="outline" asChild>
@@ -418,24 +423,87 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         </>
                     }
                     dataTourTarget="workspace-organization-overview"
-                    actions={
-                        <>
-                            <div>
-                                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                    اطلاعات هویتی، تماس، نشانی و تنظیمات محلی
-                                    سازمان را مدیریت کنید.
-                                </p>
-                            </div>
-                            <Button variant="outline" asChild>
-                                <Link
-                                    href={`/workspaces/${workspace.id}/branding`}
-                                >
-                                    هویت برند
-                                </Link>
-                            </Button>
-                        </>
-                    }
                 ></PageContextHeader>
+
+                <section
+                    id="workspace-profile-management"
+                    aria-labelledby="workspace-profile-management-title"
+                    className="relative isolate overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-sm"
+                >
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-l from-primary/10 via-transparent to-violet-500/10"
+                    />
+                    <div className="relative space-y-5 p-4 sm:p-6">
+                        <div className="space-y-1">
+                            <p className="text-xs font-semibold tracking-wide text-primary">
+                                WORKSPACE PROFILE
+                            </p>
+                            <h2
+                                id="workspace-profile-management-title"
+                                className="text-lg font-bold tracking-tight text-foreground"
+                            >
+                                مدیریت هویت و امکانات کسب‌وکار
+                            </h2>
+                            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+                                ظاهر برند و قابلیت‌های تخصصی فضای کاری را از
+                                این بخش مدیریت کنید.
+                            </p>
+                        </div>
+
+                        <div className="grid gap-3 md:grid-cols-2">
+                            <Link
+                                href={`/workspaces/${workspace.id}/branding`}
+                                className="group flex min-h-36 items-center gap-4 rounded-2xl border border-border/70 bg-background/85 p-4 text-start shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            >
+                                <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-primary/15 bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+                                    <Palette aria-hidden="true" className="size-6" />
+                                </span>
+                                <span className="min-w-0 flex-1 space-y-1">
+                                    <span className="block font-semibold text-foreground">
+                                        هویت برند
+                                    </span>
+                                    <span className="block text-sm leading-6 text-muted-foreground">
+                                        نام نمایشی، نشان و اطلاعاتی که برند
+                                        کسب‌وکار شما را معرفی می‌کنند.
+                                    </span>
+                                    <span className="inline-flex items-center gap-2 pt-2 text-sm font-semibold text-primary">
+                                        مدیریت هویت برند
+                                        <ArrowLeft
+                                            aria-hidden="true"
+                                            className="size-4 transition-transform group-hover:-translate-x-1"
+                                        />
+                                    </span>
+                                </span>
+                            </Link>
+
+                            <Link
+                                href={`/workspaces/${workspace.id}/industry-pack`}
+                                className="group flex min-h-36 items-center gap-4 rounded-2xl border border-border/70 bg-background/85 p-4 text-start shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            >
+                                <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-violet-500/15 bg-violet-500/10 text-violet-600 dark:text-violet-300 transition-colors group-hover:bg-violet-500/15">
+                                    <Boxes aria-hidden="true" className="size-6" />
+                                </span>
+                                <span className="min-w-0 flex-1 space-y-1">
+                                    <span className="block font-semibold text-foreground">
+                                        بسته تخصصی فعالیت
+                                    </span>
+                                    <span className="block text-sm leading-6 text-muted-foreground">
+                                        ماژول‌ها، تنظیمات و قابلیت‌های متناسب
+                                        با حوزه فعالیت فضای کاری.
+                                    </span>
+                                    <span className="inline-flex items-center gap-2 pt-2 text-sm font-semibold text-primary">
+                                        مدیریت بسته تخصصی
+                                        <ArrowLeft
+                                            aria-hidden="true"
+                                            className="size-4 transition-transform group-hover:-translate-x-1"
+                                        />
+                                    </span>
+                                </span>
+                            </Link>
+                        </div>
+                    </div>
+                </section>
 
                 <form
                     id="organization-update-form"

@@ -41,7 +41,7 @@ type LauncherDragState = {
     velocityY: number;
 };
 
-const launcherPositionStorageKey = 'lenya.ai.flame-launcher.position.v1';
+const launcherPositionStorageKey = 'lenya.ai.flame-launcher.position.v2';
 
 function AssistantLauncher() {
     const { url } = usePage();
@@ -432,7 +432,7 @@ function AssistantLauncher() {
     const launcher = (
         <div
             ref={launcherRef}
-            className="flame-assistant-launcher fixed right-1 bottom-1 sm:right-3 sm:bottom-2"
+            className="flame-assistant-launcher fixed right-2 top-1/2 sm:right-4"
             data-dragging={dragging ? 'true' : 'false'}
             data-throwing={throwing ? 'true' : 'false'}
             style={
@@ -444,8 +444,9 @@ function AssistantLauncher() {
                               top: `${launcherPosition.y}px`,
                               right: 'auto',
                               bottom: 'auto',
+                              transform: 'none',
                           }
-                        : {}),
+                        : { transform: 'translateY(-50%)' }),
                 } satisfies CSSProperties
             }
             onPointerDown={handleLauncherPointerDown}

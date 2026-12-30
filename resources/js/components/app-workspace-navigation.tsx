@@ -429,23 +429,6 @@ export function AppWorkspaceNavigation({
                 )}
             </div>
 
-            {!collapsed && activeWorkspace?.type === 'business' && (
-                <div className="flex flex-col gap-2 px-3 pt-2">
-                    <Link
-                        href={`/workspaces/${activeWorkspace.id}/industry-pack`}
-                        className="inline-flex min-h-11 w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:bg-accent/50 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                    >
-                        {translate(locale, 'navigation.industryPackManagement')}
-                    </Link>
-                    <Link
-                        href={`/workspaces/${activeWorkspace.id}/branding`}
-                        className="inline-flex min-h-11 w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:bg-accent/50 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                    >
-                        {translate(locale, 'navigation.brandIdentity')}
-                    </Link>
-                </div>
-            )}
-
             <div className="lenya-workspace-nav-overview">
                 <button
                     type="button"
