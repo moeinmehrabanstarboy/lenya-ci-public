@@ -12288,7 +12288,7 @@ NaN
 ## Media upload experience — 2026-12-30
 
 - Active feature branch: feature/media-upload-experience.
-- Current feature HEAD: 0d50564527b8d6cc66c118697a9c69ecc79fe2af. The branch was created from development SHA 98bc62282851a657c734dea89bfe87ba4d12a34a.
+- Latest implementation/test commit: 0d50564527b8d6cc66c118697a9c69ecc79fe2af. The branch was created from development SHA 98bc62282851a657c734dea89bfe87ba4d12a34a. A checkpoint-only documentation commit followed it.
 - Protected main last verified at 0339f608ea3055254128e7008210a1311838a14d. No main commit, push, merge, rebase or PR was made.
 - Current development HEAD: 21529b3c553d62cc460960773f041d2b5bb2b3df. It has advanced independently; the feature branch remains isolated. GitHub compare currently reports 9 commits ahead and 15 behind, with merge base 98bc62282851a657c734dea89bfe87ba4d12a34a. No development commits were copied, rebased or merged into the feature branch.
 - Added a shared MediaDropzone with multi-file selection, MIME/extension and size validation, duplicate filtering, configurable limits, drag/drop, safe object-URL previews and cleanup, individual removal, accessible grouping/status/progress, responsive presentation, entry/hover/drag motion, and reduced-motion support.
