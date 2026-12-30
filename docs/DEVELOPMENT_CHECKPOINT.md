@@ -12887,3 +12887,13 @@ NaN
 - Latest observed `development`: `9b1ace3570234c8abad4ddfdcbbc8874013cd908`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
 - No pull request was opened; no merge, rebase, branch deletion or direct development/main changes were made.
 - Next: refresh exact-head CI results; investigate and fix only task-related failures, then perform WAMP/browser acceptance after the feature branch is brought current through an explicitly authorized integration process.
+
+
+### Payroll onboarding CI status refresh — 2026-12-30
+
+- Rechecked workflow runs attached to implementation/test commit `d837e910f553155479360d618e06beed530a0eea`.
+- Security Audit run `52825187375`: **success**; setup, Composer audit and npm audit all completed successfully.
+- Tests run `52825187277`: quality job `163521142358` **in progress**. PHP/Node setup, Composer installation, Laravel environment preparation, runtime route inventory and Inertia page inventory completed successfully. At last poll it was validating the AI load-test tooling; the full SQLite PHPUnit, frontend contract and build stages had not yet run.
+- Operations MySQL run `52825187316`: MySQL container initialization, checkout, PHP setup and application dependency installation succeeded; MySQL 8.4 migrations were **in progress**. Full MySQL suite and rollback/reapply validation had not yet run.
+- No PHPUnit, frontend contract, production build, or MySQL suite pass is claimed at this refresh. Local WAMP/manual browser acceptance remains open.
+- Latest branch ref includes documentation refresh commit `e02d256ffcb59bf6c1e8732da7874c6d4186296d`; implementation/test code remains at `d837e910f553155479360d618e06beed530a0eea`.
