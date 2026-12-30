@@ -319,7 +319,7 @@
 - Acceptance status remains **PARTIAL / IN PROGRESS**. Next action: inspect the final per-page artifact from `52645957451` after completion; apply only evidence-backed mount/Axe fixes, then rerun the 131-page workflow on a stable development head. Finish test and migration workflows, update this checkpoint with actual results, and complete route/service authorization, tenant/branch isolation, keyboard/focus and manual screen-reader acceptance. Automated Axe does not replace manual assistive-technology testing.
 - Continue only on `development`. Do not merge PR #182, rebase or change `main` without explicit authorization.
 
-## Exact-head UX continuation — `ec2890a6` / current tip `bc6ac02e` — 2026-12-30
+## Exact-head UX continuation — `ec2890a6` / current tip `101aed94` (docs-only checkpoint) — 2026-12-30
 
 - Current branch: `development`, tip `bc6ac02e2840ea656fee8f919ea0e764222067ef`; protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Latest changes after the validated code SHA `ec2890a6` are scanner/checkpoint-only and do not alter UX runtime code.
 - Historical browser report `52648635683` on SHA `79c5136d` mounted 131/131 components and reported zero runtime errors and zero overflow, but still had 41 Axe findings (37 contrast, 4 scroll-region keyboard focus). Shared contrast, dark-theme and keyboard-scroll fixes were committed in `cfacdacb`.
