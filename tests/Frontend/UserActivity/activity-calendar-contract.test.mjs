@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
+import * as ts from 'typescript';
 
 const root = process.cwd();
 const read = (...parts) => readFileSync(join(root, ...parts), 'utf8');
@@ -146,6 +147,7 @@ void test('activity calendar messages and event labels exist in all supported lo
         'activity.calendar.range.365',
         'activity.calendar.range.aria',
         'activity.calendar.aria',
+        'activity.calendar.keyboardInstructions',
         'activity.calendar.loading',
         'activity.calendar.error',
         'activity.calendar.retry',
@@ -257,4 +259,53 @@ void test('legacy date formatters follow the application lang attribute globally
     assert.ok(calendar.includes('locale,'));
     assert.ok(declarations.includes('locale?: string'));
     assert.ok(blade.includes("app()->getLocale() === 'fa' ? 'rtl' : 'ltr'"));
+});
+
+
+void test('activity calendar uses a single tab stop and announces its keyboard controls', () => {
+    const component = read('resources/js/components/UserActivityCalendar.tsx');
+
+    assert.match(component, /role="group"/);
+    assert.match(component, /aria-describedby="uac-calendar-keyboard-help"/);
+    assert.match(component, /activity\.calendar\.keyboardInstructions/);
+    assert.match(component, /tabIndex=\{[\s\S]*calendarTabStopDate === day\.date[\s\S]*\? 0[\s\S]*:\s*-1/);
+    assert.match(component, /onFocus=\{\(\) => setFocusedDate\(day\.date\)\}/);
+    assert.match(component, /handleCalendarDayKeyDown\(event, day\.date\)/);
+    assert.match(component, /aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"/);
+});
+
+void test('activity calendar keyboard movement respects locale weeks and date boundaries', async () => {
+    const helperSource = read('resources/js/lib/activity-calendar-keyboard.ts');
+    const transpiled = ts.transpileModule(helperSource, {
+        compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+        },
+    });
+    const moduleUrl =
+        'data:text/javascript;base64,' +
+        Buffer.from(transpiled.outputText).toString('base64');
+    const { getActivityCalendarKeyboardTarget } = await import(moduleUrl);
+    const from = '2026-01-01';
+    const to = '2027-12-31';
+    const move = (key, locale = 'en', date = '2026-12-29') =>
+        getActivityCalendarKeyboardTarget(date, key, locale, from, to);
+
+    assert.equal(move('ArrowLeft'), '2026-12-28');
+    assert.equal(move('ArrowRight'), '2026-12-30');
+    assert.equal(move('ArrowUp'), '2026-12-22');
+    assert.equal(move('ArrowDown'), '2027-01-05');
+    assert.equal(move('Home'), '2026-12-28');
+    assert.equal(move('End'), '2027-01-03');
+    assert.equal(move('Home', 'fa'), '2026-12-26');
+    assert.equal(move('End', 'fa'), '2027-01-01');
+    assert.equal(
+        getActivityCalendarKeyboardTarget(from, 'ArrowLeft', 'en', from, to),
+        from,
+    );
+    assert.equal(
+        getActivityCalendarKeyboardTarget(to, 'ArrowRight', 'en', from, to),
+        to,
+    );
+    assert.equal(move('Escape'), null);
 });

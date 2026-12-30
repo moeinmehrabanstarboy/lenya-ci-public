@@ -8,7 +8,12 @@ import {
     RefreshCw,
     X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import {
+    useEffect,
+    useMemo,
+    useState,
+    type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 
 import '../../css/user-activity-calendar.css';
 import {
@@ -18,6 +23,7 @@ import {
     translate,
     type LenyaLocale,
 } from '@/lib/locale';
+import { getActivityCalendarKeyboardTarget } from '@/lib/activity-calendar-keyboard';
 
 type ActivityTypeCount = {
     key: string;
@@ -356,6 +362,7 @@ export default function UserActivityCalendar({
     const [error, setError] = useState(false);
     const [retry, setRetry] = useState(0);
     const [selectedDate, setSelectedDate] = useState<string | null>(null);
+    const [focusedDate, setFocusedDate] = useState<string | null>(null);
     const [details, setDetails] = useState<DayDetails | null>(null);
     const [detailsLoading, setDetailsLoading] = useState(false);
     const [detailsError, setDetailsError] = useState(false);
@@ -455,6 +462,36 @@ export default function UserActivityCalendar({
         () => buildWeeks(dates.from, dates.to, byDate, locale),
         [dates.from, dates.to, byDate, locale],
     );
+    const calendarTabStopDate =
+        focusedDate !== null &&
+        focusedDate >= dates.from &&
+        focusedDate <= dates.to
+            ? focusedDate
+            : selectedDate !== null &&
+                selectedDate >= dates.from &&
+                selectedDate <= dates.to
+              ? selectedDate
+              : dates.to;
+
+    const handleCalendarDayKeyDown = (
+        event: ReactKeyboardEvent<HTMLButtonElement>,
+        dayDate: string,
+    ) => {
+        const targetDate = getActivityCalendarKeyboardTarget(
+            dayDate,
+            event.key,
+            locale,
+            dates.from,
+            dates.to,
+        );
+        if (targetDate === null) return;
+
+        event.preventDefault();
+        if (targetDate === dayDate) return;
+
+        setFocusedDate(targetDate);
+        document.getElementById(`uac-day-${targetDate}`)?.focus();
+    };
     const summary = calendar?.summary;
     const empty =
         !loading &&
@@ -622,8 +659,19 @@ export default function UserActivityCalendar({
                 <>
                     <div
                         className="uac-calendar-scroll"
+                        role="group"
                         aria-label={translate(locale, 'activity.calendar.aria')}
+                        aria-describedby="uac-calendar-keyboard-help"
                     >
+                        <span
+                            id="uac-calendar-keyboard-help"
+                            className="sr-only"
+                        >
+                            {translate(
+                                locale,
+                                'activity.calendar.keyboardInstructions',
+                            )}
+                        </span>
                         <div className="uac-calendar-grid" dir="ltr">
                             <div
                                 className="uac-weekday-labels"
@@ -647,8 +695,21 @@ export default function UserActivityCalendar({
                                             {week.map((day) => (
                                                 <button
                                                     key={day.date}
+                                                    id={`uac-day-${day.date}`}
                                                     type="button"
                                                     className="uac-day"
+                                                    tabIndex={
+                                                        day.inRange &&
+                                                        calendar?.setupRequired !== true &&
+                                                        calendarTabStopDate === day.date
+                                                            ? 0
+                                                            : -1
+                                                    }
+                                                    aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
+                                                    onFocus={() => setFocusedDate(day.date)}
+                                                    onKeyDown={(event) =>
+                                                        handleCalendarDayKeyDown(event, day.date)
+                                                    }
                                                     data-level={day.level}
                                                     data-outside={
                                                         !day.inRange
@@ -753,11 +814,10 @@ export default function UserActivityCalendar({
                                                               )
                                                             : undefined
                                                     }
-                                                    onClick={() =>
-                                                        setSelectedDate(
-                                                            day.date,
-                                                        )
-                                                    }
+                                                    onClick={() => {
+                                                        setFocusedDate(day.date);
+                                                        setSelectedDate(day.date);
+                                                    }}
                                                 />
                                             ))}
                                         </div>
