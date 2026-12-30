@@ -138,7 +138,7 @@ jobs:
           set -euo pipefail
           cat > /tmp/merge-php-methods.php <<'PHP'
           <?php
-          function bodyEnd(string $source, int $open): int {
+          function bodyEnd(string $source, int $open, string $methodName): int {
               $tokens = token_get_all($source);
               $offset = 0;
               $depth = 0;
@@ -162,7 +162,7 @@ jobs:
                   }
                   $offset += strlen($value);
               }
-              throw new RuntimeException("Could not find tokenized method closing brace.");
+              throw new RuntimeException("Could not find tokenized method closing brace: ".$methodName." (open=".$open.", depth=".$depth.")");
           }
           function methods(string $source): array {
               $pattern = '/^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/m';
@@ -183,7 +183,7 @@ jobs:
                       $offset += strlen($value);
                   }
                   if ($open === null) throw new RuntimeException("Missing method body: ".$name);
-                  $end = bodyEnd($source, $open);
+                  $end = bodyEnd($source, $open, $name);
                   $result[$name] = substr($source, $start, $end - $start);
               }
               return $result;
