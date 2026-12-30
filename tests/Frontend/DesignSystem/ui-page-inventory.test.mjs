@@ -588,12 +588,10 @@ await test('UX131 typed browser fixtures preserve safe canonical data for all al
     assert.deepEqual(restaurant.restaurantInventory.recipes, []);
 
     const branches =
-        fixtureDocument.pages['resources/js/pages/workspaces/branches/index.tsx']
-            .props;
-    assert.equal(
-        branches.workspace.organization,
-        'سازمان آزمایشی پذیرش UX',
-    );
+        fixtureDocument.pages[
+            'resources/js/pages/workspaces/branches/index.tsx'
+        ].props;
+    assert.equal(branches.workspace.organization, 'سازمان آزمایشی پذیرش UX');
 
     const chequeAging =
         fixtureDocument.pages['resources/js/pages/workspaces/cheques/aging.tsx']
@@ -611,8 +609,9 @@ await test('UX131 typed browser fixtures preserve safe canonical data for all al
     assert.equal(recurring.timezoneDefault, 'Asia/Tehran');
 
     const dataImport =
-        fixtureDocument.pages['resources/js/pages/workspaces/data-exchange/import.tsx']
-            .props;
+        fixtureDocument.pages[
+            'resources/js/pages/workspaces/data-exchange/import.tsx'
+        ].props;
     assert.equal(dataImport.rows[0].source_data, '{}');
     assert.equal(dataImport.rows[0].errors, '{}');
 });

@@ -682,7 +682,11 @@ for (const { number, pagePath } of inventoryPages) {
 
 const fixtureOverrides = {
     'resources/js/pages/verticals/gaming/live/index.tsx': {
-        workspace: { id: 131, name: 'فضای کاری آزمایشی پذیرش', currency: 'IRR' },
+        workspace: {
+            id: 131,
+            name: 'فضای کاری آزمایشی پذیرش',
+            currency: 'IRR',
+        },
         branch: { id: 131, name: 'شعبه آزمایشی' },
         branches: [],
         stations: [],
@@ -704,7 +708,12 @@ const fixtureOverrides = {
         pageMode: 'all',
     },
     'resources/js/pages/verticals/hospitality/live/index.tsx': {
-        workspace: { id: 131, name: 'فضای کاری آزمایشی پذیرش', currency: 'IRR', timezone: 'Asia/Tehran' },
+        workspace: {
+            id: 131,
+            name: 'فضای کاری آزمایشی پذیرش',
+            currency: 'IRR',
+            timezone: 'Asia/Tehran',
+        },
         branch: { id: 131, name: 'شعبه آزمایشی' },
         availableBranches: [],
         canManage: false,
@@ -724,7 +733,11 @@ const fixtureOverrides = {
         locale: 'fa',
     },
     'resources/js/pages/verticals/restaurant/live/index.tsx': {
-        workspace: { id: 131, name: 'فضای کاری آزمایشی پذیرش', currency: 'IRR' },
+        workspace: {
+            id: 131,
+            name: 'فضای کاری آزمایشی پذیرش',
+            currency: 'IRR',
+        },
         branch: { id: 131, name: 'شعبه آزمایشی' },
         availableBranches: [],
         menuCategories: [],
@@ -754,7 +767,11 @@ const fixtureOverrides = {
         pageMode: 'all',
     },
     'resources/js/pages/workspaces/branches/index.tsx': {
-        workspace: { id: 131, name: 'فضای کاری آزمایشی پذیرش', organization: 'سازمان آزمایشی پذیرش UX' },
+        workspace: {
+            id: 131,
+            name: 'فضای کاری آزمایشی پذیرش',
+            organization: 'سازمان آزمایشی پذیرش UX',
+        },
         branches: {
             data: [],
             current_page: 1,
@@ -774,7 +791,12 @@ const fixtureOverrides = {
         filters: { search: '', status: 'all', per_page: 15 },
     },
     'resources/js/pages/workspaces/branches/transfers/index.tsx': {
-        branch: { id: 131, name: 'شعبه آزمایشی', code: 'QA-131', workspace_id: 131 },
+        branch: {
+            id: 131,
+            name: 'شعبه آزمایشی',
+            code: 'QA-131',
+            workspace_id: 131,
+        },
         transfers: {
             data: [],
             current_page: 1,
@@ -822,9 +844,25 @@ const fixtureOverrides = {
             rows_skipped: 0,
             error_message: null,
         },
-        preview: { headers: ['name'], sample: [['داده آزمایشی']], sample_count: 1 },
-        resource: { label: 'مشتریان', fields: { name: 'نام' }, required: ['name'] },
-        rows: [{ id: 131, row_number: 1, source_data: '{}', errors: '{}', status: 'valid' }],
+        preview: {
+            headers: ['name'],
+            sample: [['داده آزمایشی']],
+            sample_count: 1,
+        },
+        resource: {
+            label: 'مشتریان',
+            fields: { name: 'نام' },
+            required: ['name'],
+        },
+        rows: [
+            {
+                id: 131,
+                row_number: 1,
+                source_data: '{}',
+                errors: '{}',
+                status: 'valid',
+            },
+        ],
         mapping: {},
         options: { duplicate_policy: 'skip' },
         flash: {},
@@ -859,7 +897,10 @@ for (const [pagePath, overrides] of Object.entries(fixtureOverrides)) {
     const page = pages[pagePath];
 
     if (!page) {
-        throw new Error('UX131 fixture override references a page outside the inventory: ' + pagePath);
+        throw new Error(
+            'UX131 fixture override references a page outside the inventory: ' +
+                pagePath,
+        );
     }
 
     page.props = { ...page.props, ...overrides };
@@ -867,23 +908,40 @@ for (const [pagePath, overrides] of Object.entries(fixtureOverrides)) {
 }
 
 const canonicalAliases = {
-    'resources/js/pages/verticals/gaming/index.tsx': 'resources/js/pages/verticals/gaming/live/index.tsx',
-    'resources/js/pages/verticals/gaming/services/index.tsx': 'resources/js/pages/verticals/gaming/live/index.tsx',
-    'resources/js/pages/verticals/gaming/sessions/index.tsx': 'resources/js/pages/verticals/gaming/live/index.tsx',
-    'resources/js/pages/verticals/gaming/stations/index.tsx': 'resources/js/pages/verticals/gaming/live/index.tsx',
-    'resources/js/pages/verticals/gaming/tariffs/index.tsx': 'resources/js/pages/verticals/gaming/live/index.tsx',
-    'resources/js/pages/verticals/hospitality/check-in/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
-    'resources/js/pages/verticals/hospitality/folio/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
-    'resources/js/pages/verticals/hospitality/housekeeping/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
-    'resources/js/pages/verticals/hospitality/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
-    'resources/js/pages/verticals/hospitality/rates/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
-    'resources/js/pages/verticals/hospitality/reservations/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
-    'resources/js/pages/verticals/hospitality/room-types/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
-    'resources/js/pages/verticals/hospitality/rooms/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
-    'resources/js/pages/verticals/restaurant/billing/index.tsx': 'resources/js/pages/verticals/restaurant/live/index.tsx',
-    'resources/js/pages/verticals/restaurant/floor/index.tsx': 'resources/js/pages/verticals/restaurant/live/index.tsx',
-    'resources/js/pages/verticals/restaurant/index.tsx': 'resources/js/pages/verticals/restaurant/live/index.tsx',
-    'resources/js/pages/verticals/restaurant/menu/index.tsx': 'resources/js/pages/verticals/restaurant/live/index.tsx',
+    'resources/js/pages/verticals/gaming/index.tsx':
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+    'resources/js/pages/verticals/gaming/services/index.tsx':
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+    'resources/js/pages/verticals/gaming/sessions/index.tsx':
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+    'resources/js/pages/verticals/gaming/stations/index.tsx':
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+    'resources/js/pages/verticals/gaming/tariffs/index.tsx':
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/check-in/index.tsx':
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/folio/index.tsx':
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/housekeeping/index.tsx':
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/index.tsx':
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/rates/index.tsx':
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/reservations/index.tsx':
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/room-types/index.tsx':
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/rooms/index.tsx':
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/restaurant/billing/index.tsx':
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+    'resources/js/pages/verticals/restaurant/floor/index.tsx':
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+    'resources/js/pages/verticals/restaurant/index.tsx':
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+    'resources/js/pages/verticals/restaurant/menu/index.tsx':
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
 };
 
 for (const [aliasPath, canonicalPath] of Object.entries(canonicalAliases)) {
