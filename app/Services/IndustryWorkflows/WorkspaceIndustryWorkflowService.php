@@ -4796,6 +4796,310 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /**
+     * Return active resources only for the current branch.
+     */
+    private function autoServiceResources(Tenant $tenant, Workspace $workspace, Branch $branch): Collection
+    {
+        return DB::table('industry_auto_service_resources')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('is_active', true)
+            ->orderBy('resource_type')
+            ->orderBy('name')
+            ->get([
+                'id', 'resource_type', 'code', 'name', 'capacity_units',
+                'weekly_schedule', 'calendar_configured_at',
+            ]);
+    }
+
+    /** @param array<string,mixed> $definition */
+    private function applyAutoServiceResourceOptions(array &$definition, Collection $resources): void
+    {
+        foreach ([
+            'service_bay' => 'service_bay_resource_id',
+            'technician' => 'technician_resource_id',
+        ] as $resourceType => $fieldKey) {
+            $matching = $resources->where('resource_type', $resourceType);
+            $options = $matching->map(static fn ($resource): string => (string) $resource->id)->values()->all();
+            $labels = $matching->mapWithKeys(static fn ($resource): array => [
+                (string) $resource->id => (string) $resource->name,
+            ])->all();
+
+            if (isset($definition['record_types']['service_order']['fields'][$fieldKey])) {
+                $definition['record_types']['service_order']['fields'][$fieldKey]['options'] = $options;
+                $definition['record_types']['service_order']['fields'][$fieldKey]['option_labels'] = $labels;
+            }
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $details
+     */
+    private function assertAutoServiceResourceAvailability(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        array $details,
+        string $scheduledAt,
+        int $durationMinutes,
+        ?int $excludeItemId,
+    ): bool {
+        $resources = DB::table('industry_auto_service_resources')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
+
+        // Preserve the text-based compatibility path until a branch registers
+        // at least one resource in the new capacity registry.
+        if ($resources->isEmpty()) {
+            return false;
+        }
+
+        $start = CarbonImmutable::parse($scheduledAt);
+        $end = $start->addMinutes($durationMinutes);
+        if ($end->toDateString() !== $start->toDateString()) {
+            throw ValidationException::withMessages([
+                'details.duration_minutes' => 'رزرو سرویس باید در همان روز کاری پایان یابد؛ بازه‌های شیفت را جداگانه تنظیم کنید.',
+            ]);
+        }
+
+        $fieldByType = [
+            'service_bay' => 'service_bay_resource_id',
+            'technician' => 'technician_resource_id',
+        ];
+        $selectedResources = [];
+        foreach ($resources->pluck('resource_type')->unique() as $resourceType) {
+            $field = $fieldByType[(string) $resourceType] ?? null;
+            if ($field === null) {
+                continue;
+            }
+
+            $resourceId = filter_var($details[$field] ?? null, FILTER_VALIDATE_INT);
+            if ($resourceId === false || $resourceId < 1) {
+                throw ValidationException::withMessages([
+                    'details.'.$field => 'برای برنامه‌ریزی دقیق، یک منبع فعال از همین شعبه انتخاب کنید.',
+                ]);
+            }
+
+            $resource = DB::table('industry_auto_service_resources')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('resource_type', $resourceType)
+                ->where('id', (int) $resourceId)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $resource) {
+                throw ValidationException::withMessages([
+                    'details.'.$field => 'منبع انتخاب‌شده فعال یا متعلق به همین شعبه نیست.',
+                ]);
+            }
+            if ($resource->calendar_configured_at === null) {
+                throw ValidationException::withMessages([
+                    'details.'.$field => 'تقویم کاری این منبع هنوز تنظیم نشده است.',
+                ]);
+            }
+
+            $weekly = is_array($resource->weekly_schedule)
+                ? $resource->weekly_schedule
+                : (json_decode((string) $resource->weekly_schedule, true) ?: []);
+            $weekday = (int) $start->dayOfWeekIso;
+            $day = collect($weekly)->first(
+                static fn ($entry): bool => (int) ($entry['weekday'] ?? 0) === $weekday,
+            );
+
+            if (! is_array($day) || ! ($day['is_working_day'] ?? false)) {
+                throw ValidationException::withMessages([
+                    'details.scheduled_at' => 'منبع انتخاب‌شده در روز موردنظر طبق تقویم هفتگی فعال نیست.',
+                ]);
+            }
+
+            if (! $this->autoServiceWindowContains($day['shift_windows'] ?? [], $start, $end)) {
+                throw ValidationException::withMessages([
+                    'details.scheduled_at' => 'زمان سرویس باید به‌طور کامل داخل یکی از بازه‌های شیفت منبع قرار بگیرد.',
+                ]);
+            }
+
+            $selectedResources[] = [
+                'id' => (int) $resource->id,
+                'field' => $field,
+                'capacity_units' => (int) $resource->capacity_units,
+            ];
+        }
+
+        // All active bookings are read under the Workspace write lock; a new
+        // booking cannot race another request past this capacity count.
+        $record = IndustryWorkflowCatalog::forRecordType('auto_service', 'service_order');
+        $nonBlocking = ['cancelled', 'delivered'];
+        $blockingStatuses = array_values(array_diff(array_keys($record['statuses']), $nonBlocking));
+        $candidates = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('domain_key', 'auto_service')
+            ->where('record_type', 'service_order')
+            ->whereIn('status', $blockingStatuses)
+            ->whereNotNull('scheduled_at')
+            ->where('scheduled_at', '<', $end)
+            ->where('scheduled_at', '>=', $start->subHours(24))
+            ->when($excludeItemId !== null, static fn ($query) => $query->where('id', '<>', $excludeItemId))
+            ->orderBy('scheduled_at')
+            ->lockForUpdate()
+            ->get(['id', 'scheduled_at', 'details']);
+
+        foreach ($selectedResources as $resource) {
+            $overlapping = 0;
+            foreach ($candidates as $candidate) {
+                $candidateDetails = is_array($candidate->details) ? $candidate->details : [];
+                if ((int) ($candidateDetails[$resource['field']] ?? 0) !== $resource['id']) {
+                    continue;
+                }
+
+                $candidateStart = CarbonImmutable::parse($candidate->scheduled_at);
+                $candidateDuration = (int) ($candidateDetails['duration_minutes'] ?? 0);
+                if ($candidateDuration < 1) {
+                    continue;
+                }
+                $candidateEnd = $candidateStart->addMinutes($candidateDuration);
+                if ($candidateStart->lt($end) && $candidateEnd->gt($start)) {
+                    $overlapping++;
+                }
+            }
+
+            if ($overlapping >= $resource['capacity_units']) {
+                throw ValidationException::withMessages([
+                    'details.'.$resource['field'] => 'ظرفیت هم‌زمان منبع انتخاب‌شده در این بازه تکمیل است.',
+                ]);
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param array<int,mixed> $windows
+     */
+    private function autoServiceWindowContains(
+        mixed $windows,
+        CarbonImmutable $start,
+        CarbonImmutable $end,
+    ): bool {
+        if (! is_array($windows) || $windows === []) {
+            return false;
+        }
+
+        $startMinute = ((int) $start->format('H') * 60) + (int) $start->format('i');
+        $endMinute = ((int) $end->format('H') * 60) + (int) $end->format('i');
+
+        foreach ($windows as $window) {
+            if (! is_array($window)) {
+                continue;
+            }
+            $from = trim((string) ($window['start_time'] ?? ''));
+            $until = trim((string) ($window['end_time'] ?? ''));
+            if (preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $from) !== 1
+                || preg_match('/^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/D', $until) !== 1) {
+                continue;
+            }
+            $fromMinute = ((int) substr($from, 0, 2) * 60) + (int) substr($from, 3, 2);
+            $untilMinute = $until === '24:00'
+                ? 1440
+                : ((int) substr($until, 0, 2) * 60) + (int) substr($until, 3, 2);
+            if ($startMinute >= $fromMinute && $endMinute <= $untilMinute) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<int,mixed> $windows
+     * @return list<array{start_time:string,end_time:string}>
+     */
+    private function normalizeAutoServiceShiftWindows(
+        mixed $windows,
+        bool $isWorkingDay,
+        int $capacityMinutes,
+        string $field,
+    ): array {
+        if (! $isWorkingDay) {
+            if (is_array($windows) && $windows !== []) {
+                throw ValidationException::withMessages([
+                    $field => 'برای روز تعطیل نباید بازه کاری ثبت شود.',
+                ]);
+            }
+
+            return [];
+        }
+
+        if (! is_array($windows) || count($windows) < 1 || count($windows) > 4) {
+            throw ValidationException::withMessages([
+                $field => 'برای هر روز کاری بین یک تا چهار بازه شیفت تعریف کنید.',
+            ]);
+        }
+
+        $normalized = [];
+        foreach ($windows as $index => $window) {
+            $from = is_array($window) ? trim((string) ($window['start_time'] ?? '')) : '';
+            $until = is_array($window) ? trim((string) ($window['end_time'] ?? '')) : '';
+            if (preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $from) !== 1
+                || preg_match('/^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/D', $until) !== 1) {
+                throw ValidationException::withMessages([
+                    $field.'.'.$index => 'زمان شروع یا پایان شیفت معتبر نیست.',
+                ]);
+            }
+
+            $startMinute = ((int) substr($from, 0, 2) * 60) + (int) substr($from, 3, 2);
+            $endMinute = $until === '24:00'
+                ? 1440
+                : ((int) substr($until, 0, 2) * 60) + (int) substr($until, 3, 2);
+            if ($endMinute <= $startMinute) {
+                throw ValidationException::withMessages([
+                    $field.'.'.$index => 'پایان شیفت باید بعد از شروع آن باشد.',
+                ]);
+            }
+
+            $normalized[] = [
+                'start_time' => $from,
+                'end_time' => $until,
+                'start_minute' => $startMinute,
+                'end_minute' => $endMinute,
+            ];
+        }
+
+        usort($normalized, static fn (array $left, array $right): int => $left['start_minute'] <=> $right['start_minute']);
+        $availableMinutes = 0;
+        $previousEnd = -1;
+        foreach ($normalized as $window) {
+            if ($window['start_minute'] < $previousEnd) {
+                throw ValidationException::withMessages([
+                    $field => 'بازه‌های شیفت نباید با هم هم‌پوشانی داشته باشند.',
+                ]);
+            }
+            $availableMinutes += $window['end_minute'] - $window['start_minute'];
+            $previousEnd = $window['end_minute'];
+        }
+
+        if ($capacityMinutes < 1 || $capacityMinutes > $availableMinutes) {
+            throw ValidationException::withMessages([
+                $field => 'ظرفیت روزانه نباید از مجموع بازه‌های شیفت بیشتر باشد.',
+            ]);
+        }
+
+        return array_map(static fn (array $window): array => [
+            'start_time' => $window['start_time'],
+            'end_time' => $window['end_time'],
+        ], $normalized);
+    }
+
+    /**
      * Prevents double-booking of shared time-bound resources.
      *
      * Workspace writes lock the parent Workspace row in context(), so two
