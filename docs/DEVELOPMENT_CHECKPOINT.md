@@ -13592,3 +13592,20 @@ NaN
 - Validation: GitHub source/tree review completed; the regression test has been added but has not yet been executed in this session. Local `npm run test:frontend:contracts`, `npm run types:check`, `npm run build`, and manual WAMP/browser checks remain outstanding. Exact-head GitHub Actions status must be refreshed before declaring CI passed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 - Next: refresh checks for implementation commit `928f42bd26439b00ad9f818279ca001310f7166b`; run the local frontend contract suite/build and visually verify Club routes (including the financial game) at desktop and mobile widths.
+
+### Lenya Club duplicate-sidebar correction — validation follow-up (2026-12-30)
+
+- Regression contract follow-up commit: `377d9105ddc169b1c381aa868bc94ac00757cca7`. Fixed a malformed escaped template-literal message discovered by Oxfmt; the assertion now checks the Club-only layout branch before the default branch and uses ordinary string concatenation for diagnostic messages.
+- Formatter workflow: run `52862548081` completed **successfully** on the corrected frontend test source. It created formatting-only commit `a424437b7efec8ca5fef1174da50d5ef9bc14298` (`style(frontend): apply repository Oxfmt`); the only file adjusted was `tests/Frontend/SPA/navigation-contract.test.mjs`.
+- Current `development` HEAD at this record: `a424437b7efec8ca5fef1174da50d5ef9bc14298`.
+- Current CI evidence:
+  - Security audit run `52862615359` on exact HEAD: **success**.
+  - Frontend formatter run `52862548081` for the corrected regression source: **success**.
+  - Tests run `52862608871` on exact HEAD: **pending** at this capture; no full test/build pass is claimed.
+  - MySQL run `52862611948` on exact HEAD: **in progress** (migrations stage).
+  - UX 131-page browser acceptance run `52862178875` on implementation commit `928f42bd26439b00ad9f818279ca001310f7166b`: **in progress**, mounting all 131 page components and running per-page Axe checks. This is not yet a completed browser pass.
+  - Earlier formatter attempts: run `52862178937` declined to push after `development` advanced between checkout and the guarded push; run `52862374513` exposed the malformed regression-test string. Neither changed `development`; the later corrected formatter run above passed.
+- The seven current Club page components were rechecked against the final source: each has exactly one `AppLayout` import, one opening tag, and one closing tag. Controller render names confirm the `club/*` layout exception covers all Club Inertia pages, including `club/games/show` for the financial game route.
+- Local Windows/WAMP frontend contract execution, TypeScript validation, production build, and manual desktop/mobile browser review remain outstanding in this connector session.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- Next: refresh exact-HEAD tests/MySQL and browser acceptance, then complete local WAMP visual acceptance for `/club`, `/club/games/financial`, and the other Club routes.
