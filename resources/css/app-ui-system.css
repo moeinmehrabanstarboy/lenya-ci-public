@@ -2288,3 +2288,13 @@ input[type='range'] {
 .dark .admin-growth-page .text-muted-foreground {
     color: #a3a3a3;
 }
+
+/* Follow-up reminder metadata stays readable on both neutral card surfaces. */
+.admin-growth-page.admin-growth-page--leads .lenya-growth-reminder-secondary {
+    color: #5f6368;
+}
+
+.dark .admin-growth-page.admin-growth-page--leads
+    .lenya-growth-reminder-secondary {
+    color: #a3a3a3;
+}

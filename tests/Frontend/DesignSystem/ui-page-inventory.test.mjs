@@ -681,3 +681,31 @@ await test('UX131 contrast and keyboard-scroll fixes remain in the shared page s
         assert.ok(chequePage.includes('aria-label="' + label + '"'));
     }
 });
+
+await test('Growth follow-up reminder metadata has explicit light and dark contrast tokens', () => {
+    const leadsPage = readFileSync(
+        resolve(root, 'resources/js/pages/admin/growth/leads/index.tsx'),
+        'utf8',
+    );
+    const appUiCss = readFileSync(
+        resolve(root, 'resources/css/app-ui-system.css'),
+        'utf8',
+    );
+
+    assert.equal(
+        (leadsPage.match(/lenya-growth-reminder-secondary/g) ?? []).length,
+        2,
+    );
+    assert.ok(
+        appUiCss.includes(
+            '.admin-growth-page.admin-growth-page--leads .lenya-growth-reminder-secondary',
+        ),
+    );
+    assert.ok(
+        appUiCss.includes(
+            '.dark .admin-growth-page.admin-growth-page--leads',
+        ) &&
+            appUiCss.includes('color: #5f6368;') &&
+            appUiCss.includes('color: #a3a3a3;'),
+    );
+});
