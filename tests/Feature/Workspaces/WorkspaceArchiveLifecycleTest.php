@@ -8,6 +8,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -178,6 +179,7 @@ class WorkspaceArchiveLifecycleTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $personalPlan = Plan::query()->where('code', 'personal')->firstOrFail();
+        app(CurrentTenant::class)->set($tenant);
         $subscription->update(['plan_id' => $personalPlan->getKey()]);
 
         $this->actingAs($owner)
@@ -187,6 +189,7 @@ class WorkspaceArchiveLifecycleTest extends TestCase
             ->assertRedirect(route('dashboard'))
             ->assertSessionHasErrors('plan');
 
+        app(CurrentTenant::class)->set($tenant);
         $this->assertNotNull($workspace->fresh()->archived_at);
         $this->assertDatabaseMissing('audit_events', [
             'tenant_id' => $tenant->getKey(),
@@ -205,6 +208,7 @@ class WorkspaceArchiveLifecycleTest extends TestCase
             ->assertRedirect(route('dashboard'))
             ->assertSessionHasNoErrors();
 
+        app(CurrentTenant::class)->set($tenant);
         $this->assertNull($workspace->fresh()->archived_at);
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),

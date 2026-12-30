@@ -102,14 +102,17 @@ class VandarRefundService
         $refunds = $response->json('data.results');
 
         if ($response->successful() === false || $response->json('status') !== 1 || ! is_array($refunds)) {
-            // A 4xx response is an explicit rejection; 5xx may be ambiguous.
-            if ($response->clientError()) {
+            $retryableClientResponse = $response->clientError()
+                && in_array($response->status(), [408, 409, 425, 429], true);
+
+            if ($response->clientError() && ! $retryableClientResponse) {
                 DB::transaction(function () use ($lockedPayment, $response): void {
                     $current = Payment::query()
                         ->where('tenant_id', $lockedPayment->tenant_id)
                         ->whereKey($lockedPayment->getKey())
                         ->lockForUpdate()
                         ->firstOrFail();
+
                     if ($current->status === 'refund_pending') {
                         $current->forceFill([
                             'status' => 'refund_failed',
@@ -121,6 +124,34 @@ class VandarRefundService
                             ],
                         ])->save();
                     }
+                }, attempts: 1);
+            } else {
+                // A timeout/rate limit/conflict or server response may have
+                // reached the provider. Keep the Payment pending and require
+                // manual reconciliation; never submit another refund POST.
+                DB::transaction(function () use ($lockedPayment, $response, $retryableClientResponse): void {
+                    $current = Payment::query()
+                        ->where('tenant_id', $lockedPayment->tenant_id)
+                        ->whereKey($lockedPayment->getKey())
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    if ($current->status !== 'refund_pending') {
+                        return;
+                    }
+
+                    $current->forceFill([
+                        'tax_snapshot' => [
+                            ...($current->tax_snapshot ?? []),
+                            'refund_provider_status' => 'submission_ambiguous',
+                            'refund_http_status' => $response->status(),
+                            'refund_provider_manual_review_reason' => $retryableClientResponse
+                                ? 'provider_retryable_client_response'
+                                : 'provider_response_ambiguous',
+                            'refund_reconciliation_required' => true,
+                            'refund_reconciliation_requested_at' => now()->toIso8601String(),
+                        ],
+                    ])->save();
                 }, attempts: 1);
             }
 

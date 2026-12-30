@@ -192,6 +192,62 @@ class VandarRefundTest extends TestCase
             ->count());
     }
 
+    public function test_vandar_retryable_http_response_stays_pending_and_cannot_be_submitted_again(): void
+    {
+        config([
+            'services.vandar.subscription_token' => 'vandar_subscription_test',
+            'services.vandar.business' => 'lenya',
+        ]);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $payment = Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $tenant->subscription()->firstOrFail()->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_payment_id' => 'vandar-refund-rate-limit-001',
+            'status' => 'paid',
+            'amount' => 1200000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_snapshot' => ['vandar_flow' => 'ipg'],
+        ]);
+
+        Http::fake([
+            'api.vandar.io/v3/business/lenya/transaction/vandar-refund-rate-limit-001/refund' => Http::response([
+                'status' => 0,
+                'message' => 'rate limited',
+            ], 429),
+        ]);
+
+        $service = app(VandarRefundService::class);
+
+        try {
+            $service->requestFullRefund($payment);
+            $this->fail('A retryable provider response must remain ambiguous, not a confirmed rejection.');
+        } catch (ValidationException) {
+            $pending = $payment->fresh();
+            $this->assertSame('refund_pending', $pending->status);
+            $this->assertSame('submission_ambiguous', $pending->tax_snapshot['refund_provider_status']);
+            $this->assertSame(429, $pending->tax_snapshot['refund_http_status']);
+            $this->assertSame(
+                'provider_retryable_client_response',
+                $pending->tax_snapshot['refund_provider_manual_review_reason'],
+            );
+            $this->assertTrue($pending->tax_snapshot['refund_reconciliation_required']);
+        }
+
+        try {
+            $service->requestFullRefund($payment->fresh());
+            $this->fail('A pending Vandar refund must never be resubmitted automatically.');
+        } catch (ValidationException) {
+            Http::assertSentCount(1);
+            $this->assertSame('refund_pending', $payment->fresh()->status);
+        }
+    }
+
     public function test_vandar_refund_notifications_complete_all_refund_items_idempotently(): void
     {
         config([

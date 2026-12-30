@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Financial;
+namespace Tests\Feature\Subscriptions;
 
 use App\Models\Plan;
 use App\Models\Tenant;
