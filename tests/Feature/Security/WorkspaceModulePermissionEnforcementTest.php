@@ -37,7 +37,7 @@ class WorkspaceModulePermissionEnforcementTest extends TestCase
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.branches.index', $workspace))
-            ->assertForbidden();
+            ->assertNotFound();
     }
 
     public function test_store_view_permission_does_not_grant_store_mutations(): void
