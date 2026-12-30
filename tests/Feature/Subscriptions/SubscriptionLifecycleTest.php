@@ -260,6 +260,38 @@ class SubscriptionLifecycleTest extends TestCase
             ->count());
     }
 
+    public function test_cancellation_does_not_infer_provider_from_an_unlinked_paid_payment(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+        app(CurrentTenant::class)->set($tenant);
+
+        config(['services.stripe.secret' => 'sk_test_fake']);
+        Payment::query()->create([
+            'tenant_id' => $tenant->id,
+            'subscription_id' => null,
+            'plan_id' => $subscription->plan_id,
+            'provider' => 'stripe',
+            'provider_subscription_id' => 'sub_unlinked_stale_123',
+            'status' => 'paid',
+            'amount' => 1000,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+
+        Http::fake();
+
+        $updated = app(ManageSubscriptionCancellation::class)->schedule($tenant, $owner);
+
+        Http::assertNothingSent();
+        $this->assertTrue($updated->fresh()->cancel_at_period_end);
+        $this->assertDatabaseHas('subscription_events', [
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'event_type' => 'cancellation_scheduled',
+            'actor_user_id' => $owner->id,
+        ]);
+    }
+
     public function test_stripe_cancel_state_is_not_saved_when_provider_returns_a_mismatched_subscription_response(): void
     {
         [$owner, $tenant, $subscription] = $this->createFiniteSubscription();

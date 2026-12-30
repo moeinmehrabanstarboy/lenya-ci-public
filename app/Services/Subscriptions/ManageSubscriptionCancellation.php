@@ -80,6 +80,7 @@ class ManageSubscriptionCancellation
 
             $latestPayment = Payment::query()
                 ->where('tenant_id', $tenant->getKey())
+                ->where('subscription_id', $subscription->getKey())
                 ->where('status', 'paid')
                 ->latest('id')
                 ->first();

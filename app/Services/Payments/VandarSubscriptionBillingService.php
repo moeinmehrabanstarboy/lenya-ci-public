@@ -563,6 +563,7 @@ class VandarSubscriptionBillingService
             }
 
             $latestAttempt = Payment::query()
+                ->where('tenant_id', $lockedSubscription->tenant_id)
                 ->where('subscription_id', $lockedSubscription->getKey())
                 ->where(function ($query) use ($periodKey): void {
                     $query->where('billing_period_key', $periodKey)
@@ -710,7 +711,7 @@ class VandarSubscriptionBillingService
 
         if ($cancelRequested) {
             $this->directDebit->cancelWithdrawal((string) $withdrawal['id']);
-            $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), (string) $withdrawal['id']);
+            $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), (string) $withdrawal['id'], (int) $subscription->tenant_id);
 
             return $payment->fresh();
         }
@@ -722,6 +723,7 @@ class VandarSubscriptionBillingService
     {
         $pending = DB::transaction(function () use ($subscription): array {
             $payments = Payment::query()
+                ->where('tenant_id', $subscription->tenant_id)
                 ->where('subscription_id', $subscription->getKey())
                 ->where('provider', 'vandar')
                 ->whereNotNull('billing_period_key')
@@ -758,14 +760,15 @@ class VandarSubscriptionBillingService
             }
 
             $this->directDebit->cancelWithdrawal($item['withdrawal_id']);
-            $this->finalizeCanceledRenewalWithdrawal($item['payment_id'], $item['withdrawal_id']);
+            $this->finalizeCanceledRenewalWithdrawal($item['payment_id'], $item['withdrawal_id'], (int) $subscription->tenant_id);
         }
     }
 
-    private function finalizeCanceledRenewalWithdrawal(int $paymentId, ?string $withdrawalId): void
+    private function finalizeCanceledRenewalWithdrawal(int $paymentId, ?string $withdrawalId, int $tenantId): void
     {
         DB::transaction(function () use ($paymentId, $withdrawalId): void {
             $payment = Payment::query()
+                ->where('tenant_id', $tenantId)
                 ->whereKey($paymentId)
                 ->lockForUpdate()
                 ->first();
@@ -829,7 +832,7 @@ class VandarSubscriptionBillingService
 
                             if ($withdrawalId !== null) {
                                 $this->directDebit->cancelWithdrawal($withdrawalId);
-                                $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), $withdrawalId);
+                                $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), $withdrawalId, (int) $payment->tenant_id);
                                 $processed++;
                                 continue;
                             }
@@ -864,7 +867,7 @@ class VandarSubscriptionBillingService
                                     }
 
                                     $this->directDebit->cancelWithdrawal($remoteId);
-                                    $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), $remoteId);
+                                    $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), $remoteId, (int) $payment->tenant_id);
                                     $processed++;
 
                                     continue;
@@ -889,6 +892,7 @@ class VandarSubscriptionBillingService
                                 if (! $confirmedAbsent) {
                                     $snapshot['vandar_cancel_track_not_found_at'] = now()->toIso8601String();
                                     DB::table('payments')
+                                        ->where('tenant_id', $payment->tenant_id)
                                         ->where('id', $payment->getKey())
                                         ->whereIn('status', ['pending', 'gateway_unknown', 'canceled'])
                                         ->update([
@@ -899,7 +903,7 @@ class VandarSubscriptionBillingService
                                     continue;
                                 }
 
-                                $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), null);
+                                $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), null, (int) $payment->tenant_id);
                                 $processed++;
 
                                 continue;
@@ -938,7 +942,9 @@ class VandarSubscriptionBillingService
 
                         if ($flow === 'direct_debit_renewal' && filled($payment->subscription_id)) {
                             $subscription = Subscription::withoutGlobalScopes()
-                                ->find($payment->subscription_id);
+                                ->where('tenant_id', $payment->tenant_id)
+                                ->whereKey($payment->subscription_id)
+                                ->first();
 
                             if ($subscription !== null) {
                                 $this->scheduleNextRenewal($subscription);
