@@ -3,16 +3,19 @@
 namespace App\Services\Rental;
 
 use App\Models\Branch;
+use App\Models\IndustryPackInstallation;
 use App\Models\RentalAsset;
 use App\Models\RentalBooking;
 use App\Models\RentalContract;
 use App\Models\RentalContractDepositRefund;
 use App\Models\RentalContractPayment;
 use App\Models\RentalEvent;
+use App\Models\RentalMaintenanceRecord;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Financial\CurrencyPolicy;
+use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -54,15 +57,11 @@ final class WorkspaceRentalService
             ->where('user_id', $actor->getKey())
             ->where('status', 'active')
             ->first(['role']);
-        $tenantMembership = DB::table('users')
-            ->where('id', $actor->getKey())
-            ->whereNull('disabled_at')
-            ->exists()
-            && DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->exists();
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
 
         if (! $membership || ! $tenantMembership
             || ! $this->permissions->allows((string) $membership->role, 'rental.view', (int) $workspace->getKey())) {
@@ -113,6 +112,16 @@ final class WorkspaceRentalService
             ->limit(100)
             ->get();
 
+        $maintenanceRecords = RentalMaintenanceRecord::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId)
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
+
         $canManage = false;
         if ($this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey())) {
             try {
@@ -122,6 +131,9 @@ final class WorkspaceRentalService
                 // A subscription-quota read-only workspace remains visible but cannot mutate rental data.
             }
         }
+        $canViewFinance = $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey())
+            || $this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+
         $canManageFinance = false;
         if ($this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey())) {
             try {
@@ -133,6 +145,32 @@ final class WorkspaceRentalService
         }
 
         $branchScope = $this->financialAuthorization->branchScope($lockedWorkspace, $tenant, $actor);
+        $transferBranches = [];
+        if ($canManage) {
+            $transferBranches = Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('status', 'active')
+                ->where('id', '!=', $branchId)
+                ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
+                ->whereNotExists(function ($query) use ($tenant, $lockedWorkspace, $actor): void {
+                    $query->selectRaw('1')
+                        ->from('branch_memberships')
+                        ->whereColumn('branch_memberships.tenant_id', 'branches.tenant_id')
+                        ->whereColumn('branch_memberships.workspace_id', 'branches.workspace_id')
+                        ->whereColumn('branch_memberships.branch_id', 'branches.id')
+                        ->where('branch_memberships.user_id', $actor->getKey())
+                        ->where('branch_memberships.role', 'viewer')
+                        ->where('branch_memberships.status', 'active');
+                })
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(static fn (Branch $candidate): array => [
+                    'id' => (int) $candidate->getKey(),
+                    'name' => (string) $candidate->name,
+                ])
+                ->all();
+        }
         $accounts = [];
 
         if ($canManageFinance) {
@@ -183,6 +221,11 @@ final class WorkspaceRentalService
             ->where('workspace_id', $lockedWorkspace->getKey())
             ->where('branch_id', $branchId);
 
+        $maintenanceScope = static fn () => RentalMaintenanceRecord::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $branchId);
+
         $assetCount = $assetScope()->count();
         $availableAssetCount = $assetScope()->where('status', 'available')->count();
         $confirmedBookingCount = $bookingScope()->where('status', 'confirmed')->count();
@@ -191,16 +234,39 @@ final class WorkspaceRentalService
             ->where('status', 'active')
             ->whereDate('expected_return_date', '<', $today)
             ->count();
+        $upcomingReturnWindowEnd = CarbonImmutable::now((string) $organization->timezone)
+            ->addDays(7)
+            ->toDateString();
+        $upcomingReturnCount = $contractScope()
+            ->where('status', 'active')
+            ->whereDate('expected_return_date', '>=', $today)
+            ->whereDate('expected_return_date', '<=', $upcomingReturnWindowEnd)
+            ->count();
 
-        $outstandingAmount = '0.0000';
-        foreach (DB::table('rental_contracts')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $lockedWorkspace->getKey())
-            ->where('branch_id', $branchId)
-            ->where('outstanding_amount', '>', 0)
-            ->orderBy('id')
-            ->cursor() as $contractBalance) {
-            $outstandingAmount = Decimal::add($outstandingAmount, (string) $contractBalance->outstanding_amount);
+        $scheduledMaintenanceCount = $maintenanceScope()->where('status', 'scheduled')->count();
+        $inProgressMaintenanceCount = $maintenanceScope()->where('status', 'in_progress')->count();
+        $dueMaintenanceCount = $maintenanceScope()
+            ->whereIn('status', ['scheduled', 'in_progress'])
+            ->whereDate('starts_on', '<=', $today)
+            ->whereDate('ends_on', '>=', $today)
+            ->count();
+        $completedMaintenanceCount = $maintenanceScope()
+            ->where('status', 'completed')
+            ->whereDate('completed_on', '>=', CarbonImmutable::now((string) $organization->timezone)->subDays(30)->toDateString())
+            ->count();
+
+        $outstandingAmount = null;
+        if ($canViewFinance) {
+            $outstandingAmount = '0.0000';
+            foreach (DB::table('rental_contracts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $branchId)
+                ->where('outstanding_amount', '>', 0)
+                ->orderBy('id')
+                ->cursor() as $contractBalance) {
+                $outstandingAmount = Decimal::add($outstandingAmount, (string) $contractBalance->outstanding_amount);
+            }
         }
 
         return [
@@ -213,10 +279,14 @@ final class WorkspaceRentalService
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->value('currency'),
             'canManage' => $canManage,
+            'canViewFinance' => $canViewFinance,
             'canManageFinance' => $canManageFinance,
-            'assets' => $assets->map(fn (RentalAsset $asset): array => $this->assetResource($asset))->all(),
-            'bookings' => $bookings->map(fn (RentalBooking $booking): array => $this->bookingResource($booking))->all(),
-            'contracts' => $contracts->map(fn (RentalContract $contract): array => $this->contractResource($contract))->all(),
+            'rentalPreferences' => $this->rentalPreferences($tenant, $lockedWorkspace),
+            'transferBranches' => $transferBranches,
+            'assets' => $assets->map(fn (RentalAsset $asset): array => $this->assetResource($asset, $canViewFinance, $canManage))->all(),
+            'bookings' => $bookings->map(fn (RentalBooking $booking): array => $this->bookingResource($booking, $canViewFinance, $canManage))->all(),
+            'contracts' => $contracts->map(fn (RentalContract $contract): array => $this->contractResource($contract, $canViewFinance, $canManage))->all(),
+            'maintenanceRecords' => $maintenanceRecords->map(fn (RentalMaintenanceRecord $record): array => $this->maintenanceResource($record, $canManage))->all(),
             'financialAccounts' => $accounts,
             'summary' => [
                 'assets' => $assetCount,
@@ -224,16 +294,747 @@ final class WorkspaceRentalService
                 'confirmedBookings' => $confirmedBookingCount,
                 'activeContracts' => $activeContractCount,
                 'overdueContracts' => $overdueContractCount,
+                'upcomingReturns' => $upcomingReturnCount,
+                'scheduledMaintenance' => $scheduledMaintenanceCount,
+                'inProgressMaintenance' => $inProgressMaintenanceCount,
+                'dueMaintenance' => $dueMaintenanceCount,
+                'completedMaintenanceLast30Days' => $completedMaintenanceCount,
                 'outstandingAmount' => $outstandingAmount,
             ],
         ];
     }
 
     /** @param array<string, mixed> $data */
+    /**
+     * Return a permission-filtered, branch-scoped contract snapshot for printing.
+     *
+     * @return array{branch:array{id:int,name:string},contract:array<string,mixed>,canManage:bool,canViewFinance:bool}
+     */
+    public function contractDocumentData(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        int $contractId,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, false);
+
+        $contract = RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->whereKey($contractId)
+            ->firstOrFail();
+
+        $canViewFinance = $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey())
+            || $this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+
+        $canManage = false;
+        if ($this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey())) {
+            try {
+                $this->permissions->assert($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+                $canManage = true;
+            } catch (AuthorizationException) {
+                // A quota-limited workspace remains readable without exposing operational contact data.
+            }
+        }
+
+        return [
+            'branch' => [
+                'id' => (int) $lockedBranch->getKey(),
+                'name' => (string) $lockedBranch->name,
+            ],
+            'canManage' => $canManage,
+            'canViewFinance' => $canViewFinance,
+            'contract' => [
+                'id' => (int) $contract->getKey(),
+                'contractNumber' => (string) $contract->contract_number,
+                'assetCode' => $contract->asset?->asset_code,
+                'assetName' => $contract->asset?->name,
+                'customerName' => $canManage ? (string) $contract->customer_name : 'مشتری (اطلاعات محدود)',
+                'customerPhone' => $canManage ? $contract->customer_phone : null,
+                'customerEmail' => $canManage ? $contract->customer_email : null,
+                'startDate' => $contract->start_date->toDateString(),
+                'expectedReturnDate' => $contract->expected_return_date->toDateString(),
+                'returnedAt' => $contract->returned_at?->toDateString(),
+                'status' => (string) $contract->status,
+                'handoverCondition' => $contract->handover_condition,
+                'handoverNotes' => $canManage ? $contract->handover_notes : null,
+                'returnCondition' => $contract->return_condition,
+                'returnNotes' => $canManage ? $contract->return_notes : null,
+                'rentalDays' => (int) $contract->rental_days,
+                'lateDays' => (int) $contract->late_days,
+                'currency' => (string) $contract->currency,
+                'dailyRate' => $canViewFinance ? (string) $contract->daily_rate_snapshot : null,
+                'lateFeePerDay' => $canViewFinance ? (string) $contract->late_fee_per_day_snapshot : null,
+                'depositReceived' => $canViewFinance ? (string) $contract->deposit_received_amount : null,
+                'depositRefundable' => $canViewFinance ? (string) $contract->deposit_refundable_amount : null,
+                'depositApplied' => $canViewFinance ? (string) $contract->deposit_applied_amount : null,
+                'rentAmount' => $canViewFinance ? (string) $contract->rent_amount : null,
+                'lateFeeAmount' => $canViewFinance ? (string) $contract->late_fee_amount : null,
+                'damageFeeAmount' => $canViewFinance ? (string) $contract->damage_fee_amount : null,
+                'totalCharge' => $canViewFinance ? (string) $contract->total_charge : null,
+                'receivedAmount' => $canViewFinance ? (string) $contract->received_amount : null,
+                'outstandingAmount' => $canViewFinance ? (string) $contract->outstanding_amount : null,
+            ],
+        ];
+    }
+
+    /**
+     * Build a branch-scoped CSV report query with column-level permission filtering.
+     *
+     * @return array{columns:list<array{key:string,label:string}>,query:\Illuminate\Database\Query\Builder}
+     */
+    /**
+     * Branch-scoped utilization report. Usage and maintenance intervals are unioned
+     * so overlaps never inflate occupied days or produce negative availability.
+     *
+     * @return array{periodDays:int,summary:array<string,int|float>,rows:list<array<string,int|string|float>>}
+     */
+
+    /**
+     * Branch-scoped maintenance and inspection CSV definition.
+     * The projection intentionally excludes free-text notes, customer details and finance.
+     *
+     * @return array{columns:list<array{key:string,label:string}>,query:\Illuminate\Database\Query\Builder}
+     */
+    public function maintenanceReportDefinition(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        string $from,
+        string $to,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, false);
+        $periodStart = CarbonImmutable::createFromFormat('!Y-m-d', $from);
+        $periodEnd = CarbonImmutable::createFromFormat('!Y-m-d', $to);
+
+        if (! $periodStart || ! $periodEnd || $periodEnd->lessThan($periodStart)) {
+            throw ValidationException::withMessages(['from' => 'بازه گزارش نگهداری معتبر نیست.']);
+        }
+
+        if ($periodStart->diffInDays($periodEnd) > 366) {
+            throw ValidationException::withMessages(['to' => 'بازه گزارش نگهداری نمی‌تواند بیش از ۳۶۶ روز باشد.']);
+        }
+
+        $query = DB::table('rental_maintenance_records as records')
+            ->join('rental_assets as assets', function ($join): void {
+                $join->on('assets.id', '=', 'records.rental_asset_id')
+                    ->on('assets.tenant_id', '=', 'records.tenant_id')
+                    ->on('assets.workspace_id', '=', 'records.workspace_id')
+                    ->on('assets.branch_id', '=', 'records.branch_id');
+            })
+            ->where('records.tenant_id', $tenant->getKey())
+            ->where('records.workspace_id', $lockedWorkspace->getKey())
+            ->where('records.branch_id', $lockedBranch->getKey())
+            ->whereDate('records.starts_on', '<=', $to)
+            ->whereDate('records.ends_on', '>=', $from)
+            ->select([
+                'assets.asset_code',
+                'assets.name as asset_name',
+                'records.maintenance_type',
+                'records.title',
+                'records.priority',
+                'records.status',
+                'records.starts_on',
+                'records.ends_on',
+                'records.completed_on',
+                'records.condition_before',
+                'records.condition_after',
+                'records.revision',
+            ])
+            ->orderBy('records.starts_on')
+            ->orderBy('assets.asset_code')
+            ->orderBy('records.id');
+
+        if ((clone $query)->count() > 25000) {
+            throw ValidationException::withMessages([
+                'to' => 'تعداد سوابق این خروجی بیش از حد مجاز است؛ بازه کوتاه‌تری انتخاب کنید.',
+            ]);
+        }
+
+        return [
+            'columns' => [
+                ['key' => 'asset_code', 'label' => 'کد دارایی'],
+                ['key' => 'asset_name', 'label' => 'نام دارایی'],
+                ['key' => 'maintenance_type', 'label' => 'نوع برنامه'],
+                ['key' => 'title', 'label' => 'عنوان'],
+                ['key' => 'priority', 'label' => 'اولویت'],
+                ['key' => 'status', 'label' => 'وضعیت'],
+                ['key' => 'starts_on', 'label' => 'شروع'],
+                ['key' => 'ends_on', 'label' => 'پایان برنامه'],
+                ['key' => 'completed_on', 'label' => 'تاریخ تکمیل'],
+                ['key' => 'condition_before', 'label' => 'وضعیت پیش از کار'],
+                ['key' => 'condition_after', 'label' => 'وضعیت پس از کار'],
+                ['key' => 'revision', 'label' => 'نسخه'],
+            ],
+            'query' => $query,
+        ];
+    }
+
+    public function utilizationReportData(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        string $from,
+        string $to,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, false);
+        $periodStart = CarbonImmutable::createFromFormat('!Y-m-d', $from);
+        $periodEnd = CarbonImmutable::createFromFormat('!Y-m-d', $to);
+
+        if (! $periodStart || ! $periodEnd || $periodEnd->lessThan($periodStart)) {
+            throw ValidationException::withMessages(['from' => 'بازه گزارش معتبر نیست.']);
+        }
+
+        $periodDays = (int) $periodStart->diffInDays($periodEnd) + 1;
+        $assets = RentalAsset::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->orderBy('asset_code')
+            ->limit(5001)
+            ->get(['id', 'asset_code', 'name', 'category', 'status']);
+
+        if ($assets->count() > 5000) {
+            throw ValidationException::withMessages([
+                'to' => 'تعداد دارایی‌ها برای این خروجی زیاد است؛ گزارش را برای شعبه یا بازه کوچک‌تری اجرا کنید.',
+            ]);
+        }
+
+        $rentalIntervals = [];
+        $maintenanceIntervals = [];
+        $appendInterval = static function (array &$target, int $assetId, string $start, string $end) use ($from, $to): void {
+            $clippedStart = $start < $from ? $from : $start;
+            $clippedEnd = $end > $to ? $to : $end;
+
+            if ($clippedStart <= $clippedEnd) {
+                $target[$assetId][] = [$clippedStart, $clippedEnd];
+            }
+        };
+
+        $bookings = RentalBooking::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('status', 'confirmed')
+            ->whereDate('start_date', '<=', $to)
+            ->whereDate('expected_return_date', '>=', $from)
+            ->limit(25001)
+            ->get(['rental_asset_id', 'start_date', 'expected_return_date']);
+
+        $contracts = RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('status', 'active')
+            ->whereDate('start_date', '<=', $to)
+            ->whereDate('expected_return_date', '>=', $from)
+            ->limit(25001)
+            ->get(['rental_asset_id', 'start_date', 'expected_return_date']);
+
+        $maintenance = RentalMaintenanceRecord::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->whereIn('status', ['scheduled', 'in_progress'])
+            ->whereDate('starts_on', '<=', $to)
+            ->whereDate('ends_on', '>=', $from)
+            ->limit(25001)
+            ->get(['rental_asset_id', 'starts_on', 'ends_on']);
+
+        if ($bookings->count() > 25000 || $contracts->count() > 25000 || $maintenance->count() > 25000) {
+            throw ValidationException::withMessages([
+                'to' => 'حجم داده‌های بازه انتخابی بیش از حد مجاز است؛ گزارش را برای بازه کوتاه‌تری اجرا کنید.',
+            ]);
+        }
+
+        foreach ($bookings as $booking) {
+            $appendInterval($rentalIntervals, (int) $booking->rental_asset_id, $booking->start_date->toDateString(), $booking->expected_return_date->toDateString());
+        }
+        foreach ($contracts as $contract) {
+            $appendInterval($rentalIntervals, (int) $contract->rental_asset_id, $contract->start_date->toDateString(), $contract->expected_return_date->toDateString());
+        }
+        foreach ($maintenance as $record) {
+            $appendInterval($maintenanceIntervals, (int) $record->rental_asset_id, $record->starts_on->toDateString(), $record->ends_on->toDateString());
+        }
+
+        $unionDays = static function (array $intervals): int {
+            if ($intervals === []) {
+                return 0;
+            }
+
+            usort($intervals, static fn (array $left, array $right): int => [$left[0], $left[1]] <=> [$right[0], $right[1]]);
+            $currentStart = null;
+            $currentEnd = null;
+            $total = 0;
+
+            foreach ($intervals as [$start, $end]) {
+                if ($currentStart === null) {
+                    $currentStart = $start;
+                    $currentEnd = $end;
+                    continue;
+                }
+
+                $nextAvailableDate = CarbonImmutable::parse($currentEnd)->addDay()->toDateString();
+                if ($start <= $nextAvailableDate) {
+                    if ($end > $currentEnd) {
+                        $currentEnd = $end;
+                    }
+                    continue;
+                }
+
+                $total += (int) CarbonImmutable::parse($currentStart)->diffInDays(CarbonImmutable::parse($currentEnd)) + 1;
+                $currentStart = $start;
+                $currentEnd = $end;
+            }
+
+            return $total + (int) CarbonImmutable::parse($currentStart)->diffInDays(CarbonImmutable::parse($currentEnd)) + 1;
+        };
+
+        $rows = [];
+        $totalRentalDays = 0;
+        $totalMaintenanceDays = 0;
+        $totalAvailableDays = 0;
+
+        foreach ($assets as $asset) {
+            $assetId = (int) $asset->getKey();
+            $rental = $rentalIntervals[$assetId] ?? [];
+            $repair = $maintenanceIntervals[$assetId] ?? [];
+            $rentalDays = min($periodDays, $unionDays($rental));
+            $maintenanceDays = min($periodDays, $unionDays($repair));
+            $busyDays = min($periodDays, $unionDays([...$rental, ...$repair]));
+            $availableDays = max(0, $periodDays - $busyDays);
+            $totalRentalDays += $rentalDays;
+            $totalMaintenanceDays += $maintenanceDays;
+            $totalAvailableDays += $availableDays;
+
+            $rows[] = [
+                'assetCode' => (string) $asset->asset_code,
+                'name' => (string) $asset->name,
+                'category' => (string) $asset->category,
+                'status' => (string) $asset->status,
+                'periodDays' => $periodDays,
+                'rentalDays' => $rentalDays,
+                'maintenanceDays' => $maintenanceDays,
+                'availableDays' => $availableDays,
+                'utilizationPercent' => round(($rentalDays / $periodDays) * 100, 1),
+            ];
+        }
+
+        $capacityDays = $assets->count() * $periodDays;
+
+        return [
+            'periodDays' => $periodDays,
+            'summary' => [
+                'assets' => $assets->count(),
+                'capacityDays' => $capacityDays,
+                'rentalDays' => $totalRentalDays,
+                'maintenanceDays' => $totalMaintenanceDays,
+                'availableDays' => $totalAvailableDays,
+                'utilizationPercent' => $capacityDays > 0 ? round(($totalRentalDays / $capacityDays) * 100, 1) : 0.0,
+            ],
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * Branch-scoped overdue-contract report. The projection intentionally
+     * excludes customer identity, private notes and all financial amounts.
+     *
+     * @return array{
+     *     asOf:string,
+     *     columns:list<array{key:string,label:string}>,
+     *     query:\Illuminate\Database\Query\Builder
+     * }
+     */
+    public function overdueContractsReportDefinition(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context(
+            $workspace,
+            $branch,
+            $actor,
+            false,
+        );
+
+        $asOf = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+
+        $query = DB::table('rental_contracts as contracts')
+            ->join('rental_assets as assets', function ($join): void {
+                $join->on('assets.id', '=', 'contracts.rental_asset_id')
+                    ->on('assets.tenant_id', '=', 'contracts.tenant_id')
+                    ->on('assets.workspace_id', '=', 'contracts.workspace_id')
+                    ->on('assets.branch_id', '=', 'contracts.branch_id');
+            })
+            ->where('contracts.tenant_id', $tenant->getKey())
+            ->where('contracts.workspace_id', $lockedWorkspace->getKey())
+            ->where('contracts.branch_id', $lockedBranch->getKey())
+            ->where('contracts.status', 'active')
+            ->whereDate('contracts.expected_return_date', '<', $asOf)
+            ->orderBy('contracts.expected_return_date')
+            ->orderBy('contracts.contract_number')
+            ->orderBy('contracts.id')
+            ->select([
+                'contracts.contract_number',
+                'assets.asset_code',
+                'assets.name as asset_name',
+                'contracts.start_date',
+                'contracts.expected_return_date',
+                'contracts.status',
+                'contracts.revision',
+            ]);
+
+        if ((clone $query)->count() > 25000) {
+            throw ValidationException::withMessages([
+                'report' => 'تعداد قراردادهای معوق برای یک خروجی بیش از حد مجاز است؛ گزارش را با پشتیبانی تقسیم کنید.',
+            ]);
+        }
+
+        return [
+            'asOf' => $asOf,
+            'columns' => [
+                ['key' => 'contract_number', 'label' => 'شماره قرارداد'],
+                ['key' => 'asset_code', 'label' => 'کد دارایی'],
+                ['key' => 'asset_name', 'label' => 'نام دارایی'],
+                ['key' => 'start_date', 'label' => 'تاریخ شروع'],
+                ['key' => 'expected_return_date', 'label' => 'تاریخ بازگشت برنامه‌ریزی‌شده'],
+                ['key' => 'days_overdue', 'label' => 'روزهای تأخیر تا تاریخ گزارش'],
+                ['key' => 'status', 'label' => 'وضعیت'],
+                ['key' => 'revision', 'label' => 'نسخه'],
+            ],
+            'query' => $query,
+        ];
+    }
+
+    /**
+     * Branch-scoped list of active contracts whose expected return falls
+     * between the organization-local report date and the next seven days.
+     *
+     * Customer identity, private notes and financial values are intentionally
+     * excluded from this operational reminder/export.
+     *
+     * @return array{
+     *     asOf:string,
+     *     windowEnd:string,
+     *     columns:list<array{key:string,label:string}>,
+     *     query:\Illuminate\Database\Query\Builder
+     * }
+     */
+    public function upcomingContractsReportDefinition(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context(
+            $workspace,
+            $branch,
+            $actor,
+            false,
+        );
+
+        $asOf = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+        $windowEnd = CarbonImmutable::parse($asOf, (string) $organization->timezone)
+            ->addDays(7)
+            ->toDateString();
+
+        $query = DB::table('rental_contracts as contracts')
+            ->join('rental_assets as assets', function ($join): void {
+                $join->on('assets.id', '=', 'contracts.rental_asset_id')
+                    ->on('assets.tenant_id', '=', 'contracts.tenant_id')
+                    ->on('assets.workspace_id', '=', 'contracts.workspace_id')
+                    ->on('assets.branch_id', '=', 'contracts.branch_id');
+            })
+            ->where('contracts.tenant_id', $tenant->getKey())
+            ->where('contracts.workspace_id', $lockedWorkspace->getKey())
+            ->where('contracts.branch_id', $lockedBranch->getKey())
+            ->where('contracts.status', 'active')
+            ->whereDate('contracts.expected_return_date', '>=', $asOf)
+            ->whereDate('contracts.expected_return_date', '<=', $windowEnd)
+            ->orderBy('contracts.expected_return_date')
+            ->orderBy('contracts.contract_number')
+            ->orderBy('contracts.id')
+            ->select([
+                'contracts.contract_number',
+                'assets.asset_code',
+                'assets.name as asset_name',
+                'contracts.start_date',
+                'contracts.expected_return_date',
+                'contracts.status',
+                'contracts.revision',
+            ]);
+
+        if ((clone $query)->count() > 25000) {
+            throw ValidationException::withMessages([
+                'report' => 'تعداد قراردادهای نزدیک به سررسید برای یک خروجی بیش از حد مجاز است.',
+            ]);
+        }
+
+        return [
+            'asOf' => $asOf,
+            'windowEnd' => $windowEnd,
+            'columns' => [
+                ['key' => 'contract_number', 'label' => 'شماره قرارداد'],
+                ['key' => 'asset_code', 'label' => 'کد دارایی'],
+                ['key' => 'asset_name', 'label' => 'نام دارایی'],
+                ['key' => 'start_date', 'label' => 'تاریخ شروع'],
+                ['key' => 'expected_return_date', 'label' => 'موعد بازگشت'],
+                ['key' => 'days_until_return', 'label' => 'روز تا موعد بازگشت'],
+                ['key' => 'status', 'label' => 'وضعیت'],
+                ['key' => 'revision', 'label' => 'نسخه'],
+            ],
+            'query' => $query,
+        ];
+    }
+
+    public function contractReportDefinition(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        string $from,
+        string $to,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, false);
+
+        $canViewFinance = $this->permissions->allows($role, 'finance.view', (int) $lockedWorkspace->getKey())
+            || $this->permissions->allows($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+        $canManage = false;
+        if ($this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey())) {
+            try {
+                $this->permissions->assert($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+                $canManage = true;
+            } catch (AuthorizationException) {
+                // Export follows the same privacy projection as the Workspace rental read model.
+            }
+        }
+
+        $columns = [
+            ['key' => 'contract_number', 'label' => 'شماره قرارداد'],
+            ['key' => 'asset_code', 'label' => 'کد دارایی'],
+            ['key' => 'asset_name', 'label' => 'نام دارایی'],
+        ];
+        $select = [
+            'c.contract_number as contract_number',
+            'a.asset_code as asset_code',
+            'a.name as asset_name',
+            'c.start_date as start_date',
+            'c.expected_return_date as expected_return_date',
+            'c.returned_at as returned_at',
+            'c.status as status',
+            'c.rental_days as rental_days',
+            'c.late_days as late_days',
+            'c.currency as currency',
+        ];
+
+        if ($canManage) {
+            $columns[] = ['key' => 'customer_name', 'label' => 'نام مشتری'];
+            $columns[] = ['key' => 'customer_phone', 'label' => 'تلفن مشتری'];
+            $select[] = 'c.customer_name as customer_name';
+            $select[] = 'c.customer_phone as customer_phone';
+        }
+
+        array_push(
+            $columns,
+            ['key' => 'start_date', 'label' => 'تاریخ شروع'],
+            ['key' => 'expected_return_date', 'label' => 'تاریخ بازگشت برنامه‌ریزی‌شده'],
+            ['key' => 'returned_at', 'label' => 'تاریخ بازگشت واقعی'],
+            ['key' => 'status', 'label' => 'وضعیت'],
+            ['key' => 'rental_days', 'label' => 'روزهای اجاره'],
+            ['key' => 'late_days', 'label' => 'روزهای تأخیر'],
+            ['key' => 'currency', 'label' => 'ارز'],
+        );
+
+        if ($canViewFinance) {
+            foreach ([
+                'daily_rate_snapshot' => 'نرخ روزانه',
+                'security_deposit_amount' => 'سپرده تضمین',
+                'deposit_received_amount' => 'سپرده دریافتی',
+                'deposit_refundable_amount' => 'سپرده قابل استرداد',
+                'rent_amount' => 'هزینه اجاره',
+                'late_fee_amount' => 'هزینه دیرکرد',
+                'damage_fee_amount' => 'هزینه خسارت',
+                'total_charge' => 'جمع هزینه',
+                'received_amount' => 'مبلغ دریافت‌شده',
+                'outstanding_amount' => 'مانده',
+            ] as $key => $label) {
+                $columns[] = ['key' => $key, 'label' => $label];
+                $select[] = 'c.'.$key.' as '.$key;
+            }
+        }
+
+        $query = DB::table('rental_contracts as c')
+            ->leftJoin('rental_assets as a', function ($join): void {
+                $join->on('a.tenant_id', '=', 'c.tenant_id')
+                    ->on('a.workspace_id', '=', 'c.workspace_id')
+                    ->on('a.id', '=', 'c.rental_asset_id');
+            })
+            ->where('c.tenant_id', $tenant->getKey())
+            ->where('c.workspace_id', $lockedWorkspace->getKey())
+            ->where('c.branch_id', $lockedBranch->getKey())
+            ->whereDate('c.start_date', '>=', $from)
+            ->whereDate('c.start_date', '<=', $to)
+            ->orderBy('c.start_date')
+            ->orderBy('c.id')
+            ->select($select);
+
+        return ['columns' => $columns, 'query' => $query];
+    }
+
+    /**
+     * Return a bounded, privacy-safe calendar projection for one month.
+     *
+     * @return array{month:string,items:list<array{id:int,type:string,title:string,assetName:?string,assetCode:?string,startDate:string,endDate:string,status:string,contractNumber:?string}>,truncated:bool}
+     */
+    public function calendarData(
+        Workspace $workspace,
+        Branch $branch,
+        User $actor,
+        string $month,
+    ): array {
+        [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, false);
+
+        $monthStart = CarbonImmutable::createFromFormat('!Y-m-d', $month.'-01');
+        if (! $monthStart) {
+            throw ValidationException::withMessages(['month' => 'ماه انتخاب‌شده معتبر نیست.']);
+        }
+        $from = $monthStart->toDateString();
+        $to = $monthStart->endOfMonth()->toDateString();
+
+        $canManage = false;
+        if ($this->permissions->allows($role, 'rental.manage', (int) $lockedWorkspace->getKey())) {
+            try {
+                $this->permissions->assert($role, 'rental.manage', (int) $lockedWorkspace->getKey());
+                $canManage = true;
+            } catch (AuthorizationException) {
+                // In quota read-only mode the calendar keeps customer identities private.
+            }
+        }
+
+        $bookings = RentalBooking::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('status', 'confirmed')
+            ->whereDate('start_date', '<=', $to)
+            ->whereDate('expected_return_date', '>=', $from)
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->orderBy('start_date')
+            ->limit(501)
+            ->get();
+
+        $contracts = RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->where('status', 'active')
+            ->whereDate('start_date', '<=', $to)
+            ->whereDate('expected_return_date', '>=', $from)
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->orderBy('start_date')
+            ->limit(501)
+            ->get();
+
+        $maintenance = RentalMaintenanceRecord::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $lockedWorkspace->getKey())
+            ->where('branch_id', $lockedBranch->getKey())
+            ->whereIn('status', ['scheduled', 'in_progress'])
+            ->whereDate('starts_on', '<=', $to)
+            ->whereDate('ends_on', '>=', $from)
+            ->with('asset:id,tenant_id,workspace_id,asset_code,name')
+            ->orderBy('starts_on')
+            ->limit(501)
+            ->get();
+
+        $items = [];
+        foreach ($bookings as $booking) {
+            $items[] = [
+                'id' => (int) $booking->getKey(),
+                'type' => 'booking',
+                'title' => $canManage ? (string) $booking->customer_name : 'مشتری (اطلاعات محدود)',
+                'assetName' => $booking->asset?->name,
+                'assetCode' => $booking->asset?->asset_code,
+                'startDate' => $booking->start_date->toDateString(),
+                'endDate' => $booking->expected_return_date->toDateString(),
+                'status' => 'confirmed',
+                'contractNumber' => null,
+            ];
+        }
+        foreach ($contracts as $contract) {
+            $items[] = [
+                'id' => (int) $contract->getKey(),
+                'type' => 'contract',
+                'title' => $canManage ? (string) $contract->customer_name : 'مشتری (اطلاعات محدود)',
+                'assetName' => $contract->asset?->name,
+                'assetCode' => $contract->asset?->asset_code,
+                'startDate' => $contract->start_date->toDateString(),
+                'endDate' => $contract->expected_return_date->toDateString(),
+                'status' => 'active',
+                'contractNumber' => (string) $contract->contract_number,
+            ];
+        }
+        foreach ($maintenance as $record) {
+            $items[] = [
+                'id' => (int) $record->getKey(),
+                'type' => 'maintenance',
+                'title' => $record->title,
+                'assetName' => $record->asset?->name,
+                'assetCode' => $record->asset?->asset_code,
+                'startDate' => $record->starts_on->toDateString(),
+                'endDate' => $record->ends_on->toDateString(),
+                'status' => (string) $record->status,
+                'contractNumber' => null,
+            ];
+        }
+
+        usort($items, static fn (array $left, array $right): int => [$left['startDate'], $left['type'], $left['id']] <=> [$right['startDate'], $right['type'], $right['id']]);
+
+        return [
+            'month' => $month,
+            'items' => array_slice($items, 0, 500),
+            'truncated' => count($items) > 500
+                || $bookings->count() > 500
+                || $contracts->count() > 500
+                || $maintenance->count() > 500,
+        ];
+    }
+
+    /**
+     * Resolve the active Rental pack's validated settings, preserving defaults for
+     * pre-upgrade installations and keeping the JSON document non-executable.
+     *
+     * @return array{defaultBookingDurationDays:int,calendarStartDay:string}
+     */
+    private function rentalPreferences(Tenant $tenant, Workspace $workspace): array
+    {
+        $installation = IndustryPackInstallation::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('pack_id', 'commercial.rental_goods')
+            ->where('status', 'active')
+            ->first();
+
+        $stored = is_array($installation?->settings) ? $installation->settings : [];
+
+        try {
+            $settings = IndustryPackSettingsSchemaRegistry::normalize('rental.operations', $stored);
+        } catch (\InvalidArgumentException) {
+            $settings = IndustryPackSettingsSchemaRegistry::defaults('rental.operations');
+        }
+
+        return [
+            'defaultBookingDurationDays' => (int) $settings['default_booking_duration_days'],
+            'calendarStartDay' => (string) $settings['calendar_start_day'],
+        ];
+    }
+
     public function createAsset(Workspace $workspace, Branch $branch, User $actor, array $data): RentalAsset
     {
         return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalAsset {
-            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $code = strtoupper(trim((string) ($data['asset_code'] ?? '')));
             if (preg_match('/^[A-Z0-9][A-Z0-9._\/-]{0,63}$/D', $code) !== 1) {
                 throw ValidationException::withMessages(['asset_code' => 'شناسه کالا فقط می‌تواند شامل حروف لاتین، عدد و . _ / - باشد.']);
@@ -287,7 +1088,7 @@ final class WorkspaceRentalService
         array $data,
     ): RentalAsset {
         return DB::transaction(function () use ($workspace, $branch, $asset, $actor, $data): RentalAsset {
-            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, true);
             $lockedAsset = RentalAsset::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -310,6 +1111,10 @@ final class WorkspaceRentalService
                         : $this->nullableText($data[$field], $max);
                 }
             }
+            if (array_intersect(['daily_rate', 'late_fee_per_day', 'security_deposit_amount'], array_keys($data)) !== []) {
+                $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
+            }
+
             foreach (['daily_rate', 'late_fee_per_day', 'security_deposit_amount'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $changes[$field] = $this->money($data[$field], $tenant, $lockedWorkspace, $field);
@@ -395,6 +1200,17 @@ final class WorkspaceRentalService
                 throw ValidationException::withMessages(['asset_condition' => 'برای فعال‌کردن دوباره کالا، وضعیت سلامت باید مناسب باشد.']);
             }
 
+            if ($nextStatus === 'available'
+                && RentalMaintenanceRecord::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('branch_id', $lockedBranch->getKey())
+                    ->where('rental_asset_id', $lockedAsset->getKey())
+                    ->where('status', 'in_progress')
+                    ->exists()) {
+                throw ValidationException::withMessages(['status' => 'تا زمان تکمیل تعمیر فعال، دارایی قابل بازگردانی به وضعیت آماده اجاره نیست.']);
+            }
+
             if (in_array($nextStatus, ['maintenance', 'retired'], true)) {
                 $hasBooking = RentalBooking::query()
                     ->where('tenant_id', $tenant->getKey())
@@ -438,10 +1254,162 @@ final class WorkspaceRentalService
     }
 
     /** @param array<string, mixed> $data */
+    /**
+     * Transfer an available rental asset between two active branches of the same
+     * Workspace. Existing operational commitments prevent a transfer.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    public function transferAsset(
+        Workspace $workspace,
+        Branch $branch,
+        RentalAsset $asset,
+        User $actor,
+        array $data,
+    ): RentalAsset {
+        return DB::transaction(function () use ($workspace, $branch, $asset, $actor, $data): RentalAsset {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+
+            $destinationId = filter_var($data['destination_branch_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($destinationId === false || $destinationId < 1 || $destinationId === (int) $lockedBranch->getKey()) {
+                throw ValidationException::withMessages([
+                    'destination_branch_id' => 'شعبه مقصد باید معتبر و متفاوت از مبدأ باشد.',
+                ]);
+            }
+
+            $reason = $this->requiredText($data['reason'] ?? null, 'reason', 500);
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $eventPayload = [
+                'from_branch_id' => (int) $lockedBranch->getKey(),
+                'to_branch_id' => $destinationId,
+                'reason' => $reason,
+            ];
+
+            if ($this->eventReplay(
+                $tenant,
+                $lockedWorkspace,
+                $key,
+                'asset',
+                (int) $asset->getKey(),
+                'asset_transferred',
+                $eventPayload,
+            )) {
+                return RentalAsset::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->whereKey($asset->getKey())
+                    ->firstOrFail();
+            }
+
+            $lockedAsset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($asset->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedAsset->revision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'اطلاعات دارایی هم‌زمان تغییر کرده است؛ صفحه را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $targetBranch = Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('status', 'active')
+                ->whereKey($destinationId)
+                ->firstOrFail();
+
+            $this->financialAuthorization->assertCanAccessBranch(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                (int) $targetBranch->getKey(),
+            );
+
+            $targetViewer = DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $targetBranch->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('role', 'viewer')
+                ->where('status', 'active')
+                ->exists();
+
+            if ($targetViewer) {
+                throw new AuthorizationException('نقش مشاهده‌گر شعبه مقصد اجازه انتقال دارایی را ندارد.');
+            }
+
+            if ($lockedAsset->status !== 'available' || $lockedAsset->asset_condition !== 'good') {
+                throw ValidationException::withMessages([
+                    'asset' => 'فقط دارایی آماده و سالم قابل انتقال است.',
+                ]);
+            }
+
+            $hasConfirmedBooking = RentalBooking::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('rental_asset_id', $lockedAsset->getKey())
+                ->where('status', 'confirmed')
+                ->exists();
+            $hasActiveContract = RentalContract::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('rental_asset_id', $lockedAsset->getKey())
+                ->where('status', 'active')
+                ->exists();
+            $hasActiveMaintenance = RentalMaintenanceRecord::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('rental_asset_id', $lockedAsset->getKey())
+                ->whereIn('status', ['scheduled', 'in_progress'])
+                ->exists();
+
+            if ($hasConfirmedBooking || $hasActiveContract || $hasActiveMaintenance) {
+                throw ValidationException::withMessages([
+                    'asset' => 'دارایی دارای رزرو تأییدشده، قرارداد فعال یا تعمیر برنامه‌ریزی‌شده است و تا تعیین تکلیف قابل انتقال نیست.',
+                ]);
+            }
+
+            $fromBranchId = (int) $lockedBranch->getKey();
+            $lockedAsset->forceFill([
+                'branch_id' => $targetBranch->getKey(),
+                'revision' => (int) $lockedAsset->revision + 1,
+            ])->save();
+
+            $this->recordEvent(
+                $tenant,
+                $lockedWorkspace,
+                $lockedBranch,
+                $actor,
+                'asset',
+                (int) $lockedAsset->getKey(),
+                (int) $lockedAsset->revision,
+                'asset_transferred',
+                $lockedAsset->status,
+                $lockedAsset->status,
+                [
+                    ...$eventPayload,
+                    'from_branch_name' => (string) $lockedBranch->name,
+                    'to_branch_name' => (string) $targetBranch->name,
+                ],
+                $key,
+                (int) $lockedAsset->getKey(),
+                null,
+                null,
+            );
+
+            return $lockedAsset->refresh();
+        });
+    }
+
     public function createBooking(Workspace $workspace, Branch $branch, User $actor, array $data): RentalBooking
     {
         return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalBooking {
-            [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role, $organization] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $assetId = (int) ($data['rental_asset_id'] ?? 0);
             $start = $this->date($data['start_date'] ?? null, 'start_date');
             $end = $this->date($data['expected_return_date'] ?? null, 'expected_return_date');
@@ -530,9 +1498,18 @@ final class WorkspaceRentalService
                 ->whereDate('start_date', '<', $end)
                 ->whereDate('expected_return_date', '>', $start)
                 ->exists();
+            $overlappingMaintenance = RentalMaintenanceRecord::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('rental_asset_id', $asset->getKey())
+                ->whereIn('status', ['scheduled', 'in_progress'])
+                ->whereDate('starts_on', '<', $end)
+                ->whereDate('ends_on', '>=', $start)
+                ->exists();
 
-            if ($overlappingBooking || $overlappingContract) {
-                throw ValidationException::withMessages(['rental_asset_id' => 'این کالا در بازه انتخاب‌شده قبلاً رزرو یا اجاره شده است.']);
+            if ($overlappingBooking || $overlappingContract || $overlappingMaintenance) {
+                throw ValidationException::withMessages(['rental_asset_id' => 'این کالا در بازه انتخاب‌شده قبلاً رزرو، اجاره یا برای تعمیر/بازرسی برنامه‌ریزی شده است.']);
             }
 
             $booking = RentalBooking::query()->create([
@@ -630,7 +1607,8 @@ final class WorkspaceRentalService
         array $data,
     ): RentalContract {
         return DB::transaction(function () use ($workspace, $branch, $booking, $actor, $data): RentalContract {
-            [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role, $organization] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $lockedBooking = RentalBooking::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -803,7 +1781,8 @@ final class WorkspaceRentalService
         array $data,
     ): RentalContract {
         return DB::transaction(function () use ($workspace, $branch, $contract, $actor, $data): RentalContract {
-            [$tenant, $lockedWorkspace, $lockedBranch, , $organization] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role, $organization] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $lockedContract = RentalContract::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -948,7 +1927,8 @@ final class WorkspaceRentalService
         array $data,
     ): RentalContract {
         return DB::transaction(function () use ($workspace, $branch, $contract, $actor, $data): RentalContract {
-            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $lockedContract = RentalContract::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -1034,7 +2014,8 @@ final class WorkspaceRentalService
         array $data,
     ): RentalContract {
         return DB::transaction(function () use ($workspace, $branch, $contract, $actor, $data): RentalContract {
-            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $role] = $this->context($workspace, $branch, $actor, true);
+            $this->permissions->assert($role, 'finance.manage', (int) $lockedWorkspace->getKey());
             $lockedContract = RentalContract::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
@@ -1113,6 +2094,321 @@ final class WorkspaceRentalService
     }
 
     /** @return array{0: Tenant, 1: Workspace, 2: Branch, 3: string, 4: object} */
+    /** @param  array<string, mixed>  $data */
+    public function createMaintenanceRecord(Workspace $workspace, Branch $branch, User $actor, array $data): RentalMaintenanceRecord
+    {
+        return DB::transaction(function () use ($workspace, $branch, $actor, $data): RentalMaintenanceRecord {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $asset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey((int) ($data['rental_asset_id'] ?? 0))
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($asset->status === 'retired') {
+                throw ValidationException::withMessages(['rental_asset_id' => 'برای دارایی خارج‌شده از چرخه نمی‌توان برنامه تعمیر یا بازرسی ثبت کرد.']);
+            }
+
+            $payload = [
+                'rental_asset_id' => (int) $asset->getKey(),
+                'maintenance_type' => $this->enum($data['maintenance_type'] ?? null, RentalMaintenanceRecord::TYPES, 'maintenance_type'),
+                'title' => $this->requiredText($data['title'] ?? null, 'title', 160),
+                'priority' => $this->enum($data['priority'] ?? 'normal', ['low', 'normal', 'high'], 'priority'),
+                'starts_on' => $this->date($data['starts_on'] ?? null, 'starts_on'),
+                'ends_on' => $this->date($data['ends_on'] ?? null, 'ends_on'),
+                'condition_before' => $this->enum($data['condition_before'] ?? $asset->asset_condition, ['good', 'fair', 'damaged', 'maintenance'], 'condition_before'),
+                'external_reference' => $this->nullableText($data['external_reference'] ?? null, 120),
+                'notes' => $this->nullableText($data['notes'] ?? null, 2000),
+            ];
+            if ($payload['starts_on'] > $payload['ends_on']) {
+                throw ValidationException::withMessages(['ends_on' => 'پایان بازه نمی‌تواند پیش از شروع آن باشد.']);
+            }
+
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $hash = $this->payloadHash($payload);
+            $existing = RentalMaintenanceRecord::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('idempotency_key', $key)
+                ->lockForUpdate()
+                ->first();
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای برنامه تعمیر یا بازرسی دیگری استفاده شده است.']);
+                }
+
+                return $existing->load('asset:id,tenant_id,workspace_id,asset_code,name');
+            }
+
+            $this->assertMaintenanceWindowAvailable($tenant, $lockedWorkspace, $lockedBranch, $asset, $payload['starts_on'], $payload['ends_on']);
+            $record = RentalMaintenanceRecord::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $lockedBranch->getKey(),
+                'created_by' => $actor->getKey(),
+                ...$payload,
+                'status' => 'scheduled',
+                'asset_status_before' => null,
+                'condition_after' => null,
+                'completed_on' => null,
+                'idempotency_key' => $key,
+                'payload_hash' => $hash,
+                'revision' => 1,
+            ]);
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'maintenance', (int) $record->getKey(), 1,
+                'created', null, 'scheduled', $payload,
+                $key, (int) $asset->getKey(), null, null,
+            );
+
+            return $record->load('asset:id,tenant_id,workspace_id,asset_code,name');
+        });
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public function updateMaintenanceRecord(Workspace $workspace, Branch $branch, RentalMaintenanceRecord $record, User $actor, array $data): RentalMaintenanceRecord
+    {
+        return DB::transaction(function () use ($workspace, $branch, $record, $actor, $data): RentalMaintenanceRecord {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $lockedRecord = RentalMaintenanceRecord::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($record->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $asset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($lockedRecord->rental_asset_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedRecord->status !== 'scheduled') {
+                throw ValidationException::withMessages(['status' => 'پس از شروع کار، مشخصات برنامه قابل ویرایش نیست؛ فقط وضعیت آن را ثبت کنید.']);
+            }
+            $changes = [];
+            if (array_key_exists('title', $data)) {
+                $changes['title'] = $this->requiredText($data['title'], 'title', 160);
+            }
+            if (array_key_exists('maintenance_type', $data)) {
+                $changes['maintenance_type'] = $this->enum($data['maintenance_type'], RentalMaintenanceRecord::TYPES, 'maintenance_type');
+            }
+            if (array_key_exists('priority', $data)) {
+                $changes['priority'] = $this->enum($data['priority'], ['low', 'normal', 'high'], 'priority');
+            }
+            if (array_key_exists('starts_on', $data)) {
+                $changes['starts_on'] = $this->date($data['starts_on'], 'starts_on');
+            }
+            if (array_key_exists('ends_on', $data)) {
+                $changes['ends_on'] = $this->date($data['ends_on'], 'ends_on');
+            }
+            if (array_key_exists('external_reference', $data)) {
+                $changes['external_reference'] = $this->nullableText($data['external_reference'], 120);
+            }
+            if (array_key_exists('notes', $data)) {
+                $changes['notes'] = $this->nullableText($data['notes'], 2000);
+            }
+
+            $startsOn = $changes['starts_on'] ?? $lockedRecord->starts_on->toDateString();
+            $endsOn = $changes['ends_on'] ?? $lockedRecord->ends_on->toDateString();
+            if ($startsOn > $endsOn) {
+                throw ValidationException::withMessages(['ends_on' => 'پایان بازه نمی‌تواند پیش از شروع آن باشد.']);
+            }
+
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $payload = ['maintenance_record_id' => (int) $lockedRecord->getKey(), 'revision' => (int) ($data['revision'] ?? 0), 'changes' => $changes];
+            if ($this->eventReplay($tenant, $lockedWorkspace, $key, 'maintenance', (int) $lockedRecord->getKey(), 'details_updated', $payload)) {
+                return $lockedRecord->load('asset:id,tenant_id,workspace_id,asset_code,name');
+            }
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedRecord->revision) {
+                throw ValidationException::withMessages(['revision' => 'برنامه تعمیر یا بازرسی تغییر کرده است؛ صفحه را تازه‌سازی کنید.']);
+            }
+            if ($changes === []) {
+                throw ValidationException::withMessages(['details' => 'هیچ تغییری برای ثبت ارسال نشده است.']);
+            }
+
+            $this->assertMaintenanceWindowAvailable($tenant, $lockedWorkspace, $lockedBranch, $asset, $startsOn, $endsOn, (int) $lockedRecord->getKey());
+            $lockedRecord->forceFill([...$changes, 'revision' => (int) $lockedRecord->revision + 1])->save();
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'maintenance', (int) $lockedRecord->getKey(), (int) $lockedRecord->revision,
+                'details_updated', 'scheduled', 'scheduled', $payload,
+                $key, (int) $asset->getKey(), null, null,
+            );
+
+            return $lockedRecord->load('asset:id,tenant_id,workspace_id,asset_code,name');
+        });
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public function transitionMaintenanceRecord(Workspace $workspace, Branch $branch, RentalMaintenanceRecord $record, User $actor, array $data): RentalMaintenanceRecord
+    {
+        return DB::transaction(function () use ($workspace, $branch, $record, $actor, $data): RentalMaintenanceRecord {
+            [$tenant, $lockedWorkspace, $lockedBranch] = $this->context($workspace, $branch, $actor, true);
+            $lockedRecord = RentalMaintenanceRecord::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($record->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $asset = RentalAsset::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->whereKey($lockedRecord->rental_asset_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $nextStatus = $this->enum($data['status'] ?? null, ['in_progress', 'completed', 'cancelled'], 'status');
+            $reason = $this->requiredText($data['reason'] ?? null, 'reason', 500);
+            $conditionAfter = null;
+            if (($data['condition_after'] ?? null) !== null && ($data['condition_after'] ?? '') !== '') {
+                $conditionAfter = $this->enum($data['condition_after'], ['good', 'fair', 'damaged', 'maintenance'], 'condition_after');
+            }
+            $key = $this->idempotencyKey($data['idempotency_key'] ?? null);
+            $payload = ['status' => $nextStatus, 'reason' => $reason, 'condition_after' => $conditionAfter];
+
+            if ($this->eventReplay($tenant, $lockedWorkspace, $key, 'maintenance', (int) $lockedRecord->getKey(), 'status_changed', $payload)) {
+                return $lockedRecord->load('asset:id,tenant_id,workspace_id,asset_code,name');
+            }
+            if ((int) ($data['revision'] ?? 0) !== (int) $lockedRecord->revision) {
+                throw ValidationException::withMessages(['revision' => 'وضعیت برنامه تعمیر یا بازرسی تغییر کرده است؛ صفحه را تازه‌سازی کنید.']);
+            }
+            $allowed = ['scheduled' => ['in_progress', 'cancelled'], 'in_progress' => ['completed', 'cancelled']];
+            if (! in_array($nextStatus, $allowed[$lockedRecord->status] ?? [], true)) {
+                throw ValidationException::withMessages(['status' => 'انتقال وضعیت برنامه تعمیر یا بازرسی مجاز نیست.']);
+            }
+            if ($nextStatus === 'completed' && $conditionAfter === null) {
+                throw ValidationException::withMessages(['condition_after' => 'ثبت وضعیت سلامت پس از پایان کار الزامی است.']);
+            }
+
+            if ($nextStatus === 'in_progress') {
+                if (in_array($asset->status, ['rented', 'retired'], true)) {
+                    throw ValidationException::withMessages(['status' => 'تا زمان آزاد شدن دارایی، شروع تعمیر یا بازرسی مجاز نیست.']);
+                }
+                $this->assertMaintenanceWindowAvailable($tenant, $lockedWorkspace, $lockedBranch, $asset, $lockedRecord->starts_on->toDateString(), $lockedRecord->ends_on->toDateString(), (int) $lockedRecord->getKey());
+                $lockedRecord->asset_status_before = $asset->status;
+                if ($asset->status === 'available') {
+                    $oldAssetStatus = $asset->status;
+                    $asset->forceFill(['status' => 'maintenance', 'revision' => (int) $asset->revision + 1])->save();
+                    $this->recordEvent(
+                        $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                        'asset', (int) $asset->getKey(), (int) $asset->revision,
+                        'status_changed', $oldAssetStatus, 'maintenance',
+                        ['reason' => 'maintenance_record_started', 'maintenance_record_id' => (int) $lockedRecord->getKey()],
+                        'rental-maintenance-asset-start.'.substr(hash('sha256', $key), 0, 24),
+                        (int) $asset->getKey(), null, null,
+                    );
+                }
+            }
+
+            if ($nextStatus === 'completed') {
+                $oldCondition = (string) $asset->asset_condition;
+                $oldAssetStatus = (string) $asset->status;
+                $newAssetStatus = $oldAssetStatus;
+                if ($lockedRecord->asset_status_before === 'available'
+                    && $oldAssetStatus === 'maintenance'
+                    && in_array($conditionAfter, ['good', 'fair'], true)) {
+                    $newAssetStatus = 'available';
+                }
+                $asset->forceFill(['asset_condition' => $conditionAfter, 'status' => $newAssetStatus, 'revision' => (int) $asset->revision + 1])->save();
+                $this->recordEvent(
+                    $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                    'asset', (int) $asset->getKey(), (int) $asset->revision,
+                    'maintenance_completed', $oldAssetStatus, $newAssetStatus,
+                    ['maintenance_record_id' => (int) $lockedRecord->getKey(), 'condition_before' => $oldCondition, 'condition_after' => $conditionAfter],
+                    'rental-maintenance-asset-complete.'.substr(hash('sha256', $key), 0, 24),
+                    (int) $asset->getKey(), null, null,
+                );
+                $lockedRecord->completed_on = CarbonImmutable::now()->toDateString();
+            }
+
+            if ($nextStatus === 'cancelled'
+                && $lockedRecord->status === 'in_progress'
+                && $lockedRecord->asset_status_before === 'available'
+                && $asset->status === 'maintenance') {
+                $oldAssetStatus = (string) $asset->status;
+                $asset->forceFill([
+                    'status' => 'available',
+                    'revision' => (int) $asset->revision + 1,
+                ])->save();
+                $this->recordEvent(
+                    $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                    'asset', (int) $asset->getKey(), (int) $asset->revision,
+                    'maintenance_cancelled', $oldAssetStatus, 'available',
+                    ['maintenance_record_id' => (int) $lockedRecord->getKey()],
+                    'rental-maintenance-asset-cancel.'.substr(hash('sha256', $key), 0, 24),
+                    (int) $asset->getKey(), null, null,
+                );
+            }
+
+            $oldRecordStatus = (string) $lockedRecord->status;
+            $lockedRecord->forceFill([
+                'status' => $nextStatus,
+                'condition_after' => $nextStatus === 'completed' ? $conditionAfter : null,
+                'revision' => (int) $lockedRecord->revision + 1,
+            ])->save();
+            $this->recordEvent(
+                $tenant, $lockedWorkspace, $lockedBranch, $actor,
+                'maintenance', (int) $lockedRecord->getKey(), (int) $lockedRecord->revision,
+                'status_changed', $oldRecordStatus, $nextStatus, $payload,
+                $key, (int) $asset->getKey(), null, null,
+            );
+
+            return $lockedRecord->load('asset:id,tenant_id,workspace_id,asset_code,name');
+        });
+    }
+
+    private function assertMaintenanceWindowAvailable(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        RentalAsset $asset,
+        string $startsOn,
+        string $endsOn,
+        ?int $ignoreRecordId = null,
+    ): void {
+        $exclusiveEnd = CarbonImmutable::parse($endsOn)->addDay()->toDateString();
+        $bookingOverlap = RentalBooking::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('rental_asset_id', $asset->getKey())
+            ->where('status', 'confirmed')
+            ->whereDate('start_date', '<', $exclusiveEnd)
+            ->whereDate('expected_return_date', '>', $startsOn)
+            ->exists();
+        $contractOverlap = RentalContract::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('rental_asset_id', $asset->getKey())
+            ->where('status', 'active')
+            ->whereDate('start_date', '<', $exclusiveEnd)
+            ->whereDate('expected_return_date', '>', $startsOn)
+            ->exists();
+        $otherMaintenance = RentalMaintenanceRecord::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('rental_asset_id', $asset->getKey())
+            ->whereIn('status', ['scheduled', 'in_progress'])
+            ->when($ignoreRecordId !== null, fn ($query) => $query->where('id', '!=', $ignoreRecordId))
+            ->whereDate('starts_on', '<=', $endsOn)
+            ->whereDate('ends_on', '>=', $startsOn)
+            ->exists();
+
+        if ($bookingOverlap || $contractOverlap || $otherMaintenance) {
+            throw ValidationException::withMessages(['starts_on' => 'بازه تعمیر یا بازرسی با رزرو، قرارداد فعال یا برنامه دیگری هم‌پوشانی دارد.']);
+        }
+    }
+
     private function context(Workspace $workspace, Branch $branch, User $actor, bool $write): array
     {
         $tenant = $this->currentTenant->require();
@@ -1123,6 +2419,17 @@ final class WorkspaceRentalService
             $workspaceQuery->lockForUpdate();
         }
         $lockedWorkspace = $workspaceQuery->firstOrFail();
+        $actorQuery = DB::table('users')->where('id', $actor->getKey());
+
+        if (DB::transactionLevel() > 0) {
+            $actorQuery->lockForUpdate();
+        }
+
+        $actorRecord = $actorQuery->first(['disabled_at']);
+
+        if (! $actorRecord || $actorRecord->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access Rental.');
+        }
 
         if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
             throw new AuthorizationException('عملیات اجاره فقط در فضای کاری تجاری فعال مجاز است.');
@@ -1308,32 +2615,29 @@ final class WorkspaceRentalService
 
     private function payloadHash(array $payload): string
     {
-        return hash('sha256', json_encode(
-            $this->canonicalizePayload($payload),
-            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-        ));
+        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
     /**
-     * Canonicalizes associative payload keys so MySQL JSON key ordering cannot
-     * make an identical idempotent request appear to have a different payload.
+     * JSON columns may return object keys in database-specific order.
+     * Preserve list order while sorting object keys recursively for replay checks.
      *
-     * @param array<mixed> $value
-     * @return array<mixed>
+     * @param  array<string|int, mixed>  $payload
+     * @return array<string|int, mixed>
      */
-    private function canonicalizePayload(array $value): array
+    private function canonicalizePayload(array $payload): array
     {
-        foreach ($value as $key => $nested) {
-            if (is_array($nested)) {
-                $value[$key] = $this->canonicalizePayload($nested);
+        foreach ($payload as $key => $value) {
+            if (is_array($value)) {
+                $payload[$key] = $this->canonicalizePayload($value);
             }
         }
 
-        if (! array_is_list($value)) {
-            ksort($value, SORT_STRING);
+        if (! array_is_list($payload)) {
+            ksort($payload, SORT_STRING);
         }
 
-        return $value;
+        return $payload;
     }
 
     private function eventReplay(
@@ -1361,7 +2665,7 @@ final class WorkspaceRentalService
             || (int) $existing->aggregate_id !== $aggregateId
             || $existing->event_type !== $eventType
             || count($expectedPayload) !== count($payload)
-            || $this->payloadHash($expectedPayload) !== $this->payloadHash($payload)) {
+            || $this->canonicalizePayload($expectedPayload) !== $this->canonicalizePayload($payload)) {
             throw ValidationException::withMessages(['idempotency_key' => 'این شناسه قبلاً برای عملیات دیگری استفاده شده است.']);
         }
 
@@ -1410,7 +2714,7 @@ final class WorkspaceRentalService
         ]);
     }
 
-    private function assetResource(RentalAsset $asset): array
+    private function assetResource(RentalAsset $asset, bool $canViewFinance, bool $canManage): array
     {
         return [
             'id' => (int) $asset->getKey(),
@@ -1418,39 +2722,40 @@ final class WorkspaceRentalService
             'name' => $asset->name,
             'category' => $asset->category,
             'serialNumber' => $asset->serial_number,
-            'dailyRate' => (string) $asset->daily_rate,
-            'lateFeePerDay' => (string) $asset->late_fee_per_day,
-            'securityDepositAmount' => (string) $asset->security_deposit_amount,
+            'dailyRate' => $canViewFinance ? (string) $asset->daily_rate : null,
+            'lateFeePerDay' => $canViewFinance ? (string) $asset->late_fee_per_day : null,
+            'securityDepositAmount' => $canViewFinance ? (string) $asset->security_deposit_amount : null,
             'currency' => $asset->currency,
             'status' => $asset->status,
             'condition' => $asset->asset_condition,
             'location' => $asset->location,
-            'notes' => $asset->notes,
+            'notes' => $canManage ? $asset->notes : null,
             'revision' => (int) $asset->revision,
         ];
     }
 
-    private function bookingResource(RentalBooking $booking): array
+    private function bookingResource(RentalBooking $booking, bool $canViewFinance, bool $canManage): array
     {
         return [
             'id' => (int) $booking->getKey(),
             'assetId' => (int) $booking->rental_asset_id,
             'assetCode' => $booking->asset?->asset_code,
             'assetName' => $booking->asset?->name,
-            'customerName' => $booking->customer_name,
-            'customerPhone' => $booking->customer_phone,
+            'customerName' => $canManage ? $booking->customer_name : 'مشتری (اطلاعات محدود)',
+            'customerPhone' => $canManage ? $booking->customer_phone : null,
             'startDate' => $booking->start_date->toDateString(),
             'expectedReturnDate' => $booking->expected_return_date->toDateString(),
-            'dailyRate' => (string) $booking->daily_rate_snapshot,
-            'deposit' => (string) $booking->security_deposit_snapshot,
+            'dailyRate' => $canViewFinance ? (string) $booking->daily_rate_snapshot : null,
+            'deposit' => $canViewFinance ? (string) $booking->security_deposit_snapshot : null,
+            'depositRequired' => $canViewFinance ? Decimal::compare((string) $booking->security_deposit_snapshot, '0') > 0 : null,
             'currency' => $booking->currency,
             'status' => $booking->status,
-            'notes' => $booking->notes,
+            'notes' => $canManage ? $booking->notes : null,
             'revision' => (int) $booking->revision,
         ];
     }
 
-    private function contractResource(RentalContract $contract): array
+    private function contractResource(RentalContract $contract, bool $canViewFinance, bool $canManage): array
     {
         return [
             'id' => (int) $contract->getKey(),
@@ -1458,25 +2763,47 @@ final class WorkspaceRentalService
             'assetId' => (int) $contract->rental_asset_id,
             'assetCode' => $contract->asset?->asset_code,
             'assetName' => $contract->asset?->name,
-            'customerName' => $contract->customer_name,
-            'customerPhone' => $contract->customer_phone,
+            'customerName' => $canManage ? $contract->customer_name : 'مشتری (اطلاعات محدود)',
+            'customerPhone' => $canManage ? $contract->customer_phone : null,
             'startDate' => $contract->start_date->toDateString(),
             'expectedReturnDate' => $contract->expected_return_date->toDateString(),
             'returnedAt' => $contract->returned_at?->toDateString(),
             'status' => $contract->status,
             'currency' => $contract->currency,
-            'depositReceived' => (string) $contract->deposit_received_amount,
-            'depositRefundable' => (string) $contract->deposit_refundable_amount,
-            'depositApplied' => (string) $contract->deposit_applied_amount,
-            'rentAmount' => (string) $contract->rent_amount,
-            'lateFeeAmount' => (string) $contract->late_fee_amount,
-            'damageFeeAmount' => (string) $contract->damage_fee_amount,
-            'totalCharge' => (string) $contract->total_charge,
-            'receivedAmount' => (string) $contract->received_amount,
-            'outstandingAmount' => (string) $contract->outstanding_amount,
+            'depositReceived' => $canViewFinance ? (string) $contract->deposit_received_amount : null,
+            'depositRefundable' => $canViewFinance ? (string) $contract->deposit_refundable_amount : null,
+            'depositApplied' => $canViewFinance ? (string) $contract->deposit_applied_amount : null,
+            'rentAmount' => $canViewFinance ? (string) $contract->rent_amount : null,
+            'lateFeeAmount' => $canViewFinance ? (string) $contract->late_fee_amount : null,
+            'damageFeeAmount' => $canViewFinance ? (string) $contract->damage_fee_amount : null,
+            'totalCharge' => $canViewFinance ? (string) $contract->total_charge : null,
+            'receivedAmount' => $canViewFinance ? (string) $contract->received_amount : null,
+            'outstandingAmount' => $canViewFinance ? (string) $contract->outstanding_amount : null,
             'lateDays' => (int) $contract->late_days,
             'rentalDays' => (int) $contract->rental_days,
             'revision' => (int) $contract->revision,
+        ];
+    }
+
+    private function maintenanceResource(RentalMaintenanceRecord $record, bool $canManage): array
+    {
+        return [
+            'id' => (int) $record->getKey(),
+            'assetId' => (int) $record->rental_asset_id,
+            'assetCode' => $record->asset?->asset_code,
+            'assetName' => $record->asset?->name,
+            'maintenanceType' => $record->maintenance_type,
+            'title' => $record->title,
+            'status' => $record->status,
+            'priority' => $record->priority,
+            'startsOn' => $record->starts_on->toDateString(),
+            'endsOn' => $record->ends_on->toDateString(),
+            'conditionBefore' => $record->condition_before,
+            'conditionAfter' => $record->condition_after,
+            'externalReference' => $canManage ? $record->external_reference : null,
+            'notes' => $canManage ? $record->notes : null,
+            'completedOn' => $record->completed_on?->toDateString(),
+            'revision' => (int) $record->revision,
         ];
     }
 }

@@ -13,7 +13,24 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,rental
         Route::get('/', [WorkspaceRentalController::class, 'show'])->name('workspaces.rental.show');
         Route::get('/assets', [WorkspaceRentalController::class, 'assets'])->name('workspaces.rental.assets');
         Route::get('/bookings', [WorkspaceRentalController::class, 'bookings'])->name('workspaces.rental.bookings');
+        Route::get('/calendar', [WorkspaceRentalController::class, 'calendar'])->name('workspaces.rental.calendar');
         Route::get('/contracts', [WorkspaceRentalController::class, 'contracts'])->name('workspaces.rental.contracts');
+        Route::get('/maintenance', [WorkspaceRentalController::class, 'maintenance'])->name('workspaces.rental.maintenance');
+        Route::get('/reports/overdue-contracts.csv', [WorkspaceRentalController::class, 'exportOverdueContracts'])
+            ->middleware('throttle:10,1')->name('workspaces.rental.reports.overdue-contracts.export');
+        Route::get('/reports/upcoming-returns.csv', [WorkspaceRentalController::class, 'exportUpcomingContracts'])
+            ->middleware('throttle:10,1')->name('workspaces.rental.reports.upcoming-returns.export');
+        Route::get('/reports/contracts.csv', [WorkspaceRentalController::class, 'exportContracts'])
+            ->middleware('throttle:10,1')->name('workspaces.rental.reports.contracts.export');
+        Route::get('/reports/utilization.csv', [WorkspaceRentalController::class, 'exportUtilization'])
+            ->middleware('throttle:10,1')->name('workspaces.rental.reports.utilization.export');
+        Route::get('/reports/maintenance.csv', [WorkspaceRentalController::class, 'exportMaintenance'])
+            ->middleware('throttle:10,1')->name('workspaces.rental.reports.maintenance.export');
+        Route::get('/contracts/{contract}/print', [WorkspaceRentalController::class, 'printContract'])
+            ->whereNumber('contract')->name('workspaces.rental.contracts.print');
+        Route::post('/maintenance', [WorkspaceRentalController::class, 'storeMaintenance'])->middleware('throttle:hospitality-write')->name('workspaces.rental.maintenance.store');
+        Route::patch('/maintenance/{maintenanceRecord}', [WorkspaceRentalController::class, 'updateMaintenance'])->middleware('throttle:hospitality-write')->name('workspaces.rental.maintenance.update');
+        Route::patch('/maintenance/{maintenanceRecord}/status', [WorkspaceRentalController::class, 'transitionMaintenance'])->middleware('throttle:hospitality-critical')->name('workspaces.rental.maintenance.status');
 
         Route::post('/assets', [WorkspaceRentalController::class, 'storeAsset'])
             ->middleware('throttle:hospitality-write')->name('workspaces.rental.assets.store');
@@ -21,6 +38,8 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,rental
             ->middleware('throttle:hospitality-write')->name('workspaces.rental.assets.update');
         Route::patch('/assets/{asset}/status', [WorkspaceRentalController::class, 'transitionAsset'])
             ->middleware('throttle:hospitality-critical')->name('workspaces.rental.assets.status');
+        Route::post('/assets/{asset}/transfer', [WorkspaceRentalController::class, 'transferAsset'])
+            ->middleware('throttle:hospitality-write')->name('workspaces.rental.assets.transfer');
 
         Route::post('/bookings', [WorkspaceRentalController::class, 'storeBooking'])
             ->middleware('throttle:hospitality-write')->name('workspaces.rental.bookings.store');
