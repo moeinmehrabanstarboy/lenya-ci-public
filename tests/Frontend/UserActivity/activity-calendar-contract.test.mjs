@@ -296,10 +296,10 @@ void test('activity calendar keyboard movement respects locale weeks and date bo
     const move = (key, locale = 'en', date = '2026-12-29') =>
         getActivityCalendarKeyboardTarget(date, key, locale, from, to);
 
-    assert.equal(move('ArrowLeft'), '2026-12-28');
-    assert.equal(move('ArrowRight'), '2026-12-30');
-    assert.equal(move('ArrowUp'), '2026-12-22');
-    assert.equal(move('ArrowDown'), '2027-01-05');
+    assert.equal(move('ArrowLeft'), '2026-12-22');
+    assert.equal(move('ArrowRight'), '2027-01-05');
+    assert.equal(move('ArrowUp'), '2026-12-28');
+    assert.equal(move('ArrowDown'), '2026-12-30');
     assert.equal(move('Home'), '2026-12-28');
     assert.equal(move('End'), '2027-01-03');
     assert.equal(move('Home', 'fa'), '2026-12-26');

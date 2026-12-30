@@ -23,16 +23,16 @@ export function getActivityCalendarKeyboardTarget(
     let offset: number;
     switch (key) {
         case 'ArrowLeft':
-            offset = -1;
-            break;
-        case 'ArrowRight':
-            offset = 1;
-            break;
-        case 'ArrowUp':
             offset = -7;
             break;
-        case 'ArrowDown':
+        case 'ArrowRight':
             offset = 7;
+            break;
+        case 'ArrowUp':
+            offset = -1;
+            break;
+        case 'ArrowDown':
+            offset = 1;
             break;
         case 'Home':
             offset = -firstWeekdayOffset;
