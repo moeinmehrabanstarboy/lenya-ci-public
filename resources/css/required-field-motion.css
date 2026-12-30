@@ -29,7 +29,7 @@
     }
 
     18% {
-        stroke-dasharray: 14 86;
+        stroke-dasharray: 10 90;
         stroke-dashoffset: 0;
         opacity: 1;
     }
@@ -45,7 +45,7 @@
     }
 
     90% {
-        stroke-dasharray: 14 86;
+        stroke-dasharray: 10 90;
         stroke-dashoffset: -190;
         opacity: 0.92;
     }
@@ -60,7 +60,7 @@
 @media (prefers-reduced-motion: reduce) {
     .lenya-required-field-motion-path {
         animation: none;
-        stroke-dasharray: 14 86;
+        stroke-dasharray: 10 90;
         stroke-dashoffset: 0;
         opacity: 0.9;
     }

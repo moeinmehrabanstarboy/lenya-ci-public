@@ -46,7 +46,7 @@ void test('the shared indicator tracks dynamic fields and stays aligned during l
 });
 
 void test('the marker is a short animated red trace and respects reduced motion', () => {
-    assert.match(motionStyles, /stroke-dasharray:\s*14 86/);
+    assert.match(motionStyles, /stroke-dasharray:\s*10 90/);
     assert.match(motionStyles, /stroke-dashoffset:\s*-150/);
     assert.match(motionStyles, /@keyframes lenya-required-field-orbit/);
     assert.match(motionStyles, /prefers-reduced-motion:\s*reduce/);
