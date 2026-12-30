@@ -630,7 +630,6 @@ void test('authentication brand link accessible name contains its visible brand 
     );
 });
 
-
 void test('optional export errors never describe a missing fieldset element', () => {
     assert.match(
         dataExchangePage,
