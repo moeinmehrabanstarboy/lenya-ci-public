@@ -215,3 +215,60 @@ void test('remaining account pages preserve hero and invitation content outside 
     );
     assert.match(invitationPage, /پذیرش دعوت و عضویت/);
 });
+
+
+const pageActionDropdown = read(
+    'resources/js/components/page-context-actions-dropdown.tsx',
+);
+const featureDiscoveryPage = read('resources/js/pages/features/index.tsx');
+
+void test('shared page actions are rendered through the accessible hover and click disclosure', () => {
+    assert.match(
+        topNavigation,
+        /import \{ PageContextActionsDropdown \} from '@\/components\/page-context-actions-dropdown'/,
+    );
+    assert.match(topNavigation, /<PageContextActionsDropdown/);
+    assert.match(topNavigation, /key=\{currentUrl\}/);
+    assert.match(
+        pageActionDropdown,
+        /aria-expanded=\{isOpen\}[\s\S]*?aria-controls=\{panelId\}/,
+    );
+    assert.match(pageActionDropdown, /onPointerEnter=\{handlePointerEnter\}/);
+    assert.match(pageActionDropdown, /onPointerLeave=\{handlePointerLeave\}/);
+    assert.match(pageActionDropdown, /setPinned\(\(current\) => !current\)/);
+    assert.match(
+        pageActionDropdown,
+        /document\.addEventListener\('pointerdown', closeFromOutside\)/,
+    );
+    assert.match(pageActionDropdown, /event\.key !== 'Escape'/);
+    assert.match(pageActionDropdown, /aria-hidden=\{!isOpen\}/);
+    assert.match(
+        pageActionDropdown,
+        /target\.closest\('a, button, \[role="button"\]'\)/,
+    );
+});
+
+void test('the page-action panel keeps registered controls in one horizontal strip with graceful dismissal', () => {
+    assert.match(
+        navigationCss,
+        /\.lenya-app-nav\s*\{[\s\S]*?position:\s*sticky;[\s\S]*?top:\s*0;/,
+    );
+    assert.match(
+        navigationCss,
+        /\.lenya-page-actions-panel-inner\s*\{[\s\S]*?flex-flow:\s*row nowrap;[\s\S]*?overflow-x:\s*auto;/,
+    );
+    assert.match(
+        navigationCss,
+        /\.lenya-page-actions-panel\[data-open='true'\]\s*\{[\s\S]*?opacity:\s*1;[\s\S]*?visibility:\s*visible;/,
+    );
+    assert.match(
+        navigationCss,
+        /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.lenya-page-actions-panel/,
+    );
+    assert.match(
+        featureDiscoveryPage,
+        /data-lenya-tour-target="general-search"/,
+    );
+    assert.match(featureDiscoveryPage, /setSelectedGroup\(group\.id\)/);
+    assert.match(featureDiscoveryPage, /setSearch\(event\.target\.value\)/);
+});
