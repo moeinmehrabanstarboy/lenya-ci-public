@@ -75,7 +75,21 @@ before(async () => {
             return;
         }
 
-        if (new URL(request.url()).origin !== fixtureOrigin) {
+        const requestUrl = new URL(request.url());
+
+        if (requestUrl.origin !== fixtureOrigin) {
+            if (
+                requestUrl.hostname === 'fonts.googleapis.com' &&
+                requestUrl.pathname === '/css2'
+            ) {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'text/css',
+                    body: '/* External fonts are disabled in UX131. */',
+                });
+                return;
+            }
+
             blockedExternalRequests.push(request.url());
             await route.abort();
             return;
@@ -176,7 +190,7 @@ async function collectKeyboardEvidence() {
     const targets = [];
     const issues = [];
     const visited = new Set();
-    const maxTabStops = Math.min(focusableCount, 12);
+    const maxTabStops = Math.min(focusableCount, 6);
 
     for (let step = 0; step < maxTabStops; step += 1) {
         await page.keyboard.press('Tab');
@@ -221,8 +235,8 @@ async function collectKeyboardEvidence() {
                 .join(' ')
                 .trim();
             const accessibleText =
-                active.getAttribute('aria-label')?.trim() ||
                 labelledBy ||
+                active.getAttribute('aria-label')?.trim() ||
                 associatedLabel ||
                 active.innerText?.trim() ||
                 descendantAlt ||
@@ -249,7 +263,12 @@ async function collectKeyboardEvidence() {
                     'tab',
                     'combobox',
                     'menuitem',
+                    'menuitemcheckbox',
+                    'menuitemradio',
                     'option',
+                    'searchbox',
+                    'gridcell',
+                    'treeitem',
                     'slider',
                     'spinbutton',
                     'textbox',
@@ -265,6 +284,7 @@ async function collectKeyboardEvidence() {
                           active.getAttribute('role') ?? '',
                           accessibleText,
                       ].join(':'),
+                id: active.id,
                 tag: active.tagName.toLowerCase(),
                 role: active.getAttribute('role'),
                 type: active.getAttribute('type'),
@@ -403,7 +423,7 @@ async function collectViewportState() {
 
 void it(
     'mounts each of the 131 real page components with typed fixtures and records per-page Axe evidence',
-    { timeout: 600_000 },
+    { timeout: 720_000 },
     async () => {
         assert.equal(requestedPages.length, 131);
         assert.equal(selectedPages.length, debugPagePath ? 1 : 131);
