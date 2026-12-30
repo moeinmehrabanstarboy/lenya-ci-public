@@ -26,11 +26,14 @@ class BuildOrganizationBranchReport
 
     public function execute(Workspace $workspace, User $actor, array $filters = []): array
     {
-        if ($actor->disabled_at !== null) {
+        $tenant = $this->currentTenant->require();
+        $actorRecord = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->first(['disabled_at']);
+
+        if (! $actorRecord || $actorRecord->disabled_at !== null) {
             throw new AuthorizationException('An active account is required to view branch reports.');
         }
-
-        $tenant = $this->currentTenant->require();
 
         abort_unless(
             (int) $workspace->tenant_id === (int) $tenant->getKey()
