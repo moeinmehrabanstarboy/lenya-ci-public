@@ -110,7 +110,10 @@ export default function LenyaClub({
                     description={<>هر تجربه معتبر، یک قدم به سطح بعدی نزدیک‌ترت
                                 می‌کند. پیشرفتت به حساب خودت متصل است و به اشتراک
                                 یا عضویت در Workspace وابسته نیست.</>}
-                    actions={<>
+                    
+                >>
+                <section className="relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-6 shadow-sm sm:p-8">
+                    {<>
 <div className="pointer-events-none absolute -top-20 -left-16 size-64 rounded-full bg-primary/10 blur-3xl" />
                     <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
                         <div className="max-w-2xl">
@@ -158,7 +161,8 @@ export default function LenyaClub({
                         </div>
                     </div>
 </>}
-                ></PageContextHeader>
+                </section>
+            </PageContextHeader>
                 {!enabled && (
                     <div
                         role="status"

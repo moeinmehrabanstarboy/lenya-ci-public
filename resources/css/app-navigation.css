@@ -1259,3 +1259,13 @@
         padding-inline: 0.35rem;
     }
 }
+
+
+/* Back links moved into the compact navigation should not retain page-header margins. */
+.lenya-nav-page-back :where(a, button) {
+    margin: 0 !important;
+}
+
+.lenya-page-header-fallback .lenya-nav-page-back :where(a, button) {
+    margin: 0 !important;
+}

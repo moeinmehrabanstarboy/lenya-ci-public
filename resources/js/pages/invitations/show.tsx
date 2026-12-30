@@ -67,7 +67,10 @@ export default function ShowWorkspaceInvitation({
                         بازگشت به داشبورد
                     </Link>
 </>}
-                    actions={<>
+                    
+                >>
+                <section className="w-full space-y-6 rounded-xl border bg-card p-6 shadow-sm">
+                    {<>
 <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <MailCheck className="size-6" />
                     </div>
@@ -138,7 +141,8 @@ export default function ShowWorkspaceInvitation({
                         </p>
                     )}
 </>}
-                ></PageContextHeader>
+                </section>
+            </PageContextHeader>
             </div>
         </>
     );

@@ -400,7 +400,10 @@ export default function AnnouncementsIndex({
                                         'announcements.page.eyebrow',
                                     )}</>}
                     dataTourTarget="announcements-overview"
-                    actions={<>
+                    
+                >>
+                <section className="relative overflow-hidden rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
+                    {<>
 <div className="absolute -top-16 -left-12 size-48 rounded-full bg-primary/10 blur-3xl" />
                     <div className="relative flex flex-wrap items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
@@ -485,7 +488,8 @@ export default function AnnouncementsIndex({
                         </span>
                     </div>
 </>}
-                ></PageContextHeader>
+                </section>
+            </PageContextHeader>
 
                 <div
                     data-lenya-tour-target="announcements-inbox"

@@ -14,6 +14,17 @@ const financialBalances = read(
     'resources/js/pages/workspaces/financial-balances/index.tsx',
 );
 const fixedAssets = read('resources/js/pages/workspaces/fixed-assets/index.tsx');
+const settingsAppearance = read('resources/js/pages/settings/appearance.tsx');
+const settingsAvatar = read('resources/js/pages/settings/avatar.tsx');
+const settingsFeedback = read('resources/js/pages/settings/feedback.tsx');
+const settingsNotifications = read('resources/js/pages/settings/notifications.tsx');
+const settingsPrivacy = read('resources/js/pages/settings/privacy.tsx');
+const settingsProfile = read('resources/js/pages/settings/profile.tsx');
+const settingsSecurity = read('resources/js/pages/settings/security.tsx');
+const adminGrowthAnnouncements = read('resources/js/pages/admin/growth/announcements/index.tsx');
+const announcementsPage = read('resources/js/pages/announcements/index.tsx');
+const clubPage = read('resources/js/pages/club/index.tsx');
+const invitationPage = read('resources/js/pages/invitations/show.tsx');
 const financialAccounts = read('resources/js/pages/workspaces/financial-accounts/index.tsx');
 const financialAnalytics = read('resources/js/pages/workspaces/financial-analytics/index.tsx');
 const financialReceivables = read('resources/js/pages/workspaces/financial-receivables/index.tsx');
@@ -94,4 +105,40 @@ void test('shared header supports preserved back actions, eyebrow metadata and r
     assert.match(pageContext, /\{children\}/);
     assert.match(topNavigation, /pageContextHeader\.backAction/);
     assert.match(topNavigation, /pageContextHeader\.eyebrow/);
+});
+
+
+void test('all authenticated settings pages publish their page heading in the shared navigation', () => {
+    for (const page of [
+        settingsAppearance,
+        settingsAvatar,
+        settingsFeedback,
+        settingsNotifications,
+        settingsPrivacy,
+        settingsProfile,
+        settingsSecurity,
+    ]) {
+        assert.match(page, /<PageContextHeader/);
+    }
+    assert.doesNotMatch(settingsAppearance, /<h1 className="sr-only">/);
+    assert.doesNotMatch(settingsAvatar, /<h1 className="sr-only">/);
+    assert.doesNotMatch(settingsProfile, /<h1 className="sr-only">/);
+    assert.doesNotMatch(settingsSecurity, /<h1 className="sr-only">/);
+});
+
+void test('settings content retains its section headings after moving the page heading', () => {
+    assert.match(settingsNotifications, /notification-settings-options/);
+    assert.match(settingsPrivacy, /account-privacy-consent/);
+    assert.match(settingsProfile, /email-verification-heading/);
+    assert.match(settingsSecurity, /security-password-form/);
+    assert.match(settingsAvatar, /lenya-avatar-gallery-heading/);
+});
+
+void test('remaining account pages preserve hero and invitation content outside navbar actions', () => {
+    assert.match(adminGrowthAnnouncements, /<PageContextHeader/);
+    assert.match(adminGrowthAnnouncements, /سوابق ارسال/);
+    assert.match(announcementsPage, /<PageContextHeader[\s\S]*?<section className="relative overflow-hidden rounded-\[1.7rem\]/);
+    assert.match(clubPage, /<PageContextHeader[\s\S]*?<section className="relative overflow-hidden rounded-\[2rem\]/);
+    assert.match(invitationPage, /<PageContextHeader[\s\S]*?<section className="w-full space-y-6 rounded-xl/);
+    assert.match(invitationPage, /پذیرش دعوت و عضویت/);
 });
