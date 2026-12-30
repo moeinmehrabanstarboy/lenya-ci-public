@@ -10,9 +10,9 @@
 
 ## Mission status
 
-- Completed: Stage 1 — shared visual foundations.
-- In progress: Stage 2 — shared interactive primitives.
-- Not started: Stage 3 — application shell refinement; Stage 4 — dashboard; Stage 5 — mobile dock and touch surfaces; Stage 6 — product-wide page coverage; Stage 7 — final validation.
+- Completed: Stages 1–5 — shared materials, core primitives, application shell, dashboard and responsive/mobile foundations.
+- Stage 6 core coverage delivered: authenticated, public, auth, settings, docs, article, admin, finance, operations, workspace-specialist and AI/Flame surfaces now use role-specific Liquid Glass layers.
+- In progress: Stage 7 — final validation and remaining route-by-route visual acceptance. No claim is made that every one of the 180 pages has already passed browser inspection.
 
 ## Delivered in Stage 1
 
@@ -68,7 +68,7 @@ On every continuation: re-read this file, re-check the branch ref and compare wi
 
 ## Exact next action
 
-Implement Stage 2 in the shared primitive style layer: refine Button press/hover/exit feedback, form controls and validation/focus surfaces, then portal surfaces (Select/Dropdown/Dialog/Sheet/Tooltip/Toast) and Card materials. Add focused regression contracts, commit the completed tranche, and refresh both checkpoint documents with the exact resulting SHA and actual Actions status.
+Run Stage 7 validation on the mission branch: frontend design-system and SPA contracts, TypeScript, Oxfmt, production build, targeted Laravel/PHP tests, security/dependency checks, then desktop/tablet/mobile browser acceptance across RTL/LTR and light/dark. Inspect real workflows (forms, dialogs, selects, navigation, workspace switching, AI/Flame panel open/close and touch behavior). Fix failures, rerun affected checks and record only the observed outcomes in both checkpoints.
 
 
 ## Stage 2 — shared primitives (2026-12-30)
@@ -136,3 +136,26 @@ Implement Stage 2 in the shared primitive style layer: refine Button press/hover
 - Current compare before this checkpoint refresh: mission branch 27 commits ahead and 3 behind current development. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed by this mission.
 - Local frontend/PHP tests, TypeScript, Oxfmt, production build, browser acceptance and accessibility/performance audits remain outstanding.
 - Next: Stage 6 — product-wide page audit and migration of authenticated, settings, finance, specialist, public, auth and admin surfaces. Start with a route/style inventory, then apply shared material roles through CSS without changing page behavior.
+
+## Stage 6 — product-wide page coverage and AI/Flame (2026-12-30)
+
+- Implementation HEAD before the atomic checkpoint refresh: e51d9389758102bd077d7c28938a45fd50321bb9.
+- Repository inventory at this point: 180 React page files and 34 CSS files. Page groups: admin 20, AI 1, announcements 1, articles 2, auth 7, club 7, dashboard 1, docs 2, features 1, invitations 1, missions 1, plans 2, settings 7, tenancy 1, verticals 55, welcome 1, workspaces 70.
+- Added resources/css/liquid-glass-page-coverage.css: role-based surfaces for authenticated/public backgrounds, auth shells and panels, settings rail, docs header/navigation/cards, public article shell, admin/intelligence hero surfaces and specialist headers for financial/growth contexts. Added semantic class hooks to resources/js/layouts/public-article-layout.tsx only; no route or rendering logic was changed.
+- Added resources/js/components/ai/liquid-glass-ai.css, imported after the existing component styles by both lenya-ai-experience.tsx and assistant-floating-panel.tsx. The dedicated AI shell, sidebar/nav, mode Dock, speech bubble, chat panel, floating Flame panel, mode controls and avatar settings now use layered spatial glass while preserving the original dark AI color identity and 3D avatar scene.
+- Added resources/css/liquid-glass-specialist.css with high-specificity role-aware overlays for operations pages, financial command and personal-finance screens, workspace command/onboarding, admin console, intelligence center and growth-agent surfaces. This specifically handles existing local CSS rules that otherwise override generic material selectors.
+- Shared base components continue to cover the 55 vertical pages and most workspace pages without duplicating styles per route; lenya-club.css already had its own separate Liquid Glass implementation and was not rewritten.
+- No backend/controller/routes, server validation, permissions, role/tenant logic, business data contracts, Inertia page props, AI API behavior or WebGL/Visi runtime logic was changed.
+- Stage 6 files changed: resources/css/liquid-glass-page-coverage.css (new), resources/css/liquid-glass-specialist.css (new), resources/css/app.css, resources/js/layouts/public-article-layout.tsx, resources/js/components/ai/liquid-glass-ai.css (new), resources/js/components/ai/lenya-ai-experience.tsx, resources/js/components/ai/assistant-floating-panel.tsx, tests/Frontend/DesignSystem/lenya-design-system.test.mjs.
+- Stage 6 commits: 84e74f4377ae29f08d09d60f2f2e545289e6f5d1, c56da0ba99ac1516ca5616a201a574d616896570, 449db4ff2775d9d9b1ef0f3bb893c4ed044b2636, 3125435152963c8271e2f7646ae93ca0b60e4a49, d873e4e7f8bdeb1835de5b0a5b713c9657ae114f, a87817688b0b592996a8352bb7adb21b005fa17b, 820aea898c65ce65c6f9d6d0157300ef03bd3cba, 0f8e16a314a0f31c4669c7d0122182e8ac33bf03, aad26a2583be884d1298c9acb3b10aa1b8d94e11, e51d9389758102bd077d7c28938a45fd50321bb9.
+- Source checks at exact implementation HEAD: AI CSS fetched with expected 19,460 characters and balanced braces; page-coverage and specialist CSS brace balance was 0; app.css imports all seven Liquid Glass layers; both AI components import the dedicated AI material; test source includes Stage 6 AI/Flame and specialist coverage assertions. These are static source inspections, not an executed local test suite.
+- Exact-HEAD Actions for e51d9389758102bd077d7c28938a45fd50321bb9: tests run 52863356490 pending; MySQL run 52863356508 in progress; security audit run 52863356514 completed successfully. Only the security audit is green; no tests/build pass is claimed.
+- Concurrent development drift from the mission base consists of six commits: 928f42bd26439b00ad9f818279ca001310f7166b (duplicate app sidebar fix), 3a791aef3662f11c3f291cff7ead5c130a341da2 (checkpoint), 720b61babe3417fa68e2c9b4464b2db5aac28284 (Club regression contract), 377d9105ddc169b1c381aa868bc94ac00757cca7 (fix Club contract parsing), a424437b7efec8ca5fef1174da50d5ef9bc14298 (repository Oxfmt), and 0304f2c805c1b399cf6a7bb1fc02e967c5869e9a (Club validation checkpoint).
+- Current observed development: 0304f2c805c1b399cf6a7bb1fc02e967c5869e9a; mission branch compares 39 commits ahead and 6 behind. This drift is intentionally not synchronized; no merge/rebase/cherry-pick has been done.
+- Current observed main: 0339f608ea3055254128e7008210a1311838a14d, unchanged.
+- Next: Stage 7 final validation. Page-by-page visual/browser acceptance remains outstanding and must not be reported as completed.
+
+## Stage 7 — final validation (not yet run)
+
+- Pending: Frontend contracts, SPA contracts, TypeScript, Oxfmt, production build, relevant PHP/Laravel tests, dependency/security checks, browser acceptance, WCAG 2.2 AA review and performance/GPU review.
+- The exact-HEAD Actions snapshot above is the only automated status captured; do not infer tests passed from pending/in-progress runs.

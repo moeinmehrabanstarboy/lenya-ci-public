@@ -13638,3 +13638,17 @@ NaN
 - Concurrent base advancement: development moved from the mission base SHA `64fc653eaccf9cd228c98ce4066a4f86be7f2de8` to `720b61babe3417fa68e2c9b4464b2db5aac28284` through three commits (app shell duplicate sidebar correction, checkpoint doc update, Club navigation regression contract). Mission branch remains based on the original SHA and is 3 commits behind current development. Do not synchronize or rebase without explicit authorization.
 - Main last observed as `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR or merge.
 - Next: Stage 6 product-wide page coverage and style-consistency migration, using a route/CSS inventory while preserving existing functionality.
+
+## Liquid Glass Experience — Stage 6 product-wide coverage and AI/Flame — 2026-12-30
+
+- Working branch: feature/lenya-liquid-glass-experience; Stage 6 implementation HEAD before atomic checkpoint refresh: e51d9389758102bd077d7c28938a45fd50321bb9.
+- Product inventory: 180 React page files / 34 CSS files. Shared material coverage reaches auth, settings, docs, public articles, admin/intelligence, finance, operations, growth, workspace-specialist and AI/Flame surfaces.
+- Added resources/css/liquid-glass-page-coverage.css, resources/css/liquid-glass-specialist.css and resources/js/components/ai/liquid-glass-ai.css; updated resources/css/app.css, public article shell hooks and two AI component CSS imports. No backend/business or AI/WebGL logic changed.
+- AI/Flame: full-page AI navigation, dark ambient scene, speech bubbles, mode Dock, chat, floating assistant panel and avatar settings receive dedicated glass materials; underlying 3D scene, API behavior, open/close state and keyboard handling remain untouched.
+- Specialist page materials target existing local finance/operations/admin/intelligence/workspace CSS contracts with higher specificity so the glass treatment survives page-local resets.
+- Stage 6 commits: 84e74f4377ae29f08d09d60f2f2e545289e6f5d1, c56da0ba99ac1516ca5616a201a574d616896570, 449db4ff2775d9d9b1ef0f3bb893c4ed044b2636, 3125435152963c8271e2f7646ae93ca0b60e4a49, d873e4e7f8bdeb1835de5b0a5b713c9657ae114f, a87817688b0b592996a8352bb7adb21b005fa17b, 820aea898c65ce65c6f9d6d0157300ef03bd3cba, 0f8e16a314a0f31c4669c7d0122182e8ac33bf03, aad26a2583be884d1298c9acb3b10aa1b8d94e11, e51d9389758102bd077d7c28938a45fd50321bb9.
+- Static source checks: three new CSS files have balanced braces; AI CSS blob e595afad73836c778f88541e80c9de5f0d23c420 fetched with 19,460 chars; app imports all seven Liquid Glass layers; both AI components import their material stylesheet; regression test source contains the AI and specialist assertions. Tests not yet run locally.
+- Exact-HEAD Actions: tests 52863356490 pending; MySQL 52863356508 in progress; security audit 52863356514 succeeded. Only security audit has passed; tests/build not verified.
+- Current development = 0304f2c805c1b399cf6a7bb1fc02e967c5869e9a (six commits newer than mission base); mission branch is 39 ahead / 6 behind current development. No sync or merge performed. Current main = 0339f608ea3055254128e7008210a1311838a14d, untouched.
+- Important limitation: shared styling is broadly applied but 180 routes have not each been visually inspected in a browser. Deep page-by-page visual acceptance, complex form/table/upload flows and visual regression remain outstanding.
+- Next: Stage 7 final validation and repair any failures; then record exact outcomes and unresolved items in both Checkpoints.
