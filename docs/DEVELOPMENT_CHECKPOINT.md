@@ -6406,3 +6406,10 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - On `0119f26`, all SQLite tests, receipt-integrity, workflow-regression and migration rollback/reapply steps passed. Static Quality failed only on one extra blank line before a compatibility alias test (`class_attributes_separation`); fixed in `d6fc0c2`.
 - Tests workflow `52673917782` is running on `d6fc0c2`; MySQL workflow `52673917781` is queued; latest-head Security Audit `52673925551` is in progress.
 - Latest branch ref before this checkpoint update: `d6fc0c2111ca9e32d1564dfd572618450b82769b`; `main` = `0339f608ea3055254128e7008210a1311838a14d`; `development` = `58fd3005205089e0e926cb7fdb5898ec76b5dc1f`. PR #180 stays open/unmerged against `main`; no merge, rebase or retarget.
+
+## Financial branch scheduled-retention previews — 2026-12-30
+
+- Added non-destructive `--dry-run` to `ai:knowledge-prune-expired`, Data Export/Import pruning, SMS delivery-report pruning and API idempotency-key pruning. Added path-aware preview methods to Data Export/Import; AI source cleanup now refuses paths outside the exact Tenant/Workspace directory.
+- Added tests for AI safe/unsafe paths, Data Import/Export file/record/quota/Audit preservation, and SMS/API preview preserving expired rows before normal deletion.
+- The full CI pipeline passed on earlier code head `d6fc0c2`; new preview code head `2e8535a` has fresh Tests/Operations MySQL/Security Audit workflows queued or pending. Do not treat the earlier green CI as validation of these latest changes.
+- Current protected refs at last read: `main` = `0339f608ea3055254128e7008210a1311838a14d`; `development` = `0e88c3ab723682bbe15e811815aea1868052836a`. PR #180 remains open/unmerged targeting `main`; no merge/rebase/retarget.
