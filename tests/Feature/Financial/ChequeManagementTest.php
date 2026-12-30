@@ -278,89 +278,109 @@ class ChequeManagementTest extends TestCase
             ->where('workspace_id', $workspace->id)
             ->count());
 
-        $reversalReason = 'برگشت آزمایشی تسویه چک';
-        $reversalId = app(ChequeManagementService::class)->reverseSettlement(
-            $workspace->getKey(),
-            $chequeId,
-            $owner,
-            $reversalReason,
-        );
-
-        $this->assertGreaterThan(0, $reversalId);
-        $this->assertDatabaseHas('financial_receivable_payments', [
-            'id' => $paymentId,
-            'reversed_by' => $owner->getKey(),
-            'reversal_reason' => $reversalReason,
-        ]);
-        $this->assertDatabaseHas('financial_cheque_settlement_reversals', [
-            'id' => $reversalId,
-            'cheque_id' => $chequeId,
-            'payment_id' => $paymentId,
-            'reason' => $reversalReason,
-            'created_by' => $owner->getKey(),
-        ]);
-        $this->assertDatabaseHas('financial_cheques', [
-            'id' => $chequeId,
-            'status' => 'returned',
-            'settlement_revision' => 1,
-        ]);
-        $this->assertSame(
-            '2.0000',
-            Decimal::add(
-                '0.0000',
-                (string) DB::table('financial_receivables')
-                    ->where('id', $receivable->id)
-                    ->value('received_amount'),
-            ),
-        );
-
         $cheques = app(ChequeManagementService::class);
         $reversalReason = 'برگشت تسویه تک‌سندی چک';
         $reversalEvidenceId = $cheques->reverseSettlement(
             (int) $workspace->getKey(),
+            $chequeId,
+            $owner,
+            $reversalReason,
+        );
         $this->assertGreaterThan(0, $reversalEvidenceId);
+        $this->assertSame(
             $reversalEvidenceId,
             $cheques->reverseSettlement(
                 (int) $workspace->getKey(),
                 $chequeId,
                 $owner,
                 $reversalReason,
+            ),
+        );
+
         try {
+            $cheques->reverseSettlement(
+                (int) $workspace->getKey(),
+                $chequeId,
+                $owner,
                 'دلیل متفاوت برای برگشت تک‌سندی',
             );
             $this->fail('A single-document cheque reversal replay must reject a changed reason.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('cheque', $exception->errors());
         }
+
         $payment = DB::table('financial_receivable_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $paymentId)
             ->firstOrFail();
         $ledgerCountBeforeTamperedReplay = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->count();
+
         // A valid foreign-key target is still invalid when it points back to
         // the original journal instead of the recorded reversal journal.
         DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
             ->update(['reversal_journal_entry_id' => $payment->journal_entry_id]);
+
+        try {
+            $cheques->reverseSettlement(
+                (int) $workspace->getKey(),
+                $chequeId,
+                $owner,
+                $reversalReason,
+            );
             $this->fail('A cheque reversal replay must reject a pointer to the original, non-reversal journal.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('cheque', $exception->errors());
+        }
+
         $this->assertSame($ledgerCountBeforeTamperedReplay, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
             ->count());
+
+        DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
             ->update(['reversal_journal_entry_id' => $payment->reversal_journal_entry_id]);
+
+        $payment = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $paymentId)
+            ->firstOrFail();
         $this->assertNotNull($payment->reversed_at);
         $this->assertNotNull($payment->reversal_journal_entry_id);
+        $this->assertDatabaseHas('financial_cheque_settlement_reversals', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
+            'cheque_id' => $chequeId,
             'settlement_sequence' => 1,
             'id' => $reversalEvidenceId,
+            'payment_id' => $paymentId,
             'reversal_journal_entry_id' => (int) $payment->reversal_journal_entry_id,
+        ]);
+        $this->assertDatabaseHas('financial_cheques', [
+            'id' => $chequeId,
+            'status' => 'returned',
+            'settlement_revision' => 1,
+        ]);
         $this->assertDatabaseHas('financial_receivables', [
             'id' => $receivable->id,
             'received_amount' => '2.0000',
             'status' => 'partially_paid',
+        ]);
+
         $this->assertSame($ledgerCountBeforeCheque + 2, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
+            ->count());
     }
 
     public function test_foreign_currency_cheque_settlement_uses_the_stored_fx_snapshot_for_base_currency_ledger(): void

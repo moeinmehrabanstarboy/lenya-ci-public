@@ -74,21 +74,53 @@ class ReverseFinancialTransaction
                 $original->branch_id === null ? null : (int) $original->branch_id,
             );
 
-            // Protect specialized subledgers from journal-only reversals.
-            // These records own balances, source references and reconciliation
-            // state that must be adjusted by their own compensating workflow.
+            $isDocumentPayment = DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('journal_entry_id', $original->getKey())
+                ->exists()
+                || DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('journal_entry_id', $original->getKey())
+                    ->exists();
+
+            if ($isDocumentPayment && ! $allowFinancialDocumentPayment) {
+                throw ValidationException::withMessages([
+                    'entry' => 'پرداخت بدهی/طلب باید از مسیر برگشت اختصاصی همان سند مالی معکوس شود.',
+                ]);
+            }
+
+            // Specialized subledgers maintain additional immutable balances,
+            // source references and downstream reconciliation evidence. A
+            // generic journal reversal would leave those records inconsistent.
             $immutableEvidenceTables = [
                 'financial_payables' => ['journal_entry_id'],
                 'financial_receivables' => ['journal_entry_id'],
-                'financial_payable_payments' => ['journal_entry_id'],
-                'financial_receivable_payments' => ['journal_entry_id'],
+                'payroll_payable_events' => ['journal_entry_id'],
+                'financial_payable_credit_notes' => ['journal_entry_id'],
+                'financial_receivable_credit_notes' => ['journal_entry_id'],
+                'financial_receivable_credit_note_applications' => ['journal_entry_id'],
+                'financial_receivable_credit_note_refunds' => ['journal_entry_id'],
+                'financial_receivable_credit_note_refund_reversals' => [
+                    'original_journal_entry_id',
+                    'reversal_journal_entry_id',
+                ],
+                'financial_receivable_credit_note_reversals' => [
+                    'original_journal_entry_id',
+                    'reversal_journal_entry_id',
+                ],
+                'financial_payable_credit_note_reversals' => [
+                    'original_journal_entry_id',
+                    'reversal_journal_entry_id',
+                ],
+                'financial_purchase_return_refunds' => ['journal_entry_id'],
                 'financial_cheque_settlement_allocations' => ['journal_entry_id'],
                 'financial_bank_transaction_allocations' => ['journal_entry_id'],
                 'financial_bank_cheque_reconciliation_items' => ['journal_entry_id'],
                 'financial_bank_transactions' => ['matched_ledger_entry_id'],
                 'financial_balance_items' => ['journal_entry_id'],
                 'payroll_runs' => ['journal_entry_id'],
-                'payroll_payable_events' => ['journal_entry_id'],
                 'payroll_run_corrections' => [
                     'original_journal_entry_id',
                     'journal_entry_id',
@@ -100,26 +132,83 @@ class ReverseFinancialTransaction
                 'operations_sales_orders' => ['ledger_entry_id'],
                 'operations_sales_returns' => ['ledger_entry_id'],
                 'operations_purchase_returns' => ['ledger_entry_id'],
+                'operations_purchase_payments' => ['ledger_entry_id'],
             ];
 
             foreach ($immutableEvidenceTables as $table => $entryColumns) {
-                if ($allowFinancialDocumentPayment
+                // Payroll corrections use this same reversal service as part of
+                // their independently reviewed posting workflow. Only that
+                // internal caller may bypass the payroll-source guards.
+                if ($allowPayrollRunCorrection
                     && in_array($table, [
-                        'financial_payable_payments',
-                        'financial_receivable_payments',
-                        'financial_cheque_settlement_allocations',
-                        'financial_bank_cheque_reconciliation_items',
+                        'financial_payables',
+                        'payroll_payable_events',
+                        'payroll_runs',
+                        'payroll_run_corrections',
                     ], true)) {
                     continue;
                 }
 
-                if ($allowPayrollRunCorrection
-                    && in_array($table, [
-                        'financial_payables',
-                        'payroll_runs',
-                        'payroll_payable_events',
-                        'payroll_run_corrections',
-                    ], true)) {
+                // ChequeManagementService owns the settlement-reversal workflow:
+                // it records per-allocation reversal evidence, restores each
+                // payable/receivable, updates cheque state and audits the event.
+                // No generic caller can opt into this bypass.
+                if ($allowChequeSettlementReversal && in_array($table, [
+                    'financial_cheque_settlement_allocations',
+                    'financial_bank_cheque_reconciliation_items',
+                ], true)) {
+                    // These rows are the immutable match history for the cheque
+                    // settlement being reversed. The dedicated cheque workflow
+                    // writes a separate reversal event and retains this history.
+                    continue;
+                }
+
+                // Customer-credit payouts have their own compensation workflow.
+                // Only that workflow may reverse the payout journal while
+                // retaining the immutable refund evidence row.
+                if ($allowCustomerCreditRefundReversal
+                    && $table === 'financial_receivable_credit_note_refunds') {
+                    continue;
+                }
+
+                // A customer credit note is reversed only through its dedicated
+                // receivable/subledger compensation workflow.
+                if ($allowCustomerCreditNoteReversal && in_array($table, [
+                    'financial_receivable_credit_notes',
+                    'operations_sales_returns',
+                ], true)) {
+                    // The dedicated receivable workflow validates the credit-note
+                    // source return before reversing the journal. Both immutable
+                    // rows remain untouched and are retained as audit evidence.
+                    continue;
+                }
+
+                // A supplier credit note is referenced by both its immutable
+                // subledger row and the purchase-return source row. The
+                // dedicated payable workflow validates both before reversal.
+                if ($allowSupplierCreditNoteReversal && in_array($table, [
+                    'financial_payable_credit_notes',
+                    'operations_purchase_returns',
+                ], true)) {
+                    continue;
+                }
+
+                // Purchase-return cash refunds retain immutable refund/source-return
+                // evidence and any original bank-statement match. The dedicated
+                // compensation workflow posts a separate reversal; it never rewrites
+                // the original reconciliation record.
+                if ($allowPurchaseReturnCashRefundReversal && in_array($table, [
+                    'financial_purchase_return_refunds',
+                    'financial_bank_transactions',
+                    'operations_purchase_returns',
+                ], true)) {
+                    continue;
+                }
+
+                // Business purchase payments have a dedicated reversal path
+                // which persists the matching subledger reversal evidence.
+                if ($allowBusinessPurchasePaymentReversal
+                    && $table === 'operations_purchase_payments') {
                     continue;
                 }
 
@@ -145,10 +234,8 @@ class ReverseFinancialTransaction
                         (int) $lockedWorkspace->getKey(),
                         $original,
                     )) {
-                    // A single-cheque reconciliation uses the historic bank
-                    // transaction's matched ledger pointer instead of allocation
-                    // rows. The dedicated cheque reversal keeps that bank match
-                    // immutable while reversing the underlying payment.
+                    // Only the exact bank transaction linked to this settled
+                    // cheque payment is bypassed. All ordinary matches stay immutable.
                     continue;
                 }
 
@@ -159,73 +246,6 @@ class ReverseFinancialTransaction
                 }
             }
 
-            $isDocumentPayment = DB::table('financial_payable_payments')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $lockedWorkspace->getKey())
-                ->where('journal_entry_id', $original->getKey())
-                ->exists()
-                || DB::table('financial_receivable_payments')
-                    ->where('journal_entry_id', $original->getKey())
-            if ($isDocumentPayment && ! $allowFinancialDocumentPayment) {
-                throw ValidationException::withMessages([
-                    'entry' => 'پرداخت بدهی/طلب باید از مسیر برگشت اختصاصی همان سند مالی معکوس شود.',
-                ]);
-            // Specialized subledgers maintain additional immutable balances,
-            // source references and downstream reconciliation evidence. A
-            // generic journal reversal would leave those records inconsistent.
-                'financial_payable_credit_notes' => ['journal_entry_id'],
-                'financial_receivable_credit_notes' => ['journal_entry_id'],
-                'financial_receivable_credit_note_applications' => ['journal_entry_id'],
-                'financial_receivable_credit_note_refunds' => ['journal_entry_id'],
-                'financial_receivable_credit_note_refund_reversals' => [
-                'financial_receivable_credit_note_reversals' => [
-                'financial_payable_credit_note_reversals' => [
-                'financial_purchase_return_refunds' => ['journal_entry_id'],
-                'operations_purchase_payments' => ['ledger_entry_id'],
-                // Payroll corrections use this same reversal service as part of
-                // their independently reviewed posting workflow. Only that
-                // internal caller may bypass the payroll-source guards.
-                // ChequeManagementService owns the settlement-reversal workflow:
-                // it records per-allocation reversal evidence, restores each
-                // payable/receivable, updates cheque state and audits the event.
-                // No generic caller can opt into this bypass.
-                if ($allowChequeSettlementReversal && in_array($table, [
-                    'financial_cheque_settlement_allocations',
-                    'financial_bank_cheque_reconciliation_items',
-                ], true)) {
-                    // These rows are the immutable match history for the cheque
-                    // settlement being reversed. The dedicated cheque workflow
-                    // writes a separate reversal event and retains this history.
-                // Customer-credit payouts have their own compensation workflow.
-                // Only that workflow may reverse the payout journal while
-                // retaining the immutable refund evidence row.
-                if ($allowCustomerCreditRefundReversal
-                    && $table === 'financial_receivable_credit_note_refunds') {
-                // A customer credit note is reversed only through its dedicated
-                // receivable/subledger compensation workflow.
-                if ($allowCustomerCreditNoteReversal && in_array($table, [
-                    'financial_receivable_credit_notes',
-                    'operations_sales_returns',
-                    // The dedicated receivable workflow validates the credit-note
-                    // source return before reversing the journal. Both immutable
-                    // rows remain untouched and are retained as audit evidence.
-                // A supplier credit note is referenced by both its immutable
-                // subledger row and the purchase-return source row. The
-                // dedicated payable workflow validates both before reversal.
-                if ($allowSupplierCreditNoteReversal && in_array($table, [
-                    'financial_payable_credit_notes',
-                    'operations_purchase_returns',
-                // Purchase-return cash refunds retain immutable refund/source-return
-                // evidence and any original bank-statement match. The dedicated
-                // compensation workflow posts a separate reversal; it never rewrites
-                // the original reconciliation record.
-                if ($allowPurchaseReturnCashRefundReversal && in_array($table, [
-                    'financial_purchase_return_refunds',
-                    'financial_bank_transactions',
-                // Business purchase payments have a dedicated reversal path
-                // which persists the matching subledger reversal evidence.
-                if ($allowBusinessPurchasePaymentReversal
-                    && $table === 'operations_purchase_payments') {
             if ($original->type === 'reversal') {
                 throw ValidationException::withMessages([
                     'entry' => 'یک ثبت معکوس را نمی‌توان دوباره معکوس کرد.',
@@ -512,5 +532,4 @@ class ReverseFinancialTransaction
 
         return false;
     }
-
 }
