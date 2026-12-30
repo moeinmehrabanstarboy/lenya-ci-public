@@ -4,6 +4,12 @@
  * rail side: inline-start (left) for RTL, inline-end (right) for LTR.
  */
 
+/* Keep the document viewport rail on the physical left for Persian/RTL pages. */
+html[dir='rtl'],
+html[dir='rtl'] body {
+    direction: rtl;
+}
+
 html,
 body {
     scrollbar-width: thin;

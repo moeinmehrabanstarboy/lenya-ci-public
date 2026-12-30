@@ -13064,3 +13064,27 @@ NaN
 - Full Tests run `52836212275`: **in progress** at the latest poll. Quality and several browser checks (UX 131-page, workspace, Settings) were also **in progress**; no full test-suite or browser acceptance pass is claimed.
 - On the Oxfmt follow-up commit `843a3b94bc6545c179e40cda92f4f847b737da37`, Dependency Vulnerability Audit: **success**; MySQL: **in progress**. No MySQL suite pass is claimed.
 - Current development HEAD before this documentation refresh: `9c48ebd8a580750e7e1ea4cef7e6c5cac1817fae`. Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No local Node/PHP/TypeScript/build/WAMP validation has been performed.
+
+
+## Workspace profile management and viewport alignment — 2026-12-30
+
+- Work branch: `feature/profile-workspace-customization-hub`.
+- Source baseline: latest `development` head `dcb53d40b666bd7bd89ed02a7970fed96aba6283`; the feature branch was fast-forwarded from `843a3b94bc6545c179e40cda92f4f847b737da37` after the intervening documentation-only commits landed on development.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; it was not modified.
+- Removed separate workspace-sidebar shortcuts for `/branding` and `/industry-pack`.
+- Added two responsive, keyboard-accessible cards to the workspace organization/profile page: Brand Identity and Industry Pack. Existing settings routes and form actions remain unchanged.
+- Updated the workspace profile heading to “پروفایل فضای کاری”; retained the existing organization information form and server authorization behavior.
+- Moved the floating Flame launcher to the physical right-middle edge; changed its local position key to v2 so saved coordinates from the former location do not override the new default. Drag-to-reposition and position persistence remain available.
+- Explicitly preserve RTL direction at the document root/body so the viewport scrollbar follows the left side on Persian pages; LTR behavior is unchanged.
+- Changed files:
+  - `resources/js/components/app-workspace-navigation.tsx`
+  - `resources/js/pages/workspaces/organization/edit.tsx`
+  - `resources/js/components/ai/assistant-host.tsx`
+  - `resources/css/lenya-scrollbar.css`
+  - `tests/Frontend/SPA/navigation-contract.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Added frontend contract assertions for profile-card routes, absence of separate sidebar shortcuts, the right-middle Flame launcher and RTL viewport scrollbar direction.
+- Validation: source-level replacement and integrity checks completed before commit. Node frontend contract tests, TypeScript, production build, CI and local WAMP/browser visual verification have not yet run in this GitHub-only session; no passing runtime/build result is claimed.
+- Next: inspect exact-head GitHub Actions, then pull this feature branch locally and run the frontend contract suite, `npm run types:check`, `npm run build`, and visual checks on `/workspaces/11/organization`, `/workspaces/11/branding`, and `/workspaces/11/industry-pack`.
+- No database or backend authorization changes, route removal, deployment, force update, rebase, merge or PR merge was performed.
+

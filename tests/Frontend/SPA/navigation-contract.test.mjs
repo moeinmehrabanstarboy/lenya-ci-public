@@ -95,6 +95,15 @@ const currentUrlHook = await readSource(
     '../../../resources/js/hooks/use-current-url.ts',
 );
 
+const [workspaceProfilePage, assistantHost, viewportScrollbar] =
+    await Promise.all([
+        readSource(
+            '../../../resources/js/pages/workspaces/organization/edit.tsx',
+        ),
+        readSource('../../../resources/js/components/ai/assistant-host.tsx'),
+        readSource('../../../resources/css/lenya-scrollbar.css'),
+    ]);
+
 void test('primary authenticated navigation uses Inertia links for internal pages', () => {
     assert.match(
         appTopNavigation,
@@ -658,5 +667,36 @@ void test('recent navigation preferences record successful rendered routes acros
     assert.doesNotMatch(
         appTopNavigation.slice(start, end),
         /recordNavigationShortcutUse/,
+    );
+});
+
+void test('workspace profile contains brand and industry management instead of sidebar shortcuts', () => {
+    assert.match(workspaceProfilePage, /id="workspace-profile-management"/);
+    assert.match(workspaceProfilePage, /title=\{<>پروفایل فضای کاری<\>\}/);
+    assert.match(
+        workspaceProfilePage,
+        /href=\{\`\/workspaces\/\$\{workspace\.id\}\/branding\`\}/,
+    );
+    assert.match(
+        workspaceProfilePage,
+        /href=\{\`\/workspaces\/\$\{workspace\.id\}\/industry-pack\`\}/,
+    );
+    assert.doesNotMatch(workspaceNavigation, /\/industry-pack|\/branding/);
+});
+
+void test('Flame launcher defaults to the right-middle edge and resets legacy left-side coordinates', () => {
+    assert.match(
+        assistantHost,
+        /className="flame-assistant-launcher fixed right-2 top-1\/2 sm:right-4"/,
+    );
+    assert.match(assistantHost, /lenya\.ai\.flame-launcher\.position\.v2/);
+    assert.match(assistantHost, /transform: 'translateY\(-50%\)'/);
+    assert.match(assistantHost, /transform: 'none'/);
+});
+
+void test('RTL viewport scrollbar is explicitly anchored to the left-side reading direction', () => {
+    assert.match(
+        viewportScrollbar,
+        /html\[dir='rtl'\],[\s\S]*?html\[dir='rtl'\] body\s*\{\s*direction:\s*rtl;/,
     );
 });
