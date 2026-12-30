@@ -1329,7 +1329,7 @@ export default function LenyaIntelligenceCenter({
                                             'adminIntelligence.index.customers.cohortCounts.tracked',
                                         )}
                                         value={
-                                            data.cohort_counts?.consented ?? 0
+                                            data.cohort_counts?.tracked ?? 0
                                         }
                                         note={translate(
                                             locale,

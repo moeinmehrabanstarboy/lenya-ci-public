@@ -1735,7 +1735,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.account.description':
             'اطلاعات شخصی، امنیت ورود و کنترل‌های حریم خصوصی حساب خود را مدیریت کن.',
         'contextualHelp.account.tips':
-            'اطلاعات نمایه و ایمیل تأییدشده را به‌روز نگه دار.\nرمز عبور، روش‌های ورود امن و نشست‌های فعال را از تنظیمات امنیت بررسی کن.\nدر بخش حریم خصوصی، رضایت تحلیل و خروجی داده‌های حساب را کنترل کن.',
+            'اطلاعات نمایه و ایمیل تأییدشده را به‌روز نگه دار.\nرمز عبور، روش‌های ورود امن و نشست‌های فعال را از تنظیمات امنیت بررسی کن.\nدر بخش حریم خصوصی، ثبت خودکار رویدادهای ساختاریافته و خروجی داده‌های حساب را مرور کن.',
         'contextualHelp.account.step.1.title': 'اطلاعات حساب را مرور کن',
         'contextualHelp.account.step.1.description':
             'نام، ایمیل و اطلاعات نمایه را بررسی و در صورت نیاز به‌روزرسانی کن.',
@@ -1745,7 +1745,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.account.step.3.title':
             'حریم خصوصی و داده‌ها را کنترل کن',
         'contextualHelp.account.step.3.description':
-            'رضایت تحلیل و دامنه خروجی اطلاعات حساب را پیش از دریافت مرور کن.',
+            'ثبت رویدادهای ساختاریافته به‌صورت خودکار انجام می‌شود؛ دامنه خروجی اطلاعات حساب را پیش از دریافت مرور کن.',
         'contextualHelp.general.title': 'راهنمای این صفحه',
         'contextualHelp.general.description':
             'از نکات این راهنما برای شناخت بخش‌های صفحه و انجام امن‌تر عملیات استفاده کن.',
@@ -2433,13 +2433,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.description':
             'رویدادهایی مانند مشاهده ماژول‌ها و استفاده از قابلیت‌ها به‌صورت خودکار ثبت می‌شوند. متن گفتگوها، ورودی‌های آزاد، رمزها و محتوای شخصی وارد این تحلیل نمی‌شوند.',
         'privacy.analytics.enabled': 'جمع‌آوری خودکار داده‌های استفاده فعال است',
-        'privacy.analytics.disabled': 'ثبت رویدادهای تحلیلی خاموش است',
+        'privacy.analytics.disabled': 'ثبت خودکار داده‌های استفاده برای حساب‌های فعال انجام می‌شود.',
         'privacy.action.saving': 'در حال ذخیره…',
         'privacy.action.disable': 'غیرفعال‌سازی و حذف سوابق تحلیلی',
         'privacy.action.enable': 'موافقت و فعال‌سازی تحلیل استفاده',
-        'privacy.action.savedEnabled': 'رضایت تحلیل استفاده فعال شد.',
+        'privacy.action.savedEnabled': 'ثبت خودکار رویدادهای ساختاریافته استفاده فعال است.',
         'privacy.action.savedDisabled':
-            'رضایت تحلیل استفاده غیرفعال و سوابق تحلیلی این حساب حذف شد.',
+            'ثبت خودکار فقط داده‌های ساختاریافته و مجاز را برای حساب‌های فعال ثبت می‌کند.',
         'privacy.action.failed':
             'ذخیره تنظیم حریم خصوصی انجام نشد؛ دوباره تلاش کنید.',
         'privacy.export.confirm':
@@ -2495,7 +2495,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.feature.label': 'قابلیت مرتبط (اختیاری)',
         'feedback.none': 'بدون انتخاب',
         'feedback.privacyNotice':
-            'این فرم فقط امتیاز و دسته‌بندی ساختاریافته می‌گیرد؛ متن آزاد، شماره تماس و اطلاعات پرداخت دریافت نمی‌شود. ارسال مستقیم بازخورد به رضایت تحلیل رفتاری وابسته نیست. پیش‌نویس ثبت‌نشده فقط موقتاً در نشست همین تب ذخیره می‌شود و تا زمان ارسال به سرور فرستاده نمی‌شود.',
+            'این فرم فقط امتیاز و دسته‌بندی ساختاریافته می‌گیرد؛ متن آزاد، شماره تماس و اطلاعات پرداخت دریافت نمی‌شود. ارسال بازخورد جدا از ثبت رویدادهای ساختاریافته استفاده از محصول است. پیش‌نویس ثبت‌نشده فقط موقتاً در نشست همین تب ذخیره می‌شود و تا زمان ارسال به سرور فرستاده نمی‌شود.',
         'feedback.draft.available':
             'یک پیش‌نویس ثبت‌نشده از همین تب پیدا شد. بازیابی‌اش می‌کنی؟',
         'feedback.draft.restore': 'بازیابی پیش‌نویس',
@@ -3740,13 +3740,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'ایجادشده در بازهٔ انتخاب‌شده',
         'adminIntelligence.index.customers.cohortCounts.active': 'کاربران فعال',
         'adminIntelligence.index.customers.cohortCounts.activeNote':
-            'دارای رویداد رضایت‌محور در بازه',
+            'رویدادهای ثبت‌شده در بازه انتخابی',
         'adminIntelligence.index.customers.cohortCounts.consented':
             'حساب‌های تحت ثبت خودکار',
         'adminIntelligence.index.customers.cohortCounts.consentedNote':
             'ثبت خودکار برای حساب‌های فعال',
         'adminIntelligence.index.customers.cohortNote':
-            'گروه‌ها هم‌پوشانی دارند. فعالیت فقط از رویدادهای ثبت‌شده با رضایت تحلیل و در بازهٔ انتخاب‌شده محاسبه می‌شود؛ نبود رویداد به معنی عدم استفاده نیست.',
+            'گروه‌ها هم‌پوشانی دارند. فعالیت از رویدادهای ساختاریافتهٔ مجاز که برای حساب‌های فعال به‌صورت خودکار ثبت می‌شوند محاسبه می‌شود؛ مشاهده‌نشدن رویداد به معنای عدم استفاده نیست.',
         'adminIntelligence.index.customers.plan': 'پلن',
         'adminIntelligence.index.customers.plan.personal': 'شخصی',
         'adminIntelligence.index.customers.plan.business': 'کسب‌وکار',
@@ -5874,7 +5874,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.account.description':
             'Manage your personal details, sign-in security, and account privacy controls.',
         'contextualHelp.account.tips':
-            'Keep your profile details and verified email up to date.\nReview your password, secure sign-in methods, and active sessions in Security.\nUse Privacy to control analytics consent and account data exports.',
+            'Keep your profile details and verified email up to date.\nReview your password, secure sign-in methods, and active sessions in Security.\nUse Privacy to review automatic structured usage tracking and account data exports.',
         'contextualHelp.account.step.1.title': 'Review your account details',
         'contextualHelp.account.step.1.description':
             'Check your name, email, and profile information, then update anything that has changed.',
@@ -5884,7 +5884,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.account.step.3.title':
             'Review privacy and account data',
         'contextualHelp.account.step.3.description':
-            'Check analytics consent and the scope of your account data export before downloading it.',
+            'Structured product-usage events are collected automatically; review the scope of your account data export before downloading it.',
         'contextualHelp.general.title': 'Page guide',
         'contextualHelp.general.description':
             'Use these tips to understand the page and complete actions more safely.',
@@ -6627,14 +6627,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.description':
             'Events such as module views and feature use are collected automatically. Conversations, free-form input, passwords, and personal content are not included.',
         'privacy.analytics.enabled': 'Automatic usage collection is active',
-        'privacy.analytics.disabled': 'Usage analytics are off',
+        'privacy.analytics.disabled': 'Automatic usage collection runs for enabled accounts.',
         'privacy.action.saving': 'Saving…',
         'privacy.action.disable': 'Disable and delete analytics history',
         'privacy.action.enable': 'Agree and enable usage analytics',
         'privacy.action.savedEnabled':
-            'Usage analytics consent has been enabled.',
+            'Automatic structured product-usage collection is active.',
         'privacy.action.savedDisabled':
-            'Usage analytics consent was disabled and this account’s analytics history was deleted.',
+            'Automatic collection is limited to allowlisted structured events for enabled accounts.',
         'privacy.action.failed':
             'The privacy setting could not be saved. Please try again.',
         'privacy.export.confirm':
@@ -6692,7 +6692,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.feature.label': 'Related feature (optional)',
         'feedback.none': 'None selected',
         'feedback.privacyNotice':
-            'This form collects only a rating and structured categories. It does not collect free text, phone numbers, or payment information. Submitting feedback does not depend on behavioral analytics consent. An unsubmitted draft stays temporarily in this tab session and is not sent to the server until you submit.',
+            'This form collects only a rating and structured categories. It does not collect free text, phone numbers, or payment information. Feedback submission is separate from structured product-usage events. An unsubmitted draft stays temporarily in this tab session and is not sent to the server until you submit.',
         'feedback.draft.available':
             'An unsubmitted draft from this tab is available. Would you like to restore it?',
         'feedback.draft.restore': 'Restore draft',
@@ -7985,13 +7985,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Created in the selected date range',
         'adminIntelligence.index.customers.cohortCounts.active': 'Active users',
         'adminIntelligence.index.customers.cohortCounts.activeNote':
-            'Consented events in the selected range',
+            'Recorded events in the selected range',
         'adminIntelligence.index.customers.cohortCounts.consented':
             'Automatically tracked accounts',
         'adminIntelligence.index.customers.cohortCounts.consentedNote':
             'Automatic collection for active accounts',
         'adminIntelligence.index.customers.cohortNote':
-            'Cohorts overlap. Activity uses only consented events in the selected date range; no observed event is not evidence of non-use.',
+            'Cohorts overlap. Activity uses allowlisted structured events collected automatically for enabled accounts; an unobserved event is not proof of non-use.',
         'adminIntelligence.index.customers.plan': 'Plan',
         'adminIntelligence.index.customers.plan.personal': 'Personal',
         'adminIntelligence.index.customers.plan.business': 'Business (legacy)',
@@ -10006,7 +10006,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.account.description':
             '管理个人资料、登录安全和账户隐私设置。',
         'contextualHelp.account.tips':
-            '及时更新个人资料和已验证的电子邮箱。\n在安全设置中检查密码、安全登录方式和活动会话。\n在隐私页面管理分析授权及账户数据导出。',
+            '及时更新个人资料和已验证的电子邮箱。\n在安全设置中检查密码、安全登录方式和活动会话。\n在隐私设置中查看自动记录的结构化使用事件以及账户数据导出。',
         'contextualHelp.account.step.1.title': '检查账户资料',
         'contextualHelp.account.step.1.description':
             '查看姓名、邮箱和个人资料，并按需更新。',
@@ -10015,7 +10015,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '检查密码、双重验证、通行密钥和活动会话。',
         'contextualHelp.account.step.3.title': '检查隐私和账户数据',
         'contextualHelp.account.step.3.description':
-            '下载前确认分析授权设置和账户数据导出的范围。',
+            '产品使用的结构化事件会自动记录；下载前请查看账户数据导出的范围。',
         'contextualHelp.general.title': '页面指南',
         'contextualHelp.general.description':
             '使用这些提示了解页面结构并更安全地完成操作。',
@@ -10612,13 +10612,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.description':
             '系统会自动记录模块浏览和功能使用等事件。不会收集对话、自由输入、密码或个人内容。',
         'privacy.analytics.enabled': '自动使用数据收集已启用',
-        'privacy.analytics.disabled': '使用分析已关闭',
+        'privacy.analytics.disabled': '系统会为启用的账户自动收集使用数据。',
         'privacy.action.saving': '正在保存…',
         'privacy.action.disable': '关闭并删除分析记录',
         'privacy.action.enable': '同意并启用使用分析',
-        'privacy.action.savedEnabled': '已启用使用分析授权。',
+        'privacy.action.savedEnabled': '结构化产品使用事件已启用自动收集。',
         'privacy.action.savedDisabled':
-            '已关闭使用分析授权，并删除此账户的分析记录。',
+            '自动收集仅限于启用账户的允许列表结构化事件。',
         'privacy.action.failed': '无法保存隐私设置，请重试。',
         'privacy.export.confirm':
             '确认准备一份可下载的账户私人数据副本吗？系统可能会要求再次确认密码。',
@@ -10669,7 +10669,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.feature.label': '相关功能（可选）',
         'feedback.none': '不选择',
         'feedback.privacyNotice':
-            '此表单仅收集评分和结构化分类，不收集自由文本、电话号码或付款信息。提交反馈不依赖于行为分析授权。未提交的草稿仅临时保存在当前标签页会话中，提交前不会发送到服务器。',
+            '此表单仅收集评分和结构化类别，不收集自由文本、电话号码或付款信息。提交反馈与产品使用结构化事件的记录相互独立。未提交的草稿仅暂存在当前标签页会话中，提交前不会发送到服务器。',
         'feedback.draft.available': '发现此标签页中有未提交的草稿。是否恢复？',
         'feedback.draft.restore': '恢复草稿',
         'feedback.draft.discard': '丢弃草稿',
@@ -11847,13 +11847,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '在所选日期范围内创建',
         'adminIntelligence.index.customers.cohortCounts.active': '活跃用户',
         'adminIntelligence.index.customers.cohortCounts.activeNote':
-            '所选范围内的授权事件',
+            '所选范围内记录的事件',
         'adminIntelligence.index.customers.cohortCounts.consented':
             '自动跟踪的账户',
         'adminIntelligence.index.customers.cohortCounts.consentedNote':
             '对活跃账户自动收集',
         'adminIntelligence.index.customers.cohortNote':
-            '群组可能重叠。活跃情况仅依据所选日期范围内、经用户同意记录的事件；没有观察到事件并不代表用户未使用。',
+            '各组可能重叠。活动数据来自为启用账户自动收集的允许列表结构化事件；未观察到事件不代表用户没有使用。',
         'adminIntelligence.index.customers.plan': '套餐',
         'adminIntelligence.index.customers.plan.personal': '个人',
         'adminIntelligence.index.customers.plan.business': '企业（旧版）',
@@ -14032,7 +14032,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.account.description':
             'Gérez vos informations personnelles, la sécurité de connexion et les paramètres de confidentialité.',
         'contextualHelp.account.tips':
-            'Maintenez votre profil et votre adresse e-mail vérifiée à jour.\nDans Sécurité, vérifiez votre mot de passe, les méthodes de connexion et les sessions actives.\nDans Confidentialité, gérez le consentement analytique et les exports de données.',
+            'Maintenez votre profil et votre adresse e-mail vérifiée à jour.\nDans Sécurité, vérifiez votre mot de passe, les méthodes de connexion et les sessions actives.\nDans Confidentialité, consultez la collecte automatique des événements structurés et les exports de données.',
         'contextualHelp.account.step.1.title':
             'Vérifier les informations du compte',
         'contextualHelp.account.step.1.description':
@@ -14044,7 +14044,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.account.step.3.title':
             'Gérer la confidentialité et les données',
         'contextualHelp.account.step.3.description':
-            'Vérifiez le consentement analytique et le périmètre de l’export avant le téléchargement.',
+            'Les événements structurés d’utilisation du produit sont collectés automatiquement ; vérifiez le périmètre de l’export de données avant le téléchargement.',
         'contextualHelp.general.title': 'Guide de cette page',
         'contextualHelp.general.description':
             'Utilisez ces conseils pour comprendre la page et effectuer les actions plus sûrement.',
@@ -14817,15 +14817,15 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.description':
             'Les événements tels que la consultation des modules et l’utilisation des fonctionnalités sont collectés automatiquement. Les conversations, les saisies libres, les mots de passe et le contenu personnel ne sont pas inclus.',
         'privacy.analytics.enabled': 'La collecte automatique des usages est active',
-        'privacy.analytics.disabled': 'L’analyse d’utilisation est désactivée',
+        'privacy.analytics.disabled': 'La collecte automatique des usages est active pour les comptes actifs.',
         'privacy.action.saving': 'Enregistrement…',
         'privacy.action.disable':
             'Désactiver et supprimer l’historique analytique',
         'privacy.action.enable': 'Accepter et activer l’analyse d’utilisation',
         'privacy.action.savedEnabled':
-            'Le consentement à l’analyse d’utilisation a été activé.',
+            'La collecte automatique des événements structurés est active.',
         'privacy.action.savedDisabled':
-            'Le consentement a été retiré et l’historique analytique de ce compte a été supprimé.',
+            'La collecte automatique est limitée aux événements structurés autorisés pour les comptes actifs.',
         'privacy.action.failed':
             'Le paramètre de confidentialité n’a pas pu être enregistré. Réessayez.',
         'privacy.export.confirm':
@@ -14886,7 +14886,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.feature.label': 'Fonctionnalité associée (facultatif)',
         'feedback.none': 'Aucun',
         'feedback.privacyNotice':
-            'Ce formulaire recueille uniquement une note et des catégories structurées. Il ne recueille ni texte libre, ni numéro de téléphone, ni information de paiement. L’envoi d’un retour ne dépend pas du consentement à l’analyse comportementale. Un brouillon non envoyé reste temporairement dans la session de cet onglet et n’est transmis au serveur qu’après validation.',
+            'Ce formulaire recueille uniquement une note et des catégories structurées. Il ne recueille ni texte libre, ni numéro de téléphone, ni information de paiement. L’envoi d’un retour est distinct de la collecte des événements structurés d’utilisation du produit. Un brouillon non envoyé reste temporairement dans la session de cet onglet et n’est transmis au serveur qu’après validation.',
         'feedback.draft.available':
             'Un brouillon non envoyé de cet onglet est disponible. Voulez-vous le restaurer ?',
         'feedback.draft.restore': 'Restaurer le brouillon',
@@ -16247,13 +16247,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohortCounts.active':
             'Utilisateurs actifs',
         'adminIntelligence.index.customers.cohortCounts.activeNote':
-            'Événements consentis sur la période',
+            'Événements enregistrés sur la période sélectionnée',
         'adminIntelligence.index.customers.cohortCounts.consented':
             'Comptes suivis automatiquement',
         'adminIntelligence.index.customers.cohortCounts.consentedNote':
             'Collecte automatique pour les comptes actifs',
         'adminIntelligence.index.customers.cohortNote':
-            'Les groupes peuvent se chevaucher. L’activité repose uniquement sur les événements consentis pendant la période sélectionnée ; l’absence d’événement observé ne prouve pas une absence d’utilisation.',
+            'Les groupes peuvent se chevaucher. L’activité repose sur les événements structurés autorisés collectés automatiquement pour les comptes actifs ; l’absence d’événement observé ne prouve pas une absence d’utilisation.',
         'adminIntelligence.index.customers.plan': 'Offre',
         'adminIntelligence.index.customers.plan.personal': 'Personnel',
         'adminIntelligence.index.customers.plan.business':
@@ -18462,7 +18462,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.account.description':
             'Управляйте личными данными, безопасностью входа и настройками конфиденциальности.',
         'contextualHelp.account.tips':
-            'Поддерживайте данные профиля и подтверждённую почту в актуальном состоянии.\nВ разделе безопасности проверяйте пароль, способы входа и активные сеансы.\nВ разделе конфиденциальности управляйте согласием на аналитику и экспортом данных.',
+            'Поддерживайте данные профиля и подтверждённую почту в актуальном состоянии.\nВ разделе безопасности проверяйте пароль, способы входа и активные сеансы.\nВ разделе конфиденциальности просматривайте автоматический сбор структурированных событий и экспорт данных аккаунта.',
         'contextualHelp.account.step.1.title': 'Проверьте данные аккаунта',
         'contextualHelp.account.step.1.description':
             'Проверьте имя, электронную почту и профиль, при необходимости обновите их.',
@@ -18472,7 +18472,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'contextualHelp.account.step.3.title':
             'Проверьте конфиденциальность и данные',
         'contextualHelp.account.step.3.description':
-            'Перед загрузкой проверьте согласие на аналитику и состав экспорта данных аккаунта.',
+            'Структурированные события использования продукта собираются автоматически; перед скачиванием проверьте состав экспорта данных аккаунта.',
         'contextualHelp.general.title': 'Справка по странице',
         'contextualHelp.general.description':
             'Используйте эти подсказки, чтобы понять страницу и безопаснее выполнять действия.',
@@ -19227,15 +19227,15 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.description':
             'Автоматически регистрируются такие события, как просмотр модулей и использование функций. Переписки, произвольный ввод, пароли и личное содержимое не включаются.',
         'privacy.analytics.enabled': 'Автоматический сбор данных об использовании включён',
-        'privacy.analytics.disabled': 'Аналитика использования выключена',
+        'privacy.analytics.disabled': 'Для активных аккаунтов данные об использовании собираются автоматически.',
         'privacy.action.saving': 'Сохранение…',
         'privacy.action.disable': 'Отключить и удалить историю аналитики',
         'privacy.action.enable':
             'Согласиться и включить аналитику использования',
         'privacy.action.savedEnabled':
-            'Согласие на аналитику использования включено.',
+            'Автоматический сбор структурированных событий использования включён.',
         'privacy.action.savedDisabled':
-            'Согласие отключено, а история аналитики этого аккаунта удалена.',
+            'Автоматический сбор ограничен разрешёнными структурированными событиями активных аккаунтов.',
         'privacy.action.failed':
             'Не удалось сохранить настройку конфиденциальности. Повторите попытку.',
         'privacy.export.confirm':
@@ -19292,7 +19292,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'feedback.feature.label': 'Связанная функция (необязательно)',
         'feedback.none': 'Не выбрано',
         'feedback.privacyNotice':
-            'Форма собирает только оценку и структурированные категории. Свободный текст, номера телефонов и платёжные данные не собираются. Отправка отзыва не зависит от согласия на поведенческую аналитику. Неотправленный черновик временно хранится только в сеансе этой вкладки и не передаётся на сервер до отправки.',
+            'Форма собирает только оценку и структурированные категории. Свободный текст, номера телефонов и платёжные данные не собираются. Отправка отзыва не связана со сбором структурированных событий использования продукта. Неотправленный черновик временно хранится только в сеансе этой вкладки и не передаётся на сервер до отправки.',
         'feedback.draft.available':
             'В этой вкладке найден неотправленный черновик. Восстановить его?',
         'feedback.draft.restore': 'Восстановить черновик',
@@ -20616,13 +20616,13 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminIntelligence.index.customers.cohortCounts.active':
             'Активные пользователи',
         'adminIntelligence.index.customers.cohortCounts.activeNote':
-            'События с согласием за выбранный период',
+            'Зарегистрированные события за выбранный период',
         'adminIntelligence.index.customers.cohortCounts.consented':
             'Автоматически отслеживаемые аккаунты',
         'adminIntelligence.index.customers.cohortCounts.consentedNote':
             'Автоматический сбор для активных аккаунтов',
         'adminIntelligence.index.customers.cohortNote':
-            'Группы могут пересекаться. Активность учитывает только события, записанные с согласием за выбранный период; отсутствие события не означает отсутствие использования.',
+            'Группы могут пересекаться. Активность определяется по разрешённым структурированным событиям, автоматически собираемым для активных аккаунтов; отсутствие события не означает отсутствие использования.',
         'adminIntelligence.index.customers.plan': 'Тариф',
         'adminIntelligence.index.customers.plan.personal': 'Личный',
         'adminIntelligence.index.customers.plan.business': 'Бизнес (старый)',
