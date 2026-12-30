@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 final class PurgeExpiredPlatformMissionEvidence extends Command
 {
-    protected $signature = 'platform-missions:purge-expired-evidence {--limit=500} {--dry-run : Inspect expired evidence without deleting files or changing records}';
+    protected $signature = 'platform-missions:purge-expired-evidence {--limit=500} {--dry-run : Inspect expired evidence without deleting files or changing records} {--force : Confirm permanent evidence deletion after retention approval}';
 
     protected $description = 'Permanently remove private mission evidence after its approved retention period';
 
@@ -80,6 +80,12 @@ final class PurgeExpiredPlatformMissionEvidence extends Command
             ));
 
             return self::SUCCESS;
+        }
+
+        if (! $this->option('force')) {
+            $this->warn('Permanent evidence deletion requires explicit retention approval. Run --dry-run first, then pass --force to confirm. No files or records were changed.');
+
+            return self::FAILURE;
         }
 
         $purged = 0;
