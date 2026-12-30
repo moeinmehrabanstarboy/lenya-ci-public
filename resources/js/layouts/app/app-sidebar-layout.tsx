@@ -23,7 +23,7 @@ export default function AppSidebarLayout({
             <PageContextHeaderProvider>
                 <div
                     className={
-                        'lenya-workspace-shell' +
+                        'lenya-workspace-shell min-w-0 w-full max-w-full' +
                         (sidebarCollapsed ? ' is-sidebar-collapsed' : '')
                     }
                     dir={localeDirection(locale)}
@@ -40,7 +40,7 @@ export default function AppSidebarLayout({
                             onOpenCommandCenter={() => setCommandOpen(true)}
                         />
                     </aside>
-                    <div className="lenya-workspace-main">
+                    <div className="lenya-workspace-main min-w-0 max-w-full overflow-x-clip">
                         <AppTopNavigation
                             breadcrumbs={breadcrumbs}
                             commandOpen={commandOpen}
