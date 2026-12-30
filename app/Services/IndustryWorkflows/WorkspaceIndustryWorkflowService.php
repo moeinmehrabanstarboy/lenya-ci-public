@@ -1848,6 +1848,32 @@ final class WorkspaceIndustryWorkflowService
                 ],
             );
 
+            // Workflow event revisions are unique per item. A payment collection
+            // is an auditable mutation even though it does not change delivery
+            // status, so advance the locked stop revision before appending it.
+            $currentRevision = (int) $lockedStop->revision;
+            $nextRevision = $currentRevision + 1;
+            $revisionUpdated = DB::table('industry_workflow_items')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('branch_id', $lockedBranch->getKey())
+                ->where('id', $lockedStop->getKey())
+                ->where('revision', $currentRevision)
+                ->update([
+                    'revision' => $nextRevision,
+                    'updated_by' => $actor->getKey(),
+                    'updated_at' => now(),
+                ]);
+
+            if ($revisionUpdated !== 1) {
+                throw ValidationException::withMessages([
+                    'revision' => 'توقف تحویل هم‌زمان تغییر کرده است؛ فهرست را تازه‌سازی و دریافت را دوباره بررسی کنید.',
+                ]);
+            }
+
+            $lockedStop->revision = $nextRevision;
+            $lockedStop->updated_by = $actor->getKey();
+
             $this->appendEvent(
                 $tenant,
                 $lockedWorkspace,

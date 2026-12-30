@@ -4468,3 +4468,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Corrected the import order and removed the extra trailing blank line. New exact-head CI is required; no PHP/Pint run is claimed locally.
 - MySQL 8.4 industry tests, full Operations MySQL and full SQLite PHPUnit were running at the last observation on parent HEAD; do not carry their outcomes forward unless the exact run concludes.
 - Governance: `feature/lenya-industry-pack-platform` only; no modification to `development` or `main`; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
+
+
+## Distribution payment event revision collision — CI fix — 2026-12-30
+
+- Exact MySQL 8.4 run `52707581013` on parent `6421c1ad78ec23b3b8d0d0b4c69403c386935567`: 188 focused tests / 8,600 assertions, with one failure in `test_distribution_stop_payment_replay_is_idempotent_after_receivable_is_fully_paid`. The failure was a real service issue: `appendEvent()` reused the delivery-stop's current revision for a new `payment_collected` event, violating the immutable per-item unique revision constraint `industry_workflow_events_revision_unique`.
+- Corrected `collectDistributionStopPayment()` to advance the already row-locked stop revision atomically (tenant/Workspace/branch/item/current-revision constrained) after the canonical Finance receipt succeeds and before appending the payment event. The event now owns a unique next revision; status remains unchanged. If the guarded revision update does not affect exactly one row, the transaction fails closed.
+- Extended the payment replay regression to assert that a successful collection advances the stop and event to the next revision exactly once, and an exact replay after the receivable is paid does not increment the revision again. The outer transaction preserves atomicity between canonical Finance receipt, stop revision and immutable event.
+- This is a production service correction and requires fresh MySQL 8.4, SQLite, full-suite, static/frontend/OpenAPI/build, security and migration lifecycle CI. No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
+- Parent HEAD `6421c1ad78ec23b3b8d0d0b4c69403c386935567` exact Industry SQLite succeeded; the MySQL focused suite had 188 passed / 1 failed. Static was separately blocked only by Pint sorting/trailing blank lines, corrected in child `cfd42b2b8151f55d22f03c1aa7629470f5155935`. The new code and regression are not validated until exact-child CI concludes.
+- Governance: `feature/lenya-industry-pack-platform` only; no modification to `development` or `main`; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.

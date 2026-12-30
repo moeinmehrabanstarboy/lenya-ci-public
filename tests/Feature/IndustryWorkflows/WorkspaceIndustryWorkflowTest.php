@@ -2176,6 +2176,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'idempotency_key' => 'distribution-stop-payment-replay-fully-paid-0001',
         ];
 
+        $revisionBeforeCollection = (int) $partiallyDeliveredStop->revision;
         $paymentId = $service->collectDistributionStopPayment(
             $workspace,
             $branch,
@@ -2184,6 +2185,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $paymentPayload,
         );
         $this->assertGreaterThan(0, $paymentId);
+
+        $paymentEvent = IndustryWorkflowEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('item_id', $partiallyDeliveredStop->getKey())
+            ->where('event_type', 'payment_collected')
+            ->firstOrFail();
+        $revisionAfterCollection = $revisionBeforeCollection + 1;
+        $this->assertSame($revisionAfterCollection, (int) $paymentEvent->revision);
+        $this->assertSame(
+            $revisionAfterCollection,
+            (int) $partiallyDeliveredStop->fresh()->revision,
+            'A payment collection must advance the workflow revision for its immutable event.',
+        );
         $this->assertDatabaseHas('financial_receivables', [
             'id' => $receivableId,
             'received_amount' => '1000.0000',
@@ -2209,6 +2225,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $paymentPayload,
         );
         $this->assertSame($paymentId, $replayedPaymentId);
+        $this->assertSame(
+            $revisionAfterCollection,
+            (int) $partiallyDeliveredStop->fresh()->revision,
+            'An exact payment replay must not consume another workflow revision.',
+        );
 
         try {
             $service->collectDistributionStopPayment(
