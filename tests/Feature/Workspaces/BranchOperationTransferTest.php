@@ -273,6 +273,153 @@ class BranchOperationTransferTest extends TestCase
         $this->assertStock($tenant, $workspace, $product, $destinationWarehouse, '3.0000');
     }
 
+    public function test_explicitly_scanned_lot_is_preserved_instead_of_fefo_selection(): void
+    {
+        [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
+        $operations = app(SharedOperationsService::class);
+        $product = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'branch-explicit-lot-product',
+            'sku' => 'BRANCH-EXPLICIT-LOT',
+            'name' => 'کالای دارای انتخاب بچ',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'barcode' => '036000291452',
+        ]);
+        $sourceWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-EXPLICIT-LOT-SOURCE',
+            'name' => 'انبار مبدأ انتخاب بچ',
+            'branch_id' => $source->getKey(),
+        ]);
+        $destinationWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-EXPLICIT-LOT-DEST',
+            'name' => 'انبار مقصد انتخاب بچ',
+            'branch_id' => $destination->getKey(),
+        ]);
+        $supplier = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده انتخاب بچ',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrder = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplier,
+            'warehouse_id' => $sourceWarehouse,
+            'currency' => 'IRR',
+            'idempotency_key' => 'branch-explicit-lot-po',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '4.0000',
+                'unit_price' => '1000.0000',
+            ]],
+        ]);
+        $purchaseItem = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrder)
+            ->value('id');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrder, $owner, [
+            'idempotency_key' => 'branch-explicit-lot-receipt',
+            'items' => [[
+                'order_item_id' => $purchaseItem,
+                'quantity' => '4.0000',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-EXPLICIT-EARLY(17)770101',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-EXPLICIT-LATE(17)280229',
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ]);
+
+        $transferData = $this->transferData(
+            $destination,
+            $product,
+            $sourceWarehouse,
+            $destinationWarehouse,
+            '1.0000',
+        );
+        $transferData['idempotency_key'] = 'branch-explicit-lot-transfer';
+        $transferData['items'][0]['traceability'] = [[
+            'raw_value' => '(01)00036000291452(10)LOT-EXPLICIT-LATE(17)280229',
+            'quantity' => '1.0000',
+            'format' => 'GS1-128',
+        ]];
+
+        $transferService = app(BranchOperationTransferService::class);
+        $transferId = $transferService->createDraft($source, $owner, $transferData);
+        $transferItem = DB::table('branch_operation_transfer_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('transfer_id', $transferId)
+            ->first();
+
+        self::assertNotNull($transferItem);
+        $storedAllocations = json_decode(
+            (string) $transferItem->traceability_units,
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        self::assertCount(1, $storedAllocations);
+        $selectedUnit = DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $storedAllocations[0]['traceability_unit_id'])
+            ->first();
+        self::assertSame('LOT-EXPLICIT-LATE', $selectedUnit->identifier);
+
+        $transferService->request($source, $owner, $transferId);
+        $transferService->approve($destination, $admin, $transferId);
+        $transferService->ship($source, $owner, $transferId);
+
+        $movementAllocations = static function (string $idempotencyKey) use ($tenant, $workspace, $product): array {
+            $movementId = (int) DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->value('id');
+
+            return DB::table('operations_inventory_movement_traceability as allocations')
+                ->join('operations_inventory_traceability_units as units', function ($join): void {
+                    $join->on('units.id', '=', 'allocations.traceability_unit_id')
+                        ->on('units.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('units.workspace_id', '=', 'allocations.workspace_id')
+                        ->on('units.product_id', '=', 'allocations.product_id');
+                })
+                ->where('allocations.tenant_id', $tenant->getKey())
+                ->where('allocations.workspace_id', $workspace->getKey())
+                ->where('allocations.product_id', $product)
+                ->where('allocations.movement_id', $movementId)
+                ->get(['units.identifier', 'allocations.quantity'])
+                ->map(static fn ($row): array => [
+                    'identifier' => (string) $row->identifier,
+                    'quantity' => \App\Support\Operations\Decimal::add((string) $row->quantity, '0'),
+                ])
+                ->all();
+        };
+
+        $baseKey = 'branch-transfer-'.$transferId.'-item-'.$transferItem->id;
+        $expected = [[
+            'identifier' => 'LOT-EXPLICIT-LATE',
+            'quantity' => '1.0000',
+        ]];
+        self::assertSame($expected, $movementAllocations($baseKey.'-source-out'));
+        self::assertSame($expected, $movementAllocations($baseKey.'-transit-in'));
+
+        $transferService->receive($destination, $admin, $transferId);
+        self::assertSame($expected, $movementAllocations($baseKey.'-transit-out'));
+        self::assertSame($expected, $movementAllocations($baseKey.'-destination-in'));
+
+        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '3.0000');
+        $this->assertStock($tenant, $workspace, $product, $destinationWarehouse, '1.0000');
+    }
+
     public function test_branch_receipt_keeps_each_item_bound_to_its_own_shipped_lots(): void
     {
         [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
