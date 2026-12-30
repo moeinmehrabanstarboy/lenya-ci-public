@@ -30,7 +30,15 @@ class WorkspaceAuthorization
         bool $forWrite = false,
         string $requiredPermission = 'workspace.manage',
     ): void {
-        if ($user->disabled_at !== null) {
+        $userQuery = DB::table('users')->where('id', $user->getKey());
+
+        if (DB::transactionLevel() > 0) {
+            $userQuery->lockForUpdate();
+        }
+
+        $userRecord = $userQuery->first(['disabled_at']);
+
+        if (! $userRecord || $userRecord->disabled_at !== null) {
             throw new AuthorizationException(
                 'An active account is required to manage this workspace.'
             );

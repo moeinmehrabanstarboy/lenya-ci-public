@@ -14,6 +14,7 @@ use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -56,7 +57,11 @@ final class WorkspaceBrandTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
 
-        $owner->forceFill(['disabled_at' => now()])->save();
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($owner->disabled_at, 'The fixture intentionally retains a stale service-actor User instance.');
 
         $this->expectException(AuthorizationException::class);
 
