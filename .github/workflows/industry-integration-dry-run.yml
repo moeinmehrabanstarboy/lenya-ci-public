@@ -350,7 +350,7 @@ jobs:
             if (endIndex < 0) throw new Error('Array section close not found: ' + sectionEnd);
             const section = source.slice(startIndex, endIndex);
             const lines = section.split('\n');
-            const entryPattern = new RegExp('^ {' + indent + '}\\'([^\\']+)\\'\\\\s*=>\\\\s*\\\\[');
+            const entryPattern = new RegExp("^ {" + indent + "}'([^']+)'\\s*=>\\s*\\[");
             const starts = [];
             for (let index = 0; index < lines.length; index += 1) {
               const match = entryPattern.exec(lines[index]);
@@ -367,7 +367,7 @@ jobs:
                   break;
                 }
                 const leading = (lines[cursor].match(/^ */) || [''])[0].length;
-                if (leading === parentCloseIndent && /^(?:\\],|\\];)$/.test(lines[cursor].trim())) {
+                if (leading === parentCloseIndent && /^(?:\],|\];)$/.test(lines[cursor].trim())) {
                   stop = cursor;
                   break;
                 }
@@ -385,7 +385,7 @@ jobs:
             let close = -1;
             for (let index = start + 1; index < lines.length; index += 1) {
               const leading = (lines[index].match(/^ */) || [''])[0].length;
-              if (leading === closeIndent && /^(?:\\],|\\];)$/.test(lines[index].trim())) {
+              if (leading === closeIndent && /^(?:\],|\];)$/.test(lines[index].trim())) {
                 close = index;
                 break;
               }
@@ -549,7 +549,7 @@ jobs:
             execFileSync('git', ['add', path], { stdio: 'inherit' });
             execFileSync('php', ['-l', path], { stdio: 'inherit' });
 
-            const constants = [...target.matchAll(/\\bconst\\s+(PROFILE_RECORD_TYPE_ALLOWLISTS|REPORT_EXPORT_FIELD_ALLOWLISTS)\\s*=/g)];
+            const constants = [...target.matchAll(/\bconst\s+(PROFILE_RECORD_TYPE_ALLOWLISTS|REPORT_EXPORT_FIELD_ALLOWLISTS)\s*=/g)];
             if (constants.length !== 2) {
               throw new Error('Industry workflow catalog constants are duplicated or missing.');
             }
