@@ -347,6 +347,53 @@ export default function DashboardLayoutBuilder({
         .filter((item): item is DashboardLayoutItem => item !== undefined);
     const hasChanges = JSON.stringify(layout) !== JSON.stringify(savedLayout);
 
+    useEffect(() => {
+        const serializedLayout = JSON.stringify(layout);
+        if (
+            !hasChanges ||
+            saving ||
+            attemptedLayoutRef.current === serializedLayout
+        ) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            if (attemptedLayoutRef.current === serializedLayout) return;
+            attemptedLayoutRef.current = serializedLayout;
+            const nextLayout = cloneLayout(layout);
+
+            router.patch(
+                '/settings/preferences/dashboard-layout',
+                { layout: nextLayout },
+                {
+                    preserveScroll: true,
+                    onStart: () => setSaving(true),
+                    onSuccess: () => {
+                        recordPlatformFeatureUse(
+                            'dashboard',
+                            'dashboard.layout.save',
+                        );
+                        setSavedLayout(nextLayout);
+                        setStatusMessage(
+                            translate(locale, 'dashboard.layout.saved'),
+                        );
+                    },
+                    onError: () => {
+                        setStatusMessage(
+                            translate(locale, 'dashboard.layout.saveError'),
+                        );
+                        toast.error(
+                            translate(locale, 'dashboard.layout.saveError'),
+                        );
+                    },
+                    onFinish: () => setSaving(false),
+                },
+            );
+        }, 500);
+
+        return () => window.clearTimeout(timeout);
+    }, [hasChanges, layout, locale, saving]);
+
     const updateActiveProfile = (
         updates: Partial<
             Pick<DashboardLayoutProfile, 'name' | 'order' | 'hidden' | 'spans'>
@@ -403,26 +450,6 @@ export default function DashboardLayoutBuilder({
                 title: itemById.get(id)?.label ?? id,
                 position: nextIndex + 1,
             }),
-        );
-    };
-
-    const toggleHidden = (id: DashboardWidgetId) => {
-        if (!HIDEABLE_WIDGETS.includes(id)) return;
-
-        const willHide = !activeProfile.hidden.includes(id);
-        updateActiveProfile({
-            hidden: willHide
-                ? [...activeProfile.hidden, id]
-                : activeProfile.hidden.filter((item) => item !== id),
-        });
-        setStatusMessage(
-            translate(
-                locale,
-                willHide
-                    ? 'dashboard.layout.widgetHidden'
-                    : 'dashboard.layout.widgetShown',
-                { title: itemById.get(id)?.label ?? id },
-            ),
         );
     };
 
@@ -652,42 +679,6 @@ export default function DashboardLayoutBuilder({
 
         setDraggingId(null);
         setDropTargetId(null);
-    };
-
-    const saveLayout = () => {
-        if (!hasChanges || saving) return;
-
-        const nextLayout = cloneLayout(layout);
-
-        router.patch(
-            '/settings/preferences/dashboard-layout',
-            { layout: nextLayout },
-            {
-                preserveScroll: true,
-                onStart: () => setSaving(true),
-                onSuccess: () => {
-                    recordPlatformFeatureUse(
-                        'dashboard',
-                        'dashboard.layout.save',
-                    );
-                    setSavedLayout(nextLayout);
-                    undoRedo.reset();
-                    setStatusMessage(
-                        translate(locale, 'dashboard.layout.saved'),
-                    );
-                    toast.success(translate(locale, 'dashboard.layout.saved'));
-                },
-                onError: () => {
-                    setStatusMessage(
-                        translate(locale, 'dashboard.layout.saveError'),
-                    );
-                    toast.error(
-                        translate(locale, 'dashboard.layout.saveError'),
-                    );
-                },
-                onFinish: () => setSaving(false),
-            },
-        );
     };
 
     return (
