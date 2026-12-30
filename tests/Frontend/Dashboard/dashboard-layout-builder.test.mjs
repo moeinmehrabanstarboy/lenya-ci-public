@@ -239,6 +239,8 @@ void test('mobile long press activates card handles without opening the editor',
     assert.match(builder, /\}, 460\)/);
     assert.match(builder, /setTouchActiveWidgetId\(id\)/);
     assert.match(builder, /handleCardPointerMove/);
+    assert.match(builder, /onPointerLeave=\{handleCardPointerUp\}/);
+    assert.doesNotMatch(builder, /activation\.pointerId[\s\S]*?setPointerCapture/);
     assert.match(dashboardStyles, /data-dashboard-layout-touch-active='true'/);
 });
 
