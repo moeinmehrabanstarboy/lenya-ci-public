@@ -682,7 +682,6 @@ await test('UX131 contrast and keyboard-scroll fixes remain in the shared page s
     }
 });
 
-
 await test('Growth follow-up reminder metadata uses explicit accessible theme utilities', () => {
     const leadsPage = readFileSync(
         resolve(root, 'resources/js/pages/admin/growth/leads/index.tsx'),
@@ -703,4 +702,3 @@ await test('Growth follow-up reminder metadata uses explicit accessible theme ut
     );
     assert.doesNotMatch(leadsPage, /lenya-growth-reminder-secondary/);
 });
-
