@@ -13528,3 +13528,14 @@ NaN
 - Latest observed `development` remains `f353bee2454e95e9bff2381bdbcc7023b09aa4aa`; latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Both branches are untouched by this work.
 - No PR was opened, no merge/rebase/cherry-pick, deployment or database mutation occurred.
 - Next: refresh exact-head Actions results; resolve evidence-backed failures; run local WAMP visual checks for RTL/LTR, collapsed sidebar, mobile widths, keyboard focus and light/dark themes. Keep the feature branch separate until the user explicitly authorizes integration.
+
+### Lenya Club page Liquid Glass refinement (2026-12-30)
+
+- Latest page styling commit: `1dcfcbe96194679d648f8f6e93e221c1dce0f38c` (`style(club): apply liquid-glass surfaces to club sections`).
+- Refined `resources/js/pages/club/index.tsx` and introduced `resources/css/lenya-club.css`.
+- Applied the shared glass treatment to the Club hero, real level/XP summary, progression panel, stat cards, level cards (with current/locked states), mission cards and progress rows, Club activities, QR/poster tools, badges (earned/locked states), and XP history.
+- Added responsive small-screen treatment, keyboard focus preservation on links, and reduced-motion handling. All XP, mission, badge, level and personal-space values remain bound to the existing server-provided props; no client-side reward or progress fabrication was introduced.
+- Extended `tests/Frontend/SPA/navigation-contract.test.mjs` with a page-level contract verifying the section class hooks, stylesheet import, real XP data use, responsive breakpoint and reduced-motion support.
+- Latest branch head at this follow-up capture: `1dcfcbe96194679d648f8f6e93e221c1dce0f38c`. The branch is four commits ahead of its original development base, with zero commits behind.
+- CI for exact source commit `1dcfcbe96194679d648f8f6e93e221c1dce0f38c`: `tests` run `52857999727` had the `quality` job queued; `operations-mysql` run `52857999558` was pending; `security-audit` run `52857999702` was in progress. No tests, build or audit pass is claimed at this point.
+- Local Windows/WAMP build, TypeScript validation, frontend contract execution and visual checks remain outstanding. Keep both `development` and `main` unchanged; no PR or integration merge has been created.
