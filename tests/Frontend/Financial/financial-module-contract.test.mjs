@@ -498,3 +498,22 @@ await test('payroll guides users to create a workspace-default cost center and r
         /route\('workspaces\.ledger\.index', \$workspace\)\.\'?return=payroll#cost-centers'/,
     );
 });
+
+
+await test('payroll onboarding keeps only essential employee and compensation fields prominent', () => {
+    const payroll = read('resources/js/pages/workspaces/payroll/index.tsx');
+
+    assert.doesNotMatch(payroll, /payroll-employee-code/);
+    assert.doesNotMatch(payroll, /payroll-contract-number/);
+    assert.doesNotMatch(payroll, /payroll-contract-currency/);
+    assert.match(payroll, /order-1 space-y-5 xl:order-1/);
+    assert.match(payroll, /order-2 space-y-4 xl:order-2/);
+    assert.ok(payroll.includes('grid-cols-[minmax(350px,.9fr)_minmax(0,1.1fr)]'));
+    assert.match(payroll, /اطلاعات تکمیلی پرسنل \(اختیاری\)/);
+    assert.match(payroll, /اطلاعات تکمیلی قرارداد \(اختیاری\)/);
+    assert.ok(payroll.includes('<option value="part_time">پاره‌وقت</option>'));
+    assert.match(payroll, /payroll-period-pay-frequency/);
+    assert.match(payroll, /<option value="daily">\s*روزانه\s*<\/option>/);
+    assert.match(payroll, /<option value="weekly">\s*هفتگی\s*<\/option>/);
+    assert.match(payroll, /شماره قرارداد و ارز به‌صورت خودکار ثبت می‌شوند/);
+});
