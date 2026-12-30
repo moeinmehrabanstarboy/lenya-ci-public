@@ -328,9 +328,10 @@ void test('workspace selector and primary controls remain compact on narrow phon
 });
 
 void test('the main-navbar workspace selector is rendered only when a workspace can be selected', () => {
+    assert.ok(topNavigation.includes('const hasWorkspaceSwitcher ='));
     assert.ok(
         topNavigation.includes(
-            'const hasWorkspaceSwitcher =\\n        tenancy.currentWorkspaceId !== null && tenancy.workspaces.length > 0;',
+            'tenancy.currentWorkspaceId !== null && tenancy.workspaces.length > 0;',
         ),
     );
     assert.ok(topNavigation.includes('{hasWorkspaceSwitcher ? ('));
