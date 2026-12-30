@@ -12867,3 +12867,13 @@ NaN
 - Pre-sync feature validation: Security Audit succeeded. PHPUnit reported 5 errors and 2 failures in unrelated IndustryWorkflows, SharedOperations and ChequeManagement tests; Operations MySQL reported 8 failures. The frontend contract/build stages were skipped by the failed PHPUnit gate, so frontend CI remains unverified until the post-sync validation result is available.
 - PR #196 integration commit and post-sync CI results are recorded after reconciliation.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+## Financial reports table alignment — isolated fix (2026-12-30)
+
+- Feature branch: `fix/financial-reports-table-centering`, created from development HEAD `7610524708cf1939cc6fa5001b429100ff51012e`.
+- Changed `resources/js/pages/workspaces/financial-reports/index.tsx`: the desktop category report table now uses centered text alignment for the complete table, including headers and body cells. RTL direction and column order remain unchanged; mobile cards are untouched.
+- Added a frontend regression assertion in `tests/Frontend/Financial/workspace-financial-report.test.mjs` for the centered table class and to reject the prior start-aligned class.
+- Commits: implementation `2aca25d8a06b4dc8e93265ea163ec417f76887d7`; regression test `46f13fd03aa1b311fbbef8775b105802ed680de8`.
+- Validation: not yet run in this environment; run the focused Node contract and Oxfmt check, then TypeScript/build if available. Manual WAMP/browser visual verification remains pending.
+- `development` remains at its starting HEAD; `main` remains untouched. No PR or merge was created.
