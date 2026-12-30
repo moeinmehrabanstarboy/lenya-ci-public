@@ -4389,3 +4389,16 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - New branch HEAD `27119ef26dfb8f60425e8e9c0c9f51b328016f7b` adds the custom-role Industry Workflow integration regression; its Security Audit succeeded. Industry Validation and full test jobs were queued/pending; Operations MySQL was running.
 - This style-only follow-up requires a fresh exact-head CI run. No local static/PHPUnit/MySQL result is claimed.
 - Governance: `feature/lenya-industry-pack-platform` only; no changes to `development` or `main`; PR #174 open/Draft/unmerged. No merge, rebase or force-push.
+
+
+## Industry Pack exact-head validation checkpoint — 2026-12-30
+
+- Code HEAD under validation: `1ad0be0d46c9ecb82bd5f7958d65bd42090f9522` (`style(procurement): align PHPDoc with Pint`). The subsequent checkpoint commit changes documentation only; no application/test source is changed by that checkpoint commit.
+- Industry Validation workflow run `52686856852`: **SUCCESS** on the exact code HEAD. Confirmed steps: MySQL 8.4 migrations SUCCESS; Industry Pack/Industry Workflow/Workspace branding PHPUnit Feature + Unit suite SUCCESS (includes the new custom Workspace role branch-scope regression); MySQL migration rollback/reapply SUCCESS; SQLite Industry Pack/Workflow Unit suite SUCCESS (68 tests / 6,218 assertions); static/Pint/frontend contract/OpenAPI/production build SUCCESS; Composer and npm audits SUCCESS.
+- Security Audit workflow run `52686856847`: **SUCCESS** on the exact code HEAD.
+- General Tests workflow run `52686856855`: full SQLite PHPUnit suite still IN_PROGRESS at last observation; subsequent SQLite receipt/workflow migration checks and static/frontend stages not yet complete.
+- Operations MySQL workflow run `52686856851`: schema migrations SUCCESS; complete Laravel test suite still IN_PROGRESS at last observation; migration rollback/reapply is pending behind that suite.
+- CI does not include WAMP desktop/browser visual acceptance. Owner WAMP RTL/mobile/responsive/keyboard/focus/accessibility walkthrough remains open.
+- No local PHP/PHPUnit/MySQL/WAMP/browser execution is claimed.
+- Protected refs at this checkpoint: `development` `c92dbf1f56df46b776c4768b213bae977a7df4a4`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. PR #174 remains open, Draft, unmerged; no merge/rebase/force-push.
+- Next: collect full SQLite and full MySQL results; fix only reproducible regressions; then address the bounded sports attendance summary query so irrelevant branch attendance rows do not consume its 10,000-row cap; update Checkpoint again.
