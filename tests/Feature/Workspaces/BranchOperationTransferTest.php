@@ -448,6 +448,13 @@ class BranchOperationTransferTest extends TestCase
             'name' => 'انبار مقصد',
             'branch_id' => $destination->getKey(),
         ]);
+        $operations->adjustInventory($workspace->getKey(), $owner, [
+            'product_id' => $product,
+            'warehouse_id' => $sourceWarehouse,
+            'direction' => 'in',
+            'quantity' => '1.0000',
+            'idempotency_key' => 'branch-foreign-lot-source-untracked-stock',
+        ]);
         $supplier = $operations->storeParty($workspace->getKey(), $owner, [
             'name' => 'تأمین‌کننده بچ انبار دیگر',
             'type' => 'supplier',
@@ -507,7 +514,7 @@ class BranchOperationTransferTest extends TestCase
             $this->assertDatabaseCount('branch_operation_transfers', 0);
         }
 
-        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '0.0000');
+        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '1.0000');
         $this->assertStock($tenant, $workspace, $product, $otherSourceWarehouse, '2.0000');
     }
 
