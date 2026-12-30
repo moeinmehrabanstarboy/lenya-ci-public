@@ -12416,3 +12416,19 @@ NaN
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: verify this synchronized tree and merge PR #185 into `development`; then append the actual merge SHA and post-merge CI results.
 
+
+
+## Media upload experience — merged into development (2026-12-30)
+
+- Pull request: #185 — Add shared multi-file media upload experience.
+- Source branch: `feature/media-upload-experience`.
+- Final synchronized source HEAD: `47f18ceb2e02d702b6acecb3fdf9d80bc41874ab`.
+- Merge commit and verified `development` HEAD: `77cafce2d84f705438165a7dfdc1ff6f89d5236d`.
+- PR #185 state: merged; merge method: normal merge commit.
+- The feature branch was synchronized with `development` before merging. Growth Agent waiting UX files, tests, workflow, governance documents and CSS import remain intact; `package.json` includes both Growth Agent and media frontend contracts; `resources/css/app.css` imports both feature stylesheets.
+- Delivered a shared multi-file media dropzone with selection/drag feedback, previews, queue interactions and animation/reduced-motion handling; integrated it into Growth media library, Growth article and campaign flows, workspace branding and project-document uploads. Backend upload validation/storage, private media handling and audit coverage are included.
+- Focused exact-head validation on the media implementation predecessor: Growth media library 10 tests / 95 assertions passed; campaign receipt 1 test / 22 assertions passed; project document integrity test passed; frontend media/article contracts 13/13 passed; Oxfmt, Pint and PHP syntax passed; dependency security audit passed; production frontend build passed.
+- Repository-wide TypeScript check reported 43 errors in unrelated generated-route, workspace, Features and finance files. No reported TypeScript error referenced a file changed by this media feature; repository-wide type-check remains an existing blocker and is not marked as passing.
+- Post-merge exact-head workflows on `77cafce2d84f705438165a7dfdc1ff6f89d5236d` at checkpoint time: Growth frontend build/types, Growth backend tests, Growth dependency security audit, MySQL 8.4 Growth tests, repository Tests, Operations MySQL, Security Audit, Growth Agent waiting contract and UX 131-page browser acceptance were queued/pending. No post-merge CI pass is claimed here; inspect these exact-head runs before follow-up changes.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: review exact-head post-merge CI results. Fix only confirmed regressions in the media upload scope; leave unrelated pre-existing TypeScript errors with their respective owners.
