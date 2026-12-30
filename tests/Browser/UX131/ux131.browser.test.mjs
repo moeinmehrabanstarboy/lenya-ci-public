@@ -201,17 +201,48 @@ async function collectKeyboardEvidence() {
             const labelledBy = active
                 .getAttribute('aria-labelledby')
                 ?.split(/\s+/)
-                .map((id) => document.getElementById(id)?.innerText ?? '')
+                .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+                .filter(Boolean)
+                .join(' ')
+                .trim();
+            const associatedLabel = Array.from(active.labels ?? [])
+                .map((label) => label.textContent?.trim() ?? '')
+                .filter(Boolean)
+                .join(' ')
+                .trim();
+            const descendantAlt = Array.from(active.querySelectorAll('img[alt]'))
+                .map((image) => image.getAttribute('alt')?.trim() ?? '')
+                .filter(Boolean)
                 .join(' ')
                 .trim();
             const accessibleText =
                 active.getAttribute('aria-label')?.trim() ||
                 labelledBy ||
+                associatedLabel ||
                 active.innerText?.trim() ||
+                descendantAlt ||
                 active.getAttribute('title')?.trim() ||
-                active.getAttribute('placeholder')?.trim() ||
                 active.getAttribute('alt')?.trim() ||
                 '';
+            const role = active.getAttribute('role')?.toLowerCase() ?? '';
+            const requiresAccessibleName =
+                ['a', 'area', 'button', 'input', 'select', 'textarea', 'iframe'].includes(
+                    active.tagName.toLowerCase(),
+                ) ||
+                [
+                    'button',
+                    'link',
+                    'checkbox',
+                    'radio',
+                    'switch',
+                    'tab',
+                    'combobox',
+                    'menuitem',
+                    'option',
+                    'slider',
+                    'spinbutton',
+                    'textbox',
+                ].includes(role);
 
             return {
                 key: active.id
@@ -227,6 +258,8 @@ async function collectKeyboardEvidence() {
                 role: active.getAttribute('role'),
                 type: active.getAttribute('type'),
                 accessibleText: accessibleText.slice(0, 120),
+                requiresAccessibleName,
+                hasAccessibleName: accessibleText.length > 0,
                 tabIndex: active.tabIndex,
                 visible:
                     rect.width > 0 &&
@@ -278,6 +311,14 @@ async function collectKeyboardEvidence() {
             issues.push({
                 step: step + 1,
                 issue: 'keyboard-focused-control-is-disabled',
+                target,
+            });
+        }
+
+        if (target.requiresAccessibleName && !target.hasAccessibleName) {
+            issues.push({
+                step: step + 1,
+                issue: 'keyboard-focused-interactive-control-has-no-accessible-name',
                 target,
             });
         }
@@ -694,6 +735,16 @@ void it(
                 keyboard_focus_issue_pages: report.pages.filter(
                     ({ keyboard }) => (keyboard?.issues.length ?? 0) > 0,
                 ).length,
+                keyboard_accessible_name_issue_targets: report.pages.reduce(
+                    (total, { keyboard }) =>
+                        total +
+                        (keyboard?.issues.filter(
+                            ({ issue }) =>
+                                issue ===
+                                'keyboard-focused-interactive-control-has-no-accessible-name',
+                        ).length ?? 0),
+                    0,
+                ),
                 route_access_guard_failures: routeAccessIssues.length,
                 pages_with_browser_errors: report.pages.filter(
                     ({ browser_errors }) => browser_errors.length > 0,
@@ -756,6 +807,7 @@ void it(
             assert.equal(report.summary.mounted_pages, 131);
             assert.equal(report.summary.keyboard_smoke_pages, 131);
             assert.equal(report.summary.keyboard_focus_issue_pages, 0);
+            assert.equal(report.summary.keyboard_accessible_name_issue_targets, 0);
             assert.equal(report.summary.route_access_guard_failures, 0);
             assert.equal(report.summary.pages_with_browser_errors, 0);
             assert.equal(report.summary.pages_with_execution_errors, 0);
@@ -775,6 +827,8 @@ void it(
                 'UX131_RENDERED_PAGES=' + report.summary.mounted_pages,
                 'UX131_KEYBOARD_FOCUS_ISSUES=' +
                     report.summary.keyboard_focus_issue_pages,
+                'UX131_KEYBOARD_NAME_ISSUES=' +
+                    report.summary.keyboard_accessible_name_issue_targets,
                 'UX131_ROUTE_GUARD_FAILURES=' +
                     report.summary.route_access_guard_failures,
                 'UX131_PAGE_ERRORS=' + report.summary.pages_with_browser_errors,
