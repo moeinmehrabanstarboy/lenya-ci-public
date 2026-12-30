@@ -289,7 +289,7 @@ void test('mission submission cards do not create a second disclosure around the
 
     assert.ok(card.includes('disableAutoCollapse?: boolean'));
     assert.ok(businessCard.includes('if (disableAutoCollapse || (!forceCollapsible && !hasNativeForm(children)))'));
-    assert.ok(page.includes('<Card\\n            disableAutoCollapse'));
+    assert.match(page, /<Card\s+disableAutoCollapse/);
     assert.ok(page.includes('aria-controls={formId}'));
     assert.ok(page.includes('id={formId}'));
     assert.ok(page.includes('form.post('));
@@ -313,7 +313,7 @@ void test('missions page uses the single persistent application shell instead of
     const page = read('resources/js/pages/missions/index.tsx');
     const app = read('resources/js/app.tsx');
 
-    assert.doesNotMatch(page, /import AppLayout from ['"]@\\/layouts\\/app-layout['"]/);
-    assert.doesNotMatch(page, /<AppLayout\\b/);
+    assert.ok(!page.includes("import AppLayout from '@/layouts/app-layout'"));
+    assert.ok(!page.includes('<AppLayout'));
     assert.ok(app.includes('return [AppLayout, AssistantShell];'));
 });
