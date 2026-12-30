@@ -401,9 +401,10 @@ jobs:
               }
             }
             if (close < 0) {
+              const preserveTrailingNewline = source.endsWith('\n');
               while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
               lines.push(...block.split('\n'));
-              return lines.join('\n');
+              return lines.join('\n') + (preserveTrailingNewline ? '\n' : '');
             }
             lines.splice(close, 0, ...block.split('\n'));
             return lines.join('\n');
