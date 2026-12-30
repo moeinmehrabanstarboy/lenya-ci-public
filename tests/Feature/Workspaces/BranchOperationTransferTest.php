@@ -518,6 +518,126 @@ class BranchOperationTransferTest extends TestCase
         $this->assertStock($tenant, $workspace, $product, $otherSourceWarehouse, '2.0000');
     }
 
+    public function test_dispatch_rolls_back_when_a_draft_selected_lot_was_consumed_before_shipment(): void
+    {
+        [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
+        $operations = app(SharedOperationsService::class);
+        $product = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'branch-stale-lot-product',
+            'sku' => 'BRANCH-STALE-LOT',
+            'name' => 'کالای دارای بچ رزروشده در پیش‌نویس',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'barcode' => '036000291452',
+        ]);
+        $sourceWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-STALE-LOT-SOURCE',
+            'name' => 'انبار مبدأ بچ انتخابی',
+            'branch_id' => $source->getKey(),
+        ]);
+        $destinationWarehouse = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'BRANCH-STALE-LOT-DEST',
+            'name' => 'انبار مقصد بچ انتخابی',
+            'branch_id' => $destination->getKey(),
+        ]);
+        $supplier = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده بچ‌های انتقال',
+            'type' => 'supplier',
+        ]);
+        $purchaseOrder = $operations->createPurchase($workspace->getKey(), $owner, [
+            'party_id' => $supplier,
+            'warehouse_id' => $sourceWarehouse,
+            'currency' => 'IRR',
+            'idempotency_key' => 'branch-stale-lot-po',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '3.0000',
+                'unit_price' => '1000.0000',
+            ]],
+        ]);
+        $purchaseItem = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('purchase_order_id', $purchaseOrder)
+            ->value('id');
+        $utcToday = new \DateTimeImmutable('today', new \DateTimeZone('UTC'));
+        $earlyExpiry = $utcToday->modify('+30 days')->format('ymd');
+        $lateExpiry = $utcToday->modify('+60 days')->format('ymd');
+
+        $operations->receivePurchase($workspace->getKey(), $purchaseOrder, $owner, [
+            'idempotency_key' => 'branch-stale-lot-receipt',
+            'items' => [[
+                'order_item_id' => $purchaseItem,
+                'quantity' => '3.0000',
+                'traceability' => [
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-SELECTED-THEN-SOLD(17)'.$earlyExpiry,
+                        'quantity' => '1.0000',
+                        'format' => 'GS1-128',
+                    ],
+                    [
+                        'raw_value' => '(01)00036000291452(10)LOT-REMAINING-IN-STOCK(17)'.$lateExpiry,
+                        'quantity' => '2.0000',
+                        'format' => 'GS1-128',
+                    ],
+                ],
+            ]],
+        ]);
+
+        $transferData = $this->transferData(
+            $destination,
+            $product,
+            $sourceWarehouse,
+            $destinationWarehouse,
+            '1.0000',
+        );
+        $transferData['idempotency_key'] = 'branch-stale-lot-transfer';
+        $transferData['items'][0]['traceability'] = [[
+            'raw_value' => '(01)00036000291452(10)LOT-SELECTED-THEN-SOLD(17)'.$earlyExpiry,
+            'quantity' => '1.0000',
+            'format' => 'GS1-128',
+        ]];
+
+        $transferService = app(BranchOperationTransferService::class);
+        $transferId = $transferService->createDraft($source, $owner, $transferData);
+        $transferService->request($source, $owner, $transferId);
+        $transferService->approve($destination, $admin, $transferId);
+
+        $saleOrderId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => null,
+            'warehouse_id' => $sourceWarehouse,
+            'currency' => 'IRR',
+            'idempotency_key' => 'branch-stale-lot-sale',
+            'items' => [[
+                'product_id' => $product,
+                'quantity' => '1.0000',
+                'unit_price' => '1500.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleOrderId, $owner, []);
+
+        try {
+            $transferService->ship($source, $owner, $transferId);
+            $this->fail('A transfer must not ship a lot that was consumed after its draft was created.');
+        } catch (ValidationException) {
+            $this->assertDatabaseHas('branch_operation_transfers', [
+                'id' => $transferId,
+                'status' => 'approved',
+                'transit_warehouse_id' => null,
+            ]);
+        }
+
+        $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '2.0000');
+        $this->assertStock($tenant, $workspace, $product, $destinationWarehouse, '0.0000');
+        self::assertSame(0, DB::table('operations_inventory_movements')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('reference_type', 'branch_operation_transfer')
+            ->where('reference_id', $transferId)
+            ->count());
+    }
+
     public function test_branch_receipt_keeps_each_item_bound_to_its_own_shipped_lots(): void
     {
         [$owner, $admin, $tenant, $workspace, $source, $destination] = $this->scenario();
