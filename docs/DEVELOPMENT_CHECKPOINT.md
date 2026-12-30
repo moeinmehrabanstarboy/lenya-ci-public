@@ -12822,3 +12822,15 @@ NaN
 - Added an explicit PersianCalendar contract assertion that `/workspaces/{workspace}/payroll/time-entries` imports and uses the shared `PersianDateInput` directly for its required date field, with no per-page popover override.
 - The shared component's modal default therefore governs the reported card-contained field without payroll-specific modifications.
 - This is a source-contract assertion; CI and local/manual interaction results are tracked separately below.
+
+
+### Exact-branch validation snapshot — shared Persian date-picker modal (2026-12-30)
+
+- Feature branch at validation snapshot: `feature/global-date-picker-modal`, code/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120`.
+- Security Audit run `52819890882`: **success** on the exact code/test commit.
+- Tests run `52819890888`: **pending** at the last poll; its predecessor run `52819754930` was still in progress. No successful Node contract, typecheck, or build result is claimed.
+- Operations MySQL run `52819891529`: **in progress** at the last poll. No database pass is claimed for this UI-only change.
+- The focused PersianCalendar contract now includes the payroll time-entry field assertion. Local Node/formatter/TypeScript/build and manual WAMP browser checks remain unrun in this environment.
+- Development advanced independently to `2ee2f8932873b9918c77e4f277f6c6e9f605f135` after branch creation; its only observed intervening commit changes `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`, outside this feature. The feature remains isolated and was not synchronized or rebased.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No PR was opened; no merge or integration was performed.

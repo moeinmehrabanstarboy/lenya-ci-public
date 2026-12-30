@@ -43,7 +43,7 @@
 
 ## Implementation update (2026-12-30)
 
-- Implementation commit is being prepared on `feature/global-date-picker-modal` after the governance/checkpoint commit.
+- Implementation commit: `4aecc33cea351cbf6201cd4dcb8bb264d200f6ac`; focused payroll regression-test commit: `464119dfbd20e1dd830366a5a8c4afabbd90a120`.
 - The shared date input now defaults to modal presentation; the popup is a fixed, body-level portal with a dimmed/blurred backdrop. The explicit presentation prop remains available for intentional future exceptions.
 - Reduced-motion users skip the close animation and the dialog closes immediately, while normal users retain the existing transition.
 - Focused contract assertions now verify both public and internal defaults and the reduced-motion close path.
@@ -55,3 +55,16 @@
 - Extended the shared Persian calendar contract to assert that the payroll time-entry page consumes `PersianDateInput` for its required date field and does not override the modal presentation.
 - No page implementation change is necessary; the global shared default handles the reported issue.
 - Test execution remains pending.
+
+
+## Exact-branch validation snapshot (2026-12-30)
+
+- Validation code/test HEAD: `464119dfbd20e1dd830366a5a8c4afabbd90a120`.
+- Security Audit: run `52819890882` — **success**.
+- Repository Tests: run `52819890888` — **pending** at the last poll; earlier run `52819754930` for implementation-only commit `4aecc33cea351cbf6201cd4dcb8bb264d200f6ac` was still in progress. Do not infer a pass.
+- Operations MySQL: run `52819891529` — **in progress** at the last poll.
+- No local Node test, formatter, TypeScript, production build or WAMP/browser acceptance was executed in this environment.
+- At the comparison snapshot, `development` had advanced from the branch base by one unrelated commit (`2ee2f8932873b9918c77e4f277f6c6e9f605f135`, only `tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php`). The feature was intentionally not synchronized or rebased.
+- `main` remained `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- No PR was opened, and no merge/integration was performed.
+- Next: verify exact-head Tests and Operations MySQL results, then perform manual WAMP checks on payroll time entries and another card-contained date field.

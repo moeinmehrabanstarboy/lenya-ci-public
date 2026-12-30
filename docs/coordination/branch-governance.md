@@ -18,9 +18,7 @@ Only the following branches may receive new assistant development work:
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
 | Owner-directed Growth leads UI | Presentation-only refinement of `/admin/growth/leads` | `feature/growth-leads-layout` | No PR requested |
 | Owner-assigned Docs loading UX | Non-blocking public Docs navigation, catalog reuse and scoped validation | `feature/docs-nonblocking-loading` | Merged PR #187 (2026-12-30); source branch preserved |
-
 | Owner-assigned shared date-picker modal UX | Global Persian date selection overlay across shared form controls, including payroll time entries | `feature/global-date-picker-modal` | No PR requested; merge/integration requires separate explicit authorization |
-
 | Owner-directed announcements inbox UI | Stable announcement-card geometry across inbox filters and accessible request state | `feature/announcements-filter-card-stability` | Merged PR #191 (2026-12-30); source branch preserved |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
