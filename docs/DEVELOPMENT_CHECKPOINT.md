@@ -12871,3 +12871,19 @@ NaN
 - Validation at implementation checkpoint creation: tests have been added but have not yet been executed in this environment. CI and local WAMP/browser acceptance remain pending; no pass is claimed.
 - `main` was observed at `0339f608ea3055254128e7008210a1311838a14d` and remains untouched. No PR was opened and no branch was merged.
 - Exact implementation commit SHA and actual validation results will be recorded in the following checkpoint refresh.
+
+
+## Payroll onboarding simplification — implementation and validation refresh (2026-12-30)
+
+- Feature branch: `feature/payroll-simplified-compensation-setup`; latest implementation/test commit before this checkpoint refresh: `d837e910f553155479360d618e06beed530a0eea`.
+- Branch was created from `development` HEAD `9a22ecd7def1cca84c677af5554146e0b462e00f`. `development` has continued independently to `9b1ace3570234c8abad4ddfdcbbc8874013cd908`; compare at refresh: feature **11 commits ahead / 38 behind**. Do not merge, rebase, or synchronize without owner authorization; preserve this branch as an isolated feature.
+- Final implementation scope: automatic employee code generation in `CreatePayrollEmployee`; server-generated contract numbers and organization-currency defaults in `CreatePayrollContract`; `part_time` supported in new and revised contracts; UI removes manual employee-code, contract-number and contract-currency inputs; optional employee and contract metadata are collapsed; hire/start date and generic role have safe defaults; contract setup exposes separate employment type and pay basis controls; period setup exposes the four service-supported frequency options.
+- RTL layout: personnel/contract forms on the right, personnel list on the left. The no-default workspace cost-center guide remains visible outside the collapsed personal-detail section.
+- Existing tenant/workspace/branch authorization, encrypted personal data, audit trail, salary precision and duplicate checks are retained.
+- Changed files: `app/Services/Payroll/CreatePayrollEmployee.php`, `app/Services/Payroll/CreatePayrollContract.php`, `app/Services/Payroll/RevisePayrollContract.php`, `resources/js/pages/workspaces/payroll/index.tsx`, `tests/Feature/Payroll/CreatePayrollEmployeeTest.php`, `tests/Feature/Payroll/CreatePayrollContractTest.php`, `tests/Feature/Payroll/RevisePayrollContractTest.php`, `tests/Frontend/Financial/financial-module-contract.test.mjs`, and this checkpoint.
+- Regression coverage added for workspace-unique generated employee codes and audit metadata, minimum part-time/hourly contract creation with generated contract number and organization currency, part-time contract revision, right/left RTL placement, optional details, omitted manual identifier controls, period frequency choices and always-visible default-cost-center guidance.
+- GitHub Actions on implementation/test head `d837e910f553155479360d618e06beed530a0eea` at this refresh: Tests run `52825187277` quality job **queued**; Operations MySQL run `52825187316` mysql job **queued**; Security Audit run `52825187375` dependency audit **in progress** (checkout underway). These are not passes; refresh the exact-head statuses before declaring validation complete.
+- Local PHPUnit / frontend / build execution and WAMP browser acceptance were not available in this environment: the repository could not be cloned because the runtime could not resolve `github.com`. Do not claim local tests or visual acceptance passed.
+- Latest observed `development`: `9b1ace3570234c8abad4ddfdcbbc8874013cd908`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+- No pull request was opened; no merge, rebase, branch deletion or direct development/main changes were made.
+- Next: refresh exact-head CI results; investigate and fix only task-related failures, then perform WAMP/browser acceptance after the feature branch is brought current through an explicitly authorized integration process.
