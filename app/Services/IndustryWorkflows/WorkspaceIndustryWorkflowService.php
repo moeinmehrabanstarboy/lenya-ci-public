@@ -10,6 +10,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Integrations\SmsService;
+use App\Services\Integrations\WebhookService;
 use App\Services\Operations\SharedOperationsService;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\IndustryPacks\IndustryPackRegistry;
@@ -4626,7 +4628,7 @@ final class WorkspaceIndustryWorkflowService
                 'updated_by' => $actor->getKey(),
             ])->save();
 
-            $this->appendEvent(
+            $transitionEvent = $this->appendEvent(
                 $tenant,
                 $lockedWorkspace,
                 $lockedBranch,
@@ -4639,6 +4641,54 @@ final class WorkspaceIndustryWorkflowService
                 $payloadHash,
                 ['reason' => $reason],
             );
+
+            if (
+                $definition['key'] === 'distribution'
+                && $lockedItem->record_type === 'delivery_stop'
+                && in_array($toStatus, ['arrived', 'partially_delivered', 'delivered', 'failed', 'returned'], true)
+                && $lockedItem->linked_sales_order_id !== null
+            ) {
+                $salesOrder = DB::table('operations_sales_orders')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('id', (int) $lockedItem->linked_sales_order_id)
+                    ->where('status', 'posted')
+                    ->whereNotNull('posted_at')
+                    ->first(['id', 'number', 'party_id']);
+
+                if ($salesOrder) {
+                    $notification = [
+                        'stop_reference' => (string) $lockedItem->reference,
+                        'order_number' => (string) $salesOrder->number,
+                        'status' => $toStatus,
+                        'occurred_at' => now()->toIso8601String(),
+                    ];
+
+                    app(WebhookService::class)->queueEvent(
+                        (int) $lockedWorkspace->getKey(),
+                        $actor,
+                        'distribution.delivery_stop.updated',
+                        (int) $transitionEvent->getKey(),
+                        $notification,
+                        true,
+                    );
+
+                    if ($salesOrder->party_id !== null) {
+                        app(SmsService::class)->queueEvent(
+                            (int) $lockedWorkspace->getKey(),
+                            (int) $salesOrder->party_id,
+                            $actor,
+                            'distribution.delivery_stop.updated',
+                            (int) $transitionEvent->getKey(),
+                            [
+                                ...$notification,
+                                'branch_name' => (string) $lockedBranch->name,
+                            ],
+                            true,
+                        );
+                    }
+                }
+            }
 
             return $lockedItem->refresh();
         }, 3);

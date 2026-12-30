@@ -1429,7 +1429,9 @@ export default function IndustryWorkflowsIndex({
                                                 ? 'اقلام تحویل ثبت یا اصلاح شد'
                                                 : event.eventType === 'details_updated'
                                                     ? 'اطلاعات پرونده به‌روزرسانی شد'
-                                                    : 'وضعیت پرونده تغییر کرد'}
+                                                    : event.eventType === 'payment_collected'
+                                                        ? 'دریافت وجه در محل ثبت شد'
+                                                        : 'وضعیت پرونده تغییر کرد'}
                                             {' · '}
                                             <span className="text-muted-foreground">{event.actor}</span>
                                         </p>
