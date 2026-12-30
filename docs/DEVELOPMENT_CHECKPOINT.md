@@ -12567,3 +12567,39 @@ NaN
 - Local WAMP visual acceptance has not been performed.
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: inspect post-merge workflow results; perform local WAMP browser acceptance for pinned operations, permission/workspace filtering, de-duplication and navigation loading feedback; classify and route unrelated finance/inventory test failures to their owners.
+
+
+## Missions evidence form and single-sidebar UX — 2026-12-30
+
+- Feature branch: `feature/missions-evidence-form-ux-2026-12-30`.
+- Branch base at creation: `23909dc0819917e3171b2b41f6a1f9ba4126468b` (`development` at the time). `development` later advanced independently to `fb65ca39eddf754dffad4951d70f19973e8f3b9a`; no integration/rebase was performed.
+- Implementation commit: `7452ebeb73a65d420a0028a0a0422c317795676a`.
+- Fixed the nested Card/BusinessTaskCard auto-disclosure which had wrapped the conditionally rendered mission form in a second closed disclosure, leaving inputs inaccessible.
+- Mission form now uses an expanded, full-width card, an accessible drag/drop file picker with a selected-file summary/removal affordance, and a taller resizable text area with character count and clear validation/consent states.
+- Removed the missions page's redundant nested `AppLayout`; the global persistent application layout remains responsible for the single primary sidebar.
+- Changed: `resources/js/components/ui/card.tsx`, `resources/js/components/workspaces/core/BusinessTaskCard.tsx`, `resources/js/pages/missions/index.tsx`, `tests/Frontend/PlatformMissions/contract.test.mjs`.
+- Scoped checkpoint: `docs/MISSIONS_EVIDENCE_FORM_CHECKPOINT.md`.
+- Exact-head Security Audit run `52804475088` and Operations MySQL run `52804475048` were in progress; repository Tests run `52804475111` was queued at checkpoint creation. No green result claimed.
+- TypeScript/build/browser/WAMP acceptance remain pending until exact-head validation is observed. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR or merge.
+
+
+### Missions UX — test matcher follow-up (2026-12-30)
+
+- Test-only correction commit: `d91b0fe01f6a83c69b3c73324890c278f0feca5b`; source behavior from implementation commit `7452ebeb73a65d420a0028a0a0422c317795676a` is unchanged.
+- Fixed the contract test's JSX multiline matching and changed AppLayout absence checks to direct string assertions.
+- Exact-head CI for `d91b0fe01f6a83c69b3c73324890c278f0feca5b`: Tests run `52804705275` pending, Operations MySQL `52804705294` queued, Security Audit `52804705260` in progress at checkpoint update. No exact-head green result claimed.
+- Previous application-head Security Audit run `52804475088` succeeded; final exact-head audit and test/build conclusions remain pending.
+
+
+
+### Missions UX — latest validation snapshot
+
+- Feature branch documentation HEAD before this snapshot: `a8be946054818ec4acd629182be55c2083462b09`.
+- Latest application change: `7452ebeb73a65d420a0028a0a0422c317795676a`; latest contract-test correction: `d91b0fe01f6a83c69b3c73324890c278f0feca5b`.
+- Exact-head Security Audit for `d91b0fe01f6a83c69b3c73324890c278f0feca5b`: **success**, run `52804705260`.
+- Exact-head repository Tests run `52804705275`: pending (no test/build result available yet).
+- Exact-head Operations MySQL run `52804705294`: in progress (migrations/test/rollback stages not yet completed).
+- Browser/WAMP verification remains outstanding.
+- Current `development` observed: `fb65ca39eddf754dffad4951d70f19973e8f3b9a`; its only commit after feature-base creation was outside the changed files in this workstream. No branch synchronization or integration was attempted.
+- Current `main` observed: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- No PR opened and no merge performed.
