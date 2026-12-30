@@ -817,17 +817,21 @@ void test(
             assert.match(
                 source,
                 /import AppLayout from '@\/layouts\/app-layout';/,
-                \`Expected \${pageName} to provide its breadcrumb-aware AppLayout.\`,
+                'Expected ' +
+                    pageName +
+                    ' to provide its breadcrumb-aware AppLayout.',
             );
             assert.equal(
                 (source.match(/<AppLayout\b/g) ?? []).length,
                 1,
-                \`Expected exactly one AppLayout in \${pageName}.\`,
+                'Expected exactly one AppLayout in ' + pageName + '.',
             );
             assert.equal(
                 (source.match(/<\/AppLayout>/g) ?? []).length,
                 1,
-                \`Expected exactly one AppLayout closing tag in \${pageName}.\`,
+                'Expected exactly one AppLayout closing tag in ' +
+                    pageName +
+                    '.',
             );
         }
     },
