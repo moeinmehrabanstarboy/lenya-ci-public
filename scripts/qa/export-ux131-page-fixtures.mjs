@@ -407,8 +407,36 @@ function sampleType(
     ancestors = new Set(),
     propertyName = '',
 ) {
-    if (!type || depth > 6) {
-        return {};
+    if (!type) {
+        return null;
+    }
+
+    if (depth > 6) {
+        if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) {
+            return sampleUnknownValue(propertyName);
+        }
+
+        if (type.flags & ts.TypeFlags.StringLike) {
+            return sampleStringValue(propertyName);
+        }
+
+        if (type.flags & ts.TypeFlags.NumberLike) {
+            return 1;
+        }
+
+        if (type.flags & ts.TypeFlags.BooleanLike) {
+            return false;
+        }
+
+        if (checker.isArrayType(type) || checker.isTupleType(type)) {
+            return [];
+        }
+
+        if (type.getSymbol()?.getName() === 'Date') {
+            return '2026-12-29T12:00:00.000Z';
+        }
+
+        return null;
     }
 
     if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) {
@@ -554,7 +582,7 @@ function sampleType(
     const typeId = type.id;
 
     if (typeId !== undefined && ancestors.has(typeId)) {
-        return {};
+        return null;
     }
 
     const nextAncestors = new Set(ancestors);
@@ -650,6 +678,229 @@ for (const { number, pagePath } of inventoryPages) {
     };
     inferenceCounts[resolved.inference] =
         (inferenceCounts[resolved.inference] ?? 0) + 1;
+}
+
+const fixtureOverrides = {
+    'resources/js/pages/verticals/gaming/live/index.tsx': {
+        workspace: { id: 131, name: 'فضای کاری آزمایشی پذیرش', currency: 'IRR' },
+        branch: { id: 131, name: 'شعبه آزمایشی' },
+        branches: [],
+        stations: [],
+        sessions: [],
+        tariffs: [],
+        timePackages: [],
+        catalogServices: [],
+        canManage: false,
+        canManageConfiguration: false,
+        canViewReports: false,
+        canViewFinance: false,
+        canManageFinance: false,
+        canReceivePayments: false,
+        canSettle: false,
+        matchResultsEnabled: false,
+        canCorrectMatchResults: false,
+        financialAccounts: [],
+        errors: {},
+        pageMode: 'all',
+    },
+    'resources/js/pages/verticals/hospitality/live/index.tsx': {
+        workspace: { id: 131, name: 'فضای کاری آزمایشی پذیرش', currency: 'IRR', timezone: 'Asia/Tehran' },
+        branch: { id: 131, name: 'شعبه آزمایشی' },
+        availableBranches: [],
+        canManage: false,
+        canSettle: false,
+        canViewFinance: false,
+        roomTypes: [],
+        rooms: [],
+        rates: [],
+        reservations: [],
+        stays: [],
+        tasks: [],
+        assignees: [],
+        financialAccounts: [],
+        errors: {},
+        flash: {},
+        pageMode: 'all',
+        locale: 'fa',
+    },
+    'resources/js/pages/verticals/restaurant/live/index.tsx': {
+        workspace: { id: 131, name: 'فضای کاری آزمایشی پذیرش', currency: 'IRR' },
+        branch: { id: 131, name: 'شعبه آزمایشی' },
+        availableBranches: [],
+        menuCategories: [],
+        menuItems: [],
+        modifierGroups: [],
+        modifiers: [],
+        menuItemModifierGroups: [],
+        areas: [],
+        tables: [],
+        arrivedReservations: [],
+        orders: [],
+        configurationEvents: [],
+        restaurantInventory: {
+            canManage: false,
+            warehouseId: null,
+            settingRevision: null,
+            warehouses: [],
+            products: [],
+            recipes: [],
+        },
+        canManage: false,
+        canSettle: false,
+        canViewFinance: false,
+        financialAccounts: [],
+        incomeCategories: [],
+        errors: {},
+        pageMode: 'all',
+    },
+    'resources/js/pages/workspaces/branches/index.tsx': {
+        workspace: { id: 131, name: 'فضای کاری آزمایشی پذیرش', organization: 'سازمان آزمایشی پذیرش UX' },
+        branches: {
+            data: [],
+            current_page: 1,
+            last_page: 1,
+            total: 0,
+            from: null,
+            to: null,
+            prev_page_url: null,
+            next_page_url: null,
+        },
+        replacementBranches: [],
+        branchQuota: { limit: 3, used: 1, remaining: 2 },
+        activeBranchCount: 1,
+        isReadOnly: true,
+        canManageBranches: false,
+        locale: 'fa',
+        filters: { search: '', status: 'all', per_page: 15 },
+    },
+    'resources/js/pages/workspaces/branches/transfers/index.tsx': {
+        branch: { id: 131, name: 'شعبه آزمایشی', code: 'QA-131', workspace_id: 131 },
+        transfers: {
+            data: [],
+            current_page: 1,
+            last_page: 1,
+            total: 0,
+            prev_page_url: null,
+            next_page_url: null,
+        },
+        canManage: false,
+        canCreate: false,
+        canAdvance: false,
+        destinationBranches: [],
+        sourceWarehouses: [],
+        destinationWarehouses: [],
+        products: [],
+        filters: { search: '', status: 'all' },
+    },
+    'resources/js/pages/verticals/personal-finance/recurring/index.tsx': {
+        timezoneDefault: 'Asia/Tehran',
+    },
+    'resources/js/pages/workspaces/cheques/aging.tsx': {
+        workingCalendar: {
+            configured: false,
+            workingDays: [0, 1, 2, 3, 4, 5],
+            overrides: [],
+            events: [],
+            updatedAt: '2026-12-29T12:00:00.000Z',
+            canManage: false,
+            scope: 'workspace',
+            defaultPolicy: 'calendar_days',
+            adjustmentPolicy: 'none',
+        },
+    },
+    'resources/js/pages/workspaces/data-exchange/import.tsx': {
+        import: {
+            id: 131,
+            resource_key: 'customers',
+            original_name: 'qa-customers.csv',
+            format: 'csv',
+            status: 'uploaded',
+            rows_total: 1,
+            rows_valid: 1,
+            rows_rejected: 0,
+            rows_imported: 0,
+            rows_skipped: 0,
+            error_message: null,
+        },
+        preview: { headers: ['name'], sample: [['داده آزمایشی']], sample_count: 1 },
+        resource: { label: 'مشتریان', fields: { name: 'نام' }, required: ['name'] },
+        rows: [{ id: 131, row_number: 1, source_data: '{}', errors: '{}', status: 'valid' }],
+        mapping: {},
+        options: { duplicate_policy: 'skip' },
+        flash: {},
+        errors: {},
+    },
+    'resources/js/pages/workspaces/projects/show.tsx': {
+        progress: null,
+        financial: null,
+        parties: [],
+        financialAccounts: [],
+        financialCategories: [],
+        ledgerEntries: [],
+        contracts: [],
+        contractRevisions: [],
+        contractMilestones: [],
+        contractGuarantees: [],
+        valuations: [],
+        valuationPayments: [],
+        stages: [],
+        wbsStages: [],
+        stageAssignees: [],
+        wbsRevisions: [],
+        wbsStageChanges: [],
+        progressReports: [],
+        progressTrend: [],
+        documents: [],
+        dailyLogs: [],
+    },
+};
+
+for (const [pagePath, overrides] of Object.entries(fixtureOverrides)) {
+    const page = pages[pagePath];
+
+    if (!page) {
+        throw new Error('UX131 fixture override references a page outside the inventory: ' + pagePath);
+    }
+
+    page.props = { ...page.props, ...overrides };
+    page.inference += '+deterministic-acceptance-fixture';
+}
+
+const canonicalAliases = {
+    'resources/js/pages/verticals/gaming/index.tsx': 'resources/js/pages/verticals/gaming/live/index.tsx',
+    'resources/js/pages/verticals/gaming/services/index.tsx': 'resources/js/pages/verticals/gaming/live/index.tsx',
+    'resources/js/pages/verticals/gaming/sessions/index.tsx': 'resources/js/pages/verticals/gaming/live/index.tsx',
+    'resources/js/pages/verticals/gaming/stations/index.tsx': 'resources/js/pages/verticals/gaming/live/index.tsx',
+    'resources/js/pages/verticals/gaming/tariffs/index.tsx': 'resources/js/pages/verticals/gaming/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/check-in/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/folio/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/housekeeping/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/rates/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/reservations/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/room-types/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/hospitality/rooms/index.tsx': 'resources/js/pages/verticals/hospitality/live/index.tsx',
+    'resources/js/pages/verticals/restaurant/billing/index.tsx': 'resources/js/pages/verticals/restaurant/live/index.tsx',
+    'resources/js/pages/verticals/restaurant/floor/index.tsx': 'resources/js/pages/verticals/restaurant/live/index.tsx',
+    'resources/js/pages/verticals/restaurant/index.tsx': 'resources/js/pages/verticals/restaurant/live/index.tsx',
+    'resources/js/pages/verticals/restaurant/menu/index.tsx': 'resources/js/pages/verticals/restaurant/live/index.tsx',
+};
+
+for (const [aliasPath, canonicalPath] of Object.entries(canonicalAliases)) {
+    const aliasPage = pages[aliasPath];
+    const canonicalPage = pages[canonicalPath];
+
+    if (!aliasPage || !canonicalPage) {
+        throw new Error(
+            'UX131 alias fixture is missing its alias or canonical page: ' +
+                aliasPath +
+                ' -> ' +
+                canonicalPath,
+        );
+    }
+
+    aliasPage.props = JSON.parse(JSON.stringify(canonicalPage.props));
+    aliasPage.inference = 'canonical-alias-fixture:' + canonicalPath;
 }
 
 const output = {
