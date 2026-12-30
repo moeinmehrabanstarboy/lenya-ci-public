@@ -12790,3 +12790,41 @@ NaN
 - Starting `development` HEAD: `590ec240cfbac9b0471d3d7218a4147d978a2875`; fix committed directly to `development` (no feature branch or PR).
 - `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and left untouched.
 - Full `npm run build` must still be verified by CI and the local WAMP checkout; no full build pass is claimed from this static check.
+
+
+
+## Settings experience polish and automatic privacy-safe telemetry — 2026-12-30
+
+- Branch: `feature/settings-experience-polish`.
+- Base at branch creation: `e98f0fe5c97c42ba8c8deb18fa56944110db9636` (the `development` HEAD verified at task start).
+- Implementation HEAD before this checkpoint update: `4a936553e9d4e3677e99ff3a0ff72d29501bf0f1`.
+- Completed on this branch:
+  - Reworked the profile form to collect first name and last name separately while persisting the existing `users.name` field; compact, centered, responsive fields and email/password controls.
+  - Standardized security password inputs and the reusable password reveal button to compact dimensions.
+  - Added distinct Lucide icons for profile, security, privacy/data, product feedback, and appearance navigation; centered the settings content.
+  - Rebuilt the privacy page around transparent automatic collection of allowlisted structured product-usage events; removed the consent toggle and its update endpoint.
+  - Enabled event recording for active accounts without checking the legacy analytics-consent timestamp. Kept the strict structured event allowlist; free-form text, conversation content, passwords, arbitrary properties and session fingerprints are not added to analytics exports.
+  - Updated admin intelligence cohorts, Customer 360 adoption summaries, workspace profile metrics, account data exports, and fa/en/zh/fr/ru translations to use automatic tracking.
+  - Added pointer/keyboard modality handling so pointer clicks do not leave a blue focus decoration while keyboard navigation retains visible focus indicators.
+- Main implementation files changed:
+  - `app/Http/Controllers/PlatformAdmin/PlatformIntelligenceController.php`
+  - `app/Http/Controllers/Settings/PrivacySettingsController.php`
+  - `app/Http/Middleware/HandleInertiaRequests.php`
+  - `app/Services/PlatformIntelligence/PlatformIntelligenceMetrics.php`
+  - `app/Services/PlatformIntelligence/RecordPlatformIntelligenceEvent.php`
+  - `resources/css/app.css`, `resources/js/app.tsx`
+  - `resources/js/components/password-input.tsx`
+  - `resources/js/layouts/settings/layout.tsx`
+  - `resources/js/lib/locale.ts`
+  - `resources/js/pages/admin/intelligence/customer.tsx`, `resources/js/pages/admin/intelligence/index.tsx`
+  - `resources/js/pages/settings/privacy.tsx`, `resources/js/pages/settings/profile.tsx`, `resources/js/pages/settings/security.tsx`
+  - `routes/settings.php`
+  - Settings, privacy, platform-intelligence and browser contract tests under `tests/`.
+- CI findings and current status:
+  - Earlier `tests` and `scanner-browser` runs failed before their suites started because `PrivacySettingsController.php` lacked its class-closing brace after removal of the obsolete consent update method.
+  - Fixed in commit `4a936553e9d4e3677e99ff3a0ff72d29501bf0f1`; the controller brace count was verified balanced.
+  - On that commit, the latest observed `tests` quality job was in progress, `security-audit` completed successfully, and `operations-mysql` was in progress. These are not recorded as a full test/build pass.
+  - No local WAMP test run, browser acceptance run, or production build has been performed from this environment.
+- At checkpoint time, current `development` HEAD was `60de019ba73ee02979edf5b08cb4bf05d15ada73`; it advanced after this branch was created. The branch was intentionally kept on its own base; no merge or rebase was performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- Remaining: obtain the current feature-branch CI results, fix any new failures, run the WAMP/browser acceptance checks, then request explicit approval before any merge. No PR was opened and no branch was merged.

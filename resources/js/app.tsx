@@ -65,7 +65,10 @@ function initializeFocusModality(): void {
     document.addEventListener(
         'keydown',
         (event) => {
-            if (event.key === 'Tab') {
+            if (
+                event.key === 'Tab' ||
+                !['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)
+            ) {
                 root.dataset.inputModality = 'keyboard';
             }
         },
