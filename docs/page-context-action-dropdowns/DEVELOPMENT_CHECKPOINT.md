@@ -4,46 +4,56 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Feature branch: `feature/page-context-action-dropdowns`
 - Base branch: `development`
-- Verified base HEAD: `4b2bb3cabc07c18df118756c08ec1d92ac9939c8`
-- Main observed before work: `0339f608ea3055254128e7008210a1311838a14d` (must remain untouched).
+- Base HEAD: `4b2bb3cabc07c18df118756c08ec1d92ac9939c8`
+- Main observed before work: `0339f608ea3055254128e7008210a1311838a14d` (not modified).
 - Started: 2026-12-30
-- Status: branch created and registered; implementation not yet applied.
-- Integration: no PR or merge authorized.
+- Status: implementation complete; exact-head CI results pending; branch intentionally isolated.
+- No PR or merge authorized.
 
-## Goal
-Keep the shared authenticated app navigation/context row sticky while scrolling. Move the dynamically registered `PageContextHeader.actions` content behind a compact, accessible dropdown. Reveal it through pointer hover or click, animate it in/out, and lay the action controls out in one horizontal row (with horizontal scrolling on narrow screens).
+## Goal and delivered behavior
+Keep the authenticated shared navigation/context row sticky while scrolling. The existing `.lenya-app-nav` ancestor already provides `position: sticky; top: 0; z-index: 40`, so it was preserved rather than layering a second fixed container over it.
+
+All dynamically registered `PageContextHeader.actions` now render through `PageContextActionsDropdown`:
+- Compact action trigger opens on mouse hover or click/tap.
+- Smooth fade/slide reveal; closes on action activation, pointer leaving (unless keyboard focus remains inside), focus leaving, outside click, or Escape.
+- Horizontal one-row toolbar layout, with concealed scrollbar and horizontal scrolling on narrow viewports.
+- Search and filter controls retain their React state and callbacks.
+- RTL/LTR direction, focus visibility, keyboard dismissal, ARIA expansion/control state and reduced-motion support are preserved.
 
 ## Invariants
 - Work only on `feature/page-context-action-dropdowns`.
-- Do not commit to or modify `development` or `main`.
+- Do not modify `development` or `main`.
 - Do not open a PR, merge, rebase, cherry-pick or synchronize without explicit authorization.
-- Preserve the title/back/workspace/breadcrumb zones, links and button handlers, search/filter state, route transitions, permissions, tenant isolation, RTL/LTR, keyboard support and reduced-motion.
-- Do not touch backend logic, routes, database schema or business rules.
+- Preserve titles, back actions, workspace switching, breadcrumbs, links, controls, handlers, permissions, route behavior, RTL/LTR, keyboard access and reduced motion.
+- No backend, routes, schema or business logic changed.
 
-## Initial inspection
-- Latest `development` HEAD: `4b2bb3cabc07c18df118756c08ec1d92ac9939c8` (`fix(finance): reconcile cheque bank currency from payment snapshots`).
-- `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`; no writes made to it.
-- The prior shared compact header work is already integrated via PR #196; this task is a follow-up to its generic action slot, not a repeat of the 107-page migration.
-- The root navigation wrapper `.lenya-app-nav` already uses `position: sticky; top: 0; z-index: 40`. It contains both the main navigation and contextual row, so keep that unified sticky behavior rather than introducing a second competing fixed layer.
-- Shared render path: `resources/js/components/app-top-navigation.tsx`, `resources/js/components/page-context-header.tsx`, `resources/css/app-navigation.css`.
-- Page action registration uses `PageContextHeader.actions`; the supplied Feature Discovery page places its title/count and search/filter controls in that slot.
+## Starting evidence
+- Starting `development` HEAD: `4b2bb3cabc07c18df118756c08ec1d92ac9939c8`.
+- Starting `main` HEAD: `0339f608ea3055254128e7008210a1311838a14d`.
+- The compact page-context header work had already integrated via PR #196. This branch changes only its generic shared action slot and presentation.
 
 ## Work log
-- 2026-12-30: inspected live development/main branch heads, the root instructions, branch governance and the prior page-context checkpoint.
-- 2026-12-30: created this feature branch from the exact verified `development` SHA and registered this narrowly scoped branch in `AGENTS.md` and `docs/coordination/branch-governance.md`.
+- 2026-12-30: inspected the live branch heads, `AGENTS.md`, governance registry, existing compact-navigation checkpoint, shared context provider/render path, and representative page action payloads.
+- 2026-12-30: created `feature/page-context-action-dropdowns` from the exact current `development` SHA and registered the scoped authorization in `AGENTS.md` and `docs/coordination/branch-governance.md`.
+- 2026-12-30: implemented the reusable action disclosure, connected the shared action slot, and appended sticky/menu/one-row/reduced-motion regression assertions to the existing page-context contract.
+- 2026-12-30: normalized all direct flex action wrappers to a single horizontal row and hardened the test import assertion against formatter line wrapping.
+- 2026-12-30: appended the task result to the repository root `docs/DEVELOPMENT_CHECKPOINT.md` (commit `357cb76ce6b63ce2c8dffd4f3481cbe569ce9d06`).
 
-## Files planned
-- `resources/js/components/app-top-navigation.tsx`
+## Files changed
 - `resources/js/components/page-context-actions-dropdown.tsx` (new)
+- `resources/js/components/app-top-navigation.tsx`
 - `resources/css/app-navigation.css`
 - `tests/Frontend/DesignSystem/page-context-header.test.mjs`
 - `AGENTS.md`
 - `docs/coordination/branch-governance.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
 - This checkpoint.
 
 ## Validation
-- Not run yet. Focused frontend contract, formatting, TypeScript and build/CI results will be recorded against exact branch commits.
-- Manual WAMP/browser verification is unavailable in this GitHub-only editing session and must not be claimed.
+- Latest implementation/test commit: `0f15314dd89f1716d74254e028e1f7330021cdd6`.
+- A documentation-only root checkpoint commit follows that implementation commit.
+- GitHub Actions for the implementation head were pending at the time this checkpoint was prepared; the later checkpoint commit is expected to trigger an exact final-head run. Record final run IDs and conclusions here after checking them.
+- No local WAMP browser run has been performed; do not claim manual visual acceptance.
 
 ## Next action
-Implement the shared action disclosure and styles, add focused regression contracts for sticky navigation, one-row rendering, hover/click/keyboard dismissal and reduced motion, then run available exact-head validation. Keep the branch isolated.
+Poll exact-final-head Tests, Security Audit and Operations MySQL workflows. Fix only verified regressions. Keep this feature branch isolated, with no PR or merge until separately authorized.
