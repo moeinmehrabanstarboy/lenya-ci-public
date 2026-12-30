@@ -12647,3 +12647,15 @@ NaN
 - Full SQLite run [52806704810] and MySQL run [52806720123] on the synchronized feature head were still in progress at the last observation. Earlier pre-sync full SQLite run [52803809589] reported 4 Financial/Operations exchange-rate fixture errors and 2 failures in IndustryPack/Inventory tests; these were outside the changed dashboard files. Do not mark the broad suites passed until the latest runs complete.
 - Post-merge development runs on merge commit `032e57bfbc83d038ca212aab65fc22e5197ade2b` were queued/pending at checkpoint time, including repository Tests and Operations MySQL. Manual WAMP/mobile browser acceptance remains unverified.
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`. Feature branch `feature/dashboard-hover-layout-controls` is preserved at `69b716631ff538825714b3caf700f3bda15b4aaf`.
+
+
+### Missions UX — final post-merge handoff (2026-12-30)
+
+- PR #192 is closed as merged into `development`: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/192.
+- Feature merge commit: `04cc3316829d38599b82ed43fdda6935c2aa720e`; latest application/branch HEAD at this checkpoint refresh: `fb59ff9dd985db4e4e018c18e9d8de1ee38388a1`.
+- Mission form interaction, evidence upload/text UI, shared Card disclosure opt-out, and single global sidebar are verified present on `development`.
+- Formatter run on the merge commit formatted its targets successfully, but its commit push was rejected because another development commit arrived concurrently. No force-push/rebase was attempted. Temporary whitespace-only trigger lines were removed in commit `b259f520f536f43606fa1b62f84484c540132cf8`; the four files were verified not to retain the temporary trailing-whitespace line.
+- Security Audit succeeded on merge commit `04cc3316829d38599b82ed43fdda6935c2aa720e` (run `52806170876`). Subsequent validation workflows on the latest development head `fb59ff9dd985db4e4e018c18e9d8de1ee38388a1` were pending/queued at checkpoint refresh: Tests `52807103094`, Operations MySQL `52807103071`, Development Frontend Format `52807103195`, Security Audit `52807110347`, UX browser acceptance `52807103139`. No overall test/build/browser pass is claimed.
+- Repository Tests and Operations MySQL runs launched on the merge commit were cancelled as development advanced; reruns are queued on the latest head above.
+- Manual WAMP acceptance remains outstanding.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
