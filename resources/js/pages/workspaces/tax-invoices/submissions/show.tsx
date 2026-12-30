@@ -485,7 +485,8 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                         </p>
                     </div>
                     {props.fiscalAssignment ? (
-                        <dl className="grid gap-3 rounded-lg bg-muted/30 p-3 text-sm sm:grid-cols-2">
+                        <>
+                            <dl className="grid gap-3 rounded-lg bg-muted/30 p-3 text-sm sm:grid-cols-2">
                             <div>
                                 <dt className="text-xs text-muted-foreground">
                                     حافظه مالیاتی
@@ -533,11 +534,12 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 </dd>
                             </div>
                         </dl>
-                        <p className="mt-3 text-xs leading-6 text-muted-foreground">
-                            اتصال ثبت‌شده تغییرپذیر نیست. برای تغییر گواهی یا
-                            حافظه، Snapshot جدید باید طبق گردش داخلی جداگانه
-                            ساخته شود.
-                        </p>
+                            <p className="mt-3 text-xs leading-6 text-muted-foreground">
+                                اتصال ثبت‌شده تغییرپذیر نیست. برای تغییر گواهی یا
+                                حافظه، Snapshot جدید باید طبق گردش داخلی جداگانه
+                                ساخته شود.
+                            </p>
+                        </>
                     ) : props.canAssignFiscalMemory ? (
                         props.credentialOptions.length > 0 ? (
                             <form
