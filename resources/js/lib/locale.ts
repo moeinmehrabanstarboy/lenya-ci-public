@@ -2432,8 +2432,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'privacy.analytics.title': 'تحلیل استفاده از محصول',
         'privacy.analytics.description':
             'رویدادهایی مانند مشاهده ماژول‌ها و استفاده از قابلیت‌ها به‌صورت خودکار ثبت می‌شوند. متن گفتگوها، ورودی‌های آزاد، رمزها و محتوای شخصی وارد این تحلیل نمی‌شوند.',
-        'privacy.analytics.enabled':
-            'جمع‌آوری خودکار داده‌های استفاده فعال است',
+        'privacy.analytics.enabled': 'جمع‌آوری خودکار داده‌های استفاده فعال است',
         'privacy.analytics.disabled':
             'ثبت خودکار داده‌های استفاده برای حساب‌های فعال انجام می‌شود.',
         'privacy.action.saving': 'در حال ذخیره…',
@@ -6744,11 +6743,9 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.layout.description':
             'Manage personal information, security, and account appearance',
         'settings.layout.navAria': 'Account settings sections',
-        'settings.nav.profile':
-            'Profile',
+        'settings.nav.profile': 'Profile',
         'settings.nav.avatar': 'Choose avatar',
-        'settings.nav.security':
-            'Security',
+        'settings.nav.security': 'Security',
         'settings.nav.privacy': 'Privacy and data',
         'settings.nav.feedback': 'Product feedback',
         'settings.nav.appearance': 'Appearance',
