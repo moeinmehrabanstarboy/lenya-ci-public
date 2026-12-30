@@ -172,8 +172,7 @@ export function AppContent({
         if (!hasRouteChanged) return;
 
         const isAssistantRoute =
-            previous.component.startsWith('ai/') ||
-            component.startsWith('ai/');
+            previous.component.startsWith('ai/') || component.startsWith('ai/');
 
         // Give assistive technology a reliable landing point after an SPA
         // navigation. Preserve focus when the new page has already focused a
@@ -208,7 +207,8 @@ export function AppContent({
                         !target.hasAttribute('tabindex')
                     ) {
                         target.setAttribute('tabindex', '-1');
-                        target.dataset.lenyaRouteFocusTemporaryTabindex = 'true';
+                        target.dataset.lenyaRouteFocusTemporaryTabindex =
+                            'true';
                     }
 
                     target.classList.add('lenya-route-focus-target');
@@ -221,7 +221,8 @@ export function AppContent({
                             'true'
                         ) {
                             target.removeAttribute('tabindex');
-                            delete target.dataset.lenyaRouteFocusTemporaryTabindex;
+                            delete target.dataset
+                                .lenyaRouteFocusTemporaryTabindex;
                         }
                     };
 

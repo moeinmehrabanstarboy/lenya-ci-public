@@ -204,16 +204,20 @@ void test('route transitions provide feedback without remounting the shared app 
 });
 void test('SPA route changes move focus to the new page heading without stealing modal or form focus', () => {
     assert.ok(
-        appContent.includes("mainContent.querySelector<HTMLElement>('h1, [data-page-heading]')"),
+        appContent.includes(
+            "mainContent.querySelector<HTMLElement>('h1, [data-page-heading]')",
+        ),
     );
     assert.ok(appContent.includes('mainContent.contains(focusedElement)'));
     assert.ok(
-        appContent.includes(
-            "'[role=\"dialog\"]:not([aria-hidden=\"true\"])'",
-        ),
+        appContent.includes('\'[role="dialog"]:not([aria-hidden="true"])\''),
     );
     assert.ok(appContent.includes('target.focus({ preventScroll: true })'));
-    assert.ok(appContent.includes('target.addEventListener(\'blur\', restoreFocusTarget'));
+    assert.ok(
+        appContent.includes(
+            "target.addEventListener('blur', restoreFocusTarget",
+        ),
+    );
     assert.ok(appContent.includes("target.setAttribute('tabindex', '-1')"));
     assert.ok(
         routeTransitionStyles.includes(
