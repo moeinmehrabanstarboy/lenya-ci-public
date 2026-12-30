@@ -13161,3 +13161,14 @@ NaN
 - Regression contracts were added to the existing dashboard localization test file, which is already included in \`npm run test:frontend:contracts\`.
 - Validation status at commit time: pending; no local WAMP/browser, TypeScript or production-build validation is available in this GitHub-only session. Exact-head CI will be checked after the implementation commit.
 - No database, backend authorization, route, destructive operation, deployment, merge or PR merge is in scope. Implementation remains isolated on this feature branch.
+
+
+
+### Dashboard workspace filter polish — CI checkpoint refresh (2026-12-30)
+
+- Feature branch implementation commit: `5d63970d5979357da14fd90e4c70c1bf543b9b45`.
+- Exact-head Dependency Vulnerability Audit workflow run [52839932599](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52839932599): **success**. Composer and npm dependency audit steps both completed successfully.
+- Exact-head Tests workflow run [52839932552](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52839932552): **in progress** at this checkpoint refresh. The Quality job has completed environment setup and runtime route inventories successfully; the full SQLite PHPUnit suite is still in progress. Frontend contract tests and production build are not yet reported as run/pass. The conditional format job and optional live-AI/browser jobs were skipped; these are not formatting or browser pass results.
+- Exact-head Operations MySQL workflow run [52839932548](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52839932548): **in progress**. Container initialization, checkout, PHP setup and application dependency installation completed; MySQL 8.4 migration step is in progress. No MySQL suite or rollback/reapply pass is claimed.
+- Next: refresh these exact-head workflow results; in particular confirm full SQLite, frontend contract tests, production build, MySQL suite and migration rollback/reapply before claiming completion.
+- Source implementation changes remain isolated to this feature branch. No PR was created or merged. `development` remains `ddbe15eb7d4f7dde95c2a5899056ef60c893c3a7`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No database, deployment or destructive operation was performed.
