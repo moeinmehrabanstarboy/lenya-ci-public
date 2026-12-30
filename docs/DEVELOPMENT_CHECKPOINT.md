@@ -12285,22 +12285,28 @@ NaN
 - Implementation commits: new stylesheet `d727b4db3d7010f4798e5f5c23bc98a85e3d9d77`; app import `f1d03fdc5630834a69c14f3c44d1e444e9f74099`; design-system regression contract `1ab3967ed818c1c3aec06efcb9bfb0d461f7d513`.
 
 
+## Growth demo GET/POST handling — 2026-12-30
+
+- Branch: `development`.
+- Base HEAD before this fix: `98bc62282851a657c734dea89bfe87ba4d12a34a`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; it was not modified.
+- Root cause: `POST /admin/growth/demos/{scenario}/run` is intentionally state-changing: it creates a demo session, event, and audit log. Opening the same URL in a browser sends GET and previously produced an unhandled 405. The existing React button already submits via Inertia `router.post`.
+- Added a safe GET handler for the same URL. It validates the scenario and feature flag, redirects to the demo index with an explanatory flash notice, and does not execute the sandbox or create persisted records. The original throttled POST route remains the only execution endpoint.
+- The demo index now displays the one-time notice accessibly with `role="status"` and `aria-live="polite"`.
+- Added `tests/Feature/Growth/GrowthDemoHttpMethodTest.php` covering the valid GET redirect, absence of session/event creation, and 404 for an unknown scenario.
+- Files changed: `routes/growth.php`, `app/Http/Controllers/Growth/GrowthDemoController.php`, `resources/js/pages/admin/growth/demos/index.tsx`, `tests/Feature/Growth/GrowthDemoHttpMethodTest.php`, and this checkpoint.
+- Validation: source-level route/controller/UI/test review completed. PHPUnit, frontend tests, TypeScript, build, and browser validation were not executable in this GitHub-only environment; no passing test result is claimed.
+- Next: run `php artisan test tests/Feature/Growth/GrowthDemoHttpMethodTest.php`, then frontend/type/build checks locally or verify exact-head CI. Keep work on `development`; do not modify `main` or merge anything without explicit authorization.
+
+
 ## Growth leads CRM visual-layout workstream — 2026-12-30
 
-- New isolated branch: `feature/growth-leads-layout`, created from development HEAD `98bc62282851a657c734dea89bfe87ba4d12a34a`.
-- Scope is presentation-only on `/admin/growth/leads`: expanded page/filter/reminder spacing, fixed-width horizontally scrollable Kanban lanes, more legible lead cards and controls, roomier pagination and list table, and refined nested payment-ledger surfaces.
-- Preserved CRM routes, permissions, lead data, pagination, drag/drop, assignment, follow-up, bulk actions, payment/refund/idempotency and audit behavior. No backend or database change.
-- Added `tests/Frontend/Growth/leads-layout.test.mjs` and registered it in `test:frontend:contracts`.
-- Durable workstream checkpoint: `docs/growth/LEADS_LAYOUT_CHECKPOINT.md`.
-- Source implementation commit: `0a7e6982cfa3c8ef283bba39d6e69342528b17fc`; test registration: `13864c8b86eef5a363683221902edcf77991666e`; focused contract: `5391e56b40b730909982a445e573f741cd058f82`.
-- Exact-head security audit passed; aggregate tests remain queued and operations/MySQL validation remains in progress at the last poll. No local or browser test pass is claimed.
-- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no PR or merge was opened/performed.
-
-
-### Growth leads layout branch reconciliation — 2026-12-30
-
-- Current task branch: `feature/growth-leads-layout`; base `98bc62282851a657c734dea89bfe87ba4d12a34a`.
-- At review, `development` had independently advanced to `c7fd5b59ebac9e8bdcaf0244ff097be2da062822` by two Growth-demo-only commits (HTTP method fix and formatter output); neither changed `resources/js/pages/admin/growth/leads/index.tsx`.
-- Branch comparison: seven commits ahead / two behind. No rebase, cherry-pick, merge, or synchronization was performed; both unrelated development commits remain preserved.
-- Exact-code-commit security audit passed. Aggregate tests were queued with no job allocated at last poll; MySQL 8.4 validation was still running. Source-level layout/workflow assertions passed; local WAMP/browser acceptance remains pending.
-- Detailed state and next actions: `docs/growth/LEADS_LAYOUT_CHECKPOINT.md`.
+- Isolated source branch: `feature/growth-leads-layout`, based on development HEAD `98bc62282851a657c734dea89bfe87ba4d12a34a`; PR #184 targets `development`.
+- Updated `/admin/growth/leads` presentation: spacious responsive page/filter/reminder surfaces; 18–20rem horizontally scrollable Kanban lanes; larger lead cards and clearer metadata; taller controls and separated follow-up actions; wider list table with padded cells and sticky header; refined payment/refund ledger surfaces.
+- Preserved CRM routes, permissions, server contracts, lead data, pagination, drag/drop, assignment, follow-up, bulk actions, immutable payment/refund records, idempotency and audit behavior. No backend or database behavior changed.
+- Added `tests/Frontend/Growth/leads-layout.test.mjs` to `test:frontend:contracts`; source-level assertions confirm the Kanban layout, RTL/list view and existing workflow endpoints.
+- Governance: `AGENTS.md` and `docs/coordination/branch-governance.md` register the scoped branch. Detailed recovery notes live in `docs/growth/LEADS_LAYOUT_CHECKPOINT.md`.
+- The branch was created before two unrelated Growth-demo commits landed on development. Those demo route/controller/UI/test changes and their checkpoint entry have been retained from current development in this checkpoint merge-resolution commit; no branch rebase/cherry-pick was performed.
+- Pull request #184 is open. Its only merge conflict was the concurrently appended root checkpoint entry; it has been resolved by retaining the full current development checkpoint (including the Growth-demo GET/POST fix) and this Growth leads record.
+- Exact-code-commit security audit passed. Aggregate tests and MySQL 8.4 checks were still running at last poll; local WAMP visual acceptance remains pending.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
