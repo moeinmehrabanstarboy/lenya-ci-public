@@ -627,8 +627,8 @@ final class PlatformAdminCapacityMetrics
                 // `updated_at` is refreshed by the worker heartbeat; using the
                 // original start time would falsely flag every long-running job.
                 'is_stale' => $row->last_run_status === 'running'
-                    && $row->updated_at !== null
-                    && strtotime((string) $row->updated_at) <= now()->subMinutes(30)->timestamp,
+                    && ($row->updated_at === null
+                        || strtotime((string) $row->updated_at) <= now()->subMinutes(30)->timestamp),
                 'last_success_at' => $row->last_success_at,
                 'last_success_affected_count' => $row->last_success_affected_count === null
                     ? null

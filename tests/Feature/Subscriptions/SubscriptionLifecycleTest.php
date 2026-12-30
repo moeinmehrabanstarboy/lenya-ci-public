@@ -161,6 +161,69 @@ class SubscriptionLifecycleTest extends TestCase
         $this->assertSame(1, $subscription->fresh()->events()->where('event_type', 'cancellation_resumed')->count());
     }
 
+    public function test_external_subscription_without_a_supported_provider_identity_cannot_change_local_cancellation(): void
+    {
+        foreach ([
+            ['stripe', null],
+            ['unsupported_gateway', 'remote-subscription-123'],
+        ] as [$provider, $providerSubscriptionId]) {
+            [$owner, $tenant, $subscription] = $this->createFiniteSubscription();
+            app(CurrentTenant::class)->set($tenant);
+
+            $subscription->forceFill([
+                'payment_provider' => $provider,
+                'provider_subscription_id' => $providerSubscriptionId,
+            ])->save();
+
+            try {
+                app(ManageSubscriptionCancellation::class)->schedule($tenant, $owner);
+                $this->fail('An incomplete or unsupported billing provider must not be changed locally.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('subscription', $exception->errors());
+            }
+
+            $this->assertFalse($subscription->fresh()->cancel_at_period_end);
+            $this->assertSame(0, $subscription->fresh()->events()
+                ->where('event_type', 'cancellation_scheduled')
+                ->count());
+            $this->assertSame(0, DB::table('audit_events')
+                ->where('tenant_id', $tenant->id)
+                ->where('event_key', 'subscription.cancellation_scheduled')
+                ->where('subject_id', $subscription->id)
+                ->count());
+        }
+    }
+
+    public function test_vandar_resume_fails_closed_when_only_a_payment_row_has_the_provider_identity(): void
+    {
+        [$owner, $tenant, $subscription] = $this->createFiniteSubscription(cancelAtPeriodEnd: true);
+        app(CurrentTenant::class)->set($tenant);
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription->id,
+            'plan_id' => $subscription->plan_id,
+            'provider' => 'vandar',
+            'provider_subscription_id' => 'authorization-payment-only-123',
+            'status' => 'paid',
+            'amount' => 1000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+        ]);
+
+        try {
+            app(ManageSubscriptionCancellation::class)->resume($tenant, $owner);
+            $this->fail('Vandar renewal cannot resume without the provider identity on the subscription itself.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('subscription', $exception->errors());
+        }
+
+        $this->assertTrue($subscription->fresh()->cancel_at_period_end);
+        $this->assertSame(0, $subscription->fresh()->events()
+            ->where('event_type', 'cancellation_resumed')
+            ->count());
+    }
+
     public function test_stripe_cancel_state_is_not_saved_when_provider_returns_a_mismatched_subscription_response(): void
     {
         [$owner, $tenant, $subscription] = $this->createFiniteSubscription();

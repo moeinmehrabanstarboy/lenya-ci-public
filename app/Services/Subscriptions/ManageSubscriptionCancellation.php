@@ -88,6 +88,32 @@ class ManageSubscriptionCancellation
             $providerSubscriptionId = $subscription->provider_subscription_id
                 ?? $latestPayment?->provider_subscription_id;
 
+            // Null provider + null remote ID is reserved for locally managed
+            // subscriptions. A configured gateway must have an identity and an
+            // implemented adapter before local cancellation state can change.
+            if ($provider !== null || filled($providerSubscriptionId)) {
+                if (! in_array($provider, ['vandar', 'stripe'], true) || ! filled($providerSubscriptionId)) {
+                    throw ValidationException::withMessages([
+                        'subscription' => 'درگاه و شناسه اشتراک ارائه‌دهنده برای مدیریت تمدید معتبر نیستند؛ وضعیت محلی تغییر نکرد.',
+                    ]);
+                }
+            }
+
+            // Vandar schedules the next debit from the subscription's own provider
+            // identity. A payment-only fallback would make its scheduler return
+            // null while this service incorrectly marked the subscription resumed.
+            if ($provider === 'vandar'
+                && ($subscription->payment_provider !== 'vandar'
+                    || ! filled($subscription->provider_subscription_id)
+                    || ! hash_equals(
+                        (string) $subscription->provider_subscription_id,
+                        (string) $providerSubscriptionId,
+                    ))) {
+                throw ValidationException::withMessages([
+                    'subscription' => 'شناسه اشتراک Vandar روی رکورد اشتراک با اطلاعات پرداخت سازگار نیست؛ وضعیت محلی تغییر نکرد.',
+                ]);
+            }
+
             if ($provider === 'vandar' && filled($providerSubscriptionId)) {
                 if ($schedule) {
                     $this->vandarBilling->cancelScheduledRenewal($subscription);

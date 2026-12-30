@@ -295,6 +295,29 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         }
     }
 
+    public function test_growth_retention_overview_marks_running_jobs_with_missing_heartbeat_as_stale(): void
+    {
+        $recorder = app(RecordRetentionRunStatus::class);
+        $runToken = $recorder->start('platform_intelligence_events', false, 180, 500);
+        $run = DB::table('platform_retention_status')
+            ->where('job_key', 'platform_intelligence_events')
+            ->firstOrFail();
+
+        $this->assertSame($runToken, $run->run_token);
+
+        DB::table('platform_retention_status')
+            ->where('id', $run->id)
+            ->update(['updated_at' => null]);
+
+        $metrics = app(PlatformAdminCapacityMetrics::class)->overview();
+
+        $this->assertSame('running', $metrics['retention_runs']['intelligence']['last_run_status']);
+        $this->assertTrue($metrics['retention_runs']['intelligence']['is_stale']);
+        $this->assertNull(DB::table('platform_retention_status')
+            ->where('id', $run->id)
+            ->value('updated_at'), 'Reading platform metrics must not mutate retention worker state.');
+    }
+
     public function test_growth_retention_overview_reports_aggregate_cutoff_counts_without_private_identifiers(): void
     {
         config(['growth.tracking.retention_days' => 365]);
