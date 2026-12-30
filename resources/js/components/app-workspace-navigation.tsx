@@ -535,7 +535,9 @@ export function AppWorkspaceNavigation({
                                         }
                                         className={
                                             'lenya-workspace-nav-item lenya-workspace-pinned-item' +
-                                            (item.featured ? ' is-featured' : '') +
+                                            (item.featured
+                                                ? ' is-featured'
+                                                : '') +
                                             (active ? ' is-active' : '')
                                         }
                                         onClick={(event) =>
@@ -626,7 +628,9 @@ export function AppWorkspaceNavigation({
                                         }
                                         className={
                                             'lenya-workspace-nav-item lenya-workspace-pinned-item lenya-workspace-recent-item' +
-                                            (item.featured ? ' is-featured' : '') +
+                                            (item.featured
+                                                ? ' is-featured'
+                                                : '') +
                                             (active ? ' is-active' : '')
                                         }
                                         onClick={(event) =>
@@ -949,7 +953,9 @@ export function AppWorkspaceNavigation({
                                                 }
                                                 className={
                                                     'lenya-workspace-nav-item' +
-                                                    (item.featured ? ' is-featured' : '') +
+                                                    (item.featured
+                                                        ? ' is-featured'
+                                                        : '') +
                                                     (active ? ' is-active' : '')
                                                 }
                                             >

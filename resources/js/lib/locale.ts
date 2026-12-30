@@ -258,7 +258,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'club.navigation.description': 'سطح‌ها، مأموریت‌ها و نشان‌های حساب شخصی',
         'club.dashboard.eyebrow': 'LENYA CLUB',
         'club.dashboard.title': 'پیشرفتت را به دستاورد تبدیل کن',
-        'club.dashboard.description': 'مأموریت‌های شخصی را کامل کن، XP به‌دست بیاور و نشان‌های تازه باز کن.',
+        'club.dashboard.description':
+            'مأموریت‌های شخصی را کامل کن، XP به‌دست بیاور و نشان‌های تازه باز کن.',
         'club.dashboard.access': 'همراه همه حساب‌ها',
         'club.dashboard.action': 'ورود به باشگاه',
         'workspace.item.008.title': 'پروفایل من',
@@ -4371,10 +4372,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.item.006.title': 'Notifications',
         'workspace.item.007.title': 'Missions & rewards',
         'club.navigation.title': 'Lenya Club',
-        'club.navigation.description': 'Levels, missions and badges for your personal account',
+        'club.navigation.description':
+            'Levels, missions and badges for your personal account',
         'club.dashboard.eyebrow': 'LENYA CLUB',
         'club.dashboard.title': 'Turn your progress into achievements',
-        'club.dashboard.description': 'Complete personal missions, earn XP and unlock new badges.',
+        'club.dashboard.description':
+            'Complete personal missions, earn XP and unlock new badges.',
         'club.dashboard.access': 'Included with every account',
         'club.dashboard.action': 'Explore the club',
         'workspace.item.008.title': 'My profile',
@@ -12489,10 +12492,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.item.006.title': 'Notifications',
         'workspace.item.007.title': 'Missions et récompenses',
         'club.navigation.title': 'Club Lenya',
-        'club.navigation.description': 'Niveaux, missions et badges de votre compte personnel',
+        'club.navigation.description':
+            'Niveaux, missions et badges de votre compte personnel',
         'club.dashboard.eyebrow': 'LENYA CLUB',
         'club.dashboard.title': 'Transformez vos progrès en réussites',
-        'club.dashboard.description': 'Accomplissez des missions personnelles, gagnez des XP et débloquez de nouveaux badges.',
+        'club.dashboard.description':
+            'Accomplissez des missions personnelles, gagnez des XP et débloquez de nouveaux badges.',
         'club.dashboard.access': 'Inclus avec chaque compte',
         'club.dashboard.action': 'Découvrir le club',
         'workspace.item.008.title': 'Mon profil',
@@ -16972,10 +16977,12 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.item.006.title': 'Уведомления',
         'workspace.item.007.title': 'Задания и награды',
         'club.navigation.title': 'Клуб Lenya',
-        'club.navigation.description': 'Уровни, задания и значки личного аккаунта',
+        'club.navigation.description':
+            'Уровни, задания и значки личного аккаунта',
         'club.dashboard.eyebrow': 'LENYA CLUB',
         'club.dashboard.title': 'Превращайте прогресс в достижения',
-        'club.dashboard.description': 'Выполняйте личные задания, зарабатывайте XP и открывайте новые значки.',
+        'club.dashboard.description':
+            'Выполняйте личные задания, зарабатывайте XP и открывайте новые значки.',
         'club.dashboard.access': 'Доступно каждому аккаунту',
         'club.dashboard.action': 'Открыть клуб',
         'workspace.item.008.title': 'Мой профиль',

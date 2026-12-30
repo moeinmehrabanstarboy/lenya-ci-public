@@ -274,7 +274,10 @@ export default function LenyaClub({
                                 icon: <Flame className="size-5" />,
                             },
                         ].map((item) => (
-                            <Card key={item.label} className="lenya-club-stat-card">
+                            <Card
+                                key={item.label}
+                                className="lenya-club-stat-card"
+                            >
                                 <CardContent className="flex h-full min-h-28 flex-col justify-between p-4">
                                     <span className="text-primary">
                                         {item.icon}
@@ -573,7 +576,9 @@ export default function LenyaClub({
                                     key={badge.key}
                                     className={
                                         'lenya-club-badge-card' +
-                                        (badge.earned ? ' is-earned' : ' is-locked')
+                                        (badge.earned
+                                            ? ' is-earned'
+                                            : ' is-locked')
                                     }
                                 >
                                     <CardContent className="flex min-h-32 gap-3 p-4">

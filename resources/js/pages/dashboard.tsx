@@ -1507,7 +1507,10 @@ export default function Dashboard() {
                         <span className="dashboard-club-entry-copy">
                             <span className="dashboard-club-entry-meta">
                                 <span className="dashboard-club-entry-eyebrow">
-                                    {translate(locale, 'club.dashboard.eyebrow')}
+                                    {translate(
+                                        locale,
+                                        'club.dashboard.eyebrow',
+                                    )}
                                 </span>
                                 <span className="dashboard-club-entry-access">
                                     {translate(locale, 'club.dashboard.access')}
@@ -1517,14 +1520,23 @@ export default function Dashboard() {
                                 {translate(locale, 'club.dashboard.title')}
                             </span>
                             <span className="dashboard-club-entry-description">
-                                {translate(locale, 'club.dashboard.description')}
+                                {translate(
+                                    locale,
+                                    'club.dashboard.description',
+                                )}
                             </span>
                             <span className="dashboard-club-entry-action">
                                 {translate(locale, 'club.dashboard.action')}
                                 {direction === 'rtl' ? (
-                                    <ArrowLeft aria-hidden="true" className="size-4" />
+                                    <ArrowLeft
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                 ) : (
-                                    <ArrowRight aria-hidden="true" className="size-4" />
+                                    <ArrowRight
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                 )}
                             </span>
                         </span>

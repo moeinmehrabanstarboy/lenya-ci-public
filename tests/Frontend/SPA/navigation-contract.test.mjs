@@ -703,16 +703,20 @@ void test('RTL viewport scrollbar is explicitly anchored to the left-side readin
     );
 });
 
-
 void test('sidebar identity is consolidated in the top navbar and the collapse control is explicit', () => {
     assert.doesNotMatch(workspaceNavigation, /lenya-workspace-brand-lockup/);
     assert.match(workspaceNavigation, /lenya-workspace-sidebar-toggle-label/);
-    assert.match(workspaceNavigation, /data-collapsed=\{collapsed \? 'true' : 'false'\}/);
+    assert.match(
+        workspaceNavigation,
+        /data-collapsed=\{collapsed \? 'true' : 'false'\}/,
+    );
     assert.match(workspaceSidebarStyles, /@keyframes lenya-sidebar-item-enter/);
-    assert.match(workspaceSidebarStyles, /lenya-workspace-sidebar-toggle-label/);
+    assert.match(
+        workspaceSidebarStyles,
+        /lenya-workspace-sidebar-toggle-label/,
+    );
     assert.match(workspaceSidebarStyles, /prefers-reduced-motion:\s*reduce/);
 });
-
 
 void test('Lenya Club is a global liquid-glass destination across sidebar, mobile and dashboard entry points', () => {
     const clubShortcutIndex = appTopNavigation.indexOf("'/club'");
@@ -737,10 +741,22 @@ void test('Lenya Club is a global liquid-glass destination across sidebar, mobil
     assert.ok(dashboard.includes('href="/club"'));
     assert.ok(dashboard.includes('club.dashboard.title'));
     assert.ok(workspaceNavigationStyles.includes('.dashboard-club-entry'));
-    assert.ok(workspaceNavigationStyles.includes('backdrop-filter: blur(26px)'));
-    assert.ok(workspaceNavigationStyles.includes('prefers-reduced-motion: reduce'));
-    assert.ok(workspaceSidebarStyles.includes('.lenya-workspace-nav-item.is-featured'));
-    assert.ok(workspaceNavigationStyles.includes('.lenya-mobile-dock-item.is-featured'));
+    assert.ok(
+        workspaceNavigationStyles.includes('backdrop-filter: blur(26px)'),
+    );
+    assert.ok(
+        workspaceNavigationStyles.includes('prefers-reduced-motion: reduce'),
+    );
+    assert.ok(
+        workspaceSidebarStyles.includes(
+            '.lenya-workspace-nav-item.is-featured',
+        ),
+    );
+    assert.ok(
+        workspaceNavigationStyles.includes(
+            '.lenya-mobile-dock-item.is-featured',
+        ),
+    );
 
     for (const key of [
         'club.navigation.title',
@@ -759,7 +775,6 @@ void test('Lenya Club is a global liquid-glass destination across sidebar, mobil
     }
 });
 
-
 void test('Lenya Club sections share the responsive Liquid Glass surface system', () => {
     assert.ok(clubPage.includes("import '../../../css/lenya-club.css';"));
     assert.ok(clubPage.includes('className="lenya-club-page'));
@@ -775,7 +790,9 @@ void test('Lenya Club sections share the responsive Liquid Glass surface system'
     assert.ok(clubPage.includes('lenya-club-history-card'));
     assert.ok(clubPage.includes('profile.totalXp'));
     assert.ok(clubStyles.includes(".lenya-club-page [data-slot='card']"));
-    assert.ok(clubStyles.includes('backdrop-filter: blur(28px) saturate(1.35)'));
+    assert.ok(
+        clubStyles.includes('backdrop-filter: blur(28px) saturate(1.35)'),
+    );
     assert.ok(clubStyles.includes('prefers-reduced-motion: reduce'));
     assert.ok(clubStyles.includes('@media (max-width: 639px)'));
 });
