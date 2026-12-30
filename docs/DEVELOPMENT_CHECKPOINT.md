@@ -12891,3 +12891,17 @@ NaN
 - Validation in this GitHub-only environment: source-level checks confirm all three joined queries use the qualified scope; PHP/Pest execution and local MySQL/WAMP browser verification have not been run here. Exact-head CI must be checked before claiming the automated test passed.
 - Next: inspect CI for the implementation commit and verify `/workspaces/11/loyalty` locally.
 
+
+
+## Payroll onboarding simplification — integration into current development (2026-12-30)
+
+- Target: development at base HEAD 4b2bb3cabc07c18df118756c08ec1d92ac9939c8; isolated integration branch: feature/payroll-simplified-compensation-integration.
+- Original feature branch feature/payroll-simplified-compensation-setup is preserved. PR #199 is open but GitHub reports it non-mergeable because it diverged from current development; this integration branch reapplies the feature to current development instead of overwriting later work.
+- Reapplied implementation: server-generated workspace-unique employee codes, generated contract numbers, default title/start date/organization currency, part-time contract creation and revision, separate employment-type/pay-frequency selectors, daily/weekly period creation, reduced visible required inputs, optional metadata disclosure, right-aligned forms / left-side personnel list in RTL, and permanently visible default-cost-center guide.
+- Preserved the latest development changes to the payroll page by applying the UI changes to the current development copy rather than copying the older divergent page wholesale.
+- Existing tenant/workspace/branch authorization, employee encryption, audit trail, duplicate checks and exact currency precision remain in the backend path.
+- Validation evidence on the original feature head: Security Audit run 52825187375 success. The first SQLite full-suite run 52825187277 failed because $requestedEmployeeCode was not captured in the employee transaction closure (49 related errors) and two unrelated test assertions (ChequeManagement currency and IndustryWorkflows event count). The closure capture was fixed in commit 41785b32918e8c08c88fac713b88b16bc1270926; exact-head tests and MySQL reruns were queued/in progress when this integration port began.
+- Previous MySQL run 52825187316: MySQL 8.4 migrations and rollback/reapply verification success; full Laravel suite was cancelled before completion. Do not claim a full MySQL pass.
+- New clean integration branch tests and Actions are required; no local WAMP/browser acceptance is claimed.
+- No changes to main. The integration PR will target development only. No force update, rebase or branch deletion.
+- Next: complete branch checks, verify GitHub PR mergeability, merge with a normal merge commit, close superseded PR #199, and refresh this checkpoint with the final merge SHA and CI outcome.
