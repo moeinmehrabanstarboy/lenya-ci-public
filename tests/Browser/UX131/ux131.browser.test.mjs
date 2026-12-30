@@ -657,30 +657,24 @@ async function collectActivityCalendarKeyboardEvidence() {
             movementChecks.push({ key, date: expectedDate });
         };
 
-        await pressAndCheck(
-            'ArrowDown',
-            shiftCalendarIsoDate(chosenDate, 1),
-        );
+        await pressAndCheck('ArrowDown', shiftCalendarIsoDate(chosenDate, 1));
         await pressAndCheck('ArrowUp', chosenDate);
-        await pressAndCheck(
-            'ArrowRight',
-            shiftCalendarIsoDate(chosenDate, 7),
-        );
+        await pressAndCheck('ArrowRight', shiftCalendarIsoDate(chosenDate, 7));
         await pressAndCheck('ArrowLeft', chosenDate);
 
         const weekday = new Date(chosenDate + 'T12:00:00Z').getUTCDay();
         const saturdayOffset = (weekday + 1) % 7;
         const weekStart = shiftCalendarIsoDate(chosenDate, -saturdayOffset);
         await pressAndCheck('Home', weekStart);
-        await pressAndCheck(
-            'End',
-            shiftCalendarIsoDate(weekStart, 6),
-        );
+        await pressAndCheck('End', shiftCalendarIsoDate(weekStart, 6));
 
         stage = 'restore-initial-day-focus';
         await chosenButton.scrollIntoViewIfNeeded();
         await chosenButton.focus();
-        await waitForFocusedDate(chosenDate, 'verify-restored-initial-day-focus');
+        await waitForFocusedDate(
+            chosenDate,
+            'verify-restored-initial-day-focus',
+        );
 
         stage = 'modifier-shortcut';
         await page.keyboard.press('Control+ArrowRight');
@@ -728,27 +722,38 @@ async function collectActivityCalendarKeyboardEvidence() {
     } catch (error) {
         const diagnostic = await page
             .evaluate(() => ({
-                active_element: document.activeElement instanceof HTMLElement
-                    ? {
-                          id: document.activeElement.id,
-                          tag: document.activeElement.tagName.toLowerCase(),
-                          text: document.activeElement.innerText?.trim().slice(0, 120) ?? '',
-                      }
-                    : null,
+                active_element:
+                    document.activeElement instanceof HTMLElement
+                        ? {
+                              id: document.activeElement.id,
+                              tag: document.activeElement.tagName.toLowerCase(),
+                              text:
+                                  document.activeElement.innerText
+                                      ?.trim()
+                                      .slice(0, 120) ?? '',
+                          }
+                        : null,
                 open_dialogs: Array.from(
-                    document.querySelectorAll('[role="dialog"][data-state="open"]'),
+                    document.querySelectorAll(
+                        '[role="dialog"][data-state="open"]',
+                    ),
                 ).map((dialog) => ({
                     label: dialog.getAttribute('aria-label'),
-                    title: dialog.querySelector('[id]')?.textContent?.trim().slice(0, 120) ?? '',
+                    title:
+                        dialog
+                            .querySelector('[id]')
+                            ?.textContent?.trim()
+                            .slice(0, 120) ?? '',
                 })),
                 tab_stops: Array.from(
                     document.querySelectorAll('.uac-day[tabindex="0"]'),
                 ).map((element) => element.id),
-                enabled_days: document.querySelectorAll('.uac-day:not(:disabled)').length,
+                enabled_days: document.querySelectorAll(
+                    '.uac-day:not(:disabled)',
+                ).length,
             }))
             .catch(() => ({}));
-        const message =
-            error instanceof Error ? error.message : String(error);
+        const message = error instanceof Error ? error.message : String(error);
 
         throw new Error(
             'UAC keyboard acceptance failed at "' +

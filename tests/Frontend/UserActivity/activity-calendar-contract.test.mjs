@@ -299,16 +299,10 @@ void test('activity calendar uses a single tab stop and announces its keyboard c
 });
 
 void test('UX131 keyboard fixture isolates the dashboard guide and preserves actionable Axe diagnostics', () => {
-    const browserHarness = read(
-        'tests/Browser/UX131/ux131.browser.test.mjs',
-    );
+    const browserHarness = read('tests/Browser/UX131/ux131.browser.test.mjs');
 
-    assert.ok(
-        browserHarness.includes('lenya-contextual-guide-seen:dashboard'),
-    );
-    assert.ok(
-        browserHarness.includes('failure_summary: node.failureSummary'),
-    );
+    assert.ok(browserHarness.includes('lenya-contextual-guide-seen:dashboard'));
+    assert.ok(browserHarness.includes('failure_summary: node.failureSummary'));
     assert.ok(
         browserHarness.includes(
             '.sort((left, right) => left.localeCompare(right))',
