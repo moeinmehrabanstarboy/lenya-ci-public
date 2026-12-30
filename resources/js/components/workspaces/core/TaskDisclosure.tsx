@@ -98,7 +98,6 @@ export default function TaskDisclosure({
                                     <ChevronDown
                                         className={cn(
                                             'lenya-task-disclosure__chevron size-4 transition-transform duration-300 ease-out motion-reduce:transition-none',
-                                            isOpen && 'rotate-180',
                                         )}
                                     />
                                 </span>
