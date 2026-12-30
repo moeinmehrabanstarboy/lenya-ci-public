@@ -12321,3 +12321,17 @@ NaN
 - Full repository validation did not complete green: SQLite suite reported four missing exchange-rate fixture errors and one FEFO traceability failure; three pre-existing frontend contract syntax/regex errors were also reported in Financial, SharedOperations and Dashboard tests. None of these files are in the PR's changed-file set.
 - Focused layout source assertions passed; the automated frontend contract suite was skipped when earlier quality checks stopped the workflow. Owner WAMP/browser visual review remains outstanding.
 - `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Growth Agent non-blocking waiting UX — 2026-12-30
+
+- Work branch: feature/growth-agent-nonblocking-wait, based on development HEAD d2a00901e27ed4d6d4bdcab408e4060d1c46102e.
+- Implemented an accessible, animated, non-modal waiting panel for /admin/growth/agent with an elapsed-time counter and indeterminate activity indicator (no fabricated progress percentage).
+- The prompt remains editable while processing; only duplicate submission is prevented. The page remains scrollable and the Inertia visit preserves scroll.
+- Added screen-reader status messaging, responsive treatment and prefers-reduced-motion support.
+- Existing GrowthMarketingAgentController, POST route, aggregated-data privacy rules, AI runtime and audit behavior were preserved.
+- Files: resources/js/pages/admin/growth/agent/index.tsx; resources/css/app.css; new resources/css/growth-agent-experience.css; package.json; new tests/Frontend/Growth/growth-agent-waiting-experience.test.mjs; AGENTS.md; docs/coordination/branch-governance.md; docs/growth/AGENT_NONBLOCKING_WAIT_CHECKPOINT.md.
+- Implementation commit before this checkpoint: c050a076f26a5a68f594dad16ee8bacc4c68df29. The focused frontend contract was registered; local test/build/browser execution was unavailable in this GitHub-only session.
+- Exact-head workflows at last poll: Tests pending, Scanner Browser in progress, Security Audit in progress. No passing result is claimed. WAMP browser acceptance remains pending.
+- No PR or merge created. development and main were not modified; main last observed at 0339f608ea3055254128e7008210a1311838a14d.
+- Next: inspect exact-head CI, repair only confirmed failures, and complete focused frontend, type/build and WAMP browser validation before requesting integration.
