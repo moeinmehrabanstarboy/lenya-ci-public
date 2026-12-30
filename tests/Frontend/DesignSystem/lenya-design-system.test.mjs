@@ -41,6 +41,22 @@ const liquidGlassPageCoverage = readFileSync(
     fromRoot('../../../resources/css/liquid-glass-page-coverage.css'),
     'utf8',
 );
+const liquidGlassSpecialist = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-specialist.css'),
+    'utf8',
+);
+const liquidGlassAi = readFileSync(
+    fromRoot('../../../resources/js/components/ai/liquid-glass-ai.css'),
+    'utf8',
+);
+const aiExperiencePage = readFileSync(
+    fromRoot('../../../resources/js/components/ai/lenya-ai-experience.tsx'),
+    'utf8',
+);
+const assistantFloatingPanel = readFileSync(
+    fromRoot('../../../resources/js/components/ai/assistant-floating-panel.tsx'),
+    'utf8',
+);
 const publicArticleLayout = readFileSync(
     fromRoot('../../../resources/js/layouts/public-article-layout.tsx'),
     'utf8',
@@ -844,4 +860,54 @@ void test('Liquid Glass page coverage includes standalone, public and specialist
     assert.match(liquidGlassPageCoverage, /safe-area-inset-top/);
     assert.match(liquidGlassPageCoverage, /prefers-reduced-motion:\s*reduce/);
     assert.match(liquidGlassPageCoverage, /@supports not/);
+});
+
+
+void test('AI and Flame full-page and floating experiences use spatial Liquid Glass without changing runtime behavior', () => {
+    assert.match(aiExperiencePage, /import '\.\/liquid-glass-ai\.css';/);
+    assert.match(assistantFloatingPanel, /import '\.\/liquid-glass-ai\.css';/);
+    for (const selector of [
+        '.lenya-ai-experience__sidebar',
+        '.lenya-ai-experience__nav-item',
+        '.lenya-ai-experience__profile',
+        '.lenya-ai-experience__connection',
+        '.lenya-ai-experience__stage',
+        '.lenya-ai-experience__assistant-bubble',
+        '.lenya-ai-experience__mode-dock',
+        '.lenya-ai-experience__chat-panel',
+        '.flame-assistant-overlay::before',
+        '.flame-assistant-panel',
+        '.flame-assistant-panel__header',
+        '.flame-assistant-panel__modes',
+        '.flame-assistant-panel__chat form',
+        '.flame-living-avatar__settings',
+    ]) {
+        assert.ok(liquidGlassAi.includes(selector), `Missing AI glass selector: ${selector}`);
+    }
+    assert.match(liquidGlassAi, /safe-area-inset-bottom/);
+    assert.match(liquidGlassAi, /@media \(hover: none\) and \(pointer: coarse\)/);
+    assert.match(liquidGlassAi, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassAi, /@supports not/);
+});
+
+void test('specialist finance, operations, admin and workspace page styles share Liquid Glass materials', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-specialist\.css';/);
+    for (const selector of [
+        '.lenya-app-content .operations-page-header',
+        '.lenya-app-content .operations-live-page .operations-panel',
+        '.lenya-app-content .financial-command-page > header',
+        '.lenya-app-content .financial-command-page > section',
+        '.lenya-app-content .personal-finance-sidebar',
+        '.lenya-app-content .personal-finance-page-header',
+        '.lenya-app-content .admin-console-metric',
+        '.lenya-app-content .admin-console-panel',
+        '.lenya-app-content .intelligence-sidebar',
+        '.lenya-app-content .growth-agent-thinking-panel',
+        '.lenya-app-content .workspace-profile-picker__category',
+    ]) {
+        assert.ok(liquidGlassSpecialist.includes(selector), `Missing specialist glass selector: ${selector}`);
+    }
+    assert.match(liquidGlassSpecialist, /@media \(max-width: 48rem\)/);
+    assert.match(liquidGlassSpecialist, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassSpecialist, /@supports not/);
 });
