@@ -5090,3 +5090,26 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Governance snapshot: feature vs `development` is **1,848 ahead / 1,853 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; observed `development` HEAD `d8ab35968eff99162dfb2d0c3db5edd13385d645`. PR #180 remains **open and unmerged**, currently targets `main` rather than intended `development`. `main` and `development` were not changed. No merge, rebase, cherry-pick, retarget or force-push was performed.
 - Conservative implementation estimates remain Financial 97%, Commercial 68%, Integrations 92%, Platform 44%, Overall 75%. These estimates do not represent test coverage, production readiness or merge readiness.
 - Next: inspect exact-`9fb792b` CI, resolve any reproduced formatting/test failures, then complete OpenAPI, frontend contract and build checks. Continue the remaining platform/operations backlog only after this validation cycle. Provider Sandbox credentials, statutory/tax approval, KMS/HSM custody, legal retention policy, production backup/restore evidence and support/SLA ownership remain owner-gated.
+
+## Continuation checkpoint — reversal idempotency, inactive-account retries and streaming period close — 2026-12-30
+
+- Latest application/test implementation HEAD: `2c9c497f42c39a4ebefd2286e05fe1a754aadf37`.
+- Commits added after `1958e942608c24b5b6ae511eca27d990d97cfd41`:
+  - `fa51aa4763b38f5f2d33a96a46ee8b2b929d1145`: extends purchase payment reversal coverage so an exact reversal retry succeeds after the historical financial account is deactivated, with no duplicate ledger entry.
+  - `f5d96f6c0681da1a1fe3aebdbddf0996157162c9`: applies the two Pint-required fixes to `FinancialDocumentService` (imports actually-used query types; removes an unused transaction closure capture) and removes the trailing blank line in `SharedOperationsServiceTest`.
+  - `aa6b77f6895da06358e3dd68421378d95331fc60`: adds a purchase payment idempotency regression: exact retry after account deactivation is allowed without ledger growth, but a new payment key on the inactive account is rejected without ledger mutation. The exact reversal retry after deactivation remains covered.
+  - `2c9c497f42c39a4ebefd2286e05fe1a754aadf37`: replaces the accounting-period close's all-entry in-memory accumulator with streaming one-entry-at-a-time validation and aggregation. Memory retained by the close now scales with distinct currency buckets and one current entry, rather than total ledger entries. Multi-currency coverage now folds two USD entries into one USD total while retaining EUR separately; entry/line counts and per-currency debit-credit balance remain checked.
+- Prior exact-code-HEAD CI for `1958e942608c24b5b6ae511eca27d990d97cfd41`:
+  - Security Audit: **success** (runs `52639899122`, `52639909257`).
+  - SQLite full PHPUnit suite, purchase receipt integrity, SQLite workflow regressions, and migration rollback/reapply: **success**.
+  - SQLite Static Quality: **failure**, limited to 2 Pint formatting issues in `FinancialDocumentService.php` and `SharedOperationsServiceTest.php`; corrected in `f5d96f6`. OpenAPI, frontend contract, frontend build and loyalty steps were skipped after Static Quality failed.
+  - MySQL 8.4 full Laravel suite and migration rollback/reapply: **success** (run `52639899193`).
+- Exact final HEAD `2c9c497...` CI is newly running:
+  - Tests run `52642831491`, quality job `162908619859`: **in progress**.
+  - MySQL run `52642831331`, job `162908617243`: **in progress**.
+  - Security audit run `52642831283`: **success**. Duplicate security audit run `52642837806`: **in progress** at checkpoint update.
+  - No result is claimed for the exact `2c9c497...` SQLite suite, Pint, OpenAPI, Frontend, MySQL suite or migration rollback/reapply yet.
+- No local PHP, PHPUnit, MySQL, SQLite, Node or browser tests were run in this session; every test result above is from GitHub Actions.
+- Governance snapshot: feature vs `development` is **1,855 ahead / 1,862 behind**, status `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`; observed `development` HEAD `84828bf3d65c6ddccf460348e4c6fddbaa7ec4ba`. PR #180 remains **open and unmerged**, head branch `feature/lenya-financial-commercial-platform`, base `main` (not intended `development`). No merge, rebase, cherry-pick, retarget or force-push was performed. Neither `main` nor `development` was changed.
+- Conservative implementation estimates remain Financial 97%, Commercial 68%, Integrations 92%, Platform 44%, Overall 75%; these estimates are not test coverage, release readiness or merge readiness.
+- Next: inspect exact-`2c9c497` test/quality and MySQL outputs. Resolve only reproduced CI failures, rerun validation on the final code SHA, then continue remaining commercial/platform work. Provider Sandbox credentials, statutory/tax approval, KMS/HSM custody/rotation, legal retention, production restore/RPO/RTO and support/SLA remain owner-gated.
