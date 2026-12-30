@@ -5288,3 +5288,9 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Current branch head before this checkpoint append: `2a44f597378beec6bc05218d1b0783ce9b17056a`; latest observed `development` = `6f9f849ec9f81048449f35a1eae55e84869a4229`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. Feature vs development: **1,899 ahead / 2,433 behind**, `diverged`, merge base `abdd55484c8502d63508554e6a93f324cce50d04`.
 - PR #180 remains open/unmerged targeting `main`. Do not retarget, merge, rebase or cherry-pick without explicit owner approval. Neither protected branch was modified.
 - Next: let the first Tests run finish, then inspect queued latest-head Tests `52670061722`; confirm Pint/TypeScript quality, OpenAPI lint, frontend contract suite and Composer-backed Vite build. Re-run only the validation steps that actually fail. Keep the provider, statutory policy, key-custody, production recovery and support/SLA gates owner-approved.
+
+## Isolated MySQL backup/restore rehearsal verification
+
+- Exact-current rehearsal script and workflow changes were validated by backup/restore run `51668797506`, commit `5a3e261ff7ed3d7e69a87ca9191ab20d694c9066`: workflow/job **success** on MySQL **8.4.13**.
+- The isolated run used two separate run-scoped disposable databases. It verified the restored rows and exact DECIMAL amounts, foreign-key enforcement, stored procedure, trigger execution and scheduled-event metadata. It generated an 8,278-byte dump; SHA-256 `cdda6fbdaaff41847338bd17dffd963c3f108a0f691ae3bea0d2e81a74757687`; observed backup duration 63 ms and restore duration 78 ms in that synthetic CI fixture.
+- This confirms the script's isolated CI restore path only. It is not a production database/file restore, encryption/key-custody proof, cross-region copy, or an approved RPO/RTO guarantee. Production recovery remains owner/infrastructure-gated.
