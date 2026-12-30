@@ -198,5 +198,4 @@ final class PrivacySettingsController extends Controller
             ],
         );
     }
-
-
+}
