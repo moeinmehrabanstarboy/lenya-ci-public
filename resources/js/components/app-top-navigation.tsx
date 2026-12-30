@@ -1552,6 +1552,8 @@ export function AppTopNavigation({
     const [globalSearchStatus, setGlobalSearchStatus] =
         useState<GlobalSearchState>('idle');
     const currentTenant = tenancy.currentTenant;
+    const hasWorkspaceSwitcher =
+        tenancy.currentWorkspaceId !== null && tenancy.workspaces.length > 0;
     const activeWorkspace =
         tenancy.workspaces.find(
             (workspace) => workspace.id === tenancy.currentWorkspaceId,
@@ -1958,12 +1960,14 @@ export function AppTopNavigation({
 
                     <NotificationCenter />
 
-                    <div className="lenya-app-nav-workspace-switcher min-w-0">
-                        <WorkspaceSwitcher
-                            currentWorkspaceId={tenancy.currentWorkspaceId}
-                            workspaces={tenancy.workspaces ?? []}
-                        />
-                    </div>
+                    {hasWorkspaceSwitcher ? (
+                        <div className="lenya-app-nav-workspace-switcher min-w-0">
+                            <WorkspaceSwitcher
+                                currentWorkspaceId={tenancy.currentWorkspaceId}
+                                workspaces={tenancy.workspaces ?? []}
+                            />
+                        </div>
+                    ) : null}
 
                     {currentTenant && (
                         <DropdownMenu>
