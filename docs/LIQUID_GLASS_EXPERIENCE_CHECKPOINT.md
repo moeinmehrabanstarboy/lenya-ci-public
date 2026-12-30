@@ -10,9 +10,9 @@
 
 ## Mission status
 
-- Completed: Stages 1–5 — shared materials, core primitives, application shell, dashboard and responsive/mobile foundations.
-- Stage 6 core coverage delivered: authenticated, public, auth, settings, docs, article, admin, finance, operations, workspace-specialist and AI/Flame surfaces now use role-specific Liquid Glass layers.
-- In progress: Stage 7 — final validation and remaining route-by-route visual acceptance. No claim is made that every one of the 180 pages has already passed browser inspection.
+- Completed: Stages 1–6 — shared material system, shared primitives, authenticated shell, dashboard, responsive/mobile foundations and cross-product coverage including auth, settings, docs, public articles, admin, finance, operations, workspace-specialist, AI and Flame.
+- In progress: Stage 7 — automated and manual validation. The repository inventory covers 180 React page files, but no claim is made that every page has been visually inspected in a browser.
+- No backend/business logic, route, permission, tenant data contract or AI/WebGL runtime was intentionally changed.
 
 ## Delivered in Stage 1
 
@@ -40,19 +40,22 @@
 
 ## Validation status
 
-- Source files and import wiring were re-fetched from the mission branch and checked for expected tokens/classes.
-- The design-system contract was added but has not yet been executed in a local Node runtime.
-- GitHub Actions for exact branch HEAD `fb6f699249904da7a96c8817720379d213c9d066`: tests run `52861435284` pending; MySQL run `52861435279` queued; security audit run `52861435263` pending at the last poll. No pass is claimed.
-- TypeScript, Oxfmt, frontend contracts, production build and visual/browser checks remain unverified in this GitHub connector session.
-- Do not infer success from queued or pending workflows.
+- Latest implementation commit with code/test changes: `e51d9389758102bd077d7c28938a45fd50321bb9`; latest branch commit before this checkpoint refresh: `caef0e8e1527f80b68306bfb09b515fcfe6a66f6`.
+- Static source audit at this commit: all seven Liquid Glass stylesheet layers are imported by `resources/css/app.css`; the new/extended Liquid Glass CSS files have balanced brace counts; the design-system contract contains seven Liquid Glass regression cases. These are source inspections, not an executed test suite.
+- GitHub Actions on `e51d9389758102bd077d7c28938a45fd50321bb9`:
+  - `security-audit` run `52863356514`: **success**. Both Composer and npm dependency-audit steps completed successfully.
+  - `tests` run `52863356490`: **pending** at the last poll; the workflow returned no job records yet. No frontend/PHP test pass is claimed.
+  - `operations-mysql` run `52863356508`: **in progress**. MySQL 8.4 service setup, PHP installation and migrations completed successfully; the full Laravel suite was still running. No suite conclusion is claimed.
+- Local execution is not available in this session: a branch clone attempt failed because `github.com` could not be resolved. Consequently Node contracts, TypeScript, Oxfmt, production build and local PHPUnit were not executed here.
+- No real browser instance is available for visual acceptance in this session. RTL/LTR, Light/Dark, desktop/tablet/mobile, touch, keyboard, WCAG 2.2 AA and GPU/performance review remain unverified.
+- Do not infer success from pending or in-progress workflows.
 
-## Files still requiring work
+## Remaining validation work
 
-- Shared primitives: `resources/css/app-ui-system.css`, Button/Input/Select/Card/Dialog/Sheet/Dropdown/Tooltip/Toast styles and any minimal component-level semantic hooks needed.
-- Application shell: `resources/css/app-navigation.css`, `resources/css/app-workspace-sidebar.css`, top navigation, page context header, workspace switcher, notification center, command center and mobile dock.
-- Dashboard: dashboard surfaces, statistics, profile, activity calendar, workspace discovery, filters, tables, empty/loading states.
-- Product-wide migration: auth/settings/workspaces/finance/admin/specialized/public pages; inventory before changing page-specific visual rules.
-- Final acceptance: RTL/LTR, light/dark, desktop/tablet/mobile, touch and keyboard behavior, WCAG 2.2 AA, security checks, production build and performance review.
+- Execute `npm run test:frontend:contracts`, `npm run check`, `npm run types:check`, `npm run build`, `npm run format:check:changed` and targeted Laravel/PHP suites in a network-enabled checkout.
+- Resolve the pending `tests` workflow and complete the running MySQL 8.4 workflow; investigate and fix evidence-backed failures, then rerun the affected checks.
+- Browser acceptance still required for the AppShell, settings/auth/public/article/admin/finance/specialist pages and AI/Flame overlay across RTL/LTR, Light/Dark, desktop/tablet/mobile, touch, keyboard and reduced-motion.
+- WCAG 2.2 AA contrast/focus/semantics, dependency/XSS/CSRF checks beyond the successful dependency audit, CSS rendering, bundle/performance/GPU compositing and memory remain unverified.
 
 ## Architectural decisions
 
@@ -68,7 +71,7 @@ On every continuation: re-read this file, re-check the branch ref and compare wi
 
 ## Exact next action
 
-Run Stage 7 validation on the mission branch: frontend design-system and SPA contracts, TypeScript, Oxfmt, production build, targeted Laravel/PHP tests, security/dependency checks, then desktop/tablet/mobile browser acceptance across RTL/LTR and light/dark. Inspect real workflows (forms, dialogs, selects, navigation, workspace switching, AI/Flame panel open/close and touch behavior). Fix failures, rerun affected checks and record only the observed outcomes in both checkpoints.
+Continue Stage 7 from the current `feature/lenya-liquid-glass-experience` ref without synchronizing with `development`: poll runs `52863356490` (tests) and `52863356508` (MySQL), inspect any failure logs/steps, correct only verified failures, and rerun affected workflows. Then execute frontend contracts, TypeScript, Oxfmt, build and targeted PHP checks in a network-enabled checkout; finish with real browser/accessibility/performance acceptance and update both checkpoints with exact results.
 
 
 ## Stage 2 — shared primitives (2026-12-30)
