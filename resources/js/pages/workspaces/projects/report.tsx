@@ -148,7 +148,7 @@ export default function ProjectPeriodReport() {
                                 وجود ندارد.
                             </p>
                         ) : (
-                            <div className="overflow-x-auto rounded-lg border">
+                            <div role="region" aria-label="گزارش مالی پروژه‌ها؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-lg border">
                                 <table className="w-full min-w-[780px] text-right text-sm">
                                     <thead className="bg-muted/50">
                                         <tr>

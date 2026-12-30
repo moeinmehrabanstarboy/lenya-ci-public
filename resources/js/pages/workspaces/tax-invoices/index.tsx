@@ -877,7 +877,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                             نشد.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border">
+                        <div role="region" aria-label="جدول‌های Snapshot مالیاتی؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-xl border">
                             <table className="w-full min-w-[54rem] text-sm">
                                 <thead className="bg-muted/50 text-right">
                                     <tr>
@@ -1125,7 +1125,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                             صورتحسابی در صف Outbox ثبت نشده است.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border">
+                        <div role="region" aria-label="جدول‌های Snapshot مالیاتی 2؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-xl border">
                             <table className="w-full min-w-[58rem] text-sm">
                                 <thead className="bg-muted/50 text-right">
                                     <tr>
