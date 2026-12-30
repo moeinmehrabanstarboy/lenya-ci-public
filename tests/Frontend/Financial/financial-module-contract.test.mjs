@@ -21,6 +21,41 @@ const pages = [
     'resources/js/pages/workspaces/financial-analytics/index.tsx',
 ];
 
+const workspaceShellLayout = read(
+    'resources/js/layouts/app/app-sidebar-layout.tsx',
+);
+const viewportScrollbarStyles = read('resources/css/lenya-scrollbar.css');
+
+await test('workspace layout prevents document-level horizontal scrolling', () => {
+    assert.match(
+        workspaceShellLayout,
+        /lenya-workspace-shell min-w-0 w-full max-w-full/,
+    );
+    assert.match(
+        workspaceShellLayout,
+        /lenya-workspace-main min-w-0 max-w-full overflow-x-clip/,
+    );
+    assert.match(
+        viewportScrollbarStyles,
+        /html,\s*body\s*\{[^}]*overflow-x:\s*clip/s,
+    );
+});
+
+await test('financial account creation reports success and failure in a toast', () => {
+    assert.match(financialAccountsPage, /import \{ toast \} from 'sonner';/);
+    assert.match(
+        financialAccountsPage,
+        /toast\.success\(\s*'حساب جدید ساخته شد'/,
+    );
+    assert.match(
+        financialAccountsPage,
+        /toast\.error\(\s*'ساخت حساب انجام نشد'/,
+    );
+    assert.match(financialAccountsPage, /onError:\s*\(errors\)\s*=>/);
+    assert.match(financialAccountsPage, /onCancel:\s*\(\)\s*=>/);
+    assert.match(financialAccountsPage, /onFinish:\s*\(\)\s*=>/);
+});
+
 await test('all finance pages use the shared finance command design', () => {
     for (const path of pages) {
         assert.equal(

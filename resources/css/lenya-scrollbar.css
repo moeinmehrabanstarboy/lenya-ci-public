@@ -12,6 +12,9 @@ html[dir='rtl'] body {
 
 html,
 body {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
     scrollbar-width: thin;
     scrollbar-color: color-mix(
             in srgb,

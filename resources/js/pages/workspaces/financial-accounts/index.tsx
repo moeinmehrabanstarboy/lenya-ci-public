@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { ArrowRight, Plus, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -344,6 +345,18 @@ export default function WorkspaceFinancialAccounts({
         event.preventDefault();
 
         if (!accountValidation.validate()) {
+            const firstValidationError = Object.values(
+                accountValidation.errors,
+            ).find(
+                (message) =>
+                    typeof message === 'string' && message.trim().length > 0,
+            );
+
+            toast.error('ساخت حساب انجام نشد', {
+                description:
+                    firstValidationError ??
+                    'اطلاعات حساب را بررسی کنید و دوباره تلاش کنید.',
+            });
             document
                 .querySelector<HTMLElement>(
                     '[aria-invalid="true"]:not([disabled])',
@@ -358,11 +371,20 @@ export default function WorkspaceFinancialAccounts({
         const returnQuery = returnTo
             ? '?return_to=' + encodeURIComponent(returnTo)
             : '';
+        let submissionFeedbackHandled = false;
+
         form.post(
             '/workspaces/' + workspace.id + '/financial-accounts' + returnQuery,
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    submissionFeedbackHandled = true;
+                    const accountName = form.data.name.trim();
+
+                    toast.success('حساب جدید ساخته شد', {
+                        description:
+                            'حساب «' + accountName + '» با موفقیت ثبت شد.',
+                    });
                     recordPlatformFeatureUse(
                         'workspace',
                         'financial.account.create',
@@ -375,6 +397,35 @@ export default function WorkspaceFinancialAccounts({
                         'shared_account_id',
                     );
                     accountValidation.clearErrors();
+                },
+                onError: (errors) => {
+                    submissionFeedbackHandled = true;
+                    const firstServerError = Object.values(errors).find(
+                        (message) =>
+                            typeof message === 'string' &&
+                            message.trim().length > 0,
+                    );
+
+                    toast.error('ساخت حساب انجام نشد', {
+                        description:
+                            firstServerError ??
+                            'ثبت حساب انجام نشد. اطلاعات و مجوز دسترسی را بررسی کنید.',
+                    });
+                },
+                onCancel: () => {
+                    submissionFeedbackHandled = true;
+                    toast.error('ثبت حساب لغو شد', {
+                        description:
+                            'درخواست پیش از تکمیل ثبت لغو شد. در صورت نیاز دوباره تلاش کنید.',
+                    });
+                },
+                onFinish: () => {
+                    if (!submissionFeedbackHandled) {
+                        toast.error('ساخت حساب انجام نشد', {
+                            description:
+                                'ارتباط با سرور برقرار نشد یا پاسخ ثبت حساب کامل نبود. دوباره تلاش کنید.',
+                        });
+                    }
                 },
             },
         );

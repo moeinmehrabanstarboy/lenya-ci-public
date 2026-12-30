@@ -13260,3 +13260,56 @@ NaN
 - CI triggered by PR #205 was still running at the first post-merge refresh: tests/SQLite, MySQL workflow, security audit and browser QA were in progress. Earlier source-commit CI showed dependency audit success and MySQL migrations plus rollback/reapply success, but the full MySQL suite was cancelled and the SQLite suite had not reached frontend contracts/build at the prior snapshot. No full-suite, frontend or production-build success is claimed until exact workflow results complete.
 - Local WAMP/browser acceptance was not run from this GitHub connector session.
 - Next: refresh PR #205 checks and address any failing test/quality steps on development. Keep main unchanged; no follow-up merge is authorized by this checkpoint.
+
+
+
+## Financial accounts viewport containment and creation feedback — implementation checkpoint (2026-12-30)
+
+- Work branch: `feature/financial-accounts-layout-feedback`, created from the verified `development` HEAD `a0209b2cfead161ba9cc145feda1906fb6666840`.
+- Implementation commit: `30db23c72a5f6e4f567c02a171dc8ad206bd23ec`.
+- Regression assertion correction: `3232e1b3b0c6666946d10365b6543cc80e285831`.
+- Scope:
+  - Constrain the shared workspace shell and main content column with `min-w-0`, `max-w-full`, and horizontal clipping so oversized page descendants cannot widen the overall workspace grid.
+  - Apply document-level `overflow-x: clip` to the shared `html, body` viewport styles. Vertical document scrolling is retained; this is not a global `overflow: hidden` lock.
+  - Keep account-creation feedback in the shared Sonner toast system: success identifies the new account; client validation and server validation show their first useful error; unhandled request/transport failure gets a fallback error. Cancelled submissions do not produce a false failure.
+  - Add frontend contract assertions for shared layout containment and success/error toast paths. The existing contract is already included in `npm run test:frontend:contracts`.
+- Files changed:
+  - `resources/js/layouts/app/app-sidebar-layout.tsx`
+  - `resources/css/lenya-scrollbar.css`
+  - `resources/js/pages/workspaces/financial-accounts/index.tsx`
+  - `tests/Frontend/Financial/financial-module-contract.test.mjs`
+- Validation at this checkpoint:
+  - GitHub commit diff inspected and matches the requested scope.
+  - Regression assertions were reviewed and corrected for proper JavaScript regex escaping.
+  - No GitHub Actions runs or combined status checks were visible for the exact implementation/test commits at the time of this checkpoint refresh.
+  - Local WAMP browser reproduction, Node frontend contract suite, TypeScript check and production build have not been run in this GitHub-only execution context; no runtime/test/build pass is claimed.
+- No backend, database, migration or account creation service behavior was changed.
+- `development` remains at `a0209b2cfead161ba9cc145feda1906fb6666840`; feature work is isolated. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+- No PR was opened, no merge/rebase/cherry-pick was performed, and no deployment or destructive operation occurred.
+- Next: wait for exact-head checks to appear, then inspect CI outcomes; pull this feature branch locally and run frontend contracts, formatting, TypeScript, production build, and browser checks at desktop/tablet/mobile widths. Verify that intentionally scrollable inner tables remain usable and the sidebar stays fully visible.
+
+
+### Financial account UX — final source pass (2026-12-30)
+
+- Final source implementation commit: `040011a74e4b9e4e8e16707cdef92cee79eef3ba` (following layout/toast implementation `30db23c72a5f6e4f567c02a171dc8ad206bd23ec` and regression-contract corrections `3232e1b3b0c6666946d10365b6543cc80e285831`, `a7211f917081d58e5c00d0dc1f31f9610385037d`).
+- Cancelled form submissions now show an explicit cancellation toast; they are not presented as a successful save or silently ignored. The regression contract asserts the cancel and finish handlers.
+- Exact-source CI snapshot at `040011a74e4b9e4e8e16707cdef92cee79eef3ba`:
+  - Dependency Vulnerability Audit run [52844552756](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52844552756): **success**.
+  - Tests run [52844552982](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52844552982): pending at this refresh; no test result claimed.
+  - Operations MySQL run [52844552750](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52844552750): in progress; no full suite or migration rollback result claimed.
+- A local clone/runtime test could not be run because this execution environment could not resolve github.com. Browser/WAMP visual validation, frontend contract execution, TypeScript and production build remain unverified here.
+- Branch was created from `development` at `a0209b2cfead161ba9cc145feda1906fb6666840`. During this work, `development` advanced independently to `6a249a68e76ac35c707880ebb4903bb0dd245d12` (five commits ahead of the branch base, with no behind commits relative to the original base). No rebase or merge of those concurrent changes was performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR was opened and no branch was merged.
+
+
+
+## Financial account layout and feedback — integration into development (2026-12-30)
+
+- Integration target: `development`.
+- Common base: `a0209b2cfead161ba9cc145feda1906fb6666840`.
+- `development` head before this integration: `6a249a68e76ac35c707880ebb4903bb0dd245d12`.
+- Financial account feature head before this integration: `c63521a097ca8f02bdec0ff728c98a3c0f9acdc6`.
+- Resolved the sole overlapping file by retaining both independently appended Checkpoint sections: the navigation-shell work from `development` and the financial-accounts work from this branch.
+- All four feature source/test files were applied onto the current development tree; all existing navigation-shell changes remain inherited from `development`.
+- PR #206 is open and awaiting its merge into `development`. No `main` update.
+- CI last observed on source commit `040011a74e4b9e4e8e16707cdef92cee79eef3ba`: dependency audit passed; tests pending; MySQL migration in progress. No complete test/build/browser pass is claimed.
