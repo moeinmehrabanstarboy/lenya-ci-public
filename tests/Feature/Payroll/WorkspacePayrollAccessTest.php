@@ -44,9 +44,14 @@ class WorkspacePayrollAccessTest extends TestCase
 
     public function test_disabled_account_cannot_access_payroll_with_active_memberships(): void
     {
-        [$owner, , $workspace] = $this->createPayrollScenario('Disabled payroll owner');
-        $owner->forceFill(['disabled_at' => now()])->save();
+        [$owner, $tenant, $workspace] = $this->createPayrollScenario('Disabled payroll owner');
+        app(CurrentTenant::class)->set($tenant);
 
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($owner->disabled_at, 'The fixture intentionally retains a stale Payroll User instance.');
         $this->expectException(AuthorizationException::class);
 
         app(PayrollAuthorization::class)->branchScope($workspace, $owner, 'payroll.view');

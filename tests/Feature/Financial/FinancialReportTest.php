@@ -50,6 +50,21 @@ class FinancialReportTest extends TestCase
         app(BuildFinancialReport::class)->execute($workspace, $owner);
     }
 
+    public function test_disabled_account_is_rechecked_from_database_before_financial_reports(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+        app(CurrentTenant::class)->set($tenant);
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->assertNull($owner->disabled_at, 'The fixture intentionally retains a stale financial-report User instance.');
+        $this->expectException(AuthorizationException::class);
+
+        app(BuildFinancialReport::class)->execute($workspace, $owner);
+    }
+
     public function test_report_applies_reversals_and_keeps_currencies_separate(): void
     {
         [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();

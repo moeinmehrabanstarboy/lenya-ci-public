@@ -183,7 +183,15 @@ class FinancialAccountAuthorization
 
     private function membershipRole(Workspace $workspace, Tenant $tenant, User $user): string
     {
-        if ($user->disabled_at !== null) {
+        $userQuery = DB::table('users')->where('id', $user->getKey());
+
+        if (DB::transactionLevel() > 0) {
+            $userQuery->lockForUpdate();
+        }
+
+        $userRecord = $userQuery->first(['disabled_at']);
+
+        if (! $userRecord || $userRecord->disabled_at !== null) {
             throw new AuthorizationException(
                 'An active account is required to access financial information.'
             );

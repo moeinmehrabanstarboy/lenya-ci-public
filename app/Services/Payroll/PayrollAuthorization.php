@@ -108,10 +108,6 @@ final class PayrollAuthorization
         string $permission,
         bool $forWrite,
     ): array {
-        if ($actor->disabled_at !== null) {
-            throw new AuthorizationException('An active account is required to access Payroll.');
-        }
-
         $tenant = $this->currentTenant->require();
 
         $workspaceQuery = Workspace::query()
@@ -123,6 +119,18 @@ final class PayrollAuthorization
         }
 
         $lockedWorkspace = $workspaceQuery->firstOrFail();
+
+        $actorQuery = DB::table('users')->where('id', $actor->getKey());
+
+        if (DB::transactionLevel() > 0) {
+            $actorQuery->lockForUpdate();
+        }
+
+        $actorRecord = $actorQuery->first(['disabled_at']);
+
+        if (! $actorRecord || $actorRecord->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access Payroll.');
+        }
 
         abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
 
