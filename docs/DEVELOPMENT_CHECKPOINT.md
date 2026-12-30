@@ -12272,3 +12272,14 @@ NaN
 - Tightened the navigation regression test's CSS selector so it checks the dedicated refined-scrollbar rule, not the earlier base layout declaration for the same navigation element.
 - Full Node test execution and browser QA remain pending; source-level verification will be repeated against the exact post-fix files.
 - Test correction commit: `83f5f8fdd554f38333e500b65594d9775575d609`.
+
+
+## Global viewport scrollbar follow-up — 2026-12-30
+
+- Follow-up to the workspace navigation scrollbar refinement: introduced `resources/css/lenya-scrollbar.css` and imported it globally from `resources/css/app.css`, covering the main viewport scrollbar as well.
+- The document's server-rendered locale `dir` already defines the writing direction; native scrollbar placement therefore becomes left for RTL and right for LTR. No global `direction` override or content reversal was added.
+- The global scrollbar uses Firefox's thin themed color treatment and a WebKit/Chromium rounded gradient thumb, transparent track, stable gutter, hover/active feedback, and smooth scrolling. Reduced-motion turns smooth scrolling off and removes thumb transitions.
+- Added design-system contract coverage for import wiring, scrollbar tokens, hover and reduced-motion behavior.
+- Files added/updated in this follow-up: `resources/css/lenya-scrollbar.css`, `resources/css/app.css`, `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`, `docs/design-system/apple-hig/STATUS.md`, `docs/design-system/apple-hig/CHANGELOG.md`, and this checkpoint.
+- Source-only validation and GitHub Actions status must be rechecked after the final docs commit; browser visual verification is still pending.
+- Implementation commits: new stylesheet `d727b4db3d7010f4798e5f5c23bc98a85e3d9d77`; app import `f1d03fdc5630834a69c14f3c44d1e444e9f74099`; design-system regression contract `1ab3967ed818c1c3aec06efcb9bfb0d461f7d513`.
