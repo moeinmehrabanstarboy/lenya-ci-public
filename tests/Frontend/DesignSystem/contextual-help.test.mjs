@@ -1771,7 +1771,8 @@ void test('contextual guides provide an accessible short tour and remain manuall
     assert.match(guide, /sessionStorage\.getItem/);
     assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);
     assert.match(guide, /href="\/docs"/);
-    assert.match(guide, /direction === 'rtl' \? 'right-4' : 'left-4'/);
+    assert.match(guide, /lenya-contextual-help-trigger fixed bottom-24 right-4/);
+    assert.doesNotMatch(guide, /left-4/);
     assert.match(guide, /dismissalInFlight\.current/);
 });
 

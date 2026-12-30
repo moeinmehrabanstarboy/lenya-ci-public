@@ -1,10 +1,6 @@
-import { usePage } from '@inertiajs/react';
-
 import AppLogoIcon from '@/components/app-logo-icon';
 
 export default function AppLogo() {
-    const { name } = usePage().props;
-
     return (
         <>
             <div className="lenya-app-logo-mark flex aspect-square size-8 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
@@ -13,10 +9,9 @@ export default function AppLogo() {
                     aria-hidden="true"
                 />
             </div>
-            <div className="lenya-app-logo-name me-1 grid flex-1 text-right text-sm">
-                <span className="mb-0.5 truncate leading-tight font-semibold">
-                    {name}
-                </span>
+            <div className="lenya-app-logo-name me-1 grid text-right">
+                <span className="lenya-app-logo-title">LENYA</span>
+                <span className="lenya-app-logo-subtitle">WORKSPACE OS</span>
             </div>
         </>
     );
