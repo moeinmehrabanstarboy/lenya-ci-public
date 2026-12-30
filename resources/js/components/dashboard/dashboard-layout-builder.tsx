@@ -663,7 +663,7 @@ export default function DashboardLayoutBuilder({
     ) => {
         event.preventDefault();
 
-        if (!editing || saving) {
+        if (saving) {
             setDraggingId(null);
             setDropTargetId(null);
             return;
@@ -728,348 +728,56 @@ export default function DashboardLayoutBuilder({
                     </label>
                     <Button
                         type="button"
-                        variant={editing ? 'secondary' : 'outline'}
-                        size="sm"
-                        className="min-h-11"
-                        onClick={() => setEditing((current) => !current)}
-                        disabled={saving}
-                        aria-expanded={editing}
+                        variant="outline"
+                        size="icon"
+                        className="min-h-11 min-w-11"
+                        onClick={addProfile}
+                        disabled={
+                            saving ||
+                            layout.profiles.length >= MAX_LAYOUT_PROFILES
+                        }
+                        aria-label={translate(
+                            locale,
+                            'dashboard.layout.profileCreate',
+                        )}
+                        title={translate(
+                            locale,
+                            'dashboard.layout.profileCreate',
+                        )}
                     >
-                        {editing
-                            ? translate(locale, 'dashboard.layout.done')
-                            : translate(locale, 'dashboard.layout.customize')}
+                        <Plus aria-hidden="true" className="size-4" />
                     </Button>
+                    {activeProfile.id !== 'default' ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="min-h-11 min-w-11"
+                            onClick={deleteActiveProfile}
+                            disabled={saving}
+                            aria-label={translate(
+                                locale,
+                                'dashboard.layout.profileDelete',
+                            )}
+                            title={translate(
+                                locale,
+                                'dashboard.layout.profileDelete',
+                            )}
+                        >
+                            <Trash2 aria-hidden="true" className="size-4" />
+                        </Button>
+                    ) : null}
                 </div>
             </div>
 
-            {editing ? (
-                <div
-                    className="dashboard-layout-editor"
-                    role="region"
-                    aria-label={translate(locale, 'dashboard.layout.title')}
-                >
-                    <div className="dashboard-layout-profile-editor">
-                        <div className="dashboard-layout-profile-name-field">
-                            <label htmlFor="dashboard-layout-profile-name">
-                                {translate(
-                                    locale,
-                                    'dashboard.layout.profileName',
-                                )}
-                            </label>
-                            <input
-                                id="dashboard-layout-profile-name"
-                                type="text"
-                                maxLength={32}
-                                value={
-                                    activeProfile.id === 'default'
-                                        ? translate(
-                                              locale,
-                                              'dashboard.layout.profileDefault',
-                                          )
-                                        : activeProfile.name
-                                }
-                                disabled={
-                                    activeProfile.id === 'default' || saving
-                                }
-                                onChange={(event) =>
-                                    updateActiveProfile({
-                                        name: event.target.value,
-                                    })
-                                }
-                            />
-                        </div>
-                        <div className="dashboard-layout-profile-actions">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="min-h-11"
-                                onClick={addProfile}
-                                disabled={
-                                    saving ||
-                                    layout.profiles.length >=
-                                        MAX_LAYOUT_PROFILES
-                                }
-                            >
-                                <Plus aria-hidden="true" className="size-4" />
-                                {translate(
-                                    locale,
-                                    'dashboard.layout.profileCreate',
-                                )}
-                            </Button>
-                            {activeProfile.id !== 'default' ? (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="min-h-11"
-                                    disabled={saving}
-                                    onClick={deleteActiveProfile}
-                                >
-                                    <Trash2
-                                        aria-hidden="true"
-                                        className="size-4"
-                                    />
-                                    {translate(
-                                        locale,
-                                        'dashboard.layout.profileDelete',
-                                    )}
-                                </Button>
-                            ) : null}
-                        </div>
-                    </div>
-
-                    {layout.profiles.length >= MAX_LAYOUT_PROFILES ? (
-                        <p className="dashboard-layout-profile-limit">
-                            {translate(locale, 'dashboard.layout.profileLimit')}
-                        </p>
-                    ) : null}
-
-                    <p
-                        className="sr-only"
-                        role="status"
-                        aria-live="polite"
-                        aria-atomic="true"
-                    >
-                        {statusMessage}
-                    </p>
-                    <div className="dashboard-layout-editor-heading">
-                        <p>
-                            {translate(locale, 'dashboard.layout.editorHint')}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={!undoRedo.canUndo || saving}
-                                onClick={undoRedo.undo}
-                                aria-keyshortcuts="Control+Z Meta+Z"
-                            >
-                                <Undo2 aria-hidden="true" className="size-4" />
-                                {translate(locale, 'dashboard.layout.undo')}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={!undoRedo.canRedo || saving}
-                                onClick={undoRedo.redo}
-                                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
-                            >
-                                <Redo2 aria-hidden="true" className="size-4" />
-                                {translate(locale, 'dashboard.layout.redo')}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={!hasChanges || saving}
-                                onClick={() =>
-                                    undoRedo.commit(cloneLayout(savedLayout))
-                                }
-                            >
-                                <RotateCcw
-                                    aria-hidden="true"
-                                    className="size-4"
-                                />
-                                {translate(locale, 'dashboard.layout.revert')}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={saving}
-                                onClick={() => {
-                                    updateActiveProfile({
-                                        order: [...DEFAULT_WIDGET_ORDER],
-                                        hidden: [],
-                                    });
-                                    setStatusMessage(
-                                        translate(
-                                            locale,
-                                            'dashboard.layout.layoutReset',
-                                        ),
-                                    );
-                                }}
-                            >
-                                {translate(locale, 'dashboard.layout.reset')}
-                            </Button>
-                            <Button
-                                type="button"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={!hasChanges || saving}
-                                onClick={saveLayout}
-                            >
-                                <Save aria-hidden="true" className="size-4" />
-                                {translate(locale, 'dashboard.layout.save')}
-                            </Button>
-                        </div>
-                    </div>
-
-                    <div className="dashboard-layout-editor-list">
-                        {activeProfile.order.map((id, index) => {
-                            const item = itemById.get(id);
-                            if (!item) return null;
-
-                            const hidden = activeProfile.hidden.includes(id);
-                            const currentSpan =
-                                activeProfile.spans[id] ?? item.span;
-
-                            return (
-                                <div
-                                    key={id}
-                                    className={
-                                        'dashboard-layout-editor-item' +
-                                        (hidden
-                                            ? ' dashboard-layout-editor-item--hidden'
-                                            : '')
-                                    }
-                                >
-                                    <div className="dashboard-layout-editor-label">
-                                        <GripVertical
-                                            aria-hidden="true"
-                                            className="size-4"
-                                        />
-                                        <span>{item.label}</span>
-                                    </div>
-                                    <div className="dashboard-layout-editor-actions">
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="min-h-11 min-w-11"
-                                            disabled={index === 0 || saving}
-                                            aria-label={translate(
-                                                locale,
-                                                'dashboard.layout.moveUp',
-                                                { title: item.label },
-                                            )}
-                                            onClick={() => moveBy(id, -1)}
-                                        >
-                                            <ArrowUp aria-hidden="true" />
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="min-h-11 min-w-11"
-                                            disabled={
-                                                index ===
-                                                    activeProfile.order.length -
-                                                        1 || saving
-                                            }
-                                            aria-label={translate(
-                                                locale,
-                                                'dashboard.layout.moveDown',
-                                                { title: item.label },
-                                            )}
-                                            onClick={() => moveBy(id, 1)}
-                                        >
-                                            <ArrowDown aria-hidden="true" />
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant={
-                                                currentSpan === 'half'
-                                                    ? 'outline'
-                                                    : 'ghost'
-                                            }
-                                            size="sm"
-                                            className="min-h-11"
-                                            disabled={saving}
-                                            aria-pressed={
-                                                currentSpan === 'half'
-                                            }
-                                            aria-label={translate(
-                                                locale,
-                                                'dashboard.layout.setHalfWidth',
-                                                { title: item.label },
-                                            )}
-                                            onClick={() =>
-                                                setWidgetSpan(id, 'half')
-                                            }
-                                        >
-                                            {translate(
-                                                locale,
-                                                'dashboard.layout.widthHalf',
-                                            )}
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant={
-                                                currentSpan === 'full'
-                                                    ? 'outline'
-                                                    : 'ghost'
-                                            }
-                                            size="sm"
-                                            className="min-h-11"
-                                            disabled={saving}
-                                            aria-pressed={
-                                                currentSpan === 'full'
-                                            }
-                                            aria-label={translate(
-                                                locale,
-                                                'dashboard.layout.setFullWidth',
-                                                { title: item.label },
-                                            )}
-                                            onClick={() =>
-                                                setWidgetSpan(id, 'full')
-                                            }
-                                        >
-                                            {translate(
-                                                locale,
-                                                'dashboard.layout.widthFull',
-                                            )}
-                                        </Button>
-                                        {item.canHide ? (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                className="min-h-11"
-                                                disabled={saving}
-                                                aria-pressed={!hidden}
-                                                aria-label={translate(
-                                                    locale,
-                                                    hidden
-                                                        ? 'dashboard.layout.showWidget'
-                                                        : 'dashboard.layout.hideWidget',
-                                                    { title: item.label },
-                                                )}
-                                                onClick={() => toggleHidden(id)}
-                                            >
-                                                {hidden ? (
-                                                    <Eye
-                                                        aria-hidden="true"
-                                                        className="size-4"
-                                                    />
-                                                ) : (
-                                                    <EyeOff
-                                                        aria-hidden="true"
-                                                        className="size-4"
-                                                    />
-                                                )}
-                                                {translate(
-                                                    locale,
-                                                    hidden
-                                                        ? 'dashboard.layout.show'
-                                                        : 'dashboard.layout.hide',
-                                                )}
-                                            </Button>
-                                        ) : null}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            ) : null}
+            <p
+                className="sr-only"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+            >
+                {statusMessage}
+            </p>
 
             <div className="dashboard-layout-grid">
                 {visibleItems.map((item) => (
