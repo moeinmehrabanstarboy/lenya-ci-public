@@ -1468,6 +1468,37 @@
     }
 }
 
+
+@media (prefers-reduced-motion: no-preference) {
+    .lenya-docs-navigation-progress > span {
+        transform: translateX(-140%);
+    }
+
+    .lenya-docs-navigation-progress[data-active='true'] > span {
+        animation: lenya-docs-navigation-sweep 1.55s cubic-bezier(0.42, 0, 0.18, 1) infinite;
+    }
+
+    :dir(rtl) .lenya-docs-navigation-progress > span {
+        transform: translateX(140%);
+    }
+
+    :dir(rtl) .lenya-docs-navigation-progress[data-active='true'] > span {
+        animation-name: lenya-docs-navigation-sweep-rtl;
+    }
+
+    @keyframes lenya-docs-navigation-sweep {
+        0% { transform: translateX(-140%); }
+        60% { transform: translateX(170%); }
+        100% { transform: translateX(360%); }
+    }
+
+    @keyframes lenya-docs-navigation-sweep-rtl {
+        0% { transform: translateX(140%); }
+        60% { transform: translateX(-170%); }
+        100% { transform: translateX(-360%); }
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .lenya-docs-navigation-progress,
     .lenya-docs-navigation-status {
@@ -1479,6 +1510,7 @@
         background: #399a62;
         box-shadow: none;
         animation: none;
+        transform: none;
     }
 
     .lenya-docs-navigation-status > span,

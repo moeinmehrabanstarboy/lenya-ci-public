@@ -12401,3 +12401,18 @@ NaN
 - Implementation has not started; tests have not run. Registry updates are being committed first.
 - No PR, merge, rebase, cherry-pick or synchronization is authorized.
 - Dedicated checkpoint: `docs/docs-loading-experience/DEVELOPMENT_CHECKPOINT.md`.
+
+
+## Docs non-blocking loading experience — implementation slice — 2026-12-30
+
+- Work branch: feature/docs-nonblocking-loading; implementation commit: 9b79b994810b7d5899a10441de09ab21088a22eb.
+- Base development HEAD: b45f201d5e6fccb89501002454bf9d4166d5cb06. At this checkpoint, development had independently advanced to 8d1926e4032d54fe68547ce5e6aa6b07a80e73ed; no synchronization was performed. main remains 0339f608ea3055254128e7008210a1311838a14d.
+- Added Docs-only Inertia GET navigation feedback with a 160 ms delay, polite status, animated progress, a non-blocking current page, and cleanup. Feedback POSTs are excluded.
+- Added route-entry motion, RTL-aware progress movement, reduced-motion fallback and hover prefetch for article links.
+- Split lightweight article summaries from index-only full-text search records. Published definitions, summaries and Markdown file contents are cached for the catalog instance/request. Categories, related links, and previous/next navigation use compact summaries.
+- Article-show responses no longer send the unused full articles list or full-text search/body-text fields; the Docs index search contract remains intact.
+- Added backend, frontend and delayed browser regression coverage. The Docs browser workflow now runs on this branch and includes the focused contracts.
+- Files changed: DocsController, DocsCatalog, Docs layout/sidebar/index/show, Docs CSS, package.json, Docs feature/frontend/browser tests and the Docs browser workflow.
+- CI on implementation commit: Docs browser workflow 52793668770 was in progress; Composer/npm install completed, Playwright browser setup was in progress. Tests workflow 52793668773 was in progress. Security Audit 52793668928 was queued. Focused tests had not begun; no passing result is claimed.
+- Manual WAMP/browser acceptance is not available in this session. Next: poll exact-head CI, fix confirmed failures only, and record actual results.
+- No PR, merge, rebase, cherry-pick or synchronization is authorized. Keep development and main untouched.
