@@ -657,6 +657,89 @@ export default function DashboardLayoutBuilder({
         setDropTargetId(null);
     };
 
+    const clearPendingTouchActivation = (pointerId?: number) => {
+        const pending = touchActivationRef.current;
+        if (
+            !pending ||
+            (pointerId !== undefined && pending.pointerId !== pointerId)
+        ) {
+            return;
+        }
+
+        window.clearTimeout(pending.timer);
+        touchActivationRef.current = null;
+    };
+
+    const handleCardPointerDown = (
+        event: ReactPointerEvent<HTMLDivElement>,
+        id: DashboardWidgetId,
+    ) => {
+        if (event.pointerType !== 'touch' || saving) return;
+
+        if (
+            event.target instanceof Element &&
+            event.target.closest(
+                'button, a, input, textarea, select, [contenteditable="true"], [data-dashboard-layout-control]',
+            )
+        ) {
+            return;
+        }
+
+        clearPendingTouchActivation();
+        setTouchActiveWidgetId(null);
+
+        const activation = {
+            widgetId: id,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            timer: 0,
+            activated: false,
+        };
+        touchActivationRef.current = activation;
+        activation.timer = window.setTimeout(() => {
+            if (touchActivationRef.current?.pointerId !== event.pointerId) {
+                return;
+            }
+
+            activation.activated = true;
+            setTouchActiveWidgetId(id);
+            setStatusMessage(
+                translate(locale, 'dashboard.layout.touchControlsReady'),
+            );
+        }, 460);
+
+        event.currentTarget.setPointerCapture(event.pointerId);
+    };
+
+    const handleCardPointerMove = (
+        event: ReactPointerEvent<HTMLDivElement>,
+    ) => {
+        const pending = touchActivationRef.current;
+        if (
+            !pending ||
+            pending.pointerId !== event.pointerId ||
+            pending.activated
+        ) {
+            return;
+        }
+
+        if (
+            Math.hypot(
+                event.clientX - pending.startX,
+                event.clientY - pending.startY,
+            ) > 14
+        ) {
+            clearPendingTouchActivation(event.pointerId);
+        }
+    };
+
+    const handleCardPointerUp = (
+        event: ReactPointerEvent<HTMLDivElement>,
+    ) => {
+        clearPendingTouchActivation(event.pointerId);
+    };
+
     const handleDrop = (
         event: DragEvent<HTMLDivElement>,
         targetId: DashboardWidgetId,
@@ -801,9 +884,39 @@ export default function DashboardLayoutBuilder({
                                 ? ' dashboard-layout-item--resized'
                                 : '')
                         }
+                        role="group"
+                        tabIndex={0}
+                        aria-label={translate(
+                            locale,
+                            'dashboard.layout.widgetControls',
+                            { title: item.label },
+                        )}
+                        aria-keyshortcuts="ArrowUp ArrowDown"
                         data-dashboard-layout-widget={item.id}
+                        data-dashboard-layout-touch-active={touchActiveWidgetId === item.id ? 'true' : 'false'}
+                        onPointerDown={(event) =>
+                            handleCardPointerDown(event, item.id)
+                        }
+                        onPointerMove={handleCardPointerMove}
+                        onPointerUp={handleCardPointerUp}
+                        onPointerCancel={handleCardPointerUp}
+                        onContextMenu={(event) => {
+                            if (touchActiveWidgetId === item.id) {
+                                event.preventDefault();
+                            }
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.target !== event.currentTarget) return;
+                            if (event.key === 'ArrowUp') {
+                                event.preventDefault();
+                                moveBy(item.id, -1);
+                            } else if (event.key === 'ArrowDown') {
+                                event.preventDefault();
+                                moveBy(item.id, 1);
+                            }
+                        }}
                         onDragOver={(event) => {
-                            if (!editing || saving || !draggingId) return;
+                            if (saving || !draggingId) return;
                             event.preventDefault();
                             event.dataTransfer.dropEffect = 'move';
                             setDropTargetId(item.id);
@@ -812,11 +925,11 @@ export default function DashboardLayoutBuilder({
                             if (!saving) handleDrop(event, item.id);
                         }}
                     >
-                        {editing ? (
-                            <>
+                        <>
                                 <button
                                     type="button"
                                     className="dashboard-layout-width-handle"
+                                    data-dashboard-layout-control=""
                                     data-dashboard-layout-resize-handle=""
                                     disabled={saving}
                                     aria-pressed={item.span === 'half'}
@@ -854,6 +967,8 @@ export default function DashboardLayoutBuilder({
                                 <button
                                     type="button"
                                     className="dashboard-layout-drag-handle min-h-11 min-w-11"
+                                    data-dashboard-layout-control=""
+                                    aria-keyshortcuts="ArrowUp ArrowDown"
                                     draggable={!saving}
                                     disabled={saving}
                                     aria-label={translate(
@@ -861,6 +976,15 @@ export default function DashboardLayoutBuilder({
                                         'dashboard.layout.drag',
                                         { title: item.label },
                                     )}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'ArrowUp') {
+                                            event.preventDefault();
+                                            moveBy(item.id, -1);
+                                        } else if (event.key === 'ArrowDown') {
+                                            event.preventDefault();
+                                            moveBy(item.id, 1);
+                                        }
+                                    }}
                                     onPointerDown={(event) =>
                                         handleTouchDragStart(event, item.id)
                                     }
@@ -885,8 +1009,7 @@ export default function DashboardLayoutBuilder({
                                         <span />
                                     </span>
                                 </button>
-                            </>
-                        ) : null}
+                        </>}
                         {item.content}
                     </div>
                 ))}
