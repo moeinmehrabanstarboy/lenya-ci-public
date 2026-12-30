@@ -11,8 +11,8 @@ use App\Services\PlatformAdmin\RecordRetentionRunStatus;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
-use Illuminate\Support\Str;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -850,6 +850,4 @@ final class PlatformAdminCapacityMetricsTest extends TestCase
         $this->assertNull($queue['reserved_jobs']);
         $this->assertNull($queue['delayed_jobs']);
     }
-
-
 }
