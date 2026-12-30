@@ -270,10 +270,10 @@ export default function PublicPlans({
 
             <main
                 dir="rtl"
-                className="min-h-screen bg-background text-foreground"
+                className="lenya-public-plans min-h-screen bg-background text-foreground"
             >
                 <div className="mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6 lg:px-8">
-                    <header className="flex flex-wrap items-center justify-between gap-4">
+                    <header className="lenya-public-plans__header flex flex-wrap items-center justify-between gap-4">
                         <Link
                             href="/"
                             className="text-xl font-black tracking-tight"
@@ -305,7 +305,7 @@ export default function PublicPlans({
                         </div>
                     </header>
 
-                    <section className="relative mt-10 overflow-hidden rounded-[2rem] border bg-gradient-to-br from-primary/10 via-background to-emerald-500/5 px-5 py-10 sm:px-10 sm:py-14">
+                    <section className="lenya-public-plans__hero relative mt-10 overflow-hidden rounded-[2rem] border bg-gradient-to-br from-primary/10 via-background to-emerald-500/5 px-5 py-10 sm:px-10 sm:py-14">
                         <div className="relative z-10 max-w-3xl">
                             <div className="inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
                                 <Sparkles
@@ -408,7 +408,7 @@ export default function PublicPlans({
                             </div>
                         </div>
 
-                        <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                        <div className="lenya-public-plans__grid mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                             {plans.map((plan) => {
                                 const isPersonal = plan.code === 'personal';
                                 const isEnterprise = plan.code === 'enterprise';
@@ -529,8 +529,8 @@ export default function PublicPlans({
                                         key={plan.code}
                                         className={
                                             isGrowth
-                                                ? 'relative flex h-full flex-col overflow-hidden rounded-2xl border border-primary/50 bg-card shadow-md shadow-primary/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg'
-                                                : 'relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg'
+                                                ? 'lenya-public-plans__card lenya-public-plans__card--featured relative flex h-full flex-col overflow-hidden rounded-2xl border border-primary/50 bg-card shadow-md shadow-primary/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg'
+                                                : 'lenya-public-plans__card relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg'
                                         }
                                     >
                                         {isGrowth && (
@@ -910,7 +910,7 @@ export default function PublicPlans({
                                 مدیریت است.
                             </p>
                         </div>
-                        <div className="overflow-x-auto rounded-2xl border">
+                        <div className="lenya-public-plans__comparison overflow-x-auto rounded-2xl border">
                             <table className="w-full min-w-[880px] border-collapse text-right text-sm">
                                 <thead className="bg-muted/70">
                                     <tr>
@@ -977,7 +977,7 @@ export default function PublicPlans({
                             </h2>
                         </div>
                         <div className="grid gap-3 md:grid-cols-2">
-                            <details className="rounded-xl border p-4">
+                            <details className="lenya-public-plans__faq-item rounded-xl border p-4">
                                 <summary className="cursor-pointer font-semibold">
                                     آیا در پلن گران‌تر، ماژول‌های بیشتری دریافت
                                     می‌کنم؟
