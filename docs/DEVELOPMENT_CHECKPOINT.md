@@ -13418,3 +13418,14 @@ NaN
 - Latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`; it is untouched.
 - No PR was opened, no merge/rebase/cherry-pick was performed, and no deployment or database mutation occurred.
 - Next: poll the exact-head CI runs, resolve any evidence-backed failures, run frontend contracts/typecheck/build and browser acceptance on the local WAMP setup, and update this checkpoint with final results before any integration request.
+
+### Required-field indicator refinement — 2026-12-30
+
+- Follow-up source/test commit: `d7ee33ac657bce376778f8fbc69f040303c7f676`.
+- Reduced the animated dash from 14% to 10% of the input outline, so it remains clearly shorter than half the field width on compact and standard text controls. Updated the matching CSS contract assertion.
+- CI for the original implementation commit `05890813ab6675cc135a52e124c72ef9d0ce9fa6`:
+  - Security audit: **success** (run `52849179655`).
+  - Scanner browser workflow: **success** (run `52849179581`; auxiliary workflow).
+  - Full tests: **in progress** (run `52849179618`; its quality job was still running the full SQLite PHPUnit suite, before frontend contracts/build).
+  - MySQL operations: **in progress** (run `52849179572`; full MySQL Laravel suite active).
+- The above test runs were created for `058908...`, before this CSS/test-only refinement. No CI pass is claimed for branch HEAD `d7ee33...`; no local typecheck/build/browser validation was run in this connector session.
