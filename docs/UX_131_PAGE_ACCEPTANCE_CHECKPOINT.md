@@ -404,3 +404,15 @@
 - Earlier in-progress runs on preformatted SHA ac441f899469f976713d8a3ddbe42deab4fd93f6 are superseded and are not the current acceptance evidence. The old static-quality failure was corrected by formatting, not by weakening or removing any test.
 - Current development tip is 4c45d81812d023c8441f8f1936b227666c4663a9; the application/test code under test is 7cca65ccbab1c04dbd95e8736b09459908b91001. Protected main remains 0339f608ea3055254128e7008210a1311838a14d.
 - NEXT: inspect final UX131 artifact for keyboard focus issues and route-context failures; verify full Tests and MySQL workflows on 7cca65c. Keep manual screen-reader, focus-indicator visual review, and authenticated tenant/branch authorization checks explicitly open.
+
+
+## Native accessible-name collector enhancement — exact-head retest pending — 2026-12-30
+
+- The prior successful keyboard artifact (UX131 run 52674541434, artifact 18208998057) reported 131/131 keyboard smoke pages, 1,503 Tab stops, zero focus visibility failures, and zero route context failures. One blank accessibleText value was reported for the Login remember-me checkbox.
+- Source review confirmed the checkbox has a native associated Label via htmlFor="remember"; the collector had simply omitted HTMLButtonElement.labels. No accessibility defect was inferred from that blank telemetry. Login source label text is “مرا به خاطر بسپار”.
+- Harness commit e96b16e33c562d91084d686e44a71272dfbad533 now reads native associated labels, aria-labelledby text, descendant image alt names, and requires a non-empty accessible name on interactive native/ARIA controls. It emits keyboard_accessible_name_issue_targets and fails if this count is non-zero.
+- Added a contract test in d230faba21f6866d10af06afd48c531bad74b6a7 that checks native-label collection and the missing-name assertion remain present.
+- Formatter workflow run 52675662633 succeeded and created formatting-only commit 5d6780922a2bdcf0067f9277e89b248debfe316d. Security audit workflow_dispatch 52675765962 on this head succeeded.
+- Comment-only trigger commit 7c0706fb56806c4a87101105f72954853d615bd1 caused UX131 run 52675912497, currently active on the same formatted code; its latest recorded step was Install Chromium. It checks all 131 inventory rows using the updated harness.
+- Tests dispatch 52675757527 remains pending; MySQL 8.4 dispatch 52675761002 is in the full Laravel suite step after migrations succeeded. Their final results and MySQL rollback/reapply are not yet confirmed.
+- NEXT: inspect the new artifact; require 131 keyboard smoke pages and 0 keyboard accessible-name failures, 0 keyboard focus failures, 0 route context issues, 0 Axe violations, and no render/browser/overflow/blocked-request regressions. Confirm full Tests and MySQL results. Screen-reader and real authorization isolation remain manual gates.
