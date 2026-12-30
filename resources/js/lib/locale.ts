@@ -6747,7 +6747,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'settings.nav.profile':
             'Profile',
         'settings.nav.avatar': 'Choose avatar',
-        'settings.nav.security': 'Security',
+        'settings.nav.security':
+            'Security',
         'settings.nav.privacy': 'Privacy and data',
         'settings.nav.feedback': 'Product feedback',
         'settings.nav.appearance': 'Appearance',
