@@ -170,7 +170,11 @@ export default function FinancialAnalyticsPage() {
                         {props.policy.currency}
                     </p>
                     <Link
-                        href={'/workspaces/' + props.workspace.id + '/exchange-rates'}
+                        href={
+                            '/workspaces/' +
+                            props.workspace.id +
+                            '/exchange-rates'
+                        }
                         className="inline-flex text-sm text-primary hover:underline"
                     >
                         مدیریت نرخ‌های تبدیل ارز
@@ -297,14 +301,19 @@ export default function FinancialAnalyticsPage() {
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 دوره فعلی با بازه هم‌طول قبلی مقایسه شده است؛
-                                محاسبات برای هر ارز جداگانه انجام می‌شود و
-                                تبدیل ارزی ضمنی ندارد.
+                                محاسبات برای هر ارز جداگانه انجام می‌شود و تبدیل
+                                ارزی ضمنی ندارد.
                             </p>
                             <p className="text-xs text-muted-foreground">
-                                دوره قبل: {formatPersianDate(props.profitLoss.comparison.from)}
-                                {' '}تا{' '}
-                                {formatPersianDate(props.profitLoss.comparison.to)}
-                                {' '}· {props.profitLoss.comparison.periodDays} روز
+                                دوره قبل:{' '}
+                                {formatPersianDate(
+                                    props.profitLoss.comparison.from,
+                                )}{' '}
+                                تا{' '}
+                                {formatPersianDate(
+                                    props.profitLoss.comparison.to,
+                                )}{' '}
+                                · {props.profitLoss.comparison.periodDays} روز
                             </p>
                         </div>
                         <div className="overflow-x-auto">
@@ -324,20 +333,72 @@ export default function FinancialAnalyticsPage() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {props.profitLoss.comparison.byCurrency.map((row) => (
-                                        <tr key={row.currency} className="border-b">
-                                            <td className="p-2 font-medium">{row.currency}</td>
-                                            <td className="p-2 tabular-nums">{money(row.previousIncome, row.currency)}</td>
-                                            <td className="p-2 tabular-nums">{money(row.currentIncome, row.currency)}</td>
-                                            <td className="p-2 tabular-nums">{money(row.incomeChange, row.currency)}</td>
-                                            <td className="p-2 tabular-nums">{money(row.previousExpense, row.currency)}</td>
-                                            <td className="p-2 tabular-nums">{money(row.currentExpense, row.currency)}</td>
-                                            <td className="p-2 tabular-nums">{money(row.expenseChange, row.currency)}</td>
-                                            <td className="p-2 tabular-nums">{money(row.previousNet, row.currency)}</td>
-                                            <td className="p-2 tabular-nums">{money(row.currentNet, row.currency)}</td>
-                                            <td className="p-2 tabular-nums">{money(row.netChange, row.currency)}</td>
-                                        </tr>
-                                    ))}
+                                    {props.profitLoss.comparison.byCurrency.map(
+                                        (row) => (
+                                            <tr
+                                                key={row.currency}
+                                                className="border-b"
+                                            >
+                                                <td className="p-2 font-medium">
+                                                    {row.currency}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.previousIncome,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.currentIncome,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.incomeChange,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.previousExpense,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.currentExpense,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.expenseChange,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.previousNet,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.currentNet,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.netChange,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ),
+                                    )}
                                 </tbody>
                             </table>
                         </div>

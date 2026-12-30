@@ -145,7 +145,7 @@ void test('personal finance monthly chart includes year and accessible bar label
     assert.ok(
         source.includes("const monthKey = 'month.'") &&
             source.includes('function monthLabel'),
-            source.includes('t(monthKey)') &&
+        source.includes('t(monthKey)') &&
             source.includes("new Intl.NumberFormat('fa-IR').format(year)"),
         'Monthly Solar Hijri labels must include the Persian year and month name.',
     );

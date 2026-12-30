@@ -81,8 +81,12 @@ export default function StorePurchasePayments() {
     const [busy, setBusy] = useState<number | null>(null);
     const [reversing, setReversing] = useState<number | null>(null);
     const [paymentKeys, setPaymentKeys] = useState<Record<number, string>>({});
-    const [reversalKeys, setReversalKeys] = useState<Record<number, string>>({});
-    const [reversalReasons, setReversalReasons] = useState<Record<number, string>>({});
+    const [reversalKeys, setReversalKeys] = useState<Record<number, string>>(
+        {},
+    );
+    const [reversalReasons, setReversalReasons] = useState<
+        Record<number, string>
+    >({});
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const [paymentErrors, setPaymentErrors] = useState<
         Record<number, Record<string, string>>
@@ -210,7 +214,10 @@ export default function StorePurchasePayments() {
         }
 
         const idempotencyKey = paymentKeys[order.id] ?? requestKey();
-        setPaymentKeys((current) => ({ ...current, [order.id]: idempotencyKey }));
+        setPaymentKeys((current) => ({
+            ...current,
+            [order.id]: idempotencyKey,
+        }));
         setBusy(order.id);
         router.post(
             '/workspaces/' +
@@ -274,8 +281,6 @@ export default function StorePurchasePayments() {
         );
     }
 
-
-
     function reverse(order: PurchaseOrder, payment: Payment) {
         const reason = (reversalReasons[payment.id] ?? '').trim();
         if (reason.length < 5 || reversing !== null) {
@@ -284,7 +289,10 @@ export default function StorePurchasePayments() {
         }
 
         const idempotencyKey = reversalKeys[payment.id] ?? requestKey();
-        setReversalKeys((current) => ({ ...current, [payment.id]: idempotencyKey }));
+        setReversalKeys((current) => ({
+            ...current,
+            [payment.id]: idempotencyKey,
+        }));
         setReversing(payment.id);
         router.post(
             '/workspaces/' +
@@ -475,40 +483,87 @@ export default function StorePurchasePayments() {
                                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                                 <span>
                                                                     {payment.paidAt
-                                                                        ? new Date(payment.paidAt).toLocaleString('fa-IR')
+                                                                        ? new Date(
+                                                                              payment.paidAt,
+                                                                          ).toLocaleString(
+                                                                              'fa-IR',
+                                                                          )
                                                                         : '—'}
-                                                                    {payment.note ? ' · ' + payment.note : ''}
+                                                                    {payment.note
+                                                                        ? ' · ' +
+                                                                          payment.note
+                                                                        : ''}
                                                                 </span>
                                                                 <span className="font-medium tabular-nums">
-                                                                    {amountLabel(payment.amount, payment.currency)} · سند #{payment.ledgerEntryId}
+                                                                    {amountLabel(
+                                                                        payment.amount,
+                                                                        payment.currency,
+                                                                    )}{' '}
+                                                                    · سند #
+                                                                    {
+                                                                        payment.ledgerEntryId
+                                                                    }
                                                                 </span>
                                                             </div>
                                                             {payment.reversedAt ? (
                                                                 <div className="rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
-                                                                    برگشت‌شده در {new Date(payment.reversedAt).toLocaleString('fa-IR')}
+                                                                    برگشت‌شده در{' '}
+                                                                    {new Date(
+                                                                        payment.reversedAt,
+                                                                    ).toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}
                                                                     {payment.reversalJournalEntryId
-                                                                        ? ' · سند برگشت #' + payment.reversalJournalEntryId
+                                                                        ? ' · سند برگشت #' +
+                                                                          payment.reversalJournalEntryId
                                                                         : ''}
-                                                                    {payment.reversalReason ? ' · دلیل: ' + payment.reversalReason : ''}
+                                                                    {payment.reversalReason
+                                                                        ? ' · دلیل: ' +
+                                                                          payment.reversalReason
+                                                                        : ''}
                                                                 </div>
                                                             ) : props.canPay ? (
                                                                 <form
                                                                     className="grid gap-2 sm:grid-cols-[1fr_auto]"
-                                                                    onSubmit={(event) => {
+                                                                    onSubmit={(
+                                                                        event,
+                                                                    ) => {
                                                                         event.preventDefault();
-                                                                        reverse(order, payment);
+                                                                        reverse(
+                                                                            order,
+                                                                            payment,
+                                                                        );
                                                                     }}
                                                                 >
                                                                     <input
                                                                         required
-                                                                        minLength={5}
-                                                                        maxLength={500}
-                                                                        value={reversalReasons[payment.id] ?? ''}
-                                                                        onChange={(event) =>
-                                                                            setReversalReasons((current) => ({
-                                                                                ...current,
-                                                                                [payment.id]: event.target.value,
-                                                                            }))
+                                                                        minLength={
+                                                                            5
+                                                                        }
+                                                                        maxLength={
+                                                                            500
+                                                                        }
+                                                                        value={
+                                                                            reversalReasons[
+                                                                                payment
+                                                                                    .id
+                                                                            ] ??
+                                                                            ''
+                                                                        }
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            setReversalReasons(
+                                                                                (
+                                                                                    current,
+                                                                                ) => ({
+                                                                                    ...current,
+                                                                                    [payment.id]:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                }),
+                                                                            )
                                                                         }
                                                                         placeholder="دلیل برگشت پرداخت را بنویسید"
                                                                         className="h-9 rounded-md border bg-background px-3 text-xs"
@@ -516,9 +571,15 @@ export default function StorePurchasePayments() {
                                                                     <Button
                                                                         type="submit"
                                                                         variant="outline"
-                                                                        disabled={reversing !== null}
+                                                                        disabled={
+                                                                            reversing !==
+                                                                            null
+                                                                        }
                                                                     >
-                                                                        {reversing === payment.id ? 'در حال ثبت...' : 'برگشت پرداخت'}
+                                                                        {reversing ===
+                                                                        payment.id
+                                                                            ? 'در حال ثبت...'
+                                                                            : 'برگشت پرداخت'}
                                                                     </Button>
                                                                 </form>
                                                             ) : null}
@@ -919,8 +980,12 @@ export default function StorePurchasePayments() {
                     </section>
                 )}
                 <p className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                    پرداخت‌های ثبت‌شده، خروج وجه را در دفترکل مشترک ثبت می‌کنند. برگشت پرداخت نیز با سند معکوس جداگانه ثبت می‌شود؛ سابقه اصلی حذف نمی‌شود و مانده پرداخت سفارش دوباره محاسبه می‌شود.
-                    مبلغ بدهی حسابداری تأمین‌کننده یا ثبت خودکار فاکتور خرید در دفترکل در قرارداد فعلی هسته مالی وجود ندارد؛ مانده این صفحه صرفاً مانده پرداخت سفارش عملیاتی است.
+                    پرداخت‌های ثبت‌شده، خروج وجه را در دفترکل مشترک ثبت می‌کنند.
+                    برگشت پرداخت نیز با سند معکوس جداگانه ثبت می‌شود؛ سابقه اصلی
+                    حذف نمی‌شود و مانده پرداخت سفارش دوباره محاسبه می‌شود. مبلغ
+                    بدهی حسابداری تأمین‌کننده یا ثبت خودکار فاکتور خرید در دفترکل
+                    در قرارداد فعلی هسته مالی وجود ندارد؛ مانده این صفحه صرفاً
+                    مانده پرداخت سفارش عملیاتی است.
                 </p>
             </div>
         </>

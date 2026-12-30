@@ -1598,8 +1598,11 @@ export default function OperationsLivePage({
     );
     const [processing, setProcessing] = useState(false);
     const processingRef = useRef(false);
-    const [discountApprovalReasons, setDiscountApprovalReasons] = useState<Record<number, string>>({});
-    const [purchaseRefundReversalReasons, setPurchaseRefundReversalReasons] = useState<Record<number, string>>({});
+    const [discountApprovalReasons, setDiscountApprovalReasons] = useState<
+        Record<number, string>
+    >({});
+    const [purchaseRefundReversalReasons, setPurchaseRefundReversalReasons] =
+        useState<Record<number, string>>({});
     const cashMovementAttemptsRef = useRef<Record<string, string>>({});
     const cashMovementStorageKeyRef = useRef<string | null>(null);
     const val = (name: string, fallback = '') => values[name] ?? fallback;
@@ -3485,22 +3488,56 @@ export default function OperationsLivePage({
             /^\/sales\/\d+\/discount-approvals$/.test(path) &&
             (canManage || canManageFinancials);
         const purchaseRefundReversalWrite =
-            /^\/purchasing\/\d+\/returns\/\d+\/cash-refund\/reverse$/.test(path) &&
-            canManageFinancials;
+            /^\/purchasing\/\d+\/returns\/\d+\/cash-refund\/reverse$/.test(
+                path,
+            ) && canManageFinancials;
         const featureKey = [
-            [path.startsWith('/inventory/adjustments'), 'operations.inventory.adjustment'],
-            [path.startsWith('/inventory/transfers'), 'operations.inventory.transfer'],
-            [path.startsWith('/inventory/stocktakes'), 'operations.inventory.stocktake'],
-            [path.startsWith('/purchasing/') && path.endsWith('/receipts'), 'operations.purchase.receive'],
-            [path.startsWith('/purchasing/') && path.endsWith('/returns'), 'operations.purchase.return'],
-            [path.startsWith('/sales/') && path.endsWith('/returns'), 'operations.sale.return'],
-            [path.startsWith('/sales/') && path.endsWith('/post'), 'operations.sale.finalize'],
-            [path.startsWith('/pos/sales/') && path.endsWith('/post'), 'operations.pos.finalize'],
+            [
+                path.startsWith('/inventory/adjustments'),
+                'operations.inventory.adjustment',
+            ],
+            [
+                path.startsWith('/inventory/transfers'),
+                'operations.inventory.transfer',
+            ],
+            [
+                path.startsWith('/inventory/stocktakes'),
+                'operations.inventory.stocktake',
+            ],
+            [
+                path.startsWith('/purchasing/') && path.endsWith('/receipts'),
+                'operations.purchase.receive',
+            ],
+            [
+                path.startsWith('/purchasing/') && path.endsWith('/returns'),
+                'operations.purchase.return',
+            ],
+            [
+                path.startsWith('/sales/') && path.endsWith('/returns'),
+                'operations.sale.return',
+            ],
+            [
+                path.startsWith('/sales/') && path.endsWith('/post'),
+                'operations.sale.finalize',
+            ],
+            [
+                path.startsWith('/pos/sales/') && path.endsWith('/post'),
+                'operations.pos.finalize',
+            ],
             [path === '/cash-register/shifts', 'operations.cash.shift.open'],
-            [path.startsWith('/cash-register/shifts/') && path.endsWith('/movements'), 'operations.cash.shift.movement'],
-            [path.startsWith('/cash-register/shifts/') && path.endsWith('/close'), 'operations.cash.shift.close'],
+            [
+                path.startsWith('/cash-register/shifts/') &&
+                    path.endsWith('/movements'),
+                'operations.cash.shift.movement',
+            ],
+            [
+                path.startsWith('/cash-register/shifts/') &&
+                    path.endsWith('/close'),
+                'operations.cash.shift.close',
+            ],
         ].find(([matches]) => matches)?.[1] as string | undefined;
-        const cashRegisterWrite = section === 'cash-register' && canManageFinancials;
+        const cashRegisterWrite =
+            section === 'cash-register' && canManageFinancials;
         const allowed =
             canManage ||
             (inventoryWrite && canManageInventory) ||
@@ -9482,22 +9519,49 @@ export default function OperationsLivePage({
                                                                 ) => {
                                                                     const selectedPayable =
                                                                         supplierPayables.find(
-                                                                            (payable) =>
-                                                                                Number(payable.id) ===
-                                                                                Number(val(`purchase_return_credit_note_payable_${row.id}`)),
+                                                                            (
+                                                                                payable,
+                                                                            ) =>
+                                                                                Number(
+                                                                                    payable.id,
+                                                                                ) ===
+                                                                                Number(
+                                                                                    val(
+                                                                                        `purchase_return_credit_note_payable_${row.id}`,
+                                                                                    ),
+                                                                                ),
                                                                         );
-                                                                    const selectedReceiptItem = rows(
-                                                                        selectedPayable?.receiptItems,
-                                                                    ).find(
-                                                                        (receiptItem) =>
-                                                                            Number(receiptItem.orderItemId) === Number(line.id),
-                                                                    );
-                                                                    const available = selectedPayable
-                                                                        ? scalarString(selectedReceiptItem?.remainingQuantity ?? '0.0000')
-                                                                        : (remainingDecimalAmount(
-                                                                              scalarString(line.received_quantity ?? '0'),
-                                                                              scalarString(line.returned_quantity ?? '0'),
-                                                                          ) ?? '0.0000');
+                                                                    const selectedReceiptItem =
+                                                                        rows(
+                                                                            selectedPayable?.receiptItems,
+                                                                        ).find(
+                                                                            (
+                                                                                receiptItem,
+                                                                            ) =>
+                                                                                Number(
+                                                                                    receiptItem.orderItemId,
+                                                                                ) ===
+                                                                                Number(
+                                                                                    line.id,
+                                                                                ),
+                                                                        );
+                                                                    const available =
+                                                                        selectedPayable
+                                                                            ? scalarString(
+                                                                                  selectedReceiptItem?.remainingQuantity ??
+                                                                                      '0.0000',
+                                                                              )
+                                                                            : (remainingDecimalAmount(
+                                                                                  scalarString(
+                                                                                      line.received_quantity ??
+                                                                                          '0',
+                                                                                  ),
+                                                                                  scalarString(
+                                                                                      line.returned_quantity ??
+                                                                                          '0',
+                                                                                  ),
+                                                                              ) ??
+                                                                              '0.0000');
                                                                     const field = `purchase_return_quantity_${row.id}_${line.id}`;
                                                                     const validationField =
                                                                         'operations.purchase-return.' +
@@ -10258,32 +10322,76 @@ export default function OperationsLivePage({
 
                                                                 const selectedPayableForAllocation =
                                                                     supplierPayables.find(
-                                                                        (payable) =>
-                                                                            Number(payable.id) ===
-                                                                            Number(val(`purchase_return_credit_note_payable_${row.id}`)),
+                                                                        (
+                                                                            payable,
+                                                                        ) =>
+                                                                            Number(
+                                                                                payable.id,
+                                                                            ) ===
+                                                                            Number(
+                                                                                val(
+                                                                                    `purchase_return_credit_note_payable_${row.id}`,
+                                                                                ),
+                                                                            ),
                                                                     );
-                                                                const selections = orderLines(row.id).map((line) => {
-                                                                    const receiptItem = rows(
-                                                                        selectedPayableForAllocation?.receiptItems,
-                                                                    ).find(
-                                                                        (candidate) =>
-                                                                            Number(candidate.orderItemId) === Number(line.id),
+                                                                const selections =
+                                                                    orderLines(
+                                                                        row.id,
+                                                                    ).map(
+                                                                        (
+                                                                            line,
+                                                                        ) => {
+                                                                            const receiptItem =
+                                                                                rows(
+                                                                                    selectedPayableForAllocation?.receiptItems,
+                                                                                ).find(
+                                                                                    (
+                                                                                        candidate,
+                                                                                    ) =>
+                                                                                        Number(
+                                                                                            candidate.orderItemId,
+                                                                                        ) ===
+                                                                                        Number(
+                                                                                            line.id,
+                                                                                        ),
+                                                                                );
+                                                                            const available =
+                                                                                selectedPayableForAllocation
+                                                                                    ? scalarString(
+                                                                                          receiptItem?.remainingQuantity ??
+                                                                                              '0.0000',
+                                                                                      )
+                                                                                    : (remainingDecimalAmount(
+                                                                                          scalarString(
+                                                                                              line.received_quantity ??
+                                                                                                  '0',
+                                                                                          ),
+                                                                                          scalarString(
+                                                                                              line.returned_quantity ??
+                                                                                                  '0',
+                                                                                          ),
+                                                                                      ) ??
+                                                                                      '0.0000');
+                                                                            return {
+                                                                                order_item_id:
+                                                                                    Number(
+                                                                                        line.id,
+                                                                                    ),
+                                                                                purchase_receipt_item_id:
+                                                                                    receiptItem
+                                                                                        ? Number(
+                                                                                              receiptItem.purchaseReceiptItemId,
+                                                                                          )
+                                                                                        : null,
+                                                                                quantity:
+                                                                                    val(
+                                                                                        `purchase_return_quantity_${row.id}_${line.id}`,
+                                                                                        available,
+                                                                                    ).trim(),
+                                                                                available,
+                                                                            };
+                                                                        },
                                                                     );
-                                                                    const available = selectedPayableForAllocation
-                                                                        ? scalarString(receiptItem?.remainingQuantity ?? '0.0000')
-                                                                        : (remainingDecimalAmount(
-                                                                              scalarString(line.received_quantity ?? '0'),
-                                                                              scalarString(line.returned_quantity ?? '0'),
-                                                                          ) ?? '0.0000');
-                                                                    return {
-                                                                        order_item_id: Number(line.id),
-                                                                        purchase_receipt_item_id: receiptItem
-                                                                            ? Number(receiptItem.purchaseReceiptItemId)
-                                                                            : null,
-                                                                        quantity: val(`purchase_return_quantity_${row.id}_${line.id}`, available).trim(),
-                                                                        available,
-                                                                    };
-                                                                });
                                                                 if (
                                                                     selections.some(
                                                                         (
@@ -10360,25 +10468,54 @@ export default function OperationsLivePage({
                                                                     val(
                                                                         `purchase_return_account_${row.id}`,
                                                                     );
-                                                                const supplierCreditNotePayableId = val(
-                                                                    `purchase_return_credit_note_payable_${row.id}`,
-                                                                ).trim();
-                                                                if (refundAmount && supplierCreditNotePayableId) {
-                                                                    setFeedbackType('alert');
-                                                                    setFeedback('بازپرداخت نقدی و اعتبار تأمین‌کننده دو مسیر جدا هستند؛ یکی را انتخاب کنید.');
+                                                                const supplierCreditNotePayableId =
+                                                                    val(
+                                                                        `purchase_return_credit_note_payable_${row.id}`,
+                                                                    ).trim();
+                                                                if (
+                                                                    refundAmount &&
+                                                                    supplierCreditNotePayableId
+                                                                ) {
+                                                                    setFeedbackType(
+                                                                        'alert',
+                                                                    );
+                                                                    setFeedback(
+                                                                        'بازپرداخت نقدی و اعتبار تأمین‌کننده دو مسیر جدا هستند؛ یکی را انتخاب کنید.',
+                                                                    );
                                                                     return;
                                                                 }
                                                                 if (
                                                                     supplierCreditNotePayableId &&
                                                                     !supplierPayables.some(
-                                                                        (payable) =>
-                                                                            Number(payable.id) === Number(supplierCreditNotePayableId) &&
-                                                                            Number(payable.purchaseOrderId) === Number(row.id) &&
-                                                                            String(payable.currency).toUpperCase() === String(row.currency).toUpperCase(),
+                                                                        (
+                                                                            payable,
+                                                                        ) =>
+                                                                            Number(
+                                                                                payable.id,
+                                                                            ) ===
+                                                                                Number(
+                                                                                    supplierCreditNotePayableId,
+                                                                                ) &&
+                                                                            Number(
+                                                                                payable.purchaseOrderId,
+                                                                            ) ===
+                                                                                Number(
+                                                                                    row.id,
+                                                                                ) &&
+                                                                            String(
+                                                                                payable.currency,
+                                                                            ).toUpperCase() ===
+                                                                                String(
+                                                                                    row.currency,
+                                                                                ).toUpperCase(),
                                                                     )
                                                                 ) {
-                                                                    setFeedbackType('alert');
-                                                                    setFeedback('سند پرداختنی انتخاب‌شده برای این سفارش یا ارز قابل استفاده نیست.');
+                                                                    setFeedbackType(
+                                                                        'alert',
+                                                                    );
+                                                                    setFeedback(
+                                                                        'سند پرداختنی انتخاب‌شده برای این سفارش یا ارز قابل استفاده نیست.',
+                                                                    );
                                                                     return;
                                                                 }
                                                                 const supplierCreditNotePayableId =
@@ -10408,7 +10545,9 @@ export default function OperationsLivePage({
                                                                     setFeedbackType(
                                                                         'alert',
                                                                     );
-                                                                    setFeedback('برای ثبت بازپرداخت نقدی، مبلغ مثبت و حساب نقدی/بانکی هم‌ارز ارز مبنا را انتخاب کنید.');
+                                                                    setFeedback(
+                                                                        'برای ثبت بازپرداخت نقدی، مبلغ مثبت و حساب نقدی/بانکی هم‌ارز ارز مبنا را انتخاب کنید.',
+                                                                    );
                                                                     return;
                                                                 }
                                                                 if (
@@ -10428,9 +10567,14 @@ export default function OperationsLivePage({
                                                                                 `purchase_return_reason_${row.id}`,
                                                                             ).trim(),
                                                                             items: lines,
-                                                                             ...(supplierCreditNotePayableId
-                                                                                 ? { supplier_credit_note_payable_id: Number(supplierCreditNotePayableId) }
-                                                                                 : {}),
+                                                                            ...(supplierCreditNotePayableId
+                                                                                ? {
+                                                                                      supplier_credit_note_payable_id:
+                                                                                          Number(
+                                                                                              supplierCreditNotePayableId,
+                                                                                          ),
+                                                                                  }
+                                                                                : {}),
                                                                             ...(refundAmount
                                                                                 ? {
                                                                                       refund_amount:
@@ -11216,7 +11360,9 @@ export default function OperationsLivePage({
                                                                     setFeedbackType(
                                                                         'alert',
                                                                     );
-                                                                    setFeedback('برای بازپرداخت نقدی، مبلغ مثبت و حساب پرداخت را کامل کنید.');
+                                                                    setFeedback(
+                                                                        'برای بازپرداخت نقدی، مبلغ مثبت و حساب پرداخت را کامل کنید.',
+                                                                    );
                                                                     return;
                                                                 }
                                                                 if (
@@ -11604,7 +11750,10 @@ export default function OperationsLivePage({
                                 value={props.workspace.currency}
                                 onChange={() => undefined}
                                 readOnly
-                                error={cashFieldError('cash.movement.currency', 'currency')}
+                                error={cashFieldError(
+                                    'cash.movement.currency',
+                                    'currency',
+                                )}
                                 describedBy="cash-movement-hint"
                             />
                             <SelectField
@@ -11709,7 +11858,8 @@ export default function OperationsLivePage({
                                         key: 'closing_amount',
                                         label: 'موجودی شمارش‌شده',
                                         render: (row) =>
-                                            row.closing_amount === null || row.closing_amount === undefined
+                                            row.closing_amount === null ||
+                                            row.closing_amount === undefined
                                                 ? '—'
                                                 : `${display(row.closing_amount)} ${display(row.closing_currency)}`,
                                     },
@@ -11717,7 +11867,10 @@ export default function OperationsLivePage({
                                         key: 'expected_closing_amount',
                                         label: 'موجودی مورد انتظار',
                                         render: (row) =>
-                                            row.expected_closing_amount === null || row.expected_closing_amount === undefined
+                                            row.expected_closing_amount ===
+                                                null ||
+                                            row.expected_closing_amount ===
+                                                undefined
                                                 ? '—'
                                                 : `${display(row.expected_closing_amount)} ${display(row.closing_currency)}`,
                                     },
@@ -11725,11 +11878,17 @@ export default function OperationsLivePage({
                                         key: 'closing_difference_amount',
                                         label: 'اختلاف شمارش',
                                         render: (row) =>
-                                            row.closing_difference_amount === null || row.closing_difference_amount === undefined
+                                            row.closing_difference_amount ===
+                                                null ||
+                                            row.closing_difference_amount ===
+                                                undefined
                                                 ? '—'
                                                 : `${display(row.closing_difference_amount)} ${display(row.closing_currency)}`,
                                     },
-                                    { key: 'discrepancy_reason', label: 'دلیل مغایرت' },
+                                    {
+                                        key: 'discrepancy_reason',
+                                        label: 'دلیل مغایرت',
+                                    },
                                     {
                                         key: 'actions',
                                         label: 'عملیات',
@@ -11797,12 +11956,24 @@ export default function OperationsLivePage({
                                                             )}
                                                         />
                                                         <label className="grid gap-1 text-xs text-muted-foreground">
-                                                            دلیل اختلاف (در صورت مغایرت)
+                                                            دلیل اختلاف (در صورت
+                                                            مغایرت)
                                                             <Input
                                                                 aria-label="دلیل اختلاف موجودی صندوق"
-                                                                value={val(`close_reason_${row.id}`)}
+                                                                value={val(
+                                                                    `close_reason_${row.id}`,
+                                                                )}
                                                                 maxLength={500}
-                                                                onChange={(event) => set(`close_reason_${row.id}`, event.target.value)}
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    set(
+                                                                        `close_reason_${row.id}`,
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                    )
+                                                                }
                                                             />
                                                         </label>
                                                     </div>

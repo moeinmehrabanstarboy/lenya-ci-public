@@ -124,7 +124,11 @@ export default function WebhooksIndex({
                         </p>
                     </div>
                     <Link
-                        href={'/workspaces/' + workspace.id + '/integrations/health'}
+                        href={
+                            '/workspaces/' +
+                            workspace.id +
+                            '/integrations/health'
+                        }
                         className="inline-flex items-center rounded-lg border px-3 py-2 text-sm hover:bg-muted"
                     >
                         سلامت یکپارچگی‌ها
