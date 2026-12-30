@@ -76,5 +76,9 @@ void test('Growth media library atomically stores a bounded multiple-file batch 
     );
     assert.ok(articleEditor.includes('setInlineUploadProgress'));
     assert.ok(articleEditor.includes(': file.name;'));
-    assert.ok(articleEditor.includes('setPendingInlineFiles(supported.slice(index + 1))'));
+    assert.ok(
+        articleEditor.includes(
+            'setPendingInlineFiles(supported.slice(index + 1))',
+        ),
+    );
 });
