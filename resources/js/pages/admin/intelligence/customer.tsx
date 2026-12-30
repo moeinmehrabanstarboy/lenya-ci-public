@@ -98,8 +98,8 @@ type Props = {
         subscriptions: Subscription[];
         workspaces: Workspace[];
         recent_activity: ActivityItem[];
-        analytics_consent: boolean;
-        feature_usage_status: 'partial' | 'consent_required';
+        analytics_tracking_enabled: boolean;
+        feature_usage_status: 'partial';
         feature_usage_summary: {
             total_recorded_uses: number;
             known_feature_uses: number;
@@ -412,13 +412,13 @@ export default function IntelligenceCustomerProfile({
                             <h3>{translate(locale, 'adminIntelligence.customer.featureAdoption')}</h3>
                         </div>
                         <span className="intelligence-panel-caption">
-                            {data.analytics_consent
+                            {data.analytics_tracking_enabled
                                 ? translate(locale, 'adminIntelligence.customer.recordedUses', { count: number(data.feature_usage_summary.total_recorded_uses, locale) })
                                 : translate(locale, 'adminIntelligence.customer.analyticsDisabled')}
                         </span>
                     </div>
 
-                    {!data.analytics_consent ? (
+                    {!data.analytics_tracking_enabled ? (
                         <div className="intelligence-empty-inline">
                             {translate(locale, 'adminIntelligence.customer.consentRequired')}
                         </div>

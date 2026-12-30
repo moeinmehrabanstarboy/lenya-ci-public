@@ -39,7 +39,7 @@ final class PlatformIntelligenceMetrics
         return [
             'status' => $summary['events'] > 0 ? 'available' : 'insufficient_data',
             'summary' => $summary,
-            'event_breakdown' => $this->consentedEvents()
+            'event_breakdown' => $this->trackedEvents()
                 ->whereBetween('occurred_at', [$from, $to])
                 ->select('event_name')
                 ->selectRaw('COUNT(*) as total')
@@ -70,8 +70,8 @@ final class PlatformIntelligenceMetrics
             $cohort = 'all';
         }
 
-        // Activity is always measured from consented events in the selected window.
-        $activity = $this->consentedEvents()
+        // Activity is measured from allowlisted structured events for enabled accounts.
+        $activity = $this->trackedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->select('user_id')
             ->selectRaw('COUNT(*) as event_count, MAX(occurred_at) as last_active_at')
@@ -95,11 +95,10 @@ final class PlatformIntelligenceMetrics
         $newUsers = (clone $enabledUsers)
             ->whereBetween('created_at', [$from, $to])
             ->count();
-        $consentedUsers = (clone $enabledUsers)
-            ->whereNotNull('intelligence_analytics_consent_at')
-            ->count();
+        // Every enabled account participates in automatic product-usage collection.
+        $consentedUsers = $totalUsers;
 
-        $activeUsers = $this->consentedEvents()
+        $activeUsers = $this->trackedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->whereNotNull('user_id')
             ->whereExists(function ($query): void {
@@ -130,7 +129,8 @@ final class PlatformIntelligenceMetrics
         match ($cohort) {
             'new' => $query->whereBetween('users.created_at', [$from, $to]),
             'active' => $query->whereNotNull('activity.last_active_at'),
-            'consented' => $query->whereNotNull('users.intelligence_analytics_consent_at'),
+            // Legacy report key retained for saved URLs; collection applies to all enabled accounts.
+            'consented' => null,
             default => null,
         };
 
@@ -179,7 +179,7 @@ final class PlatformIntelligenceMetrics
             'activity_status' => $activeUsers > 0 ? 'available' : 'insufficient_data',
             'customers' => $customers,
             'limit' => 50,
-            'measurement_note' => 'Cohorts overlap. Active users are counted only from consented events in the selected date range; no observed event is not evidence of non-use.',
+            'measurement_note' => 'Cohorts overlap. Active users are counted from automatically collected allowlisted events in the selected date range; no observed event is not evidence of non-use.',
         ];
     }
 
@@ -212,7 +212,7 @@ final class PlatformIntelligenceMetrics
     }
 
     /**
-     * Current business workspace profiles with active, analytics-consenting members.
+     * Current business workspace profiles with active, enabled members.
      * Workspace identity and member identity are intentionally omitted.
      *
      * @return list<array{profile_id: string, workspaces: int, consenting_members: int}>
@@ -232,7 +232,6 @@ final class PlatformIntelligenceMetrics
             })
             ->join('users as consenting_users', function ($join): void {
                 $join->on('consenting_users.id', '=', 'workspace_memberships.user_id')
-                    ->whereNotNull('consenting_users.intelligence_analytics_consent_at')
                     ->whereNull('consenting_users.disabled_at');
             })
             ->where('workspaces.type', 'business')
@@ -263,7 +262,7 @@ final class PlatformIntelligenceMetrics
             'status' => $modules === [] && $features === [] ? 'insufficient_data' : 'available',
             'modules' => $modules,
             'feature_usage' => $features,
-            'tracked_events' => $this->consentedEvents()
+            'tracked_events' => $this->trackedEvents()
                 ->whereBetween('occurred_at', [$from, $to])
                 ->count(),
             'measurement_note' => 'بازدید ماژول‌ها و استفاده از قابلیت‌های ساختاریافته جداگانه شمرده می‌شوند. تکمیل گردش‌کار هنوز به همه ماژول‌ها متصل نشده است.',
@@ -274,7 +273,7 @@ final class PlatformIntelligenceMetrics
     {
         $windowFrom = $to->subDays(29)->startOfDay();
 
-        $activity = $this->consentedEvents()
+        $activity = $this->trackedEvents()
             ->whereBetween('occurred_at', [$windowFrom, $to])
             ->whereNotNull('user_id')
             ->select('user_id')
@@ -307,7 +306,6 @@ final class PlatformIntelligenceMetrics
             ->leftJoinSub($activeSubscriptions, 'subscription_stats', 'subscription_stats.user_id', '=', 'users.id')
             ->leftJoinSub($activeWorkspaces, 'workspace_stats', 'workspace_stats.user_id', '=', 'users.id')
             ->whereNull('users.disabled_at')
-            ->whereNotNull('users.intelligence_analytics_consent_at')
             ->select([
                 'users.id',
                 'users.name',
@@ -415,7 +413,7 @@ final class PlatformIntelligenceMetrics
 
     public function opportunities(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $moduleViews = $this->consentedEvents()
+        $moduleViews = $this->trackedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->where('event_name', 'module.viewed')
             ->whereNotNull('workspace_id')
@@ -438,7 +436,7 @@ final class PlatformIntelligenceMetrics
             })
             ->join('users as consenting_users', function ($join): void {
                 $join->on('consenting_users.id', '=', 'workspace_memberships.user_id')
-                    ->whereNotNull('consenting_users.intelligence_analytics_consent_at');
+                    ->whereNull('consenting_users.disabled_at');
             })
             ->join('subscriptions as subscriptions', function ($join) use ($to): void {
                 $join->on('subscriptions.tenant_id', '=', 'workspaces.tenant_id')
@@ -940,7 +938,7 @@ final class PlatformIntelligenceMetrics
         $user = DB::table('users')
             ->where('id', $userId)
             ->whereNull('disabled_at')
-            ->first(['id', 'name', 'email', 'created_at', 'intelligence_analytics_consent_at']);
+            ->first(['id', 'name', 'email', 'created_at']);
 
         abort_unless($user !== null, 404);
 
@@ -1104,12 +1102,12 @@ final class PlatformIntelligenceMetrics
             'cancel_at_period_end' => (bool) $tenant->cancel_at_period_end,
         ])->all();
 
-        $activity = $this->consentedEvents()
+        $activity = $this->trackedEvents()
             ->where('user_id', $userId)
             ->selectRaw('COUNT(*) as event_count, MAX(occurred_at) as last_active_at')
             ->first();
 
-        $recentActivity = $this->consentedEvents()
+        $recentActivity = $this->trackedEvents()
             ->where('user_id', $userId)
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
@@ -1122,50 +1120,43 @@ final class PlatformIntelligenceMetrics
                 'occurred_at' => (string) $event->occurred_at,
             ])->all();
 
-        $analyticsConsentEnabled = $user->intelligence_analytics_consent_at !== null;
-        $featureEvents = $analyticsConsentEnabled
-            ? $this->consentedEvents()
-                ->where('user_id', $userId)
-                ->where('event_name', 'feature.used')
-                ->whereNotNull('feature_key')
-                ->select('feature_key')
-                ->selectRaw('MAX(module) as module, COUNT(*) as uses, MIN(occurred_at) as first_used_at, MAX(occurred_at) as last_used_at')
-                ->groupBy('feature_key')
-                ->get()
-                ->keyBy('feature_key')
-            : collect();
+        $featureEvents = $this->trackedEvents()
+            ->where('user_id', $userId)
+            ->where('event_name', 'feature.used')
+            ->whereNotNull('feature_key')
+            ->select('feature_key')
+            ->selectRaw('MAX(module) as module, COUNT(*) as uses, MIN(occurred_at) as first_used_at, MAX(occurred_at) as last_used_at')
+            ->groupBy('feature_key')
+            ->get()
+            ->keyBy('feature_key');
 
         $catalogKeys = PlatformFeatureCatalog::keys();
-        $featureUsage = $analyticsConsentEnabled
-            ? collect(PlatformFeatureCatalog::all())->map(function (array $feature) use ($featureEvents): array {
-                $event = $featureEvents->get($feature['key']);
-                $uses = (int) ($event->uses ?? 0);
+        $featureUsage = collect(PlatformFeatureCatalog::all())->map(function (array $feature) use ($featureEvents): array {
+            $event = $featureEvents->get($feature['key']);
+            $uses = (int) ($event->uses ?? 0);
 
-                return [
-                    'feature_key' => $feature['key'],
-                    'label' => $feature['label'],
-                    'module' => (string) ($event->module ?? $feature['module']),
-                    'uses' => $uses,
-                    'first_used_at' => $event?->first_used_at,
-                    'last_used_at' => $event?->last_used_at,
-                    'status' => $uses > 0 ? 'used' : 'not_observed',
-                ];
-            })->all()
-            : [];
+            return [
+                'feature_key' => $feature['key'],
+                'label' => $feature['label'],
+                'module' => (string) ($event->module ?? $feature['module']),
+                'uses' => $uses,
+                'first_used_at' => $event?->first_used_at,
+                'last_used_at' => $event?->last_used_at,
+                'status' => $uses > 0 ? 'used' : 'not_observed',
+            ];
+        })->all();
 
-        $unknownFeatures = $analyticsConsentEnabled
-            ? $featureEvents
-                ->reject(static fn (object $event): bool => in_array((string) $event->feature_key, $catalogKeys, true))
-                ->map(static fn (object $event): array => [
-                    'feature_key' => (string) $event->feature_key,
-                    'module' => $event->module,
-                    'uses' => (int) $event->uses,
-                    'first_used_at' => $event->first_used_at,
-                    'last_used_at' => $event->last_used_at,
-                ])
-                ->values()
-                ->all()
-            : [];
+        $unknownFeatures = $featureEvents
+            ->reject(static fn (object $event): bool => in_array((string) $event->feature_key, $catalogKeys, true))
+            ->map(static fn (object $event): array => [
+                'feature_key' => (string) $event->feature_key,
+                'module' => $event->module,
+                'uses' => (int) $event->uses,
+                'first_used_at' => $event->first_used_at,
+                'last_used_at' => $event->last_used_at,
+            ])
+            ->values()
+            ->all();
 
         $knownFeatureUses = (int) collect($featureUsage)->sum('uses');
         $totalRecordedFeatureUses = (int) $featureEvents->sum(static fn (object $event): int => (int) $event->uses);
@@ -1190,8 +1181,8 @@ final class PlatformIntelligenceMetrics
                     true,
                 ),
             ],
-            'analytics_consent' => $analyticsConsentEnabled,
-            'feature_usage_status' => $analyticsConsentEnabled ? 'partial' : 'consent_required',
+            'analytics_tracking_enabled' => true,
+            'feature_usage_status' => 'partial',
             'feature_usage_summary' => [
                 'total_recorded_uses' => $totalRecordedFeatureUses,
                 'known_feature_uses' => $knownFeatureUses,
@@ -1217,7 +1208,7 @@ final class PlatformIntelligenceMetrics
 
     private function eventSummary(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $row = $this->consentedEvents()
+        $row = $this->trackedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->selectRaw('COUNT(*) as events')
             ->selectRaw('COUNT(DISTINCT user_id) as active_users')
@@ -1233,7 +1224,7 @@ final class PlatformIntelligenceMetrics
 
     private function moduleBreakdown(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return $this->consentedEvents()
+        return $this->trackedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->where('event_name', 'module.viewed')
             ->whereNotNull('module')
@@ -1255,7 +1246,7 @@ final class PlatformIntelligenceMetrics
      */
     private function featureBreakdown(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return $this->consentedEvents()
+        return $this->trackedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->where('event_name', 'feature.used')
             ->whereNotNull('feature_key')
@@ -1287,7 +1278,7 @@ final class PlatformIntelligenceMetrics
             ->groupByRaw('DATE(created_at)')
             ->pluck('total', 'day');
 
-        $activeUsers = $this->consentedEvents()
+        $activeUsers = $this->trackedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->whereNotNull('user_id')
             ->whereExists(function ($query): void {
@@ -1315,7 +1306,7 @@ final class PlatformIntelligenceMetrics
 
     private function dailyTrend(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $counts = $this->consentedEvents()
+        $counts = $this->trackedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->selectRaw('DATE(occurred_at) as day, COUNT(*) as total')
             ->groupByRaw('DATE(occurred_at)')
@@ -1335,7 +1326,7 @@ final class PlatformIntelligenceMetrics
 
     private function recentActivity(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return $this->consentedEvents()
+        return $this->trackedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
@@ -1363,14 +1354,14 @@ final class PlatformIntelligenceMetrics
             ])->all();
     }
 
-    private function consentedEvents()
+    private function trackedEvents()
     {
         return DB::table('platform_intelligence_events')
             ->whereExists(function ($query): void {
                 $query->selectRaw('1')
                     ->from('users')
                     ->whereColumn('users.id', 'platform_intelligence_events.user_id')
-                    ->whereNotNull('users.intelligence_analytics_consent_at');
+                    ->whereNull('users.disabled_at');
             });
     }
 

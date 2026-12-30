@@ -741,7 +741,7 @@ class HandleInertiaRequests extends Middleware
                 ? ($user->activity_timezone ?: config('app.timezone', 'UTC'))
                 : config('app.timezone', 'UTC'),
             'intelligenceAnalyticsEnabled' => $user !== null
-                && $user->intelligence_analytics_consent_at !== null,
+                && $user->disabled_at === null,
             'workspaceBrand' => $workspaceBrand,
             'growth' => [
                 'isPlatformAdmin' => $isGrowthPlatformAdmin,

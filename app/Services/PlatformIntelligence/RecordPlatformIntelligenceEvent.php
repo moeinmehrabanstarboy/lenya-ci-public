@@ -166,13 +166,15 @@ final class RecordPlatformIntelligenceEvent
                 $eventUuid,
                 $eventOccurredAt,
             ): bool {
-                // Lock in the same order used by consent withdrawal: user first, then events.
-                $consent = DB::table('users')
+                // Only enabled accounts are tracked. Lock the user row before inserting
+                // so account deactivation and telemetry persistence stay serialized.
+                $activeUser = DB::table('users')
                     ->where('id', $userId)
+                    ->whereNull('disabled_at')
                     ->lockForUpdate()
-                    ->first(['intelligence_analytics_consent_at']);
+                    ->first(['id']);
 
-                if ($consent === null || $consent->intelligence_analytics_consent_at === null) {
+                if ($activeUser === null) {
                     return false;
                 }
 
