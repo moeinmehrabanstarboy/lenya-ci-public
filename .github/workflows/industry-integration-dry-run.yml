@@ -201,6 +201,9 @@ jobs:
               throw new RuntimeException("Could not find tokenized method closing brace: ".$methodName." (open=".$open.", depth=".$depth.")");
           }
           function methods(string $source): array {
+              $pattern = '~^\h*(?:public|protected|private)\h+(?:(?:static|final|abstract|readonly)\h+)*function\h*&?\h*([A-Za-z_][A-Za-z0-9_]*)\h*\(~m';
+              preg_match_all($pattern, $source, $matches, PREG_OFFSET_CAPTURE);
+
               $tokens = [];
               $offset = 0;
               foreach (token_get_all($source) as $token) {
@@ -212,45 +215,23 @@ jobs:
 
               $result = [];
               $count = count($tokens);
-              for ($index = 0; $index < $count; $index++) {
-                  if ($tokens[$index]['id'] !== T_FUNCTION) {
-                      continue;
-                  }
+              foreach ($matches[0] as $index => $match) {
+                  $name = $matches[1][$index][0];
+                  $startOffset = $match[1];
+                  $searchOffset = $startOffset + strlen($match[0]);
+                  $openIndex = null;
 
-                  $visibilityIndex = null;
-                  for ($previous = $index - 1; $previous >= 0; $previous--) {
-                      $id = $tokens[$previous]['id'];
-                      if (in_array($id, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_STATIC, T_FINAL, T_ABSTRACT, T_READONLY], true)) {
+                  for ($cursor = 0; $cursor < $count; $cursor++) {
+                      if ($tokens[$cursor]['offset'] < $searchOffset) {
                           continue;
                       }
-                      if (in_array($id, [T_PUBLIC, T_PROTECTED, T_PRIVATE], true)) {
-                          $visibilityIndex = $previous;
-                      }
-                      break;
-                  }
-                  if ($visibilityIndex === null) {
-                      continue;
-                  }
-
-                  $nameIndex = $index + 1;
-                  while ($nameIndex < $count
-                      && ($tokens[$nameIndex]['id'] === T_WHITESPACE || $tokens[$nameIndex]['value'] === '&')) {
-                      $nameIndex++;
-                  }
-                  if ($nameIndex >= $count || $tokens[$nameIndex]['id'] !== T_STRING) {
-                      continue;
-                  }
-                  $name = $tokens[$nameIndex]['value'];
-
-                  $openIndex = null;
-                  for ($cursor = $nameIndex + 1; $cursor < $count; $cursor++) {
                       if ($tokens[$cursor]['id'] === null && $tokens[$cursor]['value'] === '{') {
                           $openIndex = $cursor;
                           break;
                       }
                   }
                   if ($openIndex === null) {
-                      continue;
+                      throw new RuntimeException("Missing body for PHP method: ".$name);
                   }
 
                   $depth = 0;
@@ -273,8 +254,7 @@ jobs:
                       throw new RuntimeException("Unbalanced PHP method body: ".$name);
                   }
 
-                  $methodOffset = $tokens[$visibilityIndex]['offset'];
-                  $lineStart = strrpos(substr($source, 0, $methodOffset), chr(10));
+                  $lineStart = strrpos(substr($source, 0, $startOffset), chr(10));
                   $lineStart = $lineStart === false ? 0 : $lineStart + 1;
                   $result[$name] = trim(substr($source, $lineStart, $endOffset - $lineStart));
               }
@@ -431,7 +411,7 @@ jobs:
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
         run: |
-          php artisan test \
+          php -d memory_limit=512M artisan test \
             tests/Unit/IndustryPacks/IndustryPackRegistryTest.php \
             tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php \
             tests/Feature/IndustryPacks/IndustryPackInstallationTest.php \
