@@ -12856,3 +12856,18 @@ NaN
 - The full SQLite suite did complete on implementation/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120` and returned 6 errors / 5 failures. The same 11 failures were independently present on the task's original base `2f62e4e128ca0f21ceb910ed61ccaede5161e359`; all affected tests are outside the calendar code/test paths. The frontend contract stage was skipped because PHPUnit failed first.
 - No passing result is claimed for the cancelled Tests/MySQL merge-head workflows or the still-running UX browser workflow.
 - Current task checkpoint refresh is documentation-only; it does not change the merged implementation.
+
+
+## Payroll onboarding simplification — 2026-12-30
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Base: `development` HEAD `9a22ecd7def1cca84c677af5554146e0b462e00f`.
+- Isolated feature branch: `feature/payroll-simplified-compensation-setup`.
+- Employee codes are server-generated when omitted (existing API callers may still provide a code); contract numbers are generated server-side; missing contract title/date/currency fall back to a safe title, current date and workspace currency.
+- Part-time is an explicit employment type; monthly, weekly, daily and hourly are separate pay-basis choices. The period setup selector now exposes all four modes supported by the period service.
+- In RTL desktop layout, employee/contract forms are on the right and the personnel list is on the left. Non-essential identity, contact, branch, cost-center, date and role details are collapsed under optional sections. The essential contract flow leaves employee, work type, pay basis and amount visible.
+- Workspace/branch authorization, encrypted employee identity data, audit events, exact currency precision, duplicate checks and the default-cost-center guide are preserved.
+- Backend and frontend regression coverage added for automatic identifiers, minimal contract defaults, part-time/hourly selection and layout.
+- Validation at implementation checkpoint creation: tests have been added but have not yet been executed in this environment. CI and local WAMP/browser acceptance remain pending; no pass is claimed.
+- `main` was observed at `0339f608ea3055254128e7008210a1311838a14d` and remains untouched. No PR was opened and no branch was merged.
+- Exact implementation commit SHA and actual validation results will be recorded in the following checkpoint refresh.
