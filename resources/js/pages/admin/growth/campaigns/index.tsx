@@ -82,7 +82,9 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
         description: '',
     });
     const [pendingReceiptFiles, setPendingReceiptFiles] = useState<File[]>([]);
-    const [receiptBatchProgress, setReceiptBatchProgress] = useState<number | null>(null);
+    const [receiptBatchProgress, setReceiptBatchProgress] = useState<
+        number | null
+    >(null);
     const form = useForm({
         name: '',
         industry_id: '',
@@ -191,7 +193,12 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                 (file.size * (progress?.percentage ?? 0)) / 100;
                             setReceiptBatchProgress(
                                 totalBytes > 0
-                                    ? Math.min(100, Math.round((currentBytes / totalBytes) * 100))
+                                    ? Math.min(
+                                          100,
+                                          Math.round(
+                                              (currentBytes / totalBytes) * 100,
+                                          ),
+                                      )
                                     : 0,
                             );
                         },
@@ -211,7 +218,10 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                 setPendingReceiptFiles(files.slice(index + 1));
                 setReceiptBatchProgress(
                     totalBytes > 0
-                        ? Math.min(100, Math.round((uploadedBytes / totalBytes) * 100))
+                        ? Math.min(
+                              100,
+                              Math.round((uploadedBytes / totalBytes) * 100),
+                          )
                         : 100,
                 );
             }
@@ -753,7 +763,11 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                 maxFileSize={10 * 1024 * 1024}
                                 disabled={receiptForm.processing}
                                 uploading={receiptForm.processing}
-                                progress={receiptBatchProgress ?? receiptForm.progress?.percentage ?? null}
+                                progress={
+                                    receiptBatchProgress ??
+                                    receiptForm.progress?.percentage ??
+                                    null
+                                }
                                 error={receiptForm.errors.receipt ?? null}
                             />
                             <label className="grid gap-1 text-sm">
@@ -772,7 +786,10 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                 />
                             </label>
                             {receiptForm.errors.description && (
-                                <p role="alert" className="text-sm text-rose-600">
+                                <p
+                                    role="alert"
+                                    className="text-sm text-rose-600"
+                                >
                                     {receiptForm.errors.description}
                                 </p>
                             )}
@@ -785,7 +802,11 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             >
                                 {receiptForm.processing
                                     ? 'در حال بارگذاری رسیدها…'
-                                    : 'افزودن ' + pendingReceiptFiles.length.toLocaleString('fa-IR') + ' رسید'}
+                                    : 'افزودن ' +
+                                      pendingReceiptFiles.length.toLocaleString(
+                                          'fa-IR',
+                                      ) +
+                                      ' رسید'}
                             </button>
                         </form>
                     </div>

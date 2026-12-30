@@ -729,8 +729,12 @@ export default function ProjectShow() {
         progress_report_id: '',
         idempotency_key: key('project-document'),
     });
-    const [pendingDocumentFiles, setPendingDocumentFiles] = useState<File[]>([]);
-    const [documentBatchProgress, setDocumentBatchProgress] = useState<number | null>(null);
+    const [pendingDocumentFiles, setPendingDocumentFiles] = useState<File[]>(
+        [],
+    );
+    const [documentBatchProgress, setDocumentBatchProgress] = useState<
+        number | null
+    >(null);
 
     function submitContract(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -1078,7 +1082,8 @@ export default function ProjectShow() {
     }
     async function submitDocument(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (documentForm.processing || pendingDocumentFiles.length === 0) return;
+        if (documentForm.processing || pendingDocumentFiles.length === 0)
+            return;
 
         const files = pendingDocumentFiles;
         const totalBytes = files.reduce((total, file) => total + file.size, 0);
@@ -1106,7 +1111,12 @@ export default function ProjectShow() {
                                 (file.size * (progress?.percentage ?? 0)) / 100;
                             setDocumentBatchProgress(
                                 totalBytes > 0
-                                    ? Math.min(100, Math.round((currentBytes / totalBytes) * 100))
+                                    ? Math.min(
+                                          100,
+                                          Math.round(
+                                              (currentBytes / totalBytes) * 100,
+                                          ),
+                                      )
                                     : 0,
                             );
                         },
@@ -1126,7 +1136,10 @@ export default function ProjectShow() {
                 setPendingDocumentFiles(files.slice(index + 1));
                 setDocumentBatchProgress(
                     totalBytes > 0
-                        ? Math.min(100, Math.round((uploadedBytes / totalBytes) * 100))
+                        ? Math.min(
+                              100,
+                              Math.round((uploadedBytes / totalBytes) * 100),
+                          )
                         : 100,
                 );
             }
@@ -3989,7 +4002,11 @@ export default function ProjectShow() {
                                         maxFileSize={20 * 1024 * 1024}
                                         disabled={documentForm.processing}
                                         uploading={documentForm.processing}
-                                        progress={documentBatchProgress ?? documentForm.progress?.percentage ?? null}
+                                        progress={
+                                            documentBatchProgress ??
+                                            documentForm.progress?.percentage ??
+                                            null
+                                        }
                                         error={documentForm.errors.file ?? null}
                                     />
                                     <Button
@@ -4000,7 +4017,11 @@ export default function ProjectShow() {
                                     >
                                         {documentForm.processing
                                             ? 'در حال بارگذاری مدارک…'
-                                            : 'افزودن ' + pendingDocumentFiles.length.toLocaleString('fa-IR') + ' مدرک'}
+                                            : 'افزودن ' +
+                                              pendingDocumentFiles.length.toLocaleString(
+                                                  'fa-IR',
+                                              ) +
+                                              ' مدرک'}
                                     </Button>
                                 </form>
                             )}
