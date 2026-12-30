@@ -10518,10 +10518,6 @@ export default function OperationsLivePage({
                                                                     );
                                                                     return;
                                                                 }
-                                                                const supplierCreditNotePayableId =
-                                                                    val(
-                                                                        `purchase_return_credit_note_payable_${row.id}`,
-                                                                    ).trim();
                                                                 if (
                                                                     refundAmount &&
                                                                     supplierCreditNotePayableId

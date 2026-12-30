@@ -60,8 +60,6 @@ type Payment = {
     accountExchangeRate: string | null;
 };
 
-type AgingBuckets = { notDue: string; days1To30: string; days31To60: string; days61To90: string; over90: string; outstanding: string };
-type AgingSummary = { asOf: string; baseCurrency: string; totalsBase: AgingBuckets; missingBaseCount: number; byCurrency: Array<{ currency: string; local: AgingBuckets; base: AgingBuckets; missingBaseCount: number }> };
 type CreditNoteApplication = { id: number; targetReceivableNumber: string; amount: string; sourceBaseAmount: string; receivableBaseAmount: string; fxDifference: string; currency: string; reason: string; journalEntryId: number; createdAt: string };
 type CreditNoteRefund = { id: number; amount: string; sourceBaseAmount: string; refundBaseAmount: string; fxDifference: string; exchangeRate: string; currency: string; reason: string; financialAccountName: string; journalEntryId: number; reversalJournalEntryId: number | null; reversalReason: string | null; reversedAt: string | null; createdAt: string };
 type CreditNote = { id: number; number: string; amount: string; appliedAmount: string; refundAmount: string; refundAccountCurrency: string | null; refundAccountAmount: string | null; customerCreditAmount: string; availableCustomerCreditAmount: string; refundedAmount: string; applications: CreditNoteApplication[]; refunds: CreditNoteRefund[]; currency: string; reason: string; createdAt: string; journalEntryId: number };
