@@ -4317,3 +4317,15 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - No local PHP/PHPUnit/MySQL/WAMP/browser execution is claimed.
 - Latest observed `development`: `05d40648c93ed5558bb24d81ec896fc4e9372e10`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed. PR #174 remains open, Draft, unmerged; no merge, rebase or force-push.
 - Next: collect current-head Industry, MySQL and general-test results; fix only reproducible regressions; continue the remaining evidence and owner acceptance gates.
+
+
+## Industry Pack member-lookup query scope — 2026-12-30
+
+- Code commit: `372eb35df36a1c87236d82f439b8f14fb247657c` on `feature/lenya-industry-pack-platform`.
+- Attendance creation now filters the locked sports-membership lookup by the normalized `member_reference` in MySQL and SQLite instead of scanning/locking every membership in the branch. Other supported drivers retain the existing branch-scoped fallback. Tenant, Workspace, branch and membership-type guards remain in place.
+- Extended `test_sports_member_attendance_is_branch_booking_and_membership_scoped_and_privacy_safe` to assert the create-time lookup is a single query containing the requested member reference. The renewal-period regression from the preceding commit remains included.
+- Updated the Industry acceptance matrix and the focused renewal checkpoint.
+- Exact-head CI for `372eb35df36a1c87236d82f439b8f14fb247657c`: Security Audit queued; full tests, Operations MySQL and Industry Validation pending at last observation. No test result is claimed.
+- No local PHP/PHPUnit/MySQL/WAMP/browser execution is available. Do not infer success from the previous HEAD.
+- Latest observed `development`: `26b4901f5e108ff749550ab4b09f2eb15e566a5f`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to either branch. PR #174 remains open, Draft, unmerged; no merge, rebase or force-push.
+- Next: collect exact-head CI and continue with the remaining source-backed workflow and policy gaps.
