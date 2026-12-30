@@ -3,7 +3,7 @@ name: Growth Agent waiting UX
 on:
   pull_request:
     branches:
-      - development
+        - development
     paths:
       - 'resources/js/pages/admin/growth/agent/**'
       - 'resources/css/growth-agent-experience.css'
