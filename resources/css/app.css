@@ -18,6 +18,7 @@
 @import './growth-agent-experience.css';
 @import './media-upload.css';
 @import './liquid-glass-components.css';
+@import './liquid-glass-shell.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
