@@ -54,6 +54,13 @@ final class DataImportService
 
     private function context(int $workspaceId, User $actor, bool $write = true): array
     {
+        $freshActor = User::query()->find($actor->getKey());
+
+        if (! $freshActor || $freshActor->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to manage Imports.');
+        }
+
+        $actor = $freshActor;
         $tenant = $this->currentTenant->require();
         $workspace = Workspace::query()
             ->where('tenant_id', $tenant->getKey())

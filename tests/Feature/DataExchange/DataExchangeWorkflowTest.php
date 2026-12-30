@@ -63,6 +63,43 @@ final class DataExchangeWorkflowTest extends TestCase
         );
     }
 
+    public function test_disabled_account_cannot_upload_import_through_service(): void
+    {
+        [$owner, , $workspace] = $this->business('Disabled Import owner');
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(DataImportService::class)->upload(
+            (int) $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent(
+                'parties.csv',
+                "name,type,email\nDisabled Customer,customer,disabled@example.test\n",
+            ),
+            'parties',
+            'disabled-import-owner-upload-0001',
+        );
+    }
+
+    public function test_disabled_account_cannot_create_export_through_service(): void
+    {
+        [$owner, , $workspace] = $this->business('Disabled Export owner');
+        $owner->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+
+        app(DataExportService::class)->create(
+            (int) $workspace->getKey(),
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'disabled-export-owner-create-0001',
+        );
+    }
+
     public function test_import_and_export_dashboards_require_active_tenant_membership(): void
     {
         [$owner, $tenant, $workspace] = $this->business('Inactive tenant membership data exchange');
