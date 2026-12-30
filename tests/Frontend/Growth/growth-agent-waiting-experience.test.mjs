@@ -17,7 +17,7 @@ void test('Growth Agent presents a clear, accessible non-modal waiting state', (
     assert.match(page, /aria-live="polite"/);
     assert.match(page, /درخواست تحلیل در حال پردازش است/);
     assert.match(page, /زمان سپری‌شده/);
-    assert.match(page, /درصد پیشرفت\\s+غیرواقعی نمایش نمی‌دهد/);
+    assert.match(page, /درصد پیشرفت\s+غیرواقعی نمایش نمی‌دهد/);
 });
 
 void test('Growth Agent keeps the prompt editable while preventing duplicate requests', () => {
