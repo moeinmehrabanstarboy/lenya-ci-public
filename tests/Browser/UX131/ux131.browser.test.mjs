@@ -200,7 +200,7 @@ async function collectKeyboardEvidence() {
             const rect = active.getBoundingClientRect();
             const labelledBy = active
                 .getAttribute('aria-labelledby')
-                ?.split(/\\s+/)
+                ?.split(/\s+/)
                 .map((id) => document.getElementById(id)?.innerText ?? '')
                 .join(' ')
                 .trim();
