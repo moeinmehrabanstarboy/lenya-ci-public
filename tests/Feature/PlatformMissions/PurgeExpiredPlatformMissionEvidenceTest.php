@@ -424,7 +424,6 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
         ]);
     }
 
-
     public function test_compatibility_alias_forwards_dry_run_without_purging_evidence(): void
     {
         $user = User::factory()->create();
