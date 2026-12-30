@@ -55,3 +55,11 @@
 - Local Node, TypeScript, production build and WAMP browser execution remain unavailable in this GitHub-only session. Manual RTL/mobile/reduced-motion/slow-response acceptance is still required.
 - development remains at d2a00901e27ed4d6d4bdcab408e4060d1c46102e; main remains at 0339f608ea3055254128e7008210a1311838a14d. No PR, merge, rebase or synchronization was performed.
 - Next: inspect the three exact-head CI runs and complete local/browser acceptance. Keep this branch separate until explicit integration approval.
+
+
+## Dedicated focused frontend contract workflow — 2026-12-30
+
+- Added .github/workflows/growth-agent-waiting.yml. On PRs to development and pushes to this feature branch, it installs pinned Node dependencies and runs the focused Growth Agent waiting contract independently of the repository-wide static gate.
+- Reason: the broader static check is currently failing on three unrelated pre-existing malformed regex/syntax assertions in Financial, SharedOperations and Dashboard frontend test files. That failure skips the repository-wide frontend contract step, so this scoped job ensures the new waiting test itself executes and reports a real result.
+- The workflow is read-only and path-filtered; it does not publish artifacts, mutate refs or require secrets.
+- Latest workflow commit at this entry: d52d80f7c8ad8f203b11ec47287e973d7beaf786. Exact-head focused workflow result is pending.

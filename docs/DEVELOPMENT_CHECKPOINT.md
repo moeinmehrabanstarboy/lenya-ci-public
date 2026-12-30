@@ -12347,3 +12347,11 @@ NaN
 - Manual local Node/TypeScript/build/browser checks remain outstanding. Source-level review confirmed the expected UI, timer cleanup, form editability and test registration.
 - Current development baseline remains d2a00901e27ed4d6d4bdcab408e4060d1c46102e; main remains 0339f608ea3055254128e7008210a1311838a14d. No PR or merge.
 - Next: inspect exact-head CI results and complete WAMP browser acceptance before requesting integration.
+
+
+## Growth Agent waiting feature — focused test isolation (2026-12-30)
+
+- Added .github/workflows/growth-agent-waiting.yml on feature/growth-agent-nonblocking-wait; it runs the dedicated frontend contract on pushes to the feature branch and PRs targeting development.
+- This isolates the new waiting UX contract because repo-wide static checks currently stop on three pre-existing malformed test files outside this feature (Financial/money-input, SharedOperations/contract and Dashboard/personal-profile-contract), which causes the aggregate frontend-contract step to be skipped.
+- The focused workflow uses pinned checkout/setup-node actions, read-only permissions, npm ci and node --test for the one scoped contract. No secrets or deployment side effects.
+- Latest branch code/workflow commit: d52d80f7c8ad8f203b11ec47287e973d7beaf786. Exact-head scoped result remains pending.
