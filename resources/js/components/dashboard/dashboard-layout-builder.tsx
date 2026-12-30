@@ -16,8 +16,11 @@ import {
 import {
     useEffect,
     useMemo,
+    useRef,
     useState,
     type DragEvent,
+    type MouseEvent as ReactMouseEvent,
+    type PointerEvent as ReactPointerEvent,
     type ReactNode,
 } from 'react';
 import { toast } from 'sonner';
@@ -225,6 +228,21 @@ export default function DashboardLayoutBuilder({
     const [dropTargetId, setDropTargetId] = useState<DashboardWidgetId | null>(
         null,
     );
+    const [resizingId, setResizingId] = useState<DashboardWidgetId | null>(
+        null,
+    );
+    const [resizeAnimationId, setResizeAnimationId] =
+        useState<DashboardWidgetId | null>(null);
+    const resizePointerRef = useRef<{
+        widgetId: DashboardWidgetId;
+        pointerId: number;
+        startX: number;
+    } | null>(null);
+    const pointerDragRef = useRef<{
+        widgetId: DashboardWidgetId;
+        pointerId: number;
+    } | null>(null);
+    const suppressResizeClickRef = useRef(false);
     const undoRedo = useUndoRedo(layout, setLayout, cloneLayout, 20);
 
     useEffect(() => {
@@ -232,6 +250,17 @@ export default function DashboardLayoutBuilder({
         setSavedLayout(normalizedInitial);
         undoRedo.reset();
     }, [normalizedInitial, undoRedo.reset]);
+
+    useEffect(() => {
+        if (!resizeAnimationId) return;
+
+        const timeout = window.setTimeout(
+            () => setResizeAnimationId(null),
+            480,
+        );
+
+        return () => window.clearTimeout(timeout);
+    }, [resizeAnimationId]);
 
     useEffect(() => {
         if (!editing) return;
@@ -419,6 +448,8 @@ export default function DashboardLayoutBuilder({
         }
 
         updateActiveProfile({ spans });
+        setResizeAnimationId(null);
+        window.requestAnimationFrame(() => setResizeAnimationId(id));
         setStatusMessage(
             translate(locale, 'dashboard.layout.widgetWidthChanged', {
                 title: item?.label ?? id,
@@ -430,6 +461,66 @@ export default function DashboardLayoutBuilder({
                 ),
             }),
         );
+    };
+
+    const toggleWidgetSpan = (id: DashboardWidgetId) => {
+        const item = itemById.get(id);
+        const currentSpan = activeProfile.spans[id] ?? item?.span ?? 'full';
+
+        setWidgetSpan(id, currentSpan === 'half' ? 'full' : 'half');
+    };
+
+    const handleWidthPointerDown = (
+        event: ReactPointerEvent<HTMLButtonElement>,
+        id: DashboardWidgetId,
+    ) => {
+        if (saving || event.button !== 0) return;
+
+        resizePointerRef.current = {
+            widgetId: id,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+        };
+        setResizingId(id);
+        event.currentTarget.setPointerCapture(event.pointerId);
+    };
+
+    const handleWidthPointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+        const drag = resizePointerRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+
+        const shouldResize = Math.abs(event.clientX - drag.startX) >= 28;
+        resizePointerRef.current = null;
+        setResizingId(null);
+
+        if (shouldResize) {
+            suppressResizeClickRef.current = true;
+            toggleWidgetSpan(drag.widgetId);
+            window.setTimeout(() => {
+                suppressResizeClickRef.current = false;
+            }, 0);
+        }
+    };
+
+    const handleWidthPointerCancel = (
+        event: ReactPointerEvent<HTMLButtonElement>,
+    ) => {
+        if (resizePointerRef.current?.pointerId !== event.pointerId) return;
+
+        resizePointerRef.current = null;
+        setResizingId(null);
+    };
+
+    const handleWidthClick = (
+        event: ReactMouseEvent<HTMLButtonElement>,
+        id: DashboardWidgetId,
+    ) => {
+        if (suppressResizeClickRef.current) {
+            event.preventDefault();
+            return;
+        }
+
+        toggleWidgetSpan(id);
     };
 
     const addProfile = () => {
@@ -473,6 +564,68 @@ export default function DashboardLayoutBuilder({
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData('text/plain', id);
         setDraggingId(id);
+    };
+
+    const handleTouchDragStart = (
+        event: ReactPointerEvent<HTMLButtonElement>,
+        id: DashboardWidgetId,
+    ) => {
+        if (event.pointerType !== 'touch' || saving) return;
+
+        event.preventDefault();
+        pointerDragRef.current = {
+            widgetId: id,
+            pointerId: event.pointerId,
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setDraggingId(id);
+        setDropTargetId(id);
+    };
+
+    const handleTouchDragMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+        const drag = pointerDragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+
+        const target = document
+            .elementFromPoint(event.clientX, event.clientY)
+            ?.closest<HTMLElement>('[data-dashboard-layout-widget]');
+        const targetId = target?.dataset.dashboardLayoutWidget as
+            | DashboardWidgetId
+            | undefined;
+
+        if (targetId && DEFAULT_WIDGET_ORDER.includes(targetId)) {
+            setDropTargetId(targetId);
+        }
+    };
+
+    const handleTouchDragEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
+        const drag = pointerDragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+
+        const target = document
+            .elementFromPoint(event.clientX, event.clientY)
+            ?.closest<HTMLElement>('[data-dashboard-layout-widget]');
+        const targetId = target?.dataset.dashboardLayoutWidget as
+            | DashboardWidgetId
+            | undefined;
+
+        if (targetId && DEFAULT_WIDGET_ORDER.includes(targetId)) {
+            moveItem(drag.widgetId, targetId);
+        }
+
+        pointerDragRef.current = null;
+        setDraggingId(null);
+        setDropTargetId(null);
+    };
+
+    const handleTouchDragCancel = (
+        event: ReactPointerEvent<HTMLButtonElement>,
+    ) => {
+        if (pointerDragRef.current?.pointerId !== event.pointerId) return;
+
+        pointerDragRef.current = null;
+        setDraggingId(null);
+        setDropTargetId(null);
     };
 
     const handleDrop = (
@@ -939,6 +1092,12 @@ export default function DashboardLayoutBuilder({
                                 : '') +
                             (dropTargetId === item.id
                                 ? ' dashboard-layout-item--drop-target'
+                                : '') +
+                            (resizingId === item.id
+                                ? ' dashboard-layout-item--resizing'
+                                : '') +
+                            (resizeAnimationId === item.id
+                                ? ' dashboard-layout-item--resized'
                                 : '')
                         }
                         data-dashboard-layout-widget={item.id}
@@ -953,29 +1112,79 @@ export default function DashboardLayoutBuilder({
                         }}
                     >
                         {editing ? (
-                            <button
-                                type="button"
-                                className="dashboard-layout-drag-handle min-h-11 min-w-11"
-                                draggable={!saving}
-                                disabled={saving}
-                                aria-label={translate(
-                                    locale,
-                                    'dashboard.layout.drag',
-                                    { title: item.label },
-                                )}
-                                onDragStart={(event) =>
-                                    handleDragStart(event, item.id)
-                                }
-                                onDragEnd={() => {
-                                    setDraggingId(null);
-                                    setDropTargetId(null);
-                                }}
-                            >
-                                <GripVertical
-                                    aria-hidden="true"
-                                    className="size-4"
-                                />
-                            </button>
+                            <>
+                                <button
+                                    type="button"
+                                    className="dashboard-layout-width-handle"
+                                    data-dashboard-layout-resize-handle=""
+                                    disabled={saving}
+                                    aria-pressed={item.span === 'half'}
+                                    aria-label={translate(
+                                        locale,
+                                        item.span === 'half'
+                                            ? 'dashboard.layout.setFullWidth'
+                                            : 'dashboard.layout.setHalfWidth',
+                                        { title: item.label },
+                                    )}
+                                    title={translate(
+                                        locale,
+                                        item.span === 'half'
+                                            ? 'dashboard.layout.setFullWidth'
+                                            : 'dashboard.layout.setHalfWidth',
+                                        { title: item.label },
+                                    )}
+                                    onPointerDown={(event) =>
+                                        handleWidthPointerDown(event, item.id)
+                                    }
+                                    onPointerUp={handleWidthPointerUp}
+                                    onPointerCancel={handleWidthPointerCancel}
+                                    onClick={(event) =>
+                                        handleWidthClick(event, item.id)
+                                    }
+                                >
+                                    <span
+                                        className="dashboard-layout-width-dots"
+                                        aria-hidden="true"
+                                    >
+                                        <span />
+                                        <span />
+                                    </span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="dashboard-layout-drag-handle min-h-11 min-w-11"
+                                    draggable={!saving}
+                                    disabled={saving}
+                                    aria-label={translate(
+                                        locale,
+                                        'dashboard.layout.drag',
+                                        { title: item.label },
+                                    )}
+                                    onPointerDown={(event) =>
+                                        handleTouchDragStart(event, item.id)
+                                    }
+                                    onPointerMove={handleTouchDragMove}
+                                    onPointerUp={handleTouchDragEnd}
+                                    onPointerCancel={handleTouchDragCancel}
+                                    onDragStart={(event) =>
+                                        handleDragStart(event, item.id)
+                                    }
+                                    onDragEnd={() => {
+                                        setDraggingId(null);
+                                        setDropTargetId(null);
+                                    }}
+                                >
+                                    <span
+                                        className="dashboard-layout-drag-dots"
+                                        aria-hidden="true"
+                                    >
+                                        <span />
+                                        <span />
+                                        <span />
+                                        <span />
+                                    </span>
+                                </button>
+                            </>
                         ) : null}
                         {item.content}
                     </div>
