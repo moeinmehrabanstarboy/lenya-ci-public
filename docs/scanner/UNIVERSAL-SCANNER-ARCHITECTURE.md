@@ -76,3 +76,16 @@ The browser Barcode Detection API is not Baseline and is restricted to secure co
 ## Acceptance gates
 
 Do not claim 100% until continuous multi-scan works end-to-end, multi-barcode resolution is unambiguous and tenant-safe, existing domain workflows remain confirmation-controlled, and exact-head automated plus manual device/browser acceptance has been recorded.
+
+
+## Implemented branch-transfer traceability adapter — 2026-12-30
+
+Branch logistics now has a specific GS1 scan-to-transfer path without creating inventory movements during scanning or draft creation:
+
+1. The scanner queue carries the raw code and detected symbology together with parsed GS1 data. The transfer form retains raw value, lot/serial identity and quantity per scanned entry; ordinary and traceable scans for the same product cannot be mixed in one row, and duplicate serials are rejected before submit.
+2. On draft creation the server re-parses the raw value, verifies supported GS1 AIs and the product's registered GTIN inside the current tenant/workspace, then resolves the exact lot/serial against immutable inventory traceability units in the source warehouse. Metadata must match the ledger; selected quantities must be positive and sum exactly to the transfer row quantity. Serial allocations are whole-unit only.
+3. The transfer item stores selected immutable traceability unit IDs and exact quantities in its nullable JSON allocation column. The migration down path refuses to remove that column while persisted allocations exist.
+4. Approval remains unchanged and does not change stock. At shipment, the inventory transaction revalidates selected unit IDs and free quantities and uses those exact allocations instead of FEFO. The immutable movement ledger records source-out and transfer-in-transit identities; the transfer-specific transit warehouse carries the same selected units to the destination receive phase.
+5. The branch-transfer history page resolves only tenant/workspace-scoped unit labels and renders lot/serial identifiers and quantities on both mobile and desktop. Transfer rows without explicit selections preserve existing FEFO handling for compatible non-traceable inventory.
+
+Scanner data never causes remote URL navigation or stores lot/serial metadata in the product-wide barcode alias registry.
