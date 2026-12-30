@@ -12550,3 +12550,16 @@ NaN
 - Operations MySQL `52798212462`: migrations were still running at the last observation; full MySQL suite and rollback/reapply checks had not completed. No overall pass claimed.
 - Browser/WAMP visual acceptance has not been performed in this environment.
 - Checkpoint-only commit follows the validated application/test revision. development observed at `0431e87084deff496a6a0c5f3002c648a2e6e09c` with overlapping dashboard-layout work; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR and no merge.
+
+
+## Owner-assigned dashboard hover-first layout controls (2026-12-30)
+
+- Isolated work branch: `feature/dashboard-hover-layout-controls`, created from the then-current `development` HEAD `9a8701728fbc5b0170bba6ebec8936a3c5999948`. At the latest comparison, development had advanced independently to `068f2310a74acbc8da01f7727ea6c8f34b5496a2`; the feature branch was not rebased or synchronized.
+- Removed the expanded dashboard layout editor panel and its edit-mode toggle. Desktop card reorder/resize handles reveal on hover or keyboard focus. On mobile, a 460ms long press on a non-interactive card area reveals the handles; movement before activation cancels the hold.
+- Preserved card drag/drop, side-handle width switching, touch drag, keyboard ArrowUp/ArrowDown reordering, profile selection, and compact profile creation/deletion controls. Layout changes now auto-save with a 500ms debounce through the existing `/settings/preferences/dashboard-layout` endpoint.
+- Added accessible focus/status labels and localized touch announcements in five supported languages. Removed the unused editor-panel CSS. No backend, database, route, permission, or preference-schema changes.
+- Changed files: dashboard layout builder, dashboard experience CSS, locale dictionary, dashboard layout frontend tests, personal profile contract tests, focused dashboard workflow branch trigger, existing dashboard checkpoint, and new `docs/DASHBOARD_HOVER_LAYOUT_CONTROLS_CHECKPOINT.md`.
+- First focused workflow run [52802453838](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802453838), on implementation commit `ec0165b392ee4d3c8c45611b5c7a3fbace6ee89c`, completed with 20/21 tests passing. The one failure was a stale assertion for the removed moveUp/moveDown editor buttons; the contract was updated in `de19a1acaebc69a5ee36ba5d936885206f5e5755`. A successful rerun has not been verified yet.
+- WAMP/mobile browser validation is not available in this session and is not claimed.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No PR, merge, rebase, cherry-pick, or branch deletion was performed.
+- Next: verify exact-head focused CI after the corrected contract, fix any remaining scoped failures, and provide local pull/test commands. Keep all work on the isolated feature branch unless the owner explicitly directs another step.
