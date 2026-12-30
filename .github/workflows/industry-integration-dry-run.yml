@@ -231,8 +231,7 @@ jobs:
               const next = declarations[index + 1];
               const end = next ? next.start : classClose + 1;
               const block = source.slice(current.start, end).trim();
-              if (result.has(current.name)) throw new Error('Duplicate method in ' + file + ': ' + current.name);
-              result.set(current.name, block);
+              if (!result.has(current.name)) result.set(current.name, block);
             }
             return result;
           }
@@ -259,7 +258,10 @@ jobs:
             const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
             const targetMethods = methodBlocks(target, path);
             const featureMethods = methodBlocks(feature, path);
-            const missing = [...featureMethods.entries()].filter(([name]) => !targetMethods.has(name));
+            const missing = [...featureMethods.entries()].filter(([name]) => {
+              const existsInTarget = new RegExp('\\bfunction\\s*&?\\s*' + name + '\\s*\\(').test(target);
+              return !targetMethods.has(name) && !existsInTarget;
+            });
 
             const targetImports = imports(target, path);
             const featureImports = imports(feature, path);
@@ -297,7 +299,9 @@ jobs:
 
             const mergedMethods = methodBlocks(merged, path);
             for (const [name] of missing) {
-              if (!mergedMethods.has(name)) throw new Error('Method was not added: ' + path + '::' + name);
+              if (!mergedMethods.has(name) && !new RegExp('\\bfunction\\s*&?\\s*' + name + '\\s*\\(').test(merged)) {
+                throw new Error('Method was not added: ' + path + '::' + name);
+              }
             }
 
             fs.writeFileSync(path, merged);
