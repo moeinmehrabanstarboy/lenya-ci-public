@@ -961,6 +961,6 @@ void test('landing and public pricing use role-specific Liquid Glass materials',
         assert.ok(publicPlansPage.includes(hook), `Missing public pricing semantic hook: ${hook}`);
     }
     assert.match(liquidGlassMarketing, /safe-area-inset-left/);
-    assert.match(liquidGlassMarketing, /prefers-reduced-motion:\\s*reduce/);
+    assert.ok(liquidGlassMarketing.includes('@media (prefers-reduced-motion: reduce)'));
     assert.match(liquidGlassMarketing, /@supports not/);
 });
