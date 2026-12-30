@@ -7,6 +7,7 @@ use App\Models\AuditEvent;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -373,7 +374,7 @@ final class DataExportService
         }
 
         if (isset($filters['source'])
-            && ! in_array($filters['source'], \App\Services\Financial\ManageWorkspaceExchangeRates::SOURCES, true)) {
+            && ! in_array($filters['source'], ManageWorkspaceExchangeRates::SOURCES, true)) {
             throw ValidationException::withMessages(['source' => 'نوع منبع نرخ ارز معتبر نیست.']);
         }
 
