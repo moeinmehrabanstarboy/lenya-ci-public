@@ -205,7 +205,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                         onSuccess: () => {
                             succeeded = true;
                         },
-                        onFinish: resolve,
+                        onFinish: () => resolve(),
                     });
                 });
 

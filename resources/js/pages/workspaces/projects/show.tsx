@@ -1123,7 +1123,7 @@ export default function ProjectShow() {
                         onSuccess: () => {
                             succeeded = true;
                         },
-                        onFinish: resolve,
+                        onFinish: () => resolve(),
                     });
                 });
 
