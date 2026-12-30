@@ -6246,3 +6246,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-HEAD CI: tests run `52644801391` pending; MySQL run `52644801384` in progress; security audit runs `52644801487` and `52644810336` in progress. No exact-HEAD pass is claimed yet. Local Laravel tests were not run.
 - Feature vs `development`: diverged (1,862 ahead / 1,871 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`). PR #180 is open/unmerged and remains targeted at `main`. Observed `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; `development` HEAD `19bfed99b2b233bce8563255af42d284f67dd37e`. Neither protected branch was changed.
 - Detailed source/test paths and validation/owner gates are in `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md`.
+
+
+## Financial-commercial continuation — 2026-12-30 (tenant-scoped billing recovery)
+
+- Source/test HEAD: `92a21ff8581996aa5ada04378935a77beb42237b`.
+- Stripe cancellation idempotency is versioned per immutable cancellation cycle. Subscription provider fallback uses only paid payments linked to the same subscription. Incomplete/unsupported external identities fail closed; Vandar resumption persists only after a non-null, non-terminal next renewal is returned.
+- Vandar renewal selection, cancellation, finalization and reconciliation now scope Payment/Subscription relationships by `tenant_id` and subscription/payment ID; finalizer transaction captures tenant scope. Added regression tests for unlinked stale provider payments and null Vandar renewal results.
+- Retention metrics flag running jobs with missing heartbeat as stale without mutating them. Prior exact-SHA undefined ledger counter error fixed at `cc08a41...`.
+- Exact-head CI: Security Audit `52645583461` succeeded; Tests `52645576864` pending; Operations MySQL `52645576857` in progress at MySQL migrations. No SQLite/MySQL pass is claimed yet. Local Laravel tests were not run.
+- Branch governance: feature vs `development` diverged (1,867 ahead / 1,872 behind; merge base `abdd55484c8502d63508554e6a93f324cce50d04`). PR #180 remains open/unmerged and still targets `main`. Observed `main` HEAD `0339f608ea3055254128e7008210a1311838a14d`; `development` HEAD `11177c3a1038ed8c5a3c4b8aff58f3d681266146`. Neither protected branch was changed.
+- Owner-gated provider sandbox approval, marketplace/POS adapter credentials and contract validation, KMS/HSM custody/rotation, legal data retention, production restore/RPO/RTO evidence, local WAMP/browser acceptance, and support/SLA remain open. See detailed finance checkpoint.
