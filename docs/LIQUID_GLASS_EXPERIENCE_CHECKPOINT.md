@@ -5,8 +5,8 @@
 - Working branch: `feature/lenya-liquid-glass-experience`
 - Branch base / latest observed `origin/development` at mission start: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`
 - Latest observed `main` at mission start: `0339f608ea3055254128e7008210a1311838a14d` (not modified).
-- Current branch HEAD before this checkpoint refresh: `31d513aa4d3838f591e5d2a295824459d6b9824a` (CI workflow-only validation commit; latest product implementation commit is `e51d9389758102bd077d7c28938a45fd50321bb9`).
-- Latest verified compare against current `development`: 44 commits ahead, 6 behind. The mission branch was created directly from base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; no synchronization was attempted.
+- Current branch HEAD: `d6ecba06ddb2a4874c5b7e441ab9d23059135415` (test-only correction for SQLite decimal normalization; latest product implementation commit remains `e51d9389758102bd077d7c28938a45fd50321bb9`).
+- Latest verified compare against current `development`: 46 commits ahead, 6 behind. The mission branch was created directly from base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; no synchronization was attempted.
 
 ## Mission status
 
@@ -158,27 +158,24 @@ Continue Stage 7 from the current `feature/lenya-liquid-glass-experience` ref wi
 - Current observed main: 0339f608ea3055254128e7008210a1311838a14d, unchanged.
 - Next: Stage 7 final validation. Page-by-page visual/browser acceptance remains outstanding and must not be reported as completed.
 
-## Stage 7 — final validation (in progress; 2026-12-30)
+## Stage 7 — validation and evidence-backed test correction (2026-12-30)
 
-- Exact implementation HEAD: `e51d9389758102bd077d7c28938a45fd50321bb9`.
-- GitHub Actions `tests` run `52863356490`: pending; no job result was available at the last poll.
-- GitHub Actions `operations-mysql` run `52863356508`: in progress. Container setup, dependency installation and MySQL 8.4 migrations completed successfully; the full Laravel suite was still running; rollback/reapply verification had not started.
-- GitHub Actions `security-audit` run `52863356514`: succeeded. Composer dependency audit and npm audit steps both completed successfully.
-- Local execution limitation: `git ls-remote https://github.com/moeinmehrabanstarboy/lenya-ci-public.git refs/heads/feature/lenya-liquid-glass-experience` was attempted from the available container but failed with `Could not resolve host: github.com`. No local PHP/Node install, frontend tests, TypeScript, Oxfmt, production build or browser tests were run. This is a network/DNS limitation, not a test result.
-- The repository CI `quality` job is configured to run full SQLite PHPUnit, `npm run test:frontend:contracts` (including `lenya-design-system.test.mjs` and SPA contracts) and `npm run build`. The exact run was still pending, so none of these are reported as passing.
-- The `development-frontend-format` workflow only writes to `development`; it was not run or used for this mission branch. No formatting-only push was made.
-- Outstanding: browser acceptance across the 180 React pages, RTL/LTR, light/dark, desktop/tablet/mobile, touch/keyboard, WCAG 2.2 AA, performance/GPU/memory, and complete final test statuses.
-- Next: refresh the exact-HEAD Actions status; once jobs report, inspect failing/pending steps and repair only verified issues. Run local tests/build/browser checks when a network-enabled checkout/runtime is available.
-
-## Stage 7 — CI expansion and latest validation status (2026-12-30)
-
-- Added branch-gated validation steps to `.github/workflows/tests.yml` on this mission branch only. `npm run types:check` runs after `php artisan wayfinder:generate --with-form`; `vp fmt --check` runs against changed frontend files between mission base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8` and the feature HEAD. This does not write formatter output or push to another branch.
-- CI workflow commits: `80eec299686a61bec1b711e6fa4ec236bfd23920` (add TypeScript/Oxfmt steps), `31d513aa4d3838f591e5d2a295824459d6b9824a` (move TypeScript check after Wayfinder generation).
-- New exact-head `tests` run `52864546406` for `31d513aa4d3838f591e5d2a295824459d6b9824a`: pending at the last poll; no final result yet.
-- Earlier implementation `tests` run `52863356490` for `e51d9389758102bd077d7c28938a45fd50321bb9`: quality job was in progress; full SQLite PHPUnit suite was running, while frontend contracts and build had not started at the last job-step poll.
-- `operations-mysql` run `52863356508` for implementation `e51d9389758102bd077d7c28938a45fd50321bb9`: still in progress; migrations succeeded and the complete Laravel/MySQL suite was still running. Rollback/reapply was pending.
-- `security-audit` run `52863356514` succeeded; Composer and npm dependency audits both completed successfully.
-- No local Node/PHP test, TypeScript, Oxfmt, build or browser run was possible because the available container could not resolve `github.com`. No browser runtime is available in this session. These checks remain pending rather than passed.
-- Reference review: all four gallery URLs specified in the mission were opened. Their surfaced design notes support role-based frosted transparency, reflective highlights, soft shadows, rounded glass controls, layered depth and ambient lighting. Gallery review is not pixel-match validation.
-- Current observed `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither changed. Current feature branch compare: 44 ahead / 6 behind; no sync, merge, rebase or cherry-pick was performed.
-- Exact next action: poll tests run `52864546406` and implementation runs `52863356490` / `52863356508`; review their completed steps/logs, fix verified failures on this feature branch only, and refresh this checkpoint. Complete visual browser/WCAG/performance review when a network-enabled browser environment is available.
+- Latest product implementation HEAD: e51d9389758102bd077d7c28938a45fd50321bb9.
+- Current branch HEAD: d6ecba06ddb2a4874c5b7e441ab9d23059135415.
+- tests.yml was extended on this feature branch only:
+  - 80eec299686a61bec1b711e6fa4ec236bfd23920: run vp fmt --check for changed frontend files since mission base, then generate Wayfinder and run quality checks.
+  - 31d513aa4d3838f591e5d2a295824459d6b9824a: run npm run types:check after Wayfinder generation.
+  These workflow steps do not write formatter output or push to other branches.
+- Exact PHP failure from implementation run 52863356490: the full SQLite PHPUnit suite completed 2,426 tests / 28,382 assertions with 2 failures and 37 skips. Both failures were in ChequeManagementTest and only compared SQLite numeric-column string representations (440 / 550) to fixed-scale strings (440.0000 / 550.0000). The corresponding test file blob was identical on the mission base, the feature branch and current development (7ff881014f78d2142bd45a704642d6484f3536ea), so the assertion mismatch predates the Liquid Glass work.
+- Corrected only those two test assertions in tests/Feature/Financial/ChequeManagementTest.php to compare numeric values using assertEqualsWithDelta(..., 0.0001). No financial service, schema, backend logic or production behavior changed. Fix commit: d6ecba06ddb2a4874c5b7e441ab9d23059135415.
+- Actions after the test-only fix, exact HEAD d6ecba06ddb2a4874c5b7e441ab9d23059135415:
+  - tests run 52864895954: pending; no job result returned at last poll.
+  - operations-mysql run 52864896013: in progress; service container initialization was in progress; full suite not yet started.
+  - security-audit run 52864896088: in progress; Composer audit step succeeded and npm audit was still running.
+- Previous security audit run 52863356514 on implementation HEAD e51d9389758102bd077d7c28938a45fd50321bb9 completed successfully (Composer and npm audit both successful).
+- Previous tests run 52864546406 on workflow-only HEAD 31d513aa4d3838f591e5d2a295824459d6b9824a was in progress at the last poll; it is superseded by the new exact-HEAD run. The old implementation test run was cancelled after the failure above.
+- Local execution limitation remains: a container clone attempt failed DNS resolution for github.com; local PHPUnit, frontend contracts, TypeScript, Oxfmt and Vite build were not run. No browser runtime is available in this session.
+- The CI source audit for the 131-page acceptance inventory reported 820 registered routes, 0 unresolved controller actions, 114 mapped pages, 17 unmapped module/page aliases, 16 alias-only mappings, 1 intentionally legacy-unrouted welcome page, and 0 unresolved render targets. This does not constitute visual inspection of all 180 React pages.
+- Browser visual acceptance, RTL/LTR, Light/Dark, desktop/tablet/mobile, touch/keyboard, screen reader, WCAG 2.2 AA, performance/GPU and memory checks remain outstanding.
+- Current development: 0304f2c805c1b399cf6a7bb1fc02e967c5869e9a; current main: 0339f608ea3055254128e7008210a1311838a14d. Feature branch is 46 ahead / 6 behind current development. Neither base branch has been changed or synchronized.
+- Exact next action: poll runs 52864895954, 52864896013, and 52864896088; inspect failed steps, correct only verified issues on this feature branch, then update both checkpoints with final outcomes. Do not merge or rebase.
