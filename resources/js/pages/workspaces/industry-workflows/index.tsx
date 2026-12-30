@@ -560,6 +560,9 @@ export default function IndustryWorkflowsIndex({
     const isSportsAttendanceEntry =
         definition.key === 'sports_facility' &&
         selectedRecordType?.key === 'attendance_entry';
+    const isAutoServiceLaborEntry =
+        definition.key === 'auto_service' &&
+        selectedRecordType?.key === 'labor_entry';
     const form = useForm<WorkflowForm>({
         record_type: recordType,
         title: '',
@@ -588,8 +591,9 @@ export default function IndustryWorkflowsIndex({
         form.setData('record_type', value);
         form.setData('details', {});
         if (
-            definition.key === 'sports_facility' &&
-            value === 'attendance_entry'
+            (definition.key === 'sports_facility' &&
+                value === 'attendance_entry') ||
+            (definition.key === 'auto_service' && value === 'labor_entry')
         ) {
             form.setData('title', '');
             form.setData('contact_name', '');
@@ -893,14 +897,17 @@ export default function IndustryWorkflowsIndex({
                                 </Field>
                                 {definition.privacyMode ===
                                     'administrative_only' ||
-                                isSportsAttendanceEntry ? (
+                                isSportsAttendanceEntry ||
+                                isAutoServiceLaborEntry ? (
                                     <div
                                         className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm leading-6 text-muted-foreground"
                                         role="note"
                                     >
                                         {isSportsAttendanceEntry
                                             ? 'عنوان ثبت حضور به‌صورت خودکار ثبت می‌شود؛ نام و شماره تماس عضو در این گردش‌کار ذخیره نمی‌شود.'
-                                            : 'عنوان این نوبت به‌صورت خودکار «نوبت اداری» ثبت می‌شود. نام، شماره تماس، تشخیص و یادداشت بالینی را در این گردش‌کار وارد نکنید.'}
+                                            : isAutoServiceLaborEntry
+                                              ? 'عنوان ثبت زمان کار به‌صورت خودکار تعیین می‌شود؛ نام و شماره تماس مشتری در این پرونده ذخیره نمی‌شود.'
+                                              : 'عنوان این نوبت به‌صورت خودکار «نوبت اداری» ثبت می‌شود. نام، شماره تماس، تشخیص و یادداشت بالینی را در این گردش‌کار وارد نکنید.'}
                                     </div>
                                 ) : (
                                     <Field
@@ -925,7 +932,8 @@ export default function IndustryWorkflowsIndex({
                                 )}
                                 {definition.privacyMode !==
                                     'administrative_only' &&
-                                    !isSportsAttendanceEntry && (
+                                    !isSportsAttendanceEntry &&
+                                    !isAutoServiceLaborEntry && (
                                         <>
                                             <Field
                                                 id="workflow-contact-name"
