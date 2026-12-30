@@ -526,6 +526,8 @@ function RequestCard({
     suppliers,
     budgets,
     costCenters,
+    deliverySchedules,
+    isPrimaryPurchaseOrderRequest,
     permissions,
     currentRole,
     currentUserId,
