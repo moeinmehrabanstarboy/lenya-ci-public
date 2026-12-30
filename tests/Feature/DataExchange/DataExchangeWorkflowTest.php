@@ -510,6 +510,77 @@ final class DataExchangeWorkflowTest extends TestCase
         }
     }
 
+    public function test_preparation_stops_before_next_batch_when_owner_account_is_disabled_mid_job(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Mid-job preparation account disable');
+        $workspaceId = (int) $workspace->getKey();
+        $imports = app(DataImportService::class);
+        $lines = ['name,type,email'];
+
+        for ($row = 1; $row <= 501; $row++) {
+            $lines[] = sprintf(
+                'Preparation Customer %03d,customer,prepare-account-%03d@example.test',
+                $row,
+                $row,
+            );
+        }
+
+        $importId = $imports->upload(
+            $workspaceId,
+            $owner,
+            UploadedFile::fake()->createWithContent('parties.csv', implode("\n", $lines)."\n"),
+            'parties',
+            'mid-job-prepare-account-disable-0001',
+        );
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $owner,
+            ['name' => 'name', 'type' => 'type', 'email' => 'email'],
+            'reject',
+        );
+
+        $disabled = false;
+        DB::listen(function ($query) use ($owner, &$disabled): void {
+            $sql = strtolower(ltrim((string) $query->sql));
+
+            if (! $disabled && str_starts_with($sql, 'insert into') && str_contains($sql, 'data_import_rows')) {
+                DB::table('users')
+                    ->where('id', $owner->getKey())
+                    ->update(['disabled_at' => now()]);
+                $disabled = true;
+            }
+        });
+
+        try {
+            $imports->prepare($importId);
+            $this->fail('Import preparation must stop when its owner account is disabled between batches.');
+        } catch (AuthorizationException) {
+            app(CurrentTenant::class)->set($tenant);
+            $this->assertTrue($disabled, 'The fixture must disable the owner after the first prepared batch.');
+            $this->assertSame(
+                500,
+                DB::table('data_import_rows')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspaceId)
+                    ->where('import_id', $importId)
+                    ->count(),
+            );
+            $this->assertDatabaseHas('data_imports', [
+                'id' => $importId,
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'status' => 'failed',
+            ]);
+        } finally {
+            $disabled = true;
+            app(CurrentTenant::class)->set($tenant);
+        }
+    }
+
     public function test_processing_stops_before_the_next_row_when_owner_account_is_disabled_mid_job(): void
     {
         Storage::fake('local');

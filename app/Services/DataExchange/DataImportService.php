@@ -925,11 +925,12 @@ final class DataImportService
     private function storePreparedRows(
         object $tenant,
         Workspace $workspace,
+        User $actor,
         int $importId,
         string $processingToken,
         array $batch,
     ): bool {
-        return DB::transaction(function () use ($tenant, $workspace, $importId, $processingToken, $batch): bool {
+        return DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $processingToken, $batch): bool {
             $lockedImport = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -943,6 +944,12 @@ final class DataImportService
                 return false;
             }
 
+            $this->assertImportActorStillAuthorized(
+                $tenant,
+                $workspace,
+                $actor,
+                (string) $lockedImport->resource_key,
+            );
             app(DataExchangeModulePolicy::class)->assertImportResource(
                 $workspace,
                 (string) $lockedImport->resource_key,
@@ -1039,7 +1046,7 @@ final class DataImportService
                 ];
 
                 if (count($batch) >= 500) {
-                    if (! $this->storePreparedRows($tenant, $workspace, $importId, $processingToken, $batch)) {
+                    if (! $this->storePreparedRows($tenant, $workspace, $actor, $importId, $processingToken, $batch)) {
                         return;
                     }
 
@@ -1047,7 +1054,7 @@ final class DataImportService
                 }
             }
 
-            if ($batch !== [] && ! $this->storePreparedRows($tenant, $workspace, $importId, $processingToken, $batch)) {
+            if ($batch !== [] && ! $this->storePreparedRows($tenant, $workspace, $actor, $importId, $processingToken, $batch)) {
                 return;
             }
 
@@ -1065,6 +1072,12 @@ final class DataImportService
                     return false;
                 }
 
+                $this->assertImportActorStillAuthorized(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    (string) $lockedImport->resource_key,
+                );
                 app(DataExchangeModulePolicy::class)->assertImportResource(
                     $workspace,
                     (string) $lockedImport->resource_key,
