@@ -8,6 +8,7 @@ import {
     type PointerEvent,
     type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 
 type PageContextActionsDropdownProps = {
@@ -33,7 +34,12 @@ export function PageContextActionsDropdown({
     const panelId = useId();
     const [panelPosition, setPanelPosition] =
         useState<PageActionsPanelPosition | null>(null);
+    const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
     const isOpen = hovered || pinned;
+
+    useEffect(() => {
+        setPortalHost(document.body);
+    }, []);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -41,7 +47,8 @@ export function PageContextActionsDropdown({
         const closeFromOutside = (event: globalThis.PointerEvent) => {
             if (
                 event.target instanceof Node &&
-                rootRef.current?.contains(event.target)
+                (rootRef.current?.contains(event.target) ||
+                    panelRef.current?.contains(event.target))
             ) {
                 return;
             }
@@ -151,13 +158,32 @@ export function PageContextActionsDropdown({
         setHovered(false);
     }
 
-    function handleBlur(event: FocusEvent<HTMLDivElement>) {
-        const nextTarget = event.relatedTarget;
+    function handlePanelPointerLeave(event: PointerEvent<HTMLDivElement>) {
+        if (event.pointerType !== 'mouse') return;
 
         if (
-            !(nextTarget instanceof Node) ||
-            !rootRef.current?.contains(nextTarget)
+            event.relatedTarget instanceof Node &&
+            (rootRef.current?.contains(event.relatedTarget) ||
+                panelRef.current?.contains(event.relatedTarget))
         ) {
+            return;
+        }
+
+        if (panelRef.current?.contains(document.activeElement) && !pinned) {
+            setPinned(true);
+        }
+
+        setHovered(false);
+    }
+
+    function handleBlur(event: FocusEvent<HTMLDivElement>) {
+        const nextTarget = event.relatedTarget;
+        const remainsWithinDisclosure =
+            nextTarget instanceof Node &&
+            (rootRef.current?.contains(nextTarget) ||
+                panelRef.current?.contains(nextTarget));
+
+        if (!remainsWithinDisclosure) {
             setHovered(false);
             setPinned(false);
         }
@@ -216,30 +242,40 @@ export function PageContextActionsDropdown({
                 />
             </button>
 
-            <div
-                ref={panelRef}
-                id={panelId}
-                className="lenya-page-actions-panel"
-                role="group"
-                data-open={isOpen ? 'true' : 'false'}
-                data-positioned={panelPosition ? 'true' : 'false'}
-                style={
-                    panelPosition
-                        ? {
-                              left: `${panelPosition.left}px`,
-                              top: `${panelPosition.top}px`,
-                              width: `${panelPosition.width}px`,
+            {portalHost
+                ? createPortal(
+                      <div
+                          ref={panelRef}
+                          id={panelId}
+                          className="lenya-page-actions-panel"
+                          role="group"
+                          dir={direction}
+                          data-open={isOpen ? 'true' : 'false'}
+                          data-positioned={panelPosition ? 'true' : 'false'}
+                          style={
+                              panelPosition
+                                  ? {
+                                        left: `${panelPosition.left}px`,
+                                        top: `${panelPosition.top}px`,
+                                        width: `${panelPosition.width}px`,
+                                    }
+                                  : undefined
                           }
-                        : undefined
-                }
-                aria-label={
-                    direction === 'rtl' ? 'گزینه‌های صفحه' : 'Page actions'
-                }
-                aria-hidden={!isOpen || !panelPosition}
-                onClickCapture={handleActionClick}
-            >
-                <div className="lenya-page-actions-panel-inner">{children}</div>
-            </div>
+                          aria-label={
+                              direction === 'rtl'
+                                  ? 'گزینه‌های صفحه'
+                                  : 'Page actions'
+                          }
+                          aria-hidden={!isOpen || !panelPosition}
+                          onPointerEnter={handlePointerEnter}
+                          onPointerLeave={handlePanelPointerLeave}
+                          onClickCapture={handleActionClick}
+                      >
+                          <div className="lenya-page-actions-panel-inner">{children}</div>
+                      </div>,
+                      portalHost,
+                  )
+                : null}
         </div>
     );
 }

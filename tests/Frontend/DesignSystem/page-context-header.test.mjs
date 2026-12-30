@@ -247,6 +247,9 @@ void test('shared page actions are rendered through the accessible hover and cli
         /aria-expanded=\{isOpen\}[\s\S]*?aria-controls=\{panelId\}/,
     );
     assert.match(pageActionDropdown, /onPointerEnter=\{handlePointerEnter\}/);
+    assert.ok(pageActionDropdown.includes('createPortal('));
+    assert.ok(pageActionDropdown.includes('setPortalHost(document.body)'));
+    assert.ok(pageActionDropdown.includes('handlePanelPointerLeave'));
     assert.match(pageActionDropdown, /onPointerLeave=\{handlePointerLeave\}/);
     assert.match(pageActionDropdown, /setPinned\(\(current\) => !current\)/);
     assert.match(
@@ -254,7 +257,7 @@ void test('shared page actions are rendered through the accessible hover and cli
         /document\.addEventListener\('pointerdown', closeFromOutside\)/,
     );
     assert.match(pageActionDropdown, /event\.key !== 'Escape'/);
-    assert.match(pageActionDropdown, /aria-hidden=\{!isOpen\}/);
+    assert.match(pageActionDropdown, /aria-hidden=\{!isOpen \|\| !panelPosition\}/);
     assert.match(
         pageActionDropdown,
         /target\.closest\('a, button, \[role="button"\]'\)/,
@@ -273,6 +276,8 @@ void test('the page-action panel keeps registered controls in one horizontal str
         navigationCss.lastIndexOf('.lenya-page-actions-panel-inner {'),
     );
     assert.match(panelStyles, /position:\s*fixed/);
+    assert.ok(panelStyles.includes('inset-inline-start: auto'));
+    assert.ok(panelStyles.includes('inset-inline-end: auto'));
     assert.match(panelStyles, /max-height:/);
     assert.match(panelInnerStyles, /flex-flow:\s*row wrap/);
     assert.match(panelInnerStyles, /overflow:\s*visible/);
