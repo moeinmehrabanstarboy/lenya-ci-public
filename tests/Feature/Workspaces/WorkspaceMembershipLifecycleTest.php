@@ -4,11 +4,13 @@ namespace Tests\Feature\Workspaces;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\WorkspaceInvitation;
+use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Invitations\AcceptWorkspaceInvitation;
 use App\Services\Invitations\CreateWorkspaceInvitation;
 use App\Services\Tenancy\ProvisionPersonalTenant;
-use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\ManageWorkspaceMembers;
 use App\Support\Tenancy\CurrentTenant;
@@ -16,7 +18,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class WorkspaceMembershipLifecycleTest extends TestCase
@@ -288,7 +289,7 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->firstOrFail();
 
         $this->assertNotSame($created['invitation']->token_hash, $replacement->token_hash);
-        Notification::assertSentOnDemand(\App\Notifications\WorkspaceInvitationNotification::class);
+        Notification::assertSentOnDemand(WorkspaceInvitationNotification::class);
     }
 
     public function test_workspace_members_without_a_configured_limit_can_receive_invitations(): void
