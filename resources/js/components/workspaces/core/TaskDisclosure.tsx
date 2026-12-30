@@ -112,8 +112,8 @@ export default function TaskDisclosure({
                 </div>
                 <CollapsibleContent
                     forceMount
+                    hidden={!isOpen}
                     aria-hidden={!isOpen}
-                    inert={!isOpen}
                     className="lenya-task-disclosure__content overflow-hidden border-t border-border/70 bg-muted/10"
                 >
                     <div className={cn('p-4 sm:p-5', contentClassName)}>

@@ -12567,3 +12567,17 @@ NaN
 - Local WAMP visual acceptance has not been performed.
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: inspect post-merge workflow results; perform local WAMP browser acceptance for pinned operations, permission/workspace filtering, de-duplication and navigation loading feedback; classify and route unrelated finance/inventory test failures to their owners.
+
+
+## Shared task disclosure form-interaction fix — 2026-12-30
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Base: `development` at `84348c86a0d8c3efb763bf5d4df5f7059bff2134`; main observed at `0339f608ea3055254128e7008210a1311838a14d` and left untouched.
+- Feature branch: `fix/task-disclosure-form-interaction`.
+- Root cause: commit `0aac499b013ad485d18e58abd19392bfa3c874f8` removed the explicit `hidden={!isOpen}` guard from the force-mounted shared `TaskDisclosure` content and replaced it with `inert={!isOpen}`. This left visibility/interaction behavior dependent on the inert property and the custom disclosure animation for every form-aware `BusinessTaskCard`.
+- Fix: preserve force-mounted form state, restore the native `hidden={!isOpen}` visibility/focus boundary, and remove the inert attribute. Radix continues to own the controlled open state and trigger semantics.
+- Regression coverage: added `tests/Frontend/DesignSystem/task-disclosure.test.mjs` and registered it in `test:frontend:contracts`.
+- Files changed: `resources/js/components/workspaces/core/TaskDisclosure.tsx`, `tests/Frontend/DesignSystem/task-disclosure.test.mjs`, `package.json`, and this checkpoint.
+- Validation: pending focused Node contract, formatting, TypeScript/build and exact-head GitHub Actions. No browser/WAMP result is claimed from this environment.
+- No PR, merge, or changes to `development` or `main`.
+
