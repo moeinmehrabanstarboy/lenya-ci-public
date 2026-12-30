@@ -12432,3 +12432,16 @@ NaN
 - Post-merge exact-head workflows on `77cafce2d84f705438165a7dfdc1ff6f89d5236d` at checkpoint time: Growth frontend build/types, Growth backend tests, Growth dependency security audit, MySQL 8.4 Growth tests, repository Tests, Operations MySQL, Security Audit, Growth Agent waiting contract and UX 131-page browser acceptance were queued/pending. No post-merge CI pass is claimed here; inspect these exact-head runs before follow-up changes.
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: review exact-head post-merge CI results. Fix only confirmed regressions in the media upload scope; leave unrelated pre-existing TypeScript errors with their respective owners.
+
+
+## Personal Dashboard Layout Experience — isolated branch implementation (2026-12-30)
+
+- Work branch: `feature/dashboard-layout-experience`, created from `development` HEAD `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`.
+- Implementation commit: `d3ed9938523a1171375b1a4afc802c728b467732` (`feat(dashboard): add drag-first personal layout controls`).
+- Added a dedicated four-dot card-top drag handle, animated selected/drop state, touch-pointer reordering, and a separate two-dot side handle that toggles half/full width by drag or click/keyboard.
+- Added container-query responsiveness for profile, activity calendar, insights, active-workspace and quick-access content; half-width cards collapse to full width on narrow screens.
+- Preserved the existing account-scoped layout preference endpoint/payload, profile management, visibility, undo/redo, keyboard reorder and backend validation. No backend/database changes.
+- Added focused tests and isolated GitHub Actions workflow `Personal dashboard layout experience` (run 52795157683). At checkpoint update time the focused run was queued; repository Tests (52795157831), Security Audit (52795157567) and Operations MySQL (52795157572) were queued; Scanner Browser (52795157564) was in progress. No test pass is claimed yet.
+- Scope checkpoint: `docs/DASHBOARD_LAYOUT_EXPERIENCE_CHECKPOINT.md`.
+- `development` remained at `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`; `main` remained at `0339f608ea3055254128e7008210a1311838a14d`. No PR or merge was created.
+- Next: inspect focused and repository CI results, fix only confirmed dashboard-scope issues, then update the scoped checkpoint with the actual outcome.
