@@ -12632,7 +12632,33 @@ NaN
 - Full SQLite tests [52803809589]: 2,420 tests / 28,156 assertions / 4 errors / 2 failures. Failures are in missing exchange-rate fixtures for Financial/Operations tests and separate IndustryPackRegistry / Inventory FEFO tests; no dashboard source file is implicated. MySQL 8.4 migrations in [52803809424] passed; broader MySQL tests remained in progress.
 - During merge preparation, an invalid reduced-motion CSS selector left behind after editor CSS removal was found and corrected.
 - WAMP/mobile browser validation is not available in this session and is not claimed.
-- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. PR #193 targets `development`; it will be merged after exact-head focused validation on the synchronized branch. No rebase or cherry-pick is being used.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. PR #193 was merged into `development` on 2026-12-30 using merge commit `032e57bfbc83d038ca212aab65fc22e5197ade2b`; no rebase or cherry-pick was used.
+
+
+## Dashboard hover-first layout controls — merge completed (2026-12-30)
+
+- PR #193: `feat(dashboard): hover-first layout controls and touch activation` — merged and closed.
+- Merge commit: `032e57bfbc83d038ca212aab65fc22e5197ade2b`.
+- Merge commit parents: development `27d8235161c6be229f0355ae9208926752f898db`; feature `69b716631ff538825714b3caf700f3bda15b4aaf`.
+- The feature synchronization commit `69b716631ff538825714b3caf700f3bda15b4aaf` preserved both histories by merging feature source `160cba733529e1c25f249a533468cf3de5ea042f` with development snapshot `0341871b6c5bda6b8cfb74499925fe02c300b759`. No rebase or cherry-pick.
+- Final behavior: editor panel removed; desktop handles reveal on hover/focus; mobile handles reveal on long-press; card reorder/resize, keyboard alternatives, profile controls, auto-save and hidden-card recovery are preserved.
+- Fixed an invalid reduced-motion CSS selector found during conflict resolution. Added a regression contract for the selector.
+- Exact synchronized-branch focused dashboard workflow [52806704393](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52806704393): **22 passed / 0 failed**. Dependency security audit [52806704473](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52806704473): **success**.
+- Full SQLite run [52806704810] and MySQL run [52806720123] on the synchronized feature head were still in progress at the last observation. Earlier pre-sync full SQLite run [52803809589] reported 4 Financial/Operations exchange-rate fixture errors and 2 failures in IndustryPack/Inventory tests; these were outside the changed dashboard files. Do not mark the broad suites passed until the latest runs complete.
+- Post-merge development runs on merge commit `032e57bfbc83d038ca212aab65fc22e5197ade2b` were queued/pending at checkpoint time, including repository Tests and Operations MySQL. Manual WAMP/mobile browser acceptance remains unverified.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`. Feature branch `feature/dashboard-hover-layout-controls` is preserved at `69b716631ff538825714b3caf700f3bda15b4aaf`.
+
+
+### Missions UX — final post-merge handoff (2026-12-30)
+
+- PR #192 is closed as merged into `development`: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/192.
+- Feature merge commit: `04cc3316829d38599b82ed43fdda6935c2aa720e`; latest application/branch HEAD at this checkpoint refresh: `fb59ff9dd985db4e4e018c18e9d8de1ee38388a1`.
+- Mission form interaction, evidence upload/text UI, shared Card disclosure opt-out, and single global sidebar are verified present on `development`.
+- Formatter run on the merge commit formatted its targets successfully, but its commit push was rejected because another development commit arrived concurrently. No force-push/rebase was attempted. Temporary whitespace-only trigger lines were removed in commit `b259f520f536f43606fa1b62f84484c540132cf8`; the four files were verified not to retain the temporary trailing-whitespace line.
+- Security Audit succeeded on merge commit `04cc3316829d38599b82ed43fdda6935c2aa720e` (run `52806170876`). Subsequent validation workflows on the latest development head `fb59ff9dd985db4e4e018c18e9d8de1ee38388a1` were pending/queued at checkpoint refresh: Tests `52807103094`, Operations MySQL `52807103071`, Development Frontend Format `52807103195`, Security Audit `52807110347`, UX browser acceptance `52807103139`. No overall test/build/browser pass is claimed.
+- Repository Tests and Operations MySQL runs launched on the merge commit were cancelled as development advanced; reruns are queued on the latest head above.
+- Manual WAMP acceptance remains outstanding.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 
 ## Announcements inbox card stability — 2026-12-30
 
@@ -12657,3 +12683,10 @@ NaN
 - Exact-head Tests runs `52806408449` (push) and `52806418343` (PR) were pending at the last observation. Operations MySQL runs `52806408447` and `52806418329` were in progress. No full test/build/browser pass is claimed yet.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
 - No merge performed. Next: verify current PR-head Tests and MySQL results; merge PR #191 only after the required checks pass.
+
+## Development sync continuation — 2026-12-30
+
+- A further normal merge commit `created immediately below` reconciles development `c52dc644bafd58ab0e8ae49b8da725daa941048b` into this feature branch after the dashboard-layout checkpoint updates.
+- The only file overlapping the branch delta was `docs/DEVELOPMENT_CHECKPOINT.md`; the latest dashboard checkpoint content is preserved, followed by the two announcement checkpoint sections.
+- The changed application and test paths remain independent of this development update.
+- Pull request #191 remains the sole integration path. No merge is performed until current-head CI is complete.
