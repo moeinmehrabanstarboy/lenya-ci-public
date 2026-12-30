@@ -428,3 +428,16 @@
   - Security audit workflow_dispatch 52675765962 on 5d67809: success.
 - Prior keyboard baseline artifact 18208998057: 1,503 Tab stops, all focus-visible; no invisible, hidden, disabled, or unstyled-focus target; 131 keyboard smoke pages and 0 route context issues. The only blank accessibleText was a collector bug for the Login remember-me checkbox with native label “مرا به خاطر بسپار”; new harness must now capture that name and assert no missing accessible name targets.
 - NEXT: inspect exact artifact after UX run completion, confirm native accessible label, zero missing names/focus/route-context/Axe issues, and zero rendering/network regressions. Verify full SQLite and MySQL results and migration rollback/reapply. Manual screen-reader and authenticated behavior checks remain open.
+
+
+## UX131 timeout diagnosis and test harness optimization — 2026-12-30
+
+- Failed retest: UX run 52675912497; artifact 18209478229; code SHA 5d6780922a2bdcf0067f9277e89b248debfe316d. It timed out before all pages completed.
+- The report confirms no accessibility defects among mounted pages: 117/117 mounts, zero Axe violations, zero keyboard focus issues, zero missing accessible names, zero route guard failures, zero browser errors, zero horizontal overflow, and zero mutation requests. However, the timeout closed Chromium at page 117; 15 subsequent execution errors were caused by closed page/context. Fourteen remaining pages did not mount. The report also recorded a single aborted fonts.googleapis.com/css2 stylesheet request.
+- Corrective changes committed to development:
+  - e0055a3e8243678e24d6fcecc65b47b1e55154f7: cut per-page keyboard Tab sample from 12 to 6, extend node:test timeout from 10 to 12 minutes, serve the optional Google Fonts CSS from an empty local Playwright response (never allowing external network access), fix aria-labelledby precedence, and broaden interactive ARIA role coverage.
+  - ee993632c1706322f735383548dce7e6892e807e: add static contract assertions for the runtime/performance and accessible-name behavior.
+- Formatter run 52677870163 on ee993 succeeded. Security audit run 52677876145 on ee993 succeeded.
+- New UX131 run 52677870185 on ee993 is in progress at the page-mount/Axe stage after successful setup; no artifact or final result yet.
+- New Tests run 52677870218 and MySQL run 52677870219 on ee993 were cancelled before their jobs completed; neither is validation evidence. Earlier full Tests 52675757527 and MySQL 52675761002 passed on previous formatted code 5d67809 and are retained only as prior baseline evidence.
+- NEXT: inspect the full UX artifact. Require 131 mounted components, 131 keyboard smoke pages, zero keyboard accessible-name/focus issues, zero route context failures, zero Axe violations, zero browser/execution errors, zero overflow, zero blocked mutation/external requests. Then run full Tests and MySQL on final harness code.
