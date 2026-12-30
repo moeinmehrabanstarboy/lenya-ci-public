@@ -13415,3 +13415,62 @@ NaN
   - Local WAMP/manual browser verification was not available in this session. Full automated test-suite, TypeScript and production build have not yet been confirmed for the formatter commit.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR, merge, rebase, deployment, database operation or destructive action was performed.
 - Next: refresh exact-head tests/security/MySQL and browser results; manually verify the menu opens/closes repeatedly without a second panel, in RTL/LTR and at narrow viewport widths.
+
+## Required-field motion indicator — 2026-12-30
+
+- Work branch: `feature/required-field-motion-indicator`, created from the verified `development` HEAD `0cfd14f426c2562d9c7b6d49c9296e27d7b01a81`.
+- Implementation commit: `05890813ab6675cc135a52e124c72ef9d0ce9fa6`.
+- Scope:
+  - Added one persistent application-level indicator for native required inputs, textareas, selects, and ARIA-required controls.
+  - An empty field stays visually neutral on initial render. Its short red SVG dash is activated after the field is blurred while empty, or after an invalid/submit attempt on its form. It disappears when the value is supplied.
+  - The dash first draws in, then travels around the control more quickly; its length is approximately 10% of the outline. The SVG overlay ignores pointer input and follows resize, scroll, dynamic DOM changes, and mobile visual-viewport changes.
+  - Checkboxes, radio groups, and file inputs have dedicated empty-state checks. Custom comboboxes/select triggers are detected through their required/placeholder state.
+  - Removed the shared CSS rule that colored every native `:invalid` control red on first render. Explicit `aria-invalid` and `data-invalid` states continue to show the real validation error.
+  - Reduced-motion users receive a static short marker instead of continuous movement.
+- Files changed:
+  - `resources/js/components/required-field-motion-indicators.tsx` (new shared runtime observer).
+  - `resources/css/required-field-motion.css` (new animation and overlay styles).
+  - `resources/js/app.tsx` (mount once in the persistent Inertia app wrapper).
+  - `resources/css/app.css` (load the new stylesheet).
+  - `resources/css/app-ui-system.css` (remove first-render `:invalid` red border; preserve explicit invalid states).
+  - `tests/Frontend/DesignSystem/required-field-motion.test.mjs` (new contract tests).
+  - `package.json` (register the test in `test:frontend:contracts`).
+  - This checkpoint.
+- Validation:
+  - GitHub source diff inspected for implementation commit `05890813ab6675cc135a52e124c72ef9d0ce9fa6`.
+  - GitHub Actions started for that exact commit: tests run `52849179618`, security audit run `52849179655`, scanner browser run `52849179581`, and MySQL operations run `52849179572`. All were **in progress** at the last poll; no pass/failure is claimed yet.
+  - Local `npm run test:frontend:contracts`, `npm run types:check`, `npm run build`, and live WAMP/browser review were not executable in this GitHub connector session.
+- At implementation time, `development` was at `0cfd14f426c2562d9c7b6d49c9296e27d7b01a81`; its newer formatting/checkpoint commits are incorporated in the integration merge below.
+- Latest observed `main` remains `0339f608ea3055254128e7008210a1311838a14d`; it is untouched.
+- No PR was opened, no merge/rebase/cherry-pick was performed, and no deployment or database mutation occurred.
+- Next: poll the exact-head CI runs, resolve any evidence-backed failures, run frontend contracts/typecheck/build and browser acceptance on the local WAMP setup, and update this checkpoint with final results before any integration request.
+
+### Required-field indicator refinement — 2026-12-30
+
+- Follow-up source/test commit: `d7ee33ac657bce376778f8fbc69f040303c7f676`.
+- Reduced the animated dash from 14% to 10% of the input outline, so it remains clearly shorter than half the field width on compact and standard text controls. Updated the matching CSS contract assertion.
+- CI for the original implementation commit `05890813ab6675cc135a52e124c72ef9d0ce9fa6`:
+  - Security audit: **success** (run `52849179655`).
+  - Scanner browser workflow: **success** (run `52849179581`; auxiliary workflow).
+  - Full tests: **in progress** (run `52849179618`; its quality job was still running the full SQLite PHPUnit suite, before frontend contracts/build).
+  - MySQL operations: **in progress** (run `52849179572`; full MySQL Laravel suite active).
+- The above test runs were created for `058908...`, before this CSS/test-only refinement. No CI pass is claimed for branch HEAD `d7ee33...`; no local typecheck/build/browser validation was run in this connector session.
+
+### CI refresh for the shortened marker — 2026-12-30
+
+- Fresh CI was triggered by source/test refinement commit `d7ee33ac657bce376778f8fbc69f040303c7f676`, so it includes the 10% dash change:
+  - Tests run `52849628913`: **pending** at last poll.
+  - Security audit run `52849628878`: **in progress** at last poll.
+  - MySQL operations run `52849628895`: **in progress** at last poll.
+- The previous successful security audit and scanner-browser run belong to implementation commit `058908...`, not the refined source. Do not treat them as final-head CI.
+
+
+### Required-field indicator — merge preparation and history reconciliation (2026-12-30)
+
+- Latest development head before integration: `c2c2ca88c9891955321d3f11ac8a6a571969e54d`; it contains the intervening navigation page-actions visual polish and its formatter/checkpoint updates.
+- Feature head before reconciliation: `93bdcc7ffec499a7f9a472c5eed9e84193c87d0a`.
+- Pull request: [#207](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/207).
+- Direct PR merge initially reported a checkpoint-file conflict. Reconciled that file by retaining the complete latest `development` checkpoint and appending the feature's required-field sections; no prior checkpoint content was discarded.
+- Prepared an integration merge commit with `development` as first parent and the feature head as second parent. All seven feature code/test/config paths are retained on top of the latest development tree.
+- The CI runs on source commit `d7ee33ac657bce376778f8fbc69f040303c7f676`: security audit success (`52849628878`); SQLite tests (`52849628913`) and MySQL tests (`52849628895`) in progress at the last poll. These runs precede the integration merge commit.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; unchanged.

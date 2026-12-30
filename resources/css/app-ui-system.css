@@ -199,8 +199,7 @@
 }
 
 .lenya-app-content [aria-invalid='true'],
-.lenya-app-content [data-invalid='true'],
-.lenya-app-content :where(input, textarea, select):invalid {
+.lenya-app-content [data-invalid='true'] {
     border-color: var(--lenya-color-danger);
 }
 
