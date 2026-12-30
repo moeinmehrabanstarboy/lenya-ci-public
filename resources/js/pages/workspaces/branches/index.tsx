@@ -674,10 +674,10 @@ export default function WorkspaceBranches({
                             className={`font-medium ${quotaToneClasses
                                 .split(' ')
                                 .filter(
-                                (name) =>
-                                    name.startsWith('text-') ||
-                                    name.startsWith('dark:text-'),
-                            )
+                                    (name) =>
+                                        name.startsWith('text-') ||
+                                        name.startsWith('dark:text-'),
+                                )
                                 .join(' ')}`}
                         >
                             {capacityNotice}

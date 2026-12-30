@@ -1007,11 +1007,11 @@ export default function ChequeAgingPage() {
                                 {statusLabels[rows[0].status]}
                             </h2>
                             <div
-                            role="region"
-                            aria-label="جدول بازه‌های سررسید چک‌ها"
-                            tabIndex={0}
-                            className="overflow-x-auto"
-                        >
+                                role="region"
+                                aria-label="جدول بازه‌های سررسید چک‌ها"
+                                tabIndex={0}
+                                className="overflow-x-auto"
+                            >
                                 <table className="w-full min-w-[32rem] text-sm">
                                     <thead>
                                         <tr className="border-b text-right">

@@ -621,12 +621,18 @@ await test('UX131 contrast and keyboard-scroll fixes remain in the shared page s
     const workspaceCss = source('resources/css/workspace-command-page.css');
     const financeCss = source('resources/css/financial-command-page.css');
     const appUiCss = source('resources/css/app-ui-system.css');
-    const fixtureGenerator = source('scripts/qa/export-ux131-page-fixtures.mjs');
-    const branchPage = source('resources/js/pages/workspaces/branches/index.tsx');
+    const fixtureGenerator = source(
+        'scripts/qa/export-ux131-page-fixtures.mjs',
+    );
+    const branchPage = source(
+        'resources/js/pages/workspaces/branches/index.tsx',
+    );
     const recurringPage = source(
         'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
     );
-    const chequePage = source('resources/js/pages/workspaces/cheques/aging.tsx');
+    const chequePage = source(
+        'resources/js/pages/workspaces/cheques/aging.tsx',
+    );
 
     assert.ok(
         workspaceCss.includes(
@@ -635,7 +641,9 @@ await test('UX131 contrast and keyboard-scroll fixes remain in the shared page s
     );
     assert.ok(workspaceCss.includes('color: var(--lenya-color-content);'));
     assert.ok(
-        financeCss.includes('Badge colors follow the neutral finance header surface'),
+        financeCss.includes(
+            'Badge colors follow the neutral finance header surface',
+        ),
     );
     assert.ok(financeCss.includes('color: var(--lenya-color-content);'));
     assert.ok(
