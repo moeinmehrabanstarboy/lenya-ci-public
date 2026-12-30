@@ -362,8 +362,7 @@ class FinancialDocumentService
         mixed $rate,
         ?string $effectiveOn = null,
         string $field = 'exchange_rate',
-    ): string
-    {
+    ): string {
         $baseCurrency = strtoupper((string) $organization->currency);
         $date = $effectiveOn
             ?? CarbonImmutable::now((string) $organization->timezone)->toDateString();
