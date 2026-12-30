@@ -1,0 +1,96 @@
+name: industry-integration-dry-run
+
+on:
+  push:
+    branches:
+      - feature/lenya-industry-pack-platform
+    paths:
+      - '.github/workflows/industry-integration-dry-run.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  three-way-integration-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout current development with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: development
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the logical Industry V1 base and feature head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin development feature/lenya-industry-pack-platform
+          git fetch --no-tags origin 0c078014bd8218f00800353e0db1ee912d19dbf8
+          git checkout --detach origin/development
+          printf 'development=%s\n' "$(git rev-parse HEAD)" | tee /tmp/merge-state.txt
+          printf 'feature=%s\n' "$(git rev-parse origin/feature/lenya-industry-pack-platform)" | tee -a /tmp/merge-state.txt
+          printf 'main_is_not_checked_out\n' | tee -a /tmp/merge-state.txt
+
+      - name: Build a PR-scoped patch from the already-integrated V1 snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/174/files?per_page=100" --jq '.[].filename' > /tmp/pr-files.txt
+          grep -vFx '.github/workflows/industry-integration-dry-run.yml' /tmp/pr-files.txt > /tmp/pr-files-filtered.txt
+          grep -vFx 'app/Services/Operations/InventoryTraceabilityService.php' /tmp/pr-files-filtered.txt > /tmp/pr-files-final.txt
+          grep -vFx 'database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php' /tmp/pr-files-final.txt > /tmp/pr-files-filtered-2.txt
+          grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/index.tsx' /tmp/pr-files-filtered-2.txt > /tmp/pr-files-filtered-3.txt
+          grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/show.tsx' /tmp/pr-files-filtered-3.txt > /tmp/pr-files-filtered-4.txt
+          grep -vFx 'resources/js/pages/workspaces/rental/contract-print.tsx' /tmp/pr-files-filtered-4.txt > /tmp/pr-files-final.txt
+          mapfile -t paths < /tmp/pr-files-final.txt
+          printf 'paths_in_pr=%s\n' "$(wc -l < /tmp/pr-files.txt)" | tee -a /tmp/merge-state.txt
+          printf 'paths_in_patch=%s\n' "${#paths[@]}" | tee -a /tmp/merge-state.txt
+          git diff --binary --full-index --no-ext-diff 0c078014bd8218f00800353e0db1ee912d19dbf8 origin/feature/lenya-industry-pack-platform -- "${paths[@]}" > /tmp/industry-delta.patch
+          printf 'patch_bytes=%s\n' "$(wc -c < /tmp/industry-delta.patch)" | tee -a /tmp/merge-state.txt
+
+      - name: Apply three-way patch without pushing
+        id: apply
+        shell: bash
+        run: |
+          set +e
+          git apply --3way --index /tmp/industry-delta.patch
+          result=$?
+          set -e
+          printf 'git_apply_exit=%s\n' "$result" | tee -a /tmp/merge-state.txt
+          git status --short | tee /tmp/merge-status.txt
+          git diff --name-only --diff-filter=U > /tmp/conflicts.txt
+          printf 'unmerged_paths=%s\n' "$(wc -l < /tmp/conflicts.txt)" | tee -a /tmp/merge-state.txt
+          if [[ -s /tmp/conflicts.txt ]]; then
+            git diff --cc > /tmp/conflict-details.diff
+          fi
+          if [[ "$result" -ne 0 || -s /tmp/conflicts.txt ]]; then
+            exit 1
+          fi
+          git diff --check
+          git diff --cached --stat | tee /tmp/merge-stat.txt
+          git diff --cached --name-only > /tmp/merged-paths.txt
+          printf 'candidate_tree=%s\n' "$(git write-tree)" | tee -a /tmp/merge-state.txt
+          printf 'candidate_tests_pending\n' | tee -a /tmp/merge-state.txt
+
+      - name: Upload integration diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: industry-integration-dry-run
+          path: |
+            /tmp/merge-state.txt
+            /tmp/merge-status.txt
+            /tmp/conflicts.txt
+            /tmp/conflict-details.diff
+            /tmp/merge-stat.txt
+            /tmp/merged-paths.txt
+          if-no-files-found: warn
+          retention-days: 3
