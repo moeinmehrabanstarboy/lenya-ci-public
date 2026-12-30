@@ -3928,23 +3928,23 @@ export default function ProjectShow() {
                                     className="space-y-3"
                                 >
                                     <MediaUploadZone
-                                    id="project-document-upload"
-                                    title="افزودن مدرک به پرونده پروژه"
-                                    description="PDF، JPG، PNG، DOCX یا XLSX · حداکثر ۲۰ مگابایت"
-                                    accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
-                                    files={documentForm.data.file ? [documentForm.data.file] : []}
-                                    onFilesChange={(files) => {
-                                        documentForm.setData('file', files[0] ?? null);
-                                        documentForm.clearErrors('file');
-                                    }}
-                                    maxFiles={1}
-                                    maxSizeBytes={20 * 1024 * 1024}
-                                    required
-                                    disabled={documentForm.processing}
-                                    uploading={documentForm.processing}
-                                    progress={documentForm.progress?.percentage ?? null}
-                                    error={documentForm.errors.file ?? null}
-                                />
+                                        id="project-document-upload"
+                                        title="افزودن مدرک به پرونده پروژه"
+                                        description="PDF، JPG، PNG، DOCX یا XLSX · حداکثر ۲۰ مگابایت"
+                                        accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                                        files={documentForm.data.file ? [documentForm.data.file] : []}
+                                        onFilesChange={(files) => {
+                                            documentForm.setData('file', files[0] ?? null);
+                                            documentForm.clearErrors('file');
+                                        }}
+                                        maxFiles={1}
+                                        maxSizeBytes={20 * 1024 * 1024}
+                                        required
+                                        disabled={documentForm.processing}
+                                        uploading={documentForm.processing}
+                                        progress={documentForm.progress?.percentage ?? null}
+                                        error={documentForm.errors.file ?? null}
+                                    />
                                     <Button
                                         disabled={
                                             documentForm.processing ||

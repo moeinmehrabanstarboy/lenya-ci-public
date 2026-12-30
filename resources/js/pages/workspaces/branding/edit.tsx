@@ -532,7 +532,6 @@ export default function EditWorkspaceBrand({
                                     error={logoForm.errors.file ?? null}
                                     compact
                                 />
-                                
                             </div>
                             <Button
                                 type="submit"

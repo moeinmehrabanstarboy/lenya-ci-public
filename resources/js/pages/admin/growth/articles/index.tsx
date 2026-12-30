@@ -629,7 +629,7 @@ export default function AdminArticlesIndex({
                 payload.append('files[]', file);
                 payload.append(
                     'alt_texts[]',
-                    file.name.replace(/\\.[^.]+$/, '').slice(0, 180) ||
+                    file.name.replace(/\.[^.]+$/, '').slice(0, 180) ||
                         form.data.title.trim(),
                 );
                 payload.append('captions[]', '');
@@ -655,7 +655,11 @@ export default function AdminArticlesIndex({
                 errors?: Record<string, string[]>;
             };
 
-            if (!response.ok || !Array.isArray(result.assets)) {
+            if (
+                !response.ok ||
+                !Array.isArray(result.assets) ||
+                result.assets.length !== supported.length
+            ) {
                 throw new Error(
                     Object.values(result.errors ?? {}).flat()[0] ||
                         result.message ||
@@ -684,16 +688,16 @@ export default function AdminArticlesIndex({
                 .map((asset) => {
                     const markdownAlt = (
                         asset.alt_text || asset.original_name
-                    ).replace(/\\]/g, '\\\\]');
+                    ).replace(/\]/g, '\\]');
                     const markdownCaption = (asset.caption || '').replace(/"/g, "'");
                     return (
-                        '\\n\\n![' +
+                        '\n\n![' +
                         markdownAlt +
                         '](' +
                         asset.public_url +
                         ' "' +
                         markdownCaption +
-                        '")\\n\\n'
+                        '")\n\n'
                     );
                 })
                 .join('');
@@ -710,8 +714,6 @@ export default function AdminArticlesIndex({
             setIsUploading(false);
         }
     }
-
-
 
     function insertLibraryImage(asset: MediaAsset) {
         const altText = (asset.alt_text || asset.original_name).replace(
