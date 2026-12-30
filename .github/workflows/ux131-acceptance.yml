@@ -1,6 +1,7 @@
 name: UX 131-page browser acceptance
 # The per-page harness also verifies keyboard focus smoke and route tenant/workspace context.
 # Keyboard checks include native label association and required accessible names.
+# DOM name preflight scans every visible keyboard-focusable interactive control.
 
 on:
   push:
