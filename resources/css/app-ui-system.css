@@ -2294,7 +2294,8 @@ input[type='range'] {
     color: #5f6368;
 }
 
-.dark .admin-growth-page.admin-growth-page--leads
+.dark
+    .admin-growth-page.admin-growth-page--leads
     .lenya-growth-reminder-secondary {
     color: #a3a3a3;
 }
