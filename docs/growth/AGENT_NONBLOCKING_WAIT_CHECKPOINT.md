@@ -43,3 +43,15 @@
 - No PR created; no branch was merged or synchronized.
 - development and main were not modified.
 - Next: inspect exact-head CI, fix only confirmed failures, then run the focused frontend contract, TypeScript/build and manual WAMP/browser checks. Keep the branch separate until the owner explicitly requests integration.
+
+
+## Final UI refinement and exact-head CI — 2026-12-30
+
+- Final code commit before this checkpoint update: 76b378db9b32523b9a2898a6d4b0ee05fbf9fc6b.
+- Explicitly enabled preserveState and preserveScroll on the Inertia POST, and labelled the elapsed-time output for assistive technology. The prompt remains editable; duplicate sends remain guarded.
+- Source review confirmed the activity panel, timer cleanup, editable textarea, duplicate-submit guard, responsive CSS, reduced-motion rules, stylesheet import and registered frontend contract are present.
+- Exact-head CI at 76b378db: Tests run 52790552578 pending; Operations MySQL run 52790552623 pending; Security Audit run 52790552634 queued. These results are not complete, so no green CI claim is made.
+- On the earlier implementation commit c050a076f26a5a68f594dad16ee8bacc4c68df29, Security Audit 52790133529 succeeded; Tests 52790133601 was cancelled and scanner-browser 52790133541 succeeded. The scanner workflow is unrelated to this Growth Agent page.
+- Local Node, TypeScript, production build and WAMP browser execution remain unavailable in this GitHub-only session. Manual RTL/mobile/reduced-motion/slow-response acceptance is still required.
+- development remains at d2a00901e27ed4d6d4bdcab408e4060d1c46102e; main remains at 0339f608ea3055254128e7008210a1311838a14d. No PR, merge, rebase or synchronization was performed.
+- Next: inspect the three exact-head CI runs and complete local/browser acceptance. Keep this branch separate until explicit integration approval.

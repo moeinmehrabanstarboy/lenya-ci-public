@@ -12335,3 +12335,15 @@ NaN
 - Exact-head workflows at last poll: Tests pending, Scanner Browser in progress, Security Audit in progress. No passing result is claimed. WAMP browser acceptance remains pending.
 - No PR or merge created. development and main were not modified; main last observed at 0339f608ea3055254128e7008210a1311838a14d.
 - Next: inspect exact-head CI, repair only confirmed failures, and complete focused frontend, type/build and WAMP browser validation before requesting integration.
+
+
+## Growth Agent non-blocking waiting UX — final validation checkpoint (2026-12-30)
+
+- Work branch: feature/growth-agent-nonblocking-wait; implementation base: development HEAD d2a00901e27ed4d6d4bdcab408e4060d1c46102e.
+- Final implementation commit before this documentation update: 76b378db9b32523b9a2898a6d4b0ee05fbf9fc6b.
+- The prompt stays editable during analysis; duplicate submissions are blocked, while the same-page layout remains scrollable. Inertia preserveState/preserveScroll are explicit. An animated orbit/wave, elapsed timer, accessible polite status, responsive treatment and reduced-motion fallback are included.
+- Backend route/controller, aggregated-data privacy and AI runtime contracts are unchanged.
+- Exact-head CI: Tests 52790552578 pending; Operations MySQL 52790552623 pending; Security Audit 52790552634 queued. Earlier Security Audit 52790133529 succeeded on the implementation predecessor, but its Tests run was cancelled; no complete test pass is claimed.
+- Manual local Node/TypeScript/build/browser checks remain outstanding. Source-level review confirmed the expected UI, timer cleanup, form editability and test registration.
+- Current development baseline remains d2a00901e27ed4d6d4bdcab408e4060d1c46102e; main remains 0339f608ea3055254128e7008210a1311838a14d. No PR or merge.
+- Next: inspect exact-head CI results and complete WAMP browser acceptance before requesting integration.
