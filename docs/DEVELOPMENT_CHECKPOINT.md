@@ -12846,3 +12846,13 @@ NaN
 - After merge, development commit `c649166e85c429329cd7cba756ca434d4598fa1d` applied a formatting-only reflow to the new payroll contract assertion; it was preserved.
 - Local WAMP/browser acceptance was not performed. Verify `/workspaces/11/payroll/time-entries` and another date-containing form for modal layering, date selection, outside click, Escape, Tab/focus return and scroll restoration.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No rebase, force push, branch deletion or history rewrite.
+
+
+### Post-merge CI status refresh — 2026-12-30
+
+- Confirmed PR #195 is merged at `441056f82d6b9b69e902de0149cc7fff2cfdf39f`; this is the feature integration commit, while the current development branch subsequently received checkpoint commit `4e7580f1c18cbd5060e9adc533d3d232bb552f15`.
+- On the exact merge commit: Frontend Format run `52821978312` **success**; Security Audit run `52821978041` **success**; Tests run `52821978178` **cancelled**; Operations MySQL run `52821978538` **cancelled**; UX browser acceptance run `52821978183` remained **in progress** at last poll.
+- The feature branch's push runs on source head `e459f5d334270b3df94560ddb2ef99978480ae67` remained in progress at last poll for Tests (`52821725238`) and Operations MySQL (`52821725057`); its Security Audit (`52821725023`) succeeded.
+- The full SQLite suite did complete on implementation/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120` and returned 6 errors / 5 failures. The same 11 failures were independently present on the task's original base `2f62e4e128ca0f21ceb910ed61ccaede5161e359`; all affected tests are outside the calendar code/test paths. The frontend contract stage was skipped because PHPUnit failed first.
+- No passing result is claimed for the cancelled Tests/MySQL merge-head workflows or the still-running UX browser workflow.
+- Current task checkpoint refresh is documentation-only; it does not change the merged implementation.

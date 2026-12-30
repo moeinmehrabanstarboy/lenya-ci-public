@@ -110,3 +110,13 @@
 - **Known baseline test issue:** full SQLite suite on the feature code/test commit had 6 errors / 5 failures; exactly the same failures appeared on the original task base. Failures are outside the calendar source and test files. The frontend contract stage was not reached after the PHPUnit gate.
 - **Local verification:** no local Node/TypeScript/build or WAMP browser run was available. Manual acceptance remains open.
 - **Next:** poll outstanding merge-head checks, then verify modal behavior in WAMP. No further merge is needed for this task.
+
+
+## Post-merge CI status refresh (2026-12-30)
+
+- PR #195 remains closed and merged to `development` at `441056f82d6b9b69e902de0149cc7fff2cfdf39f`.
+- Exact merge-commit Frontend Format `52821978312`: **success**; Security Audit `52821978041`: **success**; Tests `52821978178`: **cancelled**; Operations MySQL `52821978538`: **cancelled**; UX browser acceptance `52821978183`: **in progress** at last poll.
+- Feature source-head runs: Security Audit `52821725023` succeeded; Tests `52821725238` and Operations MySQL `52821725057` remained in progress at last poll.
+- Full SQLite test on implementation/test commit `464119dfbd20e1dd830366a5a8c4afabbd90a120` showed 6 errors and 5 failures; the exact same 11 failures were present on the original task base. They are in IndustryWorkflows, Financial and SharedOperations; frontend contracts were skipped by the PHP test gate.
+- Do not claim the cancelled merge-head Tests/MySQL jobs as passing. Local WAMP/browser acceptance remains outstanding.
+- Latest development before this documentation-only refresh: `4e7580f1c18cbd5060e9adc533d3d232bb552f15`.
