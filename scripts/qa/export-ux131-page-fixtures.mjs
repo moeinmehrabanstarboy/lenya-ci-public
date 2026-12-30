@@ -228,9 +228,11 @@ function resolveDefaultExportReexport(sourceFile) {
         const resolvedPath = resolve(resolved.resolvedFileName);
         const target =
             program.getSourceFile(resolved.resolvedFileName) ??
-            program.getSourceFiles().find(
-                (candidate) => resolve(candidate.fileName) === resolvedPath,
-            );
+            program
+                .getSourceFiles()
+                .find(
+                    (candidate) => resolve(candidate.fileName) === resolvedPath,
+                );
 
         if (target && target !== sourceFile) return target;
     }
@@ -364,11 +366,19 @@ function sampleUnknownValue(propertyName) {
         return [];
     }
 
-    if (/(?:^|_)(?:metadata|settings|mapping|previous_values|new_values)$/u.test(key)) {
+    if (
+        /(?:^|_)(?:metadata|settings|mapping|previous_values|new_values)$/u.test(
+            key,
+        )
+    ) {
         return {};
     }
 
-    if (/(?:^|_)(?:id|revision|count|minutes|seconds|quantity|capacity)$/u.test(key)) {
+    if (
+        /(?:^|_)(?:id|revision|count|minutes|seconds|quantity|capacity)$/u.test(
+            key,
+        )
+    ) {
         return 1;
     }
 

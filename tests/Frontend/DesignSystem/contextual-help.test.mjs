@@ -1913,16 +1913,16 @@ void test('every route-aware contextual Spotlight target has a real JSX anchor',
 
                 return Boolean(
                     reportsSource &&
-                        reportsSource.includes(
-                            "data-lenya-tour-target={reportTourTarget('overview')}",
-                        ) &&
-                        reportsSource.includes(
-                            "data-lenya-tour-target={reportTourTarget('filters')}",
-                        ) &&
-                        reportsSource.includes(
-                            "data-lenya-tour-target={reportTourTarget('results')}",
-                        ) &&
-                        reportsSource.includes("'" + reportTarget[1] + "'"),
+                    reportsSource.includes(
+                        "data-lenya-tour-target={reportTourTarget('overview')}",
+                    ) &&
+                    reportsSource.includes(
+                        "data-lenya-tour-target={reportTourTarget('filters')}",
+                    ) &&
+                    reportsSource.includes(
+                        "data-lenya-tour-target={reportTourTarget('results')}",
+                    ) &&
+                    reportsSource.includes("'" + reportTarget[1] + "'"),
                 );
             }
 
@@ -1937,26 +1937,26 @@ void test('every route-aware contextual Spotlight target has a real JSX anchor',
 
                 return Boolean(
                     operationsSource &&
-                        operationsSource.includes(
-                            "`operations-${section}-" + suffix + "`",
-                        ) &&
-                        operationsSource.includes(
-                            "section === '" + operationsTarget[1] + "'",
-                        ),
+                    operationsSource.includes(
+                        '`operations-${section}-' + suffix + '`',
+                    ) &&
+                    operationsSource.includes(
+                        "section === '" + operationsTarget[1] + "'",
+                    ),
                 );
             }
 
             const payrollTarget = target.match(/^payroll-(people|periods)$/);
             if (payrollTarget) {
                 const payrollSource = sources.find((candidate) =>
-                    candidate.includes("data-lenya-tour-target={'payroll-' + key}"),
+                    candidate.includes(
+                        "data-lenya-tour-target={'payroll-' + key}",
+                    ),
                 );
 
                 return Boolean(
                     payrollSource &&
-                        payrollSource.includes(
-                            "['" + payrollTarget[1] + "'",
-                        ),
+                    payrollSource.includes("['" + payrollTarget[1] + "'"),
                 );
             }
 

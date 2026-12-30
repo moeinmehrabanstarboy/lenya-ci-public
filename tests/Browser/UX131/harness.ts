@@ -490,8 +490,7 @@ async function mountPage(): Promise<void> {
         );
     }
 
-    const fixtureDocument =
-        (await fixtureResponse.json()) as FixtureDocument;
+    const fixtureDocument = (await fixtureResponse.json()) as FixtureDocument;
 
     if (fixtureDocument.scope_page_count !== 131) {
         throw new Error(
@@ -517,7 +516,9 @@ async function mountPage(): Promise<void> {
     const pageModule = await pageModuleLoader();
 
     if (pageModule.default === undefined || pageModule.default === null) {
-        throw new Error('The page module has no default React export: ' + pagePath);
+        throw new Error(
+            'The page module has no default React export: ' + pagePath,
+        );
     }
 
     const rootElement = document.getElementById('app');
@@ -530,9 +531,7 @@ async function mountPage(): Promise<void> {
     const page = {
         component: componentName,
         props: mergeFixtureProps(sharedFixtureProps, pageFixture.props),
-        url:
-            requestedUrl ||
-            '/__ux131_fixture/' + componentName,
+        url: requestedUrl || '/__ux131_fixture/' + componentName,
         version: null,
     };
 
@@ -540,7 +539,9 @@ async function mountPage(): Promise<void> {
         page,
         resolve: async (name) => {
             if (name !== componentName) {
-                throw new Error('Unexpected Inertia fixture component: ' + name);
+                throw new Error(
+                    'Unexpected Inertia fixture component: ' + name,
+                );
             }
 
             return pageModule.default as never;
@@ -586,9 +587,7 @@ async function mountPage(): Promise<void> {
 
 void mountPage().catch((error: unknown) => {
     const message =
-        error instanceof Error
-            ? error.stack ?? error.message
-            : String(error);
+        error instanceof Error ? (error.stack ?? error.message) : String(error);
 
     browserWindow.__lenyaUx131RenderStatus = {
         status: 'error',

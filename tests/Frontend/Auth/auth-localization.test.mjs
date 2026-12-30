@@ -25,7 +25,10 @@ const authPages = {
 void test('authentication shell declares Persian RTL and an accessible Lenya brand', () => {
     assert.ok(authPages.shell.includes('lang="fa"'));
     assert.ok(authPages.shell.includes('dir="rtl"'));
-    assert.match(authPages.shell, /aria-label="Lenya — بازگشت به صفحه اصلی لنیا"/);
+    assert.match(
+        authPages.shell,
+        /aria-label="Lenya — بازگشت به صفحه اصلی لنیا"/,
+    );
     assert.match(authPages.shell, /aria-labelledby="lenya-auth-title"/);
     assert.match(authPages.shell, /id="lenya-auth-title"/);
 });
