@@ -12633,3 +12633,14 @@ NaN
 - Validation: source-level contract assertions checked against the branch; Node test execution, Oxfmt, TypeScript, production build and browser/WAMP acceptance remain pending in this environment.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched. No PR and no merge.
 
+
+
+### Exact-head verification snapshot — 2026-12-30
+
+- Feature implementation commit: `b33fe0fe0a2900269a6e54a07dca77f1d9e03834`; branch: `fix/task-disclosure-form-interaction-20261230`.
+- Manual source-contract verification passed for direct state toggling, controlled Radix root state, native button semantics, `aria-expanded` / `aria-controls`, persistent-but-hidden closed content, removal of `inert`, and frontend test registration.
+- GitHub Actions reported zero runs and the commit has zero check-runs. The Node contract suite, Oxfmt, TypeScript, production build and browser/WAMP acceptance have **not** been executed here; no pass is claimed.
+- Concurrent `development` advancement after this branch was created: `27d8235161c6be229f0355ae9208926752f898db` (one formatter-only commit changing `card.tsx`, `BusinessTaskCard.tsx`, Missions UI and its contract test). Those paths do not overlap this feature's changed files. No synchronization, merge or rebase was performed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- Next: run `node --test tests/Frontend/DesignSystem/task-disclosure.test.mjs`, `npm run test:frontend:contracts`, `npm run types:check`, `npm run build`, then validate financial-account and other shared disclosure forms in WAMP.
+
