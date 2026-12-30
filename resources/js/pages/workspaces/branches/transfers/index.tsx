@@ -95,11 +95,20 @@ type Props = {
     filters: { search: string; status: Status | 'all' };
 };
 
+type DraftTraceability = {
+    raw_value: string;
+    quantity: string;
+    format: string | null;
+    kind: 'lot' | 'serial';
+    identifier: string;
+};
+
 type DraftItem = {
     product_id: number | '';
     source_warehouse_id: number | '';
     destination_warehouse_id: number | '';
     quantity: string;
+    traceability: DraftTraceability[];
 };
 
 const emptyItem = (): DraftItem => ({
@@ -107,6 +116,7 @@ const emptyItem = (): DraftItem => ({
     source_warehouse_id: '',
     destination_warehouse_id: '',
     quantity: '',
+    traceability: [],
 });
 
 export default function BranchTransfersPage({
@@ -264,19 +274,16 @@ export default function BranchTransfersPage({
     };
 
     function applyScannedTransferItems(scanned: ScanQueueItem[]): void {
-        if (scanned.some((item) => hasGs1SupplementalMetadata(item.gs1))) {
-            setNotice(
-                translate(
-                    locale,
-                    'branchTransferPage.scan.notice.traceability',
-                ),
-            );
-            setScannerOpen(false);
-            return;
-        }
+        type ScannedProductGroup = {
+            quantityUnits: number;
+            traceability: DraftTraceability[];
+            traceable: boolean;
+        };
 
-        const grouped = new Map<number, number>();
+        const grouped = new Map<number, ScannedProductGroup>();
         let skipped = 0;
+        let invalidTraceability = false;
+        let mixedTraceability = false;
 
         for (const item of scanned) {
             if (item.status !== 'matched' || !item.productId) {
@@ -295,15 +302,73 @@ export default function BranchTransfersPage({
             }
 
             const scannedUnits = quantityUnits(item.quantity);
-            if (scannedUnits < 1) {
+            if (scannedUnits < 1 || !Number.isSafeInteger(scannedUnits)) {
                 skipped += 1;
                 continue;
             }
 
-            grouped.set(
-                productId,
-                (grouped.get(productId) ?? 0) + scannedUnits,
+            const gs1 = item.gs1;
+            const traceable = hasGs1SupplementalMetadata(gs1);
+            let traceabilityScan: DraftTraceability | null = null;
+
+            if (traceable) {
+                const serial = typeof gs1?.['21'] === 'string' ? gs1['21'] : null;
+                const lot = typeof gs1?.['10'] === 'string' ? gs1['10'] : null;
+                const hasGtin = ['01', '02', '03'].some(
+                    (ai) => typeof gs1?.[ai] === 'string' && gs1[ai] !== '',
+                );
+                const code = item.scannedCodes.find(
+                    (candidate) => candidate.value.trim() !== '',
+                ) ?? {
+                    value: item.barcode,
+                    format: item.format,
+                };
+
+                if ((!serial && !lot) || !hasGtin || !code.value.trim()) {
+                    invalidTraceability = true;
+                    break;
+                }
+
+                traceabilityScan = {
+                    raw_value: code.value,
+                    quantity: item.quantity,
+                    format: code.format,
+                    kind: serial ? 'serial' : 'lot',
+                    identifier: serial ?? lot ?? '',
+                };
+            }
+
+            const existing = grouped.get(productId);
+            if (existing && existing.traceable !== traceable) {
+                mixedTraceability = true;
+                break;
+            }
+
+            if (existing) {
+                existing.quantityUnits += scannedUnits;
+                if (traceabilityScan) {
+                    existing.traceability.push(traceabilityScan);
+                }
+            } else {
+                grouped.set(productId, {
+                    quantityUnits: scannedUnits,
+                    traceability: traceabilityScan ? [traceabilityScan] : [],
+                    traceable,
+                });
+            }
+        }
+
+        if (invalidTraceability || mixedTraceability) {
+            setNotice(
+                translate(
+                    locale,
+                    invalidTraceability
+                        ? 'branchTransferPage.scan.notice.invalidTraceability'
+                        : 'branchTransferPage.scan.notice.mixedTraceability',
+                ),
             );
+            setScannerOpen(false);
+            return;
         }
 
         if (grouped.size === 0) {
@@ -314,26 +379,63 @@ export default function BranchTransfersPage({
             return;
         }
 
-        const next = form.data.items.map((item) => ({ ...item }));
+        const next = form.data.items.map((item) => ({
+            ...item,
+            traceability: [...item.traceability],
+        }));
         let added = 0;
         let merged = 0;
         let capacitySkipped = 0;
+        let incompatibleExisting = false;
 
-        for (const [productId, scannedUnits] of grouped) {
-            const unassignedIndex = next.findIndex(
+        for (const [productId, group] of grouped) {
+            let targetIndex = next.findIndex(
                 (item) =>
                     item.product_id === productId &&
                     item.source_warehouse_id === '' &&
                     item.destination_warehouse_id === '',
             );
 
-            if (unassignedIndex >= 0) {
-                const existingUnits = quantityUnits(
-                    next[unassignedIndex].quantity,
-                );
-                next[unassignedIndex] = {
-                    ...next[unassignedIndex],
-                    quantity: formatQuantityUnits(existingUnits + scannedUnits),
+            if (targetIndex < 0) {
+                const matchingRows = next
+                    .map((item, index) => ({ item, index }))
+                    .filter(({ item }) => item.product_id === productId);
+                if (matchingRows.length === 1) {
+                    targetIndex = matchingRows[0].index;
+                }
+            }
+
+            if (targetIndex >= 0) {
+                const existing = next[targetIndex];
+                const existingUnits = quantityUnits(existing.quantity);
+                const existingTraceable = existing.traceability.length > 0;
+
+                if (
+                    (existingUnits > 0 && existingTraceable !== group.traceable) ||
+                    (existingTraceable && !group.traceable)
+                ) {
+                    incompatibleExisting = true;
+                    break;
+                }
+
+                const combinedTraceability = [
+                    ...existing.traceability,
+                    ...group.traceability,
+                ];
+                const serials = combinedTraceability
+                    .filter((entry) => entry.kind === 'serial')
+                    .map((entry) => entry.identifier);
+                if (new Set(serials).size !== serials.length) {
+                    incompatibleExisting = true;
+                    break;
+                }
+
+                next[targetIndex] = {
+                    ...existing,
+                    quantity: formatQuantityUnits(
+                        existingUnits + group.quantityUnits,
+                    ),
+                    traceability: combinedTraceability,
                 };
                 merged += 1;
                 continue;
@@ -348,7 +450,8 @@ export default function BranchTransfersPage({
             const newItem: DraftItem = {
                 ...emptyItem(),
                 product_id: productId,
-                quantity: formatQuantityUnits(scannedUnits),
+                quantity: formatQuantityUnits(group.quantityUnits),
+                traceability: group.traceability,
             };
 
             if (emptyIndex >= 0) {
@@ -360,6 +463,17 @@ export default function BranchTransfersPage({
             } else {
                 capacitySkipped += 1;
             }
+        }
+
+        if (incompatibleExisting) {
+            setNotice(
+                translate(
+                    locale,
+                    'branchTransferPage.scan.notice.mixedTraceability',
+                ),
+            );
+            setScannerOpen(false);
+            return;
         }
 
         form.setData('items', next);
@@ -399,6 +513,14 @@ export default function BranchTransfersPage({
                                   numberLocale,
                               ),
                           },
+                      ),
+                  ]
+                : []),
+            ...(Array.from(grouped.values()).some((group) => group.traceable)
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.traceabilitySelected',
                       ),
                   ]
                 : []),
@@ -514,6 +636,16 @@ export default function BranchTransfersPage({
         form.transform((data) => ({
             ...data,
             idempotency_key: crypto.randomUUID(),
+            items: data.items.map((item) => ({
+                ...item,
+                traceability: item.traceability.map(
+                    ({ raw_value, quantity, format }) => ({
+                        raw_value,
+                        quantity,
+                        format,
+                    }),
+                ),
+            })),
         }));
         form.post('/branches/' + branch.id + '/transfers', {
             preserveScroll: true,
@@ -1388,6 +1520,7 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                         inputMode="decimal"
+                                                        readOnly={item.traceability.length > 0}
                                                         value={item.quantity}
                                                         onChange={(event) =>
                                                             updateItem(index, {
@@ -1420,6 +1553,23 @@ export default function BranchTransfersPage({
                                                         role="alert"
                                                         message={quantityError}
                                                     />
+                                                    {item.traceability.length > 0 && (
+                                                        <div
+                                                            className="space-y-1 rounded-md bg-muted/40 p-2 text-xs"
+                                                            aria-live="polite"
+                                                        >
+                                                            {item.traceability.map((entry) => (
+                                                                <p key={entry.kind + ':' + entry.identifier} className="break-all">
+                                                                    {translate(
+                                                                        locale,
+                                                                        entry.kind === 'serial'
+                                                                            ? 'branchTransferPage.scan.kind.serial'
+                                                                            : 'branchTransferPage.scan.kind.lot',
+                                                                    )}: {entry.identifier} · {formatNumber(quantityUnits(entry.quantity) / 10000)}
+                                                                </p>
+                                                            ))}
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                             <InputError

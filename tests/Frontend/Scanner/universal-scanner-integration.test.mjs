@@ -678,7 +678,7 @@ const branchTransferPage = readFileSync(
     'utf8',
 );
 
-void test('branch transfer scans populate only product and quantity draft fields', () => {
+void test('branch transfer scans retain validated GS1 lot and serial identities in draft items', () => {
     const start = branchTransferPage.indexOf(
         'function applyScannedTransferItems',
     );
@@ -690,20 +690,23 @@ void test('branch transfer scans populate only product and quantity draft fields
     assert.match(branchTransferPage, /UniversalScannerDialog/);
     assert.match(branchTransferPage, /workspaceId=\{branch\.workspace_id\}/);
     assert.match(branchTransferPage, /onApply=\{applyScannedTransferItems\}/);
-    assert.match(
-        applyBody,
-        /products\.some\(\(product\) => product\.id === productId\)/,
-    );
-    assert.match(applyBody, /product_id: productId/);
-    assert.match(applyBody, /quantity: formatQuantityUnits\(scannedUnits\)/);
+    assert.match(applyBody, /hasGs1SupplementalMetadata\(gs1\)/);
+    assert.match(applyBody, /raw_value: code\.value/);
+    assert.match(applyBody, /kind: serial \? 'serial' : 'lot'/);
+    assert.match(applyBody, /traceability: group\.traceability/);
+    assert.match(applyBody, /mixedTraceability/);
     assert.match(
         branchTransferPage,
-        /const emptyItem = \(\): DraftItem => \(\{[\s\S]*?source_warehouse_id: '',[\s\S]*?destination_warehouse_id: ''/,
+        /const emptyItem = \(\): DraftItem => \(\{[\s\S]*?source_warehouse_id: '',[\s\S]*?destination_warehouse_id: ''[\s\S]*?traceability: \[\]/,
     );
-    assert.match(applyBody, /\.\.\.emptyItem\(\)/);
-    assert.doesNotMatch(
-        applyBody,
-        /source_warehouse_id:\s*\w|destination_warehouse_id:\s*\w/,
+    assert.match(branchTransferPage, /readOnly=\{item\.traceability\.length > 0\}/);
+    assert.match(
+        branchTransferPage,
+        /traceability: item\.traceability\.map\(\s*\(\{ raw_value, quantity, format \}\)/,
+    );
+    assert.match(
+        branchTransferPage,
+        /branchTransferPage\.scan\.kind\.serial/,
     );
     assert.doesNotMatch(applyBody, /form\.post\(|router\.post\(/);
 });
