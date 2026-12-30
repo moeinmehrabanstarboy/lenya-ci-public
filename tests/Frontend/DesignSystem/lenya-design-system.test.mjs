@@ -783,7 +783,7 @@ void test('dashboard profile, workspace, statistics and activity use distinct Li
 
 
 void test('mobile Liquid Glass surfaces honor safe areas, touch targets and narrow viewports', () => {
-    assert.match(sheetPrimitive, /data-side=\\{side\\}/);
+    assert.match(sheetPrimitive, /data-side=\{side\}/);
     assert.match(appCss, /@import '\.\/liquid-glass-responsive\.css';/);
     for (const selector of [
         "[data-slot='dialog-content']",
