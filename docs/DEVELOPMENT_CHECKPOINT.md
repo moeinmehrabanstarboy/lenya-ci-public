@@ -12891,3 +12891,16 @@ NaN
 - Validation in this GitHub-only environment: source-level checks confirm all three joined queries use the qualified scope; PHP/Pest execution and local MySQL/WAMP browser verification have not been run here. Exact-head CI must be checked before claiming the automated test passed.
 - Next: inspect CI for the implementation commit and verify `/workspaces/11/loyalty` locally.
 
+
+
+## Owner-directed page-context action dropdowns — isolated implementation (2026-12-30)
+
+- Feature branch: `feature/page-context-action-dropdowns`, created from verified `development` HEAD `4b2bb3cabc07c18df118756c08ec1d92ac9939c8`. This is an isolated follow-up to the already integrated compact page-context navigation (PR #196).
+- The existing shared `.lenya-app-nav` wrapper already keeps both the primary navigation and page-context row sticky at the top. Its sticky behavior is preserved; no competing fixed layer was introduced.
+- Added `PageContextActionsDropdown` and routed the shared `PageContextHeader.actions` slot through it. Pointer hover and click reveal the controls with fade/slide motion; outside click, Escape, focus departure and action selection dismiss it. ARIA expansion/control state and reduced-motion treatment are included.
+- The panel keeps action toolbars on one horizontal row, with horizontal scrolling for narrow viewports. Search inputs and filter controls remain interactive; the Feature Discovery page's filter/search state and event handlers are not rewritten.
+- Changed files: `resources/js/components/page-context-actions-dropdown.tsx` (new), `resources/js/components/app-top-navigation.tsx`, `resources/css/app-navigation.css`, `tests/Frontend/DesignSystem/page-context-header.test.mjs`, `AGENTS.md`, `docs/coordination/branch-governance.md`, and `docs/page-context-action-dropdowns/DEVELOPMENT_CHECKPOINT.md`.
+- Latest implementation/test commit before this checkpoint append: `0f15314dd89f1716d74254e028e1f7330021cdd6`.
+- Validation at checkpoint preparation: GitHub Actions workflows (tests, security-audit, operations-mysql) were queued for that exact implementation commit. No full-suite/build/browser pass is claimed. The older security-audit success on `0a1d9ef770ee475809de1ec8b3c5fd9ac9fafa26` is not used as validation of the later exact head. Manual WAMP/browser validation has not been performed.
+- No PR was opened and no merge was performed. `development` and `main` were not modified.
+- Next: inspect final exact-head GitHub Actions results; address only evidence-backed failures, then leave the branch isolated for review.
