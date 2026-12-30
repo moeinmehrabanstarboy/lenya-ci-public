@@ -208,31 +208,84 @@ jobs:
               throw new RuntimeException("Could not find tokenized method closing brace: ".$methodName." (open=".$open.", depth=".$depth.")");
           }
           function methods(string $source): array {
-              $pattern = '/^[ \\t]*(?:public|protected|private)\\s+(?:(?:static|final|abstract|readonly)\\s+)*function\\s*&?\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(/m';
-              preg_match_all($pattern, $source, $matches, PREG_OFFSET_CAPTURE);
-              $declarations = [];
-              foreach ($matches[0] as $index => $match) {
-                  $lineStart = strrpos(substr($source, 0, $match[1]), chr(10));
-                  $lineStart = $lineStart === false ? 0 : $lineStart + 1;
-                  $prefix = substr($source, 0, $lineStart);
-                  if (preg_match('/(?:[ \\t]*\\/\\*\\*[\\s\\S]*?\\*\\/[ \\t]*\\n|[ \\t]*#\\[[^\\n]+\\][ \\t]*\\n)+\\z/', $prefix, $leading)) {
-                      $lineStart -= strlen($leading[0]);
-                  }
-                  $declarations[] = [
-                      'name' => $matches[1][$index][0],
-                      'start' => $lineStart,
-                  ];
+              $tokens = [];
+              $offset = 0;
+              foreach (token_get_all($source) as $token) {
+                  $id = is_array($token) ? $token[0] : null;
+                  $value = is_array($token) ? $token[1] : $token;
+                  $tokens[] = ['id' => $id, 'value' => $value, 'offset' => $offset];
+                  $offset += strlen($value);
               }
-              $classClose = strrpos($source, chr(10)."}");
-              $classEnd = $classClose === false ? strlen($source) : $classClose + 1;
+
               $result = [];
-              foreach ($declarations as $index => $declaration) {
-                  $nextStart = $declarations[$index + 1]['start'] ?? $classEnd;
-                  $chunk = trim(substr($source, $declaration['start'], $nextStart - $declaration['start']));
-                  if ($chunk !== '') {
-                      $result[$declaration['name']] = $chunk;
+              $count = count($tokens);
+              for ($index = 0; $index < $count; $index++) {
+                  if ($tokens[$index]['id'] !== T_FUNCTION) {
+                      continue;
                   }
+
+                  $visibilityIndex = null;
+                  for ($previous = $index - 1; $previous >= 0; $previous--) {
+                      $id = $tokens[$previous]['id'];
+                      if (in_array($id, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_STATIC, T_FINAL, T_ABSTRACT, T_READONLY], true)) {
+                          continue;
+                      }
+                      if (in_array($id, [T_PUBLIC, T_PROTECTED, T_PRIVATE], true)) {
+                          $visibilityIndex = $previous;
+                      }
+                      break;
+                  }
+                  if ($visibilityIndex === null) {
+                      continue;
+                  }
+
+                  $nameIndex = $index + 1;
+                  while ($nameIndex < $count
+                      && ($tokens[$nameIndex]['id'] === T_WHITESPACE || $tokens[$nameIndex]['value'] === '&')) {
+                      $nameIndex++;
+                  }
+                  if ($nameIndex >= $count || $tokens[$nameIndex]['id'] !== T_STRING) {
+                      continue;
+                  }
+                  $name = $tokens[$nameIndex]['value'];
+
+                  $openIndex = null;
+                  for ($cursor = $nameIndex + 1; $cursor < $count; $cursor++) {
+                      if ($tokens[$cursor]['id'] === null && $tokens[$cursor]['value'] === '{') {
+                          $openIndex = $cursor;
+                          break;
+                      }
+                  }
+                  if ($openIndex === null) {
+                      continue;
+                  }
+
+                  $depth = 0;
+                  $endOffset = null;
+                  for ($cursor = $openIndex; $cursor < $count; $cursor++) {
+                      $token = $tokens[$cursor];
+                      if (in_array($token['id'], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
+                          $depth++;
+                      } elseif ($token['id'] === null && $token['value'] === '{') {
+                          $depth++;
+                      } elseif ($token['id'] === null && $token['value'] === '}') {
+                          $depth--;
+                          if ($depth === 0) {
+                              $endOffset = $token['offset'] + strlen($token['value']);
+                              break;
+                          }
+                      }
+                  }
+                  if ($endOffset === null) {
+                      throw new RuntimeException("Unbalanced PHP method body: ".$name);
+                  }
+
+                  $methodOffset = $tokens[$visibilityIndex]['offset'];
+                  $lineStart = strrpos(substr($source, 0, $methodOffset), chr(10));
+                  $lineStart = $lineStart === false ? 0 : $lineStart + 1;
+                  $result[$name] = trim(substr($source, $lineStart, $endOffset - $lineStart));
               }
+
               return $result;
           }
           function imports(string $source): array {
@@ -256,6 +309,11 @@ jobs:
               $sourceMethods = methods($source);
               if (count($sourceMethods) < 1 || count($targetMethods) < 1) throw new RuntimeException("Method extraction returned no declarations: ".$targetPath);
               $missing = array_diff_key($sourceMethods, $targetMethods);
+              foreach (array_keys($missing) as $methodName) {
+                  if (preg_match('/\\bfunction\\s*&?\\s*'.preg_quote($methodName, '/').'\\s*\\(/', $target) === 1) {
+                      unset($missing[$methodName]);
+                  }
+              }
               foreach ($missing as $methodName => $methodSource) {
                   printf("MISSING METHOD %s::%s bytes=%d\\n", $targetPath, $methodName, strlen($methodSource));
                   if (str_contains($methodSource, "<?php") || str_contains($methodSource, "final class ")) {
