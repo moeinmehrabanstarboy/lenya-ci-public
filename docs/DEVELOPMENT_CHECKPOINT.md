@@ -12321,3 +12321,37 @@ NaN
 - Full repository validation did not complete green: SQLite suite reported four missing exchange-rate fixture errors and one FEFO traceability failure; three pre-existing frontend contract syntax/regex errors were also reported in Financial, SharedOperations and Dashboard tests. None of these files are in the PR's changed-file set.
 - Focused layout source assertions passed; the automated frontend contract suite was skipped when earlier quality checks stopped the workflow. Owner WAMP/browser visual review remains outstanding.
 - `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Growth Agent non-blocking waiting UX — 2026-12-30
+
+- Work branch: feature/growth-agent-nonblocking-wait, based on development HEAD d2a00901e27ed4d6d4bdcab408e4060d1c46102e.
+- Implemented an accessible, animated, non-modal waiting panel for /admin/growth/agent with an elapsed-time counter and indeterminate activity indicator (no fabricated progress percentage).
+- The prompt remains editable while processing; only duplicate submission is prevented. The page remains scrollable and the Inertia visit preserves scroll.
+- Added screen-reader status messaging, responsive treatment and prefers-reduced-motion support.
+- Existing GrowthMarketingAgentController, POST route, aggregated-data privacy rules, AI runtime and audit behavior were preserved.
+- Files: resources/js/pages/admin/growth/agent/index.tsx; resources/css/app.css; new resources/css/growth-agent-experience.css; package.json; new tests/Frontend/Growth/growth-agent-waiting-experience.test.mjs; AGENTS.md; docs/coordination/branch-governance.md; docs/growth/AGENT_NONBLOCKING_WAIT_CHECKPOINT.md.
+- Implementation commit before this checkpoint: c050a076f26a5a68f594dad16ee8bacc4c68df29. The focused frontend contract was registered; local test/build/browser execution was unavailable in this GitHub-only session.
+- Exact-head workflows at last poll: Tests pending, Scanner Browser in progress, Security Audit in progress. No passing result is claimed. WAMP browser acceptance remains pending.
+- No PR or merge created. development and main were not modified; main last observed at 0339f608ea3055254128e7008210a1311838a14d.
+- Next: inspect exact-head CI, repair only confirmed failures, and complete focused frontend, type/build and WAMP browser validation before requesting integration.
+
+
+## Growth Agent non-blocking waiting UX — final validation checkpoint (2026-12-30)
+
+- Work branch: feature/growth-agent-nonblocking-wait; implementation base: development HEAD d2a00901e27ed4d6d4bdcab408e4060d1c46102e.
+- Final implementation commit before this documentation update: 76b378db9b32523b9a2898a6d4b0ee05fbf9fc6b.
+- The prompt stays editable during analysis; duplicate submissions are blocked, while the same-page layout remains scrollable. Inertia preserveState/preserveScroll are explicit. An animated orbit/wave, elapsed timer, accessible polite status, responsive treatment and reduced-motion fallback are included.
+- Backend route/controller, aggregated-data privacy and AI runtime contracts are unchanged.
+- Exact-head CI: Tests 52790552578 pending; Operations MySQL 52790552623 pending; Security Audit 52790552634 queued. Earlier Security Audit 52790133529 succeeded on the implementation predecessor, but its Tests run was cancelled; no complete test pass is claimed.
+- Manual local Node/TypeScript/build/browser checks remain outstanding. Source-level review confirmed the expected UI, timer cleanup, form editability and test registration.
+- Current development baseline remains d2a00901e27ed4d6d4bdcab408e4060d1c46102e; main remains 0339f608ea3055254128e7008210a1311838a14d. No PR or merge.
+- Next: inspect exact-head CI results and complete WAMP browser acceptance before requesting integration.
+
+
+## Growth Agent waiting feature — focused test isolation (2026-12-30)
+
+- Added .github/workflows/growth-agent-waiting.yml on feature/growth-agent-nonblocking-wait; it runs the dedicated frontend contract on pushes to the feature branch and PRs targeting development.
+- This isolates the new waiting UX contract because repo-wide static checks currently stop on three pre-existing malformed test files outside this feature (Financial/money-input, SharedOperations/contract and Dashboard/personal-profile-contract), which causes the aggregate frontend-contract step to be skipped.
+- The focused workflow uses pinned checkout/setup-node actions, read-only permissions, npm ci and node --test for the one scoped contract. No secrets or deployment side effects.
+- Latest branch code/workflow commit: d52d80f7c8ad8f203b11ec47287e973d7beaf786. Exact-head scoped result remains pending.

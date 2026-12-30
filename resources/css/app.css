@@ -12,6 +12,7 @@
 @import './money-input.css';
 @import './route-transition.css';
 @import './loading-experience.css';
+@import './growth-agent-experience.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
