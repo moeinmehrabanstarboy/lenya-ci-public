@@ -6421,3 +6421,10 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head Security Audit `52675868705` passed. MySQL run `52675859855` passed installation and migrations and is executing the full Laravel suite. Tests run `52675859966` is pending runner assignment; older SQLite run `52675683048` is on `bc97f0e`, before final Export regex correction.
 - Previous full CI green on `d6fc0c2` validates the prior mission-evidence force/dry-run slice only, not the latest scheduled retention preview changes. No latest-head green claim yet.
 - Protected refs remained `main` = `0339f608ea3055254128e7008210a1311838a14d`, `development` = `5d6780922a2bdcf0067f9277e89b248debfe316d`. PR #180 remains open/unmerged and still targets `main`.
+
+## Financial branch current-head validation — code and CI status
+
+- Code head `2063e531f8fe41009ebc138220190093392ad7f2` fixes the sole Static Quality failure observed on `e84d4b9`: import `ManageWorkspaceExchangeRates` explicitly in `DataExportService`. No runtime behavior changed.
+- Prior MySQL 8.4 run `52675859855` passed: **2,197 tests / 25,625 assertions / 3 skipped**, including migrations and rollback/reapply. Prior SQLite run `52675859966` passed full PHPUnit, receipt integrity, workflow regression and migration rollback/reapply; only Static Quality failed for the missing import.
+- Exact-head Security Audits `52679064011` and `52679070156` succeeded. Tests `52679063948` and Operations MySQL `52679063996` are in progress; MySQL setup/install/migrations have passed, full Laravel suite is active. Latest-head green is not yet claimed.
+- Protected refs unchanged at last poll: `main` `0339f608ea3055254128e7008210a1311838a14d`; `development` `8aed22178b0c4b79ab577eb3b6deb2848559ee74`. PR #180 stays open/unmerged and targets `main`; no merge, rebase or retarget.
