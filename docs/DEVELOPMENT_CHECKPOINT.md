@@ -13021,3 +13021,22 @@ NaN
 - Development frontend format workflow `52830957328`: workflow marked failed because it refused to push after detecting that development had advanced from the expected merge SHA `ba5d082e0b8ce228d7f2c8d59c60eaebcfbea41a` to `efdfe4fd7b8dc18bbc15f62f236ff71cfcc8bf7e` during the job. The log confirms `vp fmt` and `vp fmt --check` both completed successfully (“All matched files use the correct format”); the runner then refused its automatic formatting commit to avoid a non-fast-forward push. Its 10-file formatting commit remained inside the runner and was not pushed.
 - The exact formatting deltas still need to be applied/rechecked on the current development head by a fresh safe formatter run. This does not undo PR #197 or change the successful Settings browser/security results.
 - Development after this checkpoint refresh: `efdfe4fd7b8dc18bbc15f62f236ff71cfcc8bf7e`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+### Settings PR #197 — final CI and repository state (2026-12-30)
+
+- PR #197: merged into `development` at `2026-12-30T20:11:58Z`.
+- Merge commit: `ba5d082e0b8ce228d7f2c8d59c60eaebcfbea41a`.
+- The exact merge commit's Settings browser acceptance run `52830956580`: **success**.
+- Exact merge-commit Security Audit run `52830956693`: **success**.
+- Exact merge-commit SQLite/PHPUnit run `52830957237`: **failure**, 2,426 tests / 28,382 assertions / 2 failures / 37 skipped. Both failures are existing Financial/ChequeManagement string-scale expectations:
+  - `test_single_incoming_cheque_supports_a_third_bank_currency_and_reconciliation`: expected `440.0000`, received `440`.
+  - `test_outgoing_cheque_supports_a_third_bank_currency_and_reconciliation`: expected `550.0000`, received `550`.
+  No Settings, Privacy or Platform Intelligence test was listed as failing.
+- Exact merge-commit Operations MySQL run `52830956577`: **cancelled** before a full suite result; do not claim a MySQL pass for this merge commit.
+- The repository frontend formatting workflow `52830957328` completed its formatter and check successfully, but its auto-push was rejected because `development` advanced during the workflow. Subsequent development Oxfmt commits completed successfully (including `807dd0ada0ae43309e9c9722e9feafe3bfa9b245`).
+- Current development HEAD at this checkpoint: `807dd0ada0ae43309e9c9722e9feafe3bfa9b245`.
+- Fresh CI on current development HEAD: Security Audit run `52832863165` **success**; Tests run `52832855534` **pending**; Operations MySQL run `52832859361` **in progress**. These later runs are not yet complete.
+- PR #197 is closed/merged; source feature branch remains preserved. Its remaining one-commit difference from development is a locale-format-only delta; all feature implementation files are present in the merged development history.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No destructive database reset, force update, rebase, branch deletion or deployment was performed.
