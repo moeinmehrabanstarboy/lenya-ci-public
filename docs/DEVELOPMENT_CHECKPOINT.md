@@ -6450,3 +6450,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - SQLite: **2,200 PHPUnit tests / 26,027 assertions / 36 skipped**; receipt integrity, workflow regression, migration rollback/reapply all passed.
 - Frontend contracts: **591 passed / 0 failed**; Static Quality, OpenAPI lint, production build, Wayfinder, npm install and loyalty regression passed; npm audit reported 0 vulnerabilities.
 - Exact-code Security Audits passed. MySQL 8.4 run `52679063996` has passed migrations and remains in the full Laravel suite; rollback/reapply pending. No exact-head MySQL pass is claimed until it finishes.
+
+## Latest financial branch ref and validation snapshot
+
+- Code/test head `2063e531f8fe41009ebc138220190093392ad7f2` is validated on SQLite: 2,200 PHPUnit tests / 26,027 assertions / 36 skipped; receipt, workflow regression, migration rollback/reapply, Static Quality, OpenAPI, 591 frontend contracts, production build and loyalty tests all succeeded. Exact code-head Security Audits succeeded.
+- Latest checkpoint Security Audits `52680272304` and `52680457289` also succeeded. MySQL 8.4 run `52679063996` has passed setup/install/migrations and remains in the full Laravel suite; migration rollback/reapply is pending. An earlier equivalent run on `e84d4b9` succeeded (2,197 tests / 25,625 assertions / 3 skipped, migration rollback/reapply passed), but the exact corrected head still needs its result.
+- Current feature ref before this append: `58b0caa1c6ab46e26b0170caaf5fd5657ac46f09`; `main` = `0339f608ea3055254128e7008210a1311838a14d`; `development` = `e6b70867d148b38d74e01a991060037eb10350fb`.
+- Current feature/development comparison: **1,954 ahead / 2,475 behind**, merge base `abdd55484c8502d63508554e6a93f324cce50d04`. PR #180 remains open/unmerged and targets `main`; no retarget, rebase or merge.
+- Neither protected branch was changed. Branch is not merge-ready until exact-head MySQL validation and an owner-approved integration plan resolve the wrong PR target and large divergence; external provider, statutory, key custody, retention, production restore and SLA gates remain pending.
