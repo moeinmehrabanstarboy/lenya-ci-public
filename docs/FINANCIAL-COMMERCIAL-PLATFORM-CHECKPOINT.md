@@ -5204,3 +5204,16 @@ Next action: collect exact-head SQLite and MySQL suite results and the final mig
 - Validation still required on the post-cleanup HEAD: complete SQLite suite, full MySQL 8.4 suite and migration rollback/reapply, static/Pint checks, npm security audit on the final lockfile, and the normal Composer-backed production build. The generated-lock commit did not trigger the standard push workflows because it was created by the Actions token; this checkpoint commit also touches a test path to trigger fresh validation.
 - Governance: PR #180 remains open and unmerged, and still targets `main`. Do not retarget, merge, rebase or cherry-pick as part of this continuation. `main` and `development` remain untouched. Feature/development divergence is substantial; compute an exact compare again before any future integration decision. No provider sandbox credentials, legal/tax approval, key-custody sign-off, production restore evidence, or formal support/SLA ownership is inferred from code/tests.
 - Next: inspect the newly triggered final-HEAD CI, fix only reproduced failures, then refresh both checkpoints with the exact commit and outcomes. No merge-readiness claim until the above checks pass and remaining owner-gated items are resolved.
+
+## Financial-commercial continuation — exact-head static-format repair — 2026-12-30
+
+- Branch: `feature/lenya-financial-commercial-platform`.
+- Previous exact HEAD: `7c0a67637101e838ad5682c328e490161dfbde58`.
+- Reproduced CI failure from Tests run `52656846558`: the full SQLite PHPUnit suite, purchase-receipt integrity tests, SQLite workflow regressions, and migration rollback/reapply all succeeded. Static Quality then failed only on Pint formatting in `tests/Feature/PlatformAdmin/PlatformAdminCapacityMetricsTest.php` (import ordering and duplicate trailing blank lines). OpenAPI, frontend contract and build steps were skipped after this static failure.
+- Operations MySQL run `52656846515`: **success**, including MySQL 8.4 full Laravel suite and migration rollback/reapply.
+- Security Audit run `52656846516`: **success**.
+- Applied the exact Pint formatting correction in commit `680e4b04d0064a9198dcaea28d62a7e1cf588681`; no application behavior was changed.
+- Validation for the corrected exact HEAD is pending: the push-triggered workflow has not yet appeared in the workflow-run listing. Do not claim the corrected head is green until the new Tests, MySQL and Security runs are inspected.
+- Governance: PR #180 remains open/unmerged and currently targets `main`; it was not retargeted or merged. No change was made to `main` or `development`; no rebase, cherry-pick or force-push was performed.
+- Owner/environment gates remain: provider sandbox credentials and signed-off contracts/policies, statutory tax/legal approval, KMS/HSM custody/rotation, lawful retention/deletion policy, production restore evidence and approved RPO/RTO, local WAMP/browser acceptance, and named support/SLA ownership.
+- Next: verify exact-head CI for `680e4b04...`, fix only reproduced failures, and continue the remaining commercial/platform validation. Do not claim merge readiness while owner-gated items and branch divergence/PR target mismatch remain unresolved.
