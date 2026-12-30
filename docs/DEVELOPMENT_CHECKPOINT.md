@@ -12307,6 +12307,17 @@ NaN
 - Added `tests/Frontend/Growth/leads-layout.test.mjs` to `test:frontend:contracts`; source-level assertions confirm the Kanban layout, RTL/list view and existing workflow endpoints.
 - Governance: `AGENTS.md` and `docs/coordination/branch-governance.md` register the scoped branch. Detailed recovery notes live in `docs/growth/LEADS_LAYOUT_CHECKPOINT.md`.
 - The branch was created before two unrelated Growth-demo commits landed on development. Those demo route/controller/UI/test changes and their checkpoint entry have been retained from current development in this checkpoint merge-resolution commit; no branch rebase/cherry-pick was performed.
-- Pull request #184 is open. Its only merge conflict was the concurrently appended root checkpoint entry; it has been resolved by retaining the full current development checkpoint (including the Growth-demo GET/POST fix) and this Growth leads record.
-- Exact-code-commit security audit passed. Aggregate tests and MySQL 8.4 checks were still running at last poll; local WAMP visual acceptance remains pending.
+- Pull request #184 was merged into `development` on 2026-12-30 at merge commit `21529b3c553d62cc460960773f041d2b5bb2b3df`. The source branch `feature/growth-leads-layout` remains preserved at `d7ef29c7f3a891b1222c200d7cadd2b444c1e9c7`. The root checkpoint retained both concurrent Growth-demo changes and the Leads workstream entry.
+- Validation after merge: Growth security audit passed; Growth MySQL 8.4 migrations and all 89 Growth tests / 916 assertions passed; frontend production build passed. TypeScript failed on five unrelated existing errors (`dialogId` missing in three existing components and duplicate `chequeLinked` in `financial-receivables`). Pint failed on two unchanged files (`routes/console.php`, `GrowthPublicAcquisitionTest.php`). Full repository SQLite suite reported pre-existing exchange-rate fixture errors and one FEFO traceability failure; static checks also reported three syntax/regex errors in unchanged Financial, SharedOperations and Dashboard frontend contracts. These issues are outside the seven-file PR diff. WAMP/browser visual acceptance remains outstanding.
 - `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+### Growth leads layout — final merge and verification — 2026-12-30
+
+- PR #184 `Improve Growth leads CRM layout and readability` merged into `development` using a normal merge commit: `21529b3c553d62cc460960773f041d2b5bb2b3df`.
+- Formatter workflow then ran successfully on `development` and committed the repository Oxfmt output as `16cd9cb335dc3de0d107e36f022a5498dddcd958` (parent: merge commit above).
+- Preserved source branch: `feature/growth-leads-layout` at `d7ef29c7f3a891b1222c200d7cadd2b444c1e9c7`.
+- Growth CI on merge commit: security audit passed; production build passed; MySQL 8.4 migrations and Growth tests passed (89 tests / 916 assertions). TypeScript reported five existing errors in unrelated app-top-navigation, WorkspaceCard, features index, and financial-receivables files. Pint reported two unchanged files: `routes/console.php` and `tests/Feature/Growth/GrowthPublicAcquisitionTest.php`.
+- Full repository validation did not complete green: SQLite suite reported four missing exchange-rate fixture errors and one FEFO traceability failure; three pre-existing frontend contract syntax/regex errors were also reported in Financial, SharedOperations and Dashboard tests. None of these files are in the PR's changed-file set.
+- Focused layout source assertions passed; the automated frontend contract suite was skipped when earlier quality checks stopped the workflow. Owner WAMP/browser visual review remains outstanding.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
