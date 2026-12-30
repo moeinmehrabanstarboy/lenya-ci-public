@@ -99,16 +99,31 @@ final class DataImportService
 
     private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, int $subjectId, array $metadata = []): void
     {
-        AuditEvent::query()->create([
-            'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'actor_user_id' => $actorId,
-            'event_key' => $event,
-            'subject_type' => 'data_import',
-            'subject_id' => $subjectId,
-            'metadata' => $metadata,
-            'occurred_at' => now(),
-        ]);
+        $previousTenant = $this->currentTenant->get();
+        $tenant = $previousTenant?->getKey() === $tenantId
+            ? $previousTenant
+            : Tenant::query()->find($tenantId);
+
+        if (! $tenant) {
+            throw new AuthorizationException('An active tenant is required to record the import audit event.');
+        }
+
+        $this->currentTenant->set($tenant);
+
+        try {
+            AuditEvent::query()->create([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'actor_user_id' => $actorId,
+                'event_key' => $event,
+                'subject_type' => 'data_import',
+                'subject_id' => $subjectId,
+                'metadata' => $metadata,
+                'occurred_at' => now(),
+            ]);
+        } finally {
+            $this->currentTenant->set($previousTenant);
+        }
     }
 
     public function resourceCatalog(): array

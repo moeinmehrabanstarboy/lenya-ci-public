@@ -201,6 +201,18 @@ class FinancialAccountAuthorization
 
         abort_unless(! $workspace->isArchived(), 404);
 
+        $tenantMembershipExists = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active')
+            ->exists();
+
+        if (! $tenantMembershipExists) {
+            throw new AuthorizationException(
+                'An active Tenant membership is required to access financial information.'
+            );
+        }
+
         $membership = $workspace->users()
             ->whereKey($user->getKey())
             ->wherePivot('tenant_id', $tenant->getKey())
