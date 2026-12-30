@@ -4421,3 +4421,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - The corrected counts are: original fixture 6 items / 25 events + unrelated booking and attendance = 8 items / 30 events.
 - New exact-head CI is required; no local PHPUnit/MySQL/WAMP/browser run is claimed.
 - Governance: `feature/lenya-industry-pack-platform` only; no modification to `development` or `main`; no merge, rebase or force-push. PR #174 remains open/Draft/unmerged.
+
+
+## Sports attendance summary query privacy assertion — 2026-12-30
+
+- Strengthened `test_sports_medical_and_beauty_workflows_require_their_operational_evidence`: the bounded attendance summary SQL must use an `IN` filter, must not select `member_reference` or `contact_phone`, must include only the visible booking reference and must exclude an unrelated same-branch booking.
+- Updated the sports acceptance row to document that aggregate summary queries do not read member/contact identifiers.
+- This is test and acceptance documentation only; production query behavior is unchanged from `64ea29951f9ad880a8cccfe6c73c4bb1e0931280`.
+- Exact-head CI for parent `4d6031af907d405956b8902300584663ab0035af` is being re-run after the prior fixture-count correction; new assertions require another exact-head run. No test result is claimed here.
+- Governance: `feature/lenya-industry-pack-platform` only; no protected branch changes; no merge, rebase or force-push. PR #174 remains open/Draft/unmerged.

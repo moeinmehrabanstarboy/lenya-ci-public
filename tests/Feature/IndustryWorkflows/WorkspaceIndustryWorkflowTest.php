@@ -4857,6 +4857,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             DB::connection()->getDriverName() === 'mysql' ? 'JSON_EXTRACT' : 'json_extract',
             $attendanceSummarySql,
         );
+        $this->assertStringContainsString(' IN ', strtoupper($attendanceSummarySql));
+        $this->assertStringNotContainsString('member_reference', $attendanceSummarySql);
+        $this->assertStringNotContainsString('contact_phone', $attendanceSummarySql);
 
         $bookingRow = collect($attendancePage['items'])->firstWhere('id', (int) $confirmedBooking->getKey());
         $this->assertNotNull($bookingRow);
