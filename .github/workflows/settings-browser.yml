@@ -58,7 +58,7 @@ jobs:
       DB_DATABASE: database/database.sqlite
       LENYA_SETTINGS_BROWSER_URL: http://127.0.0.1:4175/tests/Browser/Settings/fixture.html
     steps:
-      - name: Checkout development revision
+      - name: Checkout triggering branch revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
