@@ -20,6 +20,7 @@
 - Reduced the onboarding wizard from six stages to four; contact, address and local preferences now share one optional details stage.
 - Kept versioned pack/module customization available behind a disclosure panel.
 - Added responsive cards, focus-visible and reduced-motion styling.
+- The active selection, organization identity and review cards are explicitly open on first paint; optional details remain collapsible.
 - Reserved vertical scrollbar space and constrained the workspace grid/content width on this page; manual sidebar collapse remains supported.
 
 ## Validation
