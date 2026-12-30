@@ -3730,10 +3730,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'کاربران دارای رویداد ثبت‌شده در بازه',
         'adminIntelligence.index.customers.cohort.consented':
             'همه حساب‌های فعال با ثبت خودکار',
-        'adminIntelligence.index.customers.cohort.tracked': 'همه حساب‌های فعال با ثبت خودکار',
-        'adminIntelligence.index.customers.cohortCounts.tracked': 'حساب‌های تحت ثبت خودکار',
-        'adminIntelligence.index.customers.cohortCounts.trackedNote': 'ثبت خودکار برای حساب‌های فعال',
-        'adminIntelligence.index.customers.trackedMemberLabel': 'اعضای فعال تحت ثبت خودکار',
+        'adminIntelligence.index.customers.cohort.tracked':
+            'همه حساب‌های فعال با ثبت خودکار',
+        'adminIntelligence.index.customers.cohortCounts.tracked':
+            'حساب‌های تحت ثبت خودکار',
+        'adminIntelligence.index.customers.cohortCounts.trackedNote':
+            'ثبت خودکار برای حساب‌های فعال',
+        'adminIntelligence.index.customers.trackedMemberLabel':
+            'اعضای فعال تحت ثبت خودکار',
         'adminIntelligence.index.customers.cohortCounts.all': 'کل حساب‌های فعال',
         'adminIntelligence.index.customers.cohortCounts.new': 'حساب‌های جدید',
         'adminIntelligence.index.customers.cohortCounts.newNote':
@@ -7974,10 +7978,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Users with recorded events in range',
         'adminIntelligence.index.customers.cohort.consented':
             'All active accounts with automatic tracking',
-        'adminIntelligence.index.customers.cohort.tracked': 'All active accounts with automatic tracking',
-        'adminIntelligence.index.customers.cohortCounts.tracked': 'Automatically tracked accounts',
-        'adminIntelligence.index.customers.cohortCounts.trackedNote': 'Automatic collection for active accounts',
-        'adminIntelligence.index.customers.trackedMemberLabel': 'active tracked members',
+        'adminIntelligence.index.customers.cohort.tracked':
+            'All active accounts with automatic tracking',
+        'adminIntelligence.index.customers.cohortCounts.tracked':
+            'Automatically tracked accounts',
+        'adminIntelligence.index.customers.cohortCounts.trackedNote':
+            'Automatic collection for active accounts',
+        'adminIntelligence.index.customers.trackedMemberLabel':
+            'active tracked members',
         'adminIntelligence.index.customers.cohortCounts.all':
             'All active accounts',
         'adminIntelligence.index.customers.cohortCounts.new': 'New accounts',
@@ -11837,10 +11845,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             '所选范围内有记录事件的用户',
         'adminIntelligence.index.customers.cohort.consented':
             '所有启用自动跟踪的活跃账户',
-        'adminIntelligence.index.customers.cohort.tracked': '所有启用自动跟踪的活跃账户',
-        'adminIntelligence.index.customers.cohortCounts.tracked': '自动跟踪的账户',
-        'adminIntelligence.index.customers.cohortCounts.trackedNote': '对活跃账户自动收集',
-        'adminIntelligence.index.customers.trackedMemberLabel': '自动跟踪的活跃成员',
+        'adminIntelligence.index.customers.cohort.tracked':
+            '所有启用自动跟踪的活跃账户',
+        'adminIntelligence.index.customers.cohortCounts.tracked':
+            '自动跟踪的账户',
+        'adminIntelligence.index.customers.cohortCounts.trackedNote':
+            '对活跃账户自动收集',
+        'adminIntelligence.index.customers.trackedMemberLabel':
+            '自动跟踪的活跃成员',
         'adminIntelligence.index.customers.cohortCounts.all': '活跃账户总数',
         'adminIntelligence.index.customers.cohortCounts.new': '新账户',
         'adminIntelligence.index.customers.cohortCounts.newNote':
@@ -16235,10 +16247,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Utilisateurs avec événements enregistrés sur la période',
         'adminIntelligence.index.customers.cohort.consented':
             'Tous les comptes actifs suivis automatiquement',
-        'adminIntelligence.index.customers.cohort.tracked': 'Tous les comptes actifs suivis automatiquement',
-        'adminIntelligence.index.customers.cohortCounts.tracked': 'Comptes suivis automatiquement',
-        'adminIntelligence.index.customers.cohortCounts.trackedNote': 'Collecte automatique pour les comptes actifs',
-        'adminIntelligence.index.customers.trackedMemberLabel': 'membres actifs suivis',
+        'adminIntelligence.index.customers.cohort.tracked':
+            'Tous les comptes actifs suivis automatiquement',
+        'adminIntelligence.index.customers.cohortCounts.tracked':
+            'Comptes suivis automatiquement',
+        'adminIntelligence.index.customers.cohortCounts.trackedNote':
+            'Collecte automatique pour les comptes actifs',
+        'adminIntelligence.index.customers.trackedMemberLabel':
+            'membres actifs suivis',
         'adminIntelligence.index.customers.cohortCounts.all': 'Comptes actifs',
         'adminIntelligence.index.customers.cohortCounts.new':
             'Nouveaux comptes',
@@ -20604,10 +20620,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
             'Пользователи с зарегистрированными событиями за период',
         'adminIntelligence.index.customers.cohort.consented':
             'Все активные аккаунты с автоматическим отслеживанием',
-        'adminIntelligence.index.customers.cohort.tracked': 'Все активные аккаунты с автоматическим отслеживанием',
-        'adminIntelligence.index.customers.cohortCounts.tracked': 'Автоматически отслеживаемые аккаунты',
-        'adminIntelligence.index.customers.cohortCounts.trackedNote': 'Автоматический сбор для активных аккаунтов',
-        'adminIntelligence.index.customers.trackedMemberLabel': 'активных отслеживаемых участников',
+        'adminIntelligence.index.customers.cohort.tracked':
+            'Все активные аккаунты с автоматическим отслеживанием',
+        'adminIntelligence.index.customers.cohortCounts.tracked':
+            'Автоматически отслеживаемые аккаунты',
+        'adminIntelligence.index.customers.cohortCounts.trackedNote':
+            'Автоматический сбор для активных аккаунтов',
+        'adminIntelligence.index.customers.trackedMemberLabel':
+            'активных отслеживаемых участников',
         'adminIntelligence.index.customers.cohortCounts.all':
             'Все активные аккаунты',
         'adminIntelligence.index.customers.cohortCounts.new': 'Новые аккаунты',
