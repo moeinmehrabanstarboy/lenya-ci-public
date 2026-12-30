@@ -205,29 +205,25 @@ Route::middleware($dashboardMiddleware)
             ->whereNumber('purchaseOrder')->whereNumber('purchaseReturn')->middleware('throttle:5,1')
             ->name('workspaces.operations.purchase-returns.cash-refund.reverse');
 
-        Route::post('/financial-payables/{payable}/payments/{payment}/reverse', [AdvancedFinancialController::class, 'reversePayablePayment'])
-            ->whereNumber('payable')->whereNumber('payment')->middleware('throttle:10,1')
-            ->name('workspaces.financial-payables.payments.reverse');
-
         Route::get('/financial-receivables', [AdvancedFinancialController::class, 'receivables'])
             ->name('workspaces.financial-receivables.index');
         Route::post('/financial-receivables/{receivable}/payments', [AdvancedFinancialController::class, 'receiveReceivable'])
             ->whereNumber('receivable')->middleware('throttle:20,1')
             ->name('workspaces.financial-receivables.payments.store');
-        Route::post('/financial-receivables/{receivable}/payments/{payment}/reverse', [AdvancedFinancialController::class, 'reverseReceivablePayment'])
-            ->whereNumber('receivable')->whereNumber('payment')->middleware('throttle:10,1')
-            ->name('workspaces.financial-receivables.payments.reverse');
         Route::post('/financial-receivables/{receivable}/credit-notes/{creditNote}/apply', [AdvancedFinancialController::class, 'applyCustomerCreditNote'])
             ->whereNumber('receivable')->whereNumber('creditNote')->middleware('throttle:10,1')
             ->name('workspaces.financial-receivables.credit-notes.apply');
         Route::post('/financial-receivables/{receivable}/credit-notes/{creditNote}/reverse', [AdvancedFinancialController::class, 'reverseCustomerCreditNote'])
             ->name('workspaces.financial-receivables.credit-notes.reverse');
         Route::post('/financial-receivables/{receivable}/credit-notes/{creditNote}/refund', [AdvancedFinancialController::class, 'refundCustomerCreditNote'])
+            ->whereNumber('receivable')->whereNumber('creditNote')->middleware('throttle:10,1')
             ->name('workspaces.financial-receivables.credit-notes.refund');
         Route::post('/financial-receivables/{receivable}/credit-notes/{creditNote}/refunds/{refund}/reverse', [AdvancedFinancialController::class, 'reverseCustomerCreditNoteRefund'])
             ->whereNumber('receivable')->whereNumber('creditNote')->whereNumber('refund')->middleware('throttle:5,1')
             ->name('workspaces.financial-receivables.credit-notes.refunds.reverse');
+        Route::post('/financial-receivables/{receivable}/payments/{payment}/reverse', [AdvancedFinancialController::class, 'reverseReceivablePayment'])
             ->whereNumber('receivable')->whereNumber('payment')->middleware('throttle:5,1')
+            ->name('workspaces.financial-receivables.payments.reverse');
 
         Route::get('/bank-reconciliation', [AdvancedFinancialController::class, 'bankReconciliation'])
             ->name('workspaces.bank-reconciliation.index');
