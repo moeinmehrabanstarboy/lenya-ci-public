@@ -6374,3 +6374,9 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 
 - Verified run `51668797506` on commit `5a3e261ff7ed3d7e69a87ca9191ab20d694c9066`: isolated MySQL 8.4.13 backup/restore workflow **success**. It validated two separate disposable databases, rows/exact DECIMAL values, foreign key, stored procedure, trigger execution and scheduled event metadata. Synthetic dump size 8,278 bytes; backup 63 ms; restore 78 ms.
 - This is a CI rehearsal only, not a production restore or RPO/RTO guarantee. Key custody, encrypted/off-site production backup, private object storage consistency, operational recovery credentials and owner-approved targets remain unresolved. Detailed notes are in the financial checkpoint.
+
+## Financial branch follow-up CI correction — exact static failure
+
+- Tests run `52670054874` on `8911304` failed only at static quality: all 2,190 SQLite tests passed (25,959 assertions, 36 skipped), receipt integrity/workflow regressions/migration rollback-reapply passed, npm install and Wayfinder passed, and Pint passed. The only remaining TypeScript lint warning was the original `void previewPanel.offsetWidth` in `resources/js/landing.ts:307`.
+- Corrected that final expression in `2a44f597378beec6bc05218d1b0783ce9b17056a`. The current-head Tests run `52670061722` is in progress; latest exact-head Security Audit `52670064399` passed. OpenAPI, frontend contract suite and frontend build still require latest-head result.
+- MySQL 8.4 complete suite and rollback/reapply passed on code-equivalent SHA `680e4b0` (2,187 passed / 3 skipped / 25,557 assertions). Isolated backup/restore current-script rehearsal passed on MySQL 8.4.13 (run `51668797506`), synthetic fixtures only.
