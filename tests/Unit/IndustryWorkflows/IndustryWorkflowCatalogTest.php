@@ -724,5 +724,4 @@ final class IndustryWorkflowCatalogTest extends TestCase
             }
         }
     }
-
 }

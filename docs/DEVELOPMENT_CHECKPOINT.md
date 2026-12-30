@@ -4458,3 +4458,13 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Security Audit on `1bf592bd9b1381b8eb1a9c4f954522f8609535b3` succeeded. The three Industry Validation jobs failed as detailed above; full tests workflow was cancelled and therefore does not establish a full SQLite result on this HEAD.
 - New exact-head CI is required for SQLite, Industry MySQL 8.4, static/Prettier/frontend contracts/OpenAPI/build, full SQLite, Operations MySQL and migration rollback/reapply. No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
 - Governance: `development` and `main` remain untouched; PR #174 remains open and Draft; no merge/rebase/force-push.
+
+
+## Pint follow-up for exact-head 6421c1a — 2026-12-30
+
+- Exact-head Industry SQLite Unit passed on `6421c1ad78ec23b3b8d0d0b4c69403c386935567`.
+- Exact-head Security Audit `52707581057` succeeded.
+- Exact-head Static/Frontend workflow `52707581013` stopped at Pint before frontend checks. The reported diff was limited to import ordering in `WorkspaceIndustryWorkflowTest.php` and one extra trailing blank line in `IndustryWorkflowCatalogTest.php`; no runtime/test assertion failed.
+- Corrected the import order and removed the extra trailing blank line. New exact-head CI is required; no PHP/Pint run is claimed locally.
+- MySQL 8.4 industry tests, full Operations MySQL and full SQLite PHPUnit were running at the last observation on parent HEAD; do not carry their outcomes forward unless the exact run concludes.
+- Governance: `feature/lenya-industry-pack-platform` only; no modification to `development` or `main`; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
