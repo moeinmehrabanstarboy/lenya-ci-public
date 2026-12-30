@@ -166,6 +166,30 @@ jobs:
               route_path.write_text("".join(lines), encoding="utf-8")
               subprocess.run(["git", "add", "routes/web.php"], check=True)
 
+          # Keep the legacy Finance endpoints behind the same module entitlement as the specialist finance routes.
+          finance_start_marker = "    Route::get('/workspaces/{workspace}/financial-accounts'"
+          finance_end_marker = "->name('workspaces.cost-centers.status');"
+          finance_start = route_source.find(finance_start_marker)
+          finance_end_position = route_source.find(finance_end_marker, finance_start)
+          if finance_start < 0 or finance_end_position < 0:
+              raise SystemExit("Cannot locate the legacy Finance route block in routes/web.php.")
+          finance_end = route_source.find("\n", finance_end_position)
+          if finance_end < 0:
+              finance_end = len(route_source)
+          else:
+              finance_end += 1
+          preceding = route_source[max(0, finance_start - 180):finance_start]
+          if "workspace.module:finance" not in preceding:
+              block = route_source[finance_start:finance_end]
+              indented = "".join(("    " + line if line.strip() else line) for line in block.splitlines(keepends=True))
+              wrapped = (
+                  "    Route::middleware('workspace.module:finance')->group(function (): void {\n"
+                  + indented
+                  + "    });\n"
+              )
+              route_source = route_source[:finance_start] + wrapped + route_source[finance_end:]
+              route_path.write_text(route_source, encoding="utf-8")
+              subprocess.run(["git", "add", "routes/web.php"], check=True)
           Path("/tmp/conflict-resolution.txt").write_text(
               f"git_apply_exit={apply_code}\nconflict_paths={len(paths)}\n"
               + "\n".join(resolved) + "\n",
