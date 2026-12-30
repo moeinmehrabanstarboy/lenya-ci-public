@@ -261,17 +261,22 @@ void test('legacy date formatters follow the application lang attribute globally
     assert.ok(blade.includes("app()->getLocale() === 'fa' ? 'rtl' : 'ltr'"));
 });
 
-
 void test('activity calendar uses a single tab stop and announces its keyboard controls', () => {
     const component = read('resources/js/components/UserActivityCalendar.tsx');
 
     assert.match(component, /role="group"/);
     assert.match(component, /aria-describedby="uac-calendar-keyboard-help"/);
     assert.match(component, /activity\.calendar\.keyboardInstructions/);
-    assert.match(component, /tabIndex=\{[\s\S]*calendarTabStopDate === day\.date[\s\S]*\? 0[\s\S]*:\s*-1/);
+    assert.match(
+        component,
+        /tabIndex=\{[\s\S]*calendarTabStopDate === day\.date[\s\S]*\? 0[\s\S]*:\s*-1/,
+    );
     assert.match(component, /onFocus=\{\(\) => setFocusedDate\(day\.date\)\}/);
     assert.match(component, /handleCalendarDayKeyDown\(event, day\.date\)/);
-    assert.match(component, /aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"/);
+    assert.match(
+        component,
+        /aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"/,
+    );
 });
 
 void test('activity calendar keyboard movement respects locale weeks and date boundaries', async () => {

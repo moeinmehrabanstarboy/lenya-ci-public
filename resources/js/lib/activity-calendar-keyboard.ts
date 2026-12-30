@@ -14,7 +14,9 @@ export function getActivityCalendarKeyboardTarget(
         return null;
     }
 
-    const weekday = new Date(Date.UTC(year, month - 1, day, 12, 0, 0)).getUTCDay();
+    const weekday = new Date(
+        Date.UTC(year, month - 1, day, 12, 0, 0),
+    ).getUTCDay();
     const firstWeekdayOffset =
         locale === 'fa' ? (weekday + 1) % 7 : (weekday + 6) % 7;
 
@@ -42,9 +44,7 @@ export function getActivityCalendarKeyboardTarget(
             return null;
     }
 
-    const target = new Date(
-        Date.UTC(year, month - 1, day + offset, 12, 0, 0),
-    );
+    const target = new Date(Date.UTC(year, month - 1, day + offset, 12, 0, 0));
     const targetDate = [
         target.getUTCFullYear(),
         String(target.getUTCMonth() + 1).padStart(2, '0'),

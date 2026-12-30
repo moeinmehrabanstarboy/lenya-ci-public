@@ -700,15 +700,22 @@ export default function UserActivityCalendar({
                                                     className="uac-day"
                                                     tabIndex={
                                                         day.inRange &&
-                                                        calendar?.setupRequired !== true &&
-                                                        calendarTabStopDate === day.date
+                                                        calendar?.setupRequired !==
+                                                            true &&
+                                                        calendarTabStopDate ===
+                                                            day.date
                                                             ? 0
                                                             : -1
                                                     }
                                                     aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
-                                                    onFocus={() => setFocusedDate(day.date)}
+                                                    onFocus={() =>
+                                                        setFocusedDate(day.date)
+                                                    }
                                                     onKeyDown={(event) =>
-                                                        handleCalendarDayKeyDown(event, day.date)
+                                                        handleCalendarDayKeyDown(
+                                                            event,
+                                                            day.date,
+                                                        )
                                                     }
                                                     data-level={day.level}
                                                     data-outside={
@@ -815,8 +822,12 @@ export default function UserActivityCalendar({
                                                             : undefined
                                                     }
                                                     onClick={() => {
-                                                        setFocusedDate(day.date);
-                                                        setSelectedDate(day.date);
+                                                        setFocusedDate(
+                                                            day.date,
+                                                        );
+                                                        setSelectedDate(
+                                                            day.date,
+                                                        );
                                                     }}
                                                 />
                                             ))}
