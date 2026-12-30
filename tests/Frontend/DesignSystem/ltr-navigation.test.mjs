@@ -312,7 +312,20 @@ void test('branch setup shortcuts identify their controlled dialog to assistive 
 
     assert.match(mobileNavigation, /aria-haspopup="dialog"/);
     assert.match(mobileNavigation, /aria-expanded=\{branchGuideOpen\}/);
+    assert.match(mobileNavigation, /aria-controls=\{branchGuideDialogId\}/);
+    assert.match(mobileNavigation, /dialogId=\{branchGuideDialogId\}/);
     assert.match(workspaceNavigation, /aria-haspopup="dialog"/);
+    assert.match(workspaceNavigation, /aria-controls=\{branchGuideDialogId\}/);
+    assert.equal(
+        (
+            workspaceNavigation.match(
+                /aria-controls=\{\s*needsBranchSetup\(item\)\s*\?\s*branchGuideDialogId/g,
+            ) ?? []
+        ).length,
+        2,
+        'Pinned and recent shortcuts must reference the same instance-scoped branch setup dialog.',
+    );
+    assert.match(workspaceNavigation, /dialogId=\{branchGuideDialogId\}/);
     assert.equal(
         (
             workspaceNavigation.match(
@@ -332,6 +345,8 @@ void test('branch setup shortcuts identify their controlled dialog to assistive 
         2,
         'Pinned and recent shortcut expanded states must follow the controlled dialog.',
     );
+    assert.match(branchSetupDialog, /dialogId: string/);
+    assert.match(branchSetupDialog, /id=\{dialogId\}/);
     assert.match(branchSetupDialog, /<DialogTitle/);
     assert.match(branchSetupDialog, /<DialogDescription/);
 });
