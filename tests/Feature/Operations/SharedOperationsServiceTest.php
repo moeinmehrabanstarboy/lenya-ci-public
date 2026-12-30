@@ -155,8 +155,11 @@ class SharedOperationsServiceTest extends TestCase
     public function test_shared_operations_rejects_disabled_accounts_at_the_service_boundary(): void
     {
         [$owner, $tenant, $workspace] = $this->business('کاربر غیرفعال عملیات');
-        $owner->forceFill(['disabled_at' => now()])->save();
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
 
+        $this->assertNull($owner->disabled_at, 'The fixture intentionally retains a stale Operations User instance.');
         $this->expectException(AuthorizationException::class);
 
         app(SharedOperationsService::class)->storeParty($workspace->getKey(), $owner, [
