@@ -146,6 +146,14 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
             Route::post('/requests/consolidate', [WorkspaceProcurementController::class, 'consolidateRequests'])
                 ->middleware('throttle:5,1')
                 ->name('workspaces.procurement.requests.consolidate');
+            Route::post('/purchase-orders/{purchaseOrder}/delivery-schedules', [WorkspaceProcurementController::class, 'storeDeliverySchedule'])
+                ->whereNumber('purchaseOrder')
+                ->middleware('throttle:10,1')
+                ->name('workspaces.procurement.delivery-schedules.store');
+            Route::patch('/delivery-schedules/{schedule}/status', [WorkspaceProcurementController::class, 'transitionDeliverySchedule'])
+                ->whereNumber('schedule')
+                ->middleware('throttle:15,1')
+                ->name('workspaces.procurement.delivery-schedules.status');
             Route::post('/requests/{requisition}/convert', [WorkspaceProcurementController::class, 'convertRequest'])
                 ->middleware('throttle:10,1')
                 ->name('workspaces.procurement.requests.convert');

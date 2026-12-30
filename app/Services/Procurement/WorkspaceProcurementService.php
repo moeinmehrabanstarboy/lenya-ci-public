@@ -257,6 +257,59 @@ final class WorkspaceProcurementService
         })->values()->all();
 
         $requestIds = $requests->pluck('id')->all();
+        $purchaseOrderIds = $requests->pluck('purchaseOrderId')
+            ->filter()
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        $deliverySchedules = $purchaseOrderIds === []
+            ? collect()
+            : DB::table('procurement_purchase_order_delivery_schedules as schedules')
+                ->join('operations_purchase_orders as orders', function ($join): void {
+                    $join->on('orders.tenant_id', '=', 'schedules.tenant_id')
+                        ->on('orders.workspace_id', '=', 'schedules.workspace_id')
+                        ->on('orders.id', '=', 'schedules.purchase_order_id');
+                })
+                ->leftJoin('operations_parties as suppliers', function ($join): void {
+                    $join->on('suppliers.tenant_id', '=', 'orders.tenant_id')
+                        ->on('suppliers.workspace_id', '=', 'orders.workspace_id')
+                        ->on('suppliers.id', '=', 'orders.party_id');
+                })
+                ->leftJoin('users as creators', 'creators.id', '=', 'schedules.created_by')
+                ->where('schedules.tenant_id', $tenant->getKey())
+                ->where('schedules.workspace_id', $workspace->getKey())
+                ->whereIn('schedules.purchase_order_id', $purchaseOrderIds)
+                ->orderBy('schedules.expected_delivery_at')
+                ->orderBy('schedules.id')
+                ->limit(100)
+                ->get([
+                    'schedules.id',
+                    'schedules.purchase_order_id',
+                    'schedules.expected_delivery_at',
+                    'schedules.supplier_reference',
+                    'schedules.notes',
+                    'schedules.status',
+                    'schedules.status_note',
+                    'schedules.revision',
+                    'schedules.created_at',
+                    'creators.name as creator_name',
+                    'suppliers.name as supplier_name',
+                ])
+                ->map(static fn ($schedule): array => [
+                    'id' => (int) $schedule->id,
+                    'purchaseOrderId' => (int) $schedule->purchase_order_id,
+                    'expectedDeliveryAt' => (string) $schedule->expected_delivery_at,
+                    'supplierReference' => $schedule->supplier_reference,
+                    'notes' => $schedule->notes,
+                    'status' => (string) $schedule->status,
+                    'statusNote' => $schedule->status_note,
+                    'revision' => (int) $schedule->revision,
+                    'createdAt' => (string) $schedule->created_at,
+                    'creatorName' => $schedule->creator_name,
+                    'supplierName' => $schedule->supplier_name,
+                ])
+                ->values();
         $items = $requestIds === []
             ? collect()
             : DB::table('procurement_request_items as items')
@@ -588,6 +641,7 @@ final class WorkspaceProcurementService
                     ->value('currency')),
             ],
             'requests' => $requests,
+            'deliverySchedules' => $deliverySchedules,
             'receiptInspections' => $receiptInspections,
             'canManageReceiptInspections' => $canManageReceiptInspections,
             'warehouses' => $warehouses,
@@ -2583,6 +2637,246 @@ final class WorkspaceProcurementService
         }
 
         return [$normalized, $total];
+    }
+
+    /**
+     * Record a planned supplier delivery against an issued purchase order.
+     * This is a forecast only: it never changes stock, receipts or the ledger.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function createDeliverySchedule(
+        Workspace $workspace,
+        int $purchaseOrderId,
+        User $actor,
+        array $data,
+    ): int {
+        return DB::transaction(function () use ($workspace, $purchaseOrderId, $actor, $data): int {
+            [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.manage');
+            $order = DB::table('operations_purchase_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $purchaseOrderId)
+                ->lockForUpdate()
+                ->first(['id', 'party_id', 'warehouse_id', 'status']);
+
+            if (! $order) {
+                abort(404);
+            }
+            if (! in_array((string) $order->status, ['draft', 'ordered', 'partially_received'], true)) {
+                throw ValidationException::withMessages([
+                    'purchase_order' => 'برای سفارش دریافت‌شده یا بسته‌شده امکان برنامه‌ریزی تحویل جدید وجود ندارد.',
+                ]);
+            }
+            if ($order->party_id === null) {
+                throw ValidationException::withMessages([
+                    'purchase_order' => 'برای برنامه‌ریزی تحویل باید سفارش به تأمین‌کننده متصل باشد.',
+                ]);
+            }
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', (int) $order->warehouse_id)
+                ->where('status', 'active')
+                ->first(['id', 'branch_id']);
+            if (! $warehouse) {
+                throw ValidationException::withMessages([
+                    'purchase_order' => 'انبار سفارش فعال نیست؛ برنامه‌ریزی تحویل متوقف شد.',
+                ]);
+            }
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+            $this->assertBranchAccess($tenant, $workspace, $actor, $role, $branchId, true);
+
+            $expectedDate = trim((string) ($data['expected_delivery_at'] ?? ''));
+            if ($expectedDate === '' || $expectedDate < now()->toDateString()) {
+                throw ValidationException::withMessages([
+                    'expected_delivery_at' => 'تاریخ برنامه‌ریزی تحویل باید امروز یا در آینده باشد.',
+                ]);
+            }
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای برنامه تحویل معتبر نیست.',
+                ]);
+            }
+
+            $supplierReference = trim((string) ($data['supplier_reference'] ?? ''));
+            $supplierReference = $supplierReference === '' ? null : mb_substr($supplierReference, 0, 120);
+            $notes = trim((string) ($data['notes'] ?? ''));
+            $notes = $notes === '' ? null : mb_substr($notes, 0, 500);
+            $payloadHash = hash('sha256', json_encode([
+                'purchase_order_id' => $purchaseOrderId,
+                'expected_delivery_at' => $expectedDate,
+                'supplier_reference' => $supplierReference,
+                'notes' => $notes,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('procurement_purchase_order_delivery_schedules')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first(['id', 'purchase_order_id', 'payload_hash']);
+
+            if ($existing) {
+                if ((int) $existing->purchase_order_id === $purchaseOrderId
+                    && hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    return (int) $existing->id;
+                }
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این شناسه یکتا قبلاً برای برنامه تحویل دیگری استفاده شده است.',
+                ]);
+            }
+
+            $scheduleId = DB::table('procurement_purchase_order_delivery_schedules')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'purchase_order_id' => $purchaseOrderId,
+                'expected_delivery_at' => $expectedDate,
+                'supplier_reference' => $supplierReference,
+                'notes' => $notes,
+                'status' => 'scheduled',
+                'status_note' => null,
+                'revision' => 1,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'updated_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('procurement_purchase_order_delivery_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'schedule_id' => $scheduleId,
+                'revision' => 1,
+                'event_type' => 'created',
+                'from_status' => null,
+                'to_status' => 'scheduled',
+                'payload' => json_encode([
+                    'purchase_order_id' => $purchaseOrderId,
+                    'expected_delivery_at' => $expectedDate,
+                    'supplier_reference' => $supplierReference,
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'idempotency_key' => hash('sha256', 'procurement-delivery-created:'.$tenant->getKey().':'.$workspace->getKey().':'.$scheduleId),
+                'actor_id' => $actor->getKey(),
+                'created_at' => now(),
+            ]);
+
+            return $scheduleId;
+        });
+    }
+
+    /**
+     * Change the non-financial delivery forecast state using optimistic concurrency.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function transitionDeliverySchedule(
+        Workspace $workspace,
+        int $scheduleId,
+        User $actor,
+        array $data,
+    ): void {
+        DB::transaction(function () use ($workspace, $scheduleId, $actor, $data): void {
+            [$tenant, $workspace, $role] = $this->context($workspace, $actor, 'procurement.manage');
+            $schedule = DB::table('procurement_purchase_order_delivery_schedules as schedules')
+                ->join('operations_purchase_orders as orders', function ($join): void {
+                    $join->on('orders.tenant_id', '=', 'schedules.tenant_id')
+                        ->on('orders.workspace_id', '=', 'schedules.workspace_id')
+                        ->on('orders.id', '=', 'schedules.purchase_order_id');
+                })
+                ->join('operations_warehouses as warehouses', function ($join): void {
+                    $join->on('warehouses.tenant_id', '=', 'orders.tenant_id')
+                        ->on('warehouses.workspace_id', '=', 'orders.workspace_id')
+                        ->on('warehouses.id', '=', 'orders.warehouse_id');
+                })
+                ->where('schedules.tenant_id', $tenant->getKey())
+                ->where('schedules.workspace_id', $workspace->getKey())
+                ->where('schedules.id', $scheduleId)
+                ->lockForUpdate()
+                ->first([
+                    'schedules.id',
+                    'schedules.purchase_order_id',
+                    'schedules.status',
+                    'schedules.revision',
+                    'warehouses.branch_id',
+                ]);
+
+            if (! $schedule) {
+                abort(404);
+            }
+            $branchId = $schedule->branch_id === null ? null : (int) $schedule->branch_id;
+            $this->assertBranchAccess($tenant, $workspace, $actor, $role, $branchId, true);
+
+            $expectedRevision = filter_var($data['revision'] ?? null, FILTER_VALIDATE_INT);
+            if ($expectedRevision === false || $expectedRevision !== (int) $schedule->revision) {
+                throw ValidationException::withMessages([
+                    'revision' => 'وضعیت برنامه تحویل هم‌زمان تغییر کرده است؛ اطلاعات را تازه‌سازی کنید.',
+                ]);
+            }
+
+            $toStatus = (string) ($data['status'] ?? '');
+            $allowed = [
+                'scheduled' => ['confirmed', 'delayed', 'cancelled'],
+                'confirmed' => ['delayed', 'cancelled'],
+                'delayed' => ['confirmed', 'cancelled'],
+                'cancelled' => [],
+            ];
+            if (! in_array($toStatus, $allowed[(string) $schedule->status] ?? [], true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'تغییر وضعیت برنامه تحویل در این مرحله مجاز نیست.',
+                ]);
+            }
+
+            $reason = trim((string) ($data['reason'] ?? ''));
+            if (in_array($toStatus, ['delayed', 'cancelled'], true) && mb_strlen($reason) < 3) {
+                throw ValidationException::withMessages([
+                    'reason' => 'برای تأخیر یا لغو برنامه تحویل، توضیح حداقل سه حرفی لازم است.',
+                ]);
+            }
+            $reason = $reason === '' ? null : mb_substr($reason, 0, 500);
+            $revision = (int) $schedule->revision + 1;
+
+            DB::table('procurement_purchase_order_delivery_schedules')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $scheduleId)
+                ->update([
+                    'status' => $toStatus,
+                    'status_note' => $reason,
+                    'revision' => $revision,
+                    'updated_by' => $actor->getKey(),
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('procurement_purchase_order_delivery_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'schedule_id' => $scheduleId,
+                'revision' => $revision,
+                'event_type' => 'status_changed',
+                'from_status' => (string) $schedule->status,
+                'to_status' => $toStatus,
+                'payload' => json_encode([
+                    'purchase_order_id' => (int) $schedule->purchase_order_id,
+                    'reason' => $reason,
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'idempotency_key' => hash('sha256', implode('|', [
+                    'procurement-delivery-status',
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    $scheduleId,
+                    $revision,
+                    $toStatus,
+                ])),
+                'actor_id' => $actor->getKey(),
+                'created_at' => now(),
+            ]);
+        });
     }
 
     private function context(

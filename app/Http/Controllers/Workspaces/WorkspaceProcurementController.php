@@ -433,6 +433,46 @@ final class WorkspaceProcurementController extends Controller
         return back()->with('success', "درخواست‌های منتخب در سفارش خرید شمارهٔ {$orderId} تجمیع شدند.");
     }
 
+    public function storeDeliverySchedule(
+        Workspace $workspace,
+        int $purchaseOrder,
+        Request $request,
+        WorkspaceProcurementService $procurement,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'expected_delivery_at' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'supplier_reference' => ['nullable', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'regex:/^[A-Za-z0-9._:-]{16,100}$/'],
+        ]);
+
+        $scheduleId = $procurement->createDeliverySchedule(
+            $workspace,
+            $purchaseOrder,
+            $request->user(),
+            $validated,
+        );
+
+        return back()->with('success', "برنامه تحویل شمارهٔ {$scheduleId} ثبت شد؛ این ثبت به‌معنای دریافت کالا نیست.");
+    }
+
+    public function transitionDeliverySchedule(
+        Workspace $workspace,
+        int $schedule,
+        Request $request,
+        WorkspaceProcurementService $procurement,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'revision' => ['required', 'integer', 'min:1'],
+            'status' => ['required', 'in:confirmed,delayed,cancelled'],
+            'reason' => ['nullable', 'string', 'max:500', 'required_if:status,delayed,cancelled'],
+        ]);
+
+        $procurement->transitionDeliverySchedule($workspace, $schedule, $request->user(), $validated);
+
+        return back()->with('success', 'وضعیت برنامه تحویل به‌روزرسانی شد.');
+    }
+
     public function convertRequest(
         Workspace $workspace,
         int $requisition,
