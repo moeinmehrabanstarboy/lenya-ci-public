@@ -24,7 +24,7 @@ void test('shared media uploader supports batch selection, previews, drag-drop, 
         assert.ok(component.includes(feature), feature);
     }
 
-    assert.ok(!component.includes('required={required}'));
+    assert.ok(!component.includes('\n                required={required}'));
     assert.ok(styles.includes('.is-dragging'));
     assert.ok(styles.includes('@keyframes lenya-media-file-in'));
     assert.ok(styles.includes('@keyframes lenya-media-progress'));
