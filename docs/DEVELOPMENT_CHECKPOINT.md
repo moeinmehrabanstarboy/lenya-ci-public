@@ -12620,6 +12620,20 @@ NaN
 - `main` verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 - No subsequent merge or change to `main` was made.
 
+
+## Owner-assigned dashboard hover-first layout controls (2026-12-30)
+
+- Isolated work branch: `feature/dashboard-hover-layout-controls`, created from the then-current `development` HEAD `9a8701728fbc5b0170bba6ebec8936a3c5999948`. At integration preparation, development had advanced to `0341871b6c5bda6b8cfb74499925fe02c300b759` (34 commits beyond the original feature base). The feature branch is synchronized by a two-parent merge commit, preserving both histories without rebasing.
+- Removed the expanded dashboard layout editor panel and its edit-mode toggle. Desktop card reorder/resize handles reveal on hover or keyboard focus. On mobile, a 460ms long press on a non-interactive card area reveals the handles; movement before activation cancels the hold.
+- Preserved card drag/drop, side-handle width switching, touch drag, keyboard ArrowUp/ArrowDown reordering, profile selection, compact profile creation/deletion controls, and hide/show capability. A small per-card visibility handle hides eligible cards, and a compact hidden-card list restores them. Layout changes auto-save with a 500ms debounce through the existing `/settings/preferences/dashboard-layout` endpoint.
+- Added accessible focus/status labels and localized long-press/hidden-card labels in five supported languages. Removed the unused editor-panel CSS and preserved reduced-motion behavior. No backend, database, route, permission, or preference-schema changes.
+- Changed files: dashboard layout builder, dashboard experience CSS, locale dictionary, dashboard layout frontend tests, personal profile contract tests, focused dashboard workflow branch trigger, existing dashboard checkpoint, and new `docs/DASHBOARD_HOVER_LAYOUT_CONTROLS_CHECKPOINT.md`.
+- An initial focused run reported 20/21 due to an obsolete moveUp/moveDown assertion; corrected focused run [52802637850](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802637850) passed 21/21. The latest pre-sync focused run [52803809404](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809404) passed **22/22**. Security audit [52803809171](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809171) passed.
+- Full SQLite tests [52803809589]: 2,420 tests / 28,156 assertions / 4 errors / 2 failures. Failures are in missing exchange-rate fixtures for Financial/Operations tests and separate IndustryPackRegistry / Inventory FEFO tests; no dashboard source file is implicated. MySQL 8.4 migrations in [52803809424] passed; broader MySQL tests remained in progress.
+- During merge preparation, an invalid reduced-motion CSS selector left behind after editor CSS removal was found and corrected.
+- WAMP/mobile browser validation is not available in this session and is not claimed.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. PR #193 targets `development`; it will be merged after exact-head focused validation on the synchronized branch. No rebase or cherry-pick is being used.
+
 ## Announcements inbox card stability — 2026-12-30
 
 - Feature branch: `feature/announcements-filter-card-stability`, created from `development` HEAD `27571283c722c3f772bd6a4264f29f52534d015d`; no merge or PR.

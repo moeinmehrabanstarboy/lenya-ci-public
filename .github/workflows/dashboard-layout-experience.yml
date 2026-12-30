@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/dashboard-layout-experience
+      - feature/dashboard-hover-layout-controls
     paths:
       - 'resources/js/components/dashboard/dashboard-layout-builder.tsx'
       - 'resources/js/pages/dashboard.tsx'

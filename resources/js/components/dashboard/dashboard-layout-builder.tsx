@@ -1,18 +1,5 @@
 import { router } from '@inertiajs/react';
-import {
-    ArrowDown,
-    ArrowUp,
-    Eye,
-    EyeOff,
-    GripVertical,
-    LayoutGrid,
-    Plus,
-    Redo2,
-    RotateCcw,
-    Undo2,
-    Save,
-    Trash2,
-} from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, Plus, Trash2 } from 'lucide-react';
 import {
     useEffect,
     useMemo,
@@ -219,7 +206,6 @@ export default function DashboardLayoutBuilder({
         useState<DashboardLayoutValue>(normalizedInitial);
     const [savedLayout, setSavedLayout] =
         useState<DashboardLayoutValue>(normalizedInitial);
-    const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [statusMessage, setStatusMessage] = useState('');
     const [draggingId, setDraggingId] = useState<DashboardWidgetId | null>(
@@ -243,6 +229,16 @@ export default function DashboardLayoutBuilder({
         pointerId: number;
     } | null>(null);
     const suppressResizeClickRef = useRef(false);
+    const [touchActiveWidgetId, setTouchActiveWidgetId] =
+        useState<DashboardWidgetId | null>(null);
+    const touchActivationRef = useRef<{
+        pointerId: number;
+        startX: number;
+        startY: number;
+        timer: number;
+        activated: boolean;
+    } | null>(null);
+    const attemptedLayoutRef = useRef<string | null>(null);
     const undoRedo = useUndoRedo(layout, setLayout, cloneLayout, 20);
 
     useEffect(() => {
@@ -263,13 +259,6 @@ export default function DashboardLayoutBuilder({
     }, [resizeAnimationId]);
 
     useEffect(() => {
-        if (!editing) return;
-
-        const editor = document.querySelector<HTMLElement>(
-            '.dashboard-layout-editor',
-        );
-        if (!editor) return;
-
         const handleHistoryShortcut = (event: KeyboardEvent) => {
             const key = event.key.toLowerCase();
             const hasHistoryModifier =
@@ -314,17 +303,23 @@ export default function DashboardLayoutBuilder({
             undoRedo.undo();
         };
 
-        editor.addEventListener('keydown', handleHistoryShortcut);
-        return () =>
-            editor.removeEventListener('keydown', handleHistoryShortcut);
+        window.addEventListener('keydown', handleHistoryShortcut);
+        return () => window.removeEventListener('keydown', handleHistoryShortcut);
     }, [
-        editing,
         saving,
         undoRedo.canRedo,
         undoRedo.canUndo,
         undoRedo.redo,
         undoRedo.undo,
     ]);
+
+    useEffect(
+        () => () => {
+            const pending = touchActivationRef.current;
+            if (pending) window.clearTimeout(pending.timer);
+        },
+        [],
+    );
 
     const itemById = useMemo(
         () => new Map(items.map((item) => [item.id, item] as const)),
@@ -349,7 +344,57 @@ export default function DashboardLayoutBuilder({
                 : undefined;
         })
         .filter((item): item is DashboardLayoutItem => item !== undefined);
+    const hiddenItems = activeProfile.hidden
+        .map((id) => itemById.get(id))
+        .filter((item): item is DashboardLayoutItem => item !== undefined);
     const hasChanges = JSON.stringify(layout) !== JSON.stringify(savedLayout);
+
+    useEffect(() => {
+        const serializedLayout = JSON.stringify(layout);
+        if (
+            !hasChanges ||
+            saving ||
+            attemptedLayoutRef.current === serializedLayout
+        ) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            if (attemptedLayoutRef.current === serializedLayout) return;
+            attemptedLayoutRef.current = serializedLayout;
+            const nextLayout = cloneLayout(layout);
+
+            router.patch(
+                '/settings/preferences/dashboard-layout',
+                { layout: nextLayout },
+                {
+                    preserveScroll: true,
+                    onStart: () => setSaving(true),
+                    onSuccess: () => {
+                        recordPlatformFeatureUse(
+                            'dashboard',
+                            'dashboard.layout.save',
+                        );
+                        setSavedLayout(nextLayout);
+                        setStatusMessage(
+                            translate(locale, 'dashboard.layout.saved'),
+                        );
+                    },
+                    onError: () => {
+                        setStatusMessage(
+                            translate(locale, 'dashboard.layout.saveError'),
+                        );
+                        toast.error(
+                            translate(locale, 'dashboard.layout.saveError'),
+                        );
+                    },
+                    onFinish: () => setSaving(false),
+                },
+            );
+        }, 500);
+
+        return () => window.clearTimeout(timeout);
+    }, [hasChanges, layout, locale, saving]);
 
     const updateActiveProfile = (
         updates: Partial<
@@ -364,6 +409,26 @@ export default function DashboardLayoutBuilder({
                     : profile,
             ),
         });
+    };
+
+    const toggleHidden = (id: DashboardWidgetId) => {
+        if (!HIDEABLE_WIDGETS.includes(id)) return;
+
+        const willHide = !activeProfile.hidden.includes(id);
+        updateActiveProfile({
+            hidden: willHide
+                ? [...activeProfile.hidden, id]
+                : activeProfile.hidden.filter((item) => item !== id),
+        });
+        setStatusMessage(
+            translate(
+                locale,
+                willHide
+                    ? 'dashboard.layout.widgetHidden'
+                    : 'dashboard.layout.widgetShown',
+                { title: itemById.get(id)?.label ?? id },
+            ),
+        );
     };
 
     const moveItem = (
@@ -407,26 +472,6 @@ export default function DashboardLayoutBuilder({
                 title: itemById.get(id)?.label ?? id,
                 position: nextIndex + 1,
             }),
-        );
-    };
-
-    const toggleHidden = (id: DashboardWidgetId) => {
-        if (!HIDEABLE_WIDGETS.includes(id)) return;
-
-        const willHide = !activeProfile.hidden.includes(id);
-        updateActiveProfile({
-            hidden: willHide
-                ? [...activeProfile.hidden, id]
-                : activeProfile.hidden.filter((item) => item !== id),
-        });
-        setStatusMessage(
-            translate(
-                locale,
-                willHide
-                    ? 'dashboard.layout.widgetHidden'
-                    : 'dashboard.layout.widgetShown',
-                { title: itemById.get(id)?.label ?? id },
-            ),
         );
     };
 
@@ -634,13 +679,93 @@ export default function DashboardLayoutBuilder({
         setDropTargetId(null);
     };
 
+    const clearPendingTouchActivation = (pointerId?: number) => {
+        const pending = touchActivationRef.current;
+        if (
+            !pending ||
+            (pointerId !== undefined && pending.pointerId !== pointerId)
+        ) {
+            return;
+        }
+
+        window.clearTimeout(pending.timer);
+        touchActivationRef.current = null;
+    };
+
+    const handleCardPointerDown = (
+        event: ReactPointerEvent<HTMLDivElement>,
+        id: DashboardWidgetId,
+    ) => {
+        if (event.pointerType !== 'touch' || saving) return;
+
+        if (
+            event.target instanceof Element &&
+            event.target.closest(
+                'button, a, input, textarea, select, [contenteditable="true"], [data-dashboard-layout-control]',
+            )
+        ) {
+            return;
+        }
+
+        clearPendingTouchActivation();
+        setTouchActiveWidgetId(null);
+
+        const activation = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            timer: 0,
+            activated: false,
+        };
+        touchActivationRef.current = activation;
+        activation.timer = window.setTimeout(() => {
+            if (touchActivationRef.current?.pointerId !== event.pointerId) {
+                return;
+            }
+
+            activation.activated = true;
+            setTouchActiveWidgetId(id);
+            setStatusMessage(
+                translate(locale, 'dashboard.layout.touchControlsReady'),
+            );
+        }, 460);
+    };
+
+    const handleCardPointerMove = (
+        event: ReactPointerEvent<HTMLDivElement>,
+    ) => {
+        const pending = touchActivationRef.current;
+        if (
+            !pending ||
+            pending.pointerId !== event.pointerId ||
+            pending.activated
+        ) {
+            return;
+        }
+
+        if (
+            Math.hypot(
+                event.clientX - pending.startX,
+                event.clientY - pending.startY,
+            ) > 14
+        ) {
+            clearPendingTouchActivation(event.pointerId);
+        }
+    };
+
+    const handleCardPointerUp = (
+        event: ReactPointerEvent<HTMLDivElement>,
+    ) => {
+        clearPendingTouchActivation(event.pointerId);
+    };
+
     const handleDrop = (
         event: DragEvent<HTMLDivElement>,
         targetId: DashboardWidgetId,
     ) => {
         event.preventDefault();
 
-        if (!editing || saving) {
+        if (saving) {
             setDraggingId(null);
             setDropTargetId(null);
             return;
@@ -656,42 +781,6 @@ export default function DashboardLayoutBuilder({
 
         setDraggingId(null);
         setDropTargetId(null);
-    };
-
-    const saveLayout = () => {
-        if (!hasChanges || saving) return;
-
-        const nextLayout = cloneLayout(layout);
-
-        router.patch(
-            '/settings/preferences/dashboard-layout',
-            { layout: nextLayout },
-            {
-                preserveScroll: true,
-                onStart: () => setSaving(true),
-                onSuccess: () => {
-                    recordPlatformFeatureUse(
-                        'dashboard',
-                        'dashboard.layout.save',
-                    );
-                    setSavedLayout(nextLayout);
-                    undoRedo.reset();
-                    setStatusMessage(
-                        translate(locale, 'dashboard.layout.saved'),
-                    );
-                    toast.success(translate(locale, 'dashboard.layout.saved'));
-                },
-                onError: () => {
-                    setStatusMessage(
-                        translate(locale, 'dashboard.layout.saveError'),
-                    );
-                    toast.error(
-                        translate(locale, 'dashboard.layout.saveError'),
-                    );
-                },
-                onFinish: () => setSaving(false),
-            },
-        );
     };
 
     return (
@@ -741,348 +830,81 @@ export default function DashboardLayoutBuilder({
                     </label>
                     <Button
                         type="button"
-                        variant={editing ? 'secondary' : 'outline'}
-                        size="sm"
-                        className="min-h-11"
-                        onClick={() => setEditing((current) => !current)}
-                        disabled={saving}
-                        aria-expanded={editing}
+                        variant="outline"
+                        size="icon"
+                        className="min-h-11 min-w-11"
+                        onClick={addProfile}
+                        disabled={
+                            saving ||
+                            layout.profiles.length >= MAX_LAYOUT_PROFILES
+                        }
+                        aria-label={translate(
+                            locale,
+                            'dashboard.layout.profileCreate',
+                        )}
+                        title={translate(
+                            locale,
+                            'dashboard.layout.profileCreate',
+                        )}
                     >
-                        {editing
-                            ? translate(locale, 'dashboard.layout.done')
-                            : translate(locale, 'dashboard.layout.customize')}
+                        <Plus aria-hidden="true" className="size-4" />
                     </Button>
+                    {activeProfile.id !== 'default' ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="min-h-11 min-w-11"
+                            onClick={deleteActiveProfile}
+                            disabled={saving}
+                            aria-label={translate(
+                                locale,
+                                'dashboard.layout.profileDelete',
+                            )}
+                            title={translate(
+                                locale,
+                                'dashboard.layout.profileDelete',
+                            )}
+                        >
+                            <Trash2 aria-hidden="true" className="size-4" />
+                        </Button>
+                    ) : null}
+                    {hiddenItems.length > 0 ? (
+                        <details className="dashboard-layout-hidden-menu">
+                            <summary>
+                                <EyeOff aria-hidden="true" className="size-4" />
+                                {translate(locale, 'dashboard.layout.hiddenWidgets')}
+                                <span>{hiddenItems.length}</span>
+                            </summary>
+                            <div className="dashboard-layout-hidden-menu-list">
+                                {hiddenItems.map((item) => (
+                                    <Button
+                                        key={item.id}
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="dashboard-layout-hidden-item min-h-11"
+                                        disabled={saving}
+                                        onClick={() => toggleHidden(item.id)}
+                                    >
+                                        <Eye aria-hidden="true" className="size-4" />
+                                        {translate(locale, 'dashboard.layout.show')} {item.label}
+                                    </Button>
+                                ))}
+                            </div>
+                        </details>
+                    ) : null}
                 </div>
             </div>
 
-            {editing ? (
-                <div
-                    className="dashboard-layout-editor"
-                    role="region"
-                    aria-label={translate(locale, 'dashboard.layout.title')}
-                >
-                    <div className="dashboard-layout-profile-editor">
-                        <div className="dashboard-layout-profile-name-field">
-                            <label htmlFor="dashboard-layout-profile-name">
-                                {translate(
-                                    locale,
-                                    'dashboard.layout.profileName',
-                                )}
-                            </label>
-                            <input
-                                id="dashboard-layout-profile-name"
-                                type="text"
-                                maxLength={32}
-                                value={
-                                    activeProfile.id === 'default'
-                                        ? translate(
-                                              locale,
-                                              'dashboard.layout.profileDefault',
-                                          )
-                                        : activeProfile.name
-                                }
-                                disabled={
-                                    activeProfile.id === 'default' || saving
-                                }
-                                onChange={(event) =>
-                                    updateActiveProfile({
-                                        name: event.target.value,
-                                    })
-                                }
-                            />
-                        </div>
-                        <div className="dashboard-layout-profile-actions">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="min-h-11"
-                                onClick={addProfile}
-                                disabled={
-                                    saving ||
-                                    layout.profiles.length >=
-                                        MAX_LAYOUT_PROFILES
-                                }
-                            >
-                                <Plus aria-hidden="true" className="size-4" />
-                                {translate(
-                                    locale,
-                                    'dashboard.layout.profileCreate',
-                                )}
-                            </Button>
-                            {activeProfile.id !== 'default' ? (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="min-h-11"
-                                    disabled={saving}
-                                    onClick={deleteActiveProfile}
-                                >
-                                    <Trash2
-                                        aria-hidden="true"
-                                        className="size-4"
-                                    />
-                                    {translate(
-                                        locale,
-                                        'dashboard.layout.profileDelete',
-                                    )}
-                                </Button>
-                            ) : null}
-                        </div>
-                    </div>
-
-                    {layout.profiles.length >= MAX_LAYOUT_PROFILES ? (
-                        <p className="dashboard-layout-profile-limit">
-                            {translate(locale, 'dashboard.layout.profileLimit')}
-                        </p>
-                    ) : null}
-
-                    <p
-                        className="sr-only"
-                        role="status"
-                        aria-live="polite"
-                        aria-atomic="true"
-                    >
-                        {statusMessage}
-                    </p>
-                    <div className="dashboard-layout-editor-heading">
-                        <p>
-                            {translate(locale, 'dashboard.layout.editorHint')}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={!undoRedo.canUndo || saving}
-                                onClick={undoRedo.undo}
-                                aria-keyshortcuts="Control+Z Meta+Z"
-                            >
-                                <Undo2 aria-hidden="true" className="size-4" />
-                                {translate(locale, 'dashboard.layout.undo')}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={!undoRedo.canRedo || saving}
-                                onClick={undoRedo.redo}
-                                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
-                            >
-                                <Redo2 aria-hidden="true" className="size-4" />
-                                {translate(locale, 'dashboard.layout.redo')}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={!hasChanges || saving}
-                                onClick={() =>
-                                    undoRedo.commit(cloneLayout(savedLayout))
-                                }
-                            >
-                                <RotateCcw
-                                    aria-hidden="true"
-                                    className="size-4"
-                                />
-                                {translate(locale, 'dashboard.layout.revert')}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={saving}
-                                onClick={() => {
-                                    updateActiveProfile({
-                                        order: [...DEFAULT_WIDGET_ORDER],
-                                        hidden: [],
-                                    });
-                                    setStatusMessage(
-                                        translate(
-                                            locale,
-                                            'dashboard.layout.layoutReset',
-                                        ),
-                                    );
-                                }}
-                            >
-                                {translate(locale, 'dashboard.layout.reset')}
-                            </Button>
-                            <Button
-                                type="button"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={!hasChanges || saving}
-                                onClick={saveLayout}
-                            >
-                                <Save aria-hidden="true" className="size-4" />
-                                {translate(locale, 'dashboard.layout.save')}
-                            </Button>
-                        </div>
-                    </div>
-
-                    <div className="dashboard-layout-editor-list">
-                        {activeProfile.order.map((id, index) => {
-                            const item = itemById.get(id);
-                            if (!item) return null;
-
-                            const hidden = activeProfile.hidden.includes(id);
-                            const currentSpan =
-                                activeProfile.spans[id] ?? item.span;
-
-                            return (
-                                <div
-                                    key={id}
-                                    className={
-                                        'dashboard-layout-editor-item' +
-                                        (hidden
-                                            ? ' dashboard-layout-editor-item--hidden'
-                                            : '')
-                                    }
-                                >
-                                    <div className="dashboard-layout-editor-label">
-                                        <GripVertical
-                                            aria-hidden="true"
-                                            className="size-4"
-                                        />
-                                        <span>{item.label}</span>
-                                    </div>
-                                    <div className="dashboard-layout-editor-actions">
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="min-h-11 min-w-11"
-                                            disabled={index === 0 || saving}
-                                            aria-label={translate(
-                                                locale,
-                                                'dashboard.layout.moveUp',
-                                                { title: item.label },
-                                            )}
-                                            onClick={() => moveBy(id, -1)}
-                                        >
-                                            <ArrowUp aria-hidden="true" />
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="min-h-11 min-w-11"
-                                            disabled={
-                                                index ===
-                                                    activeProfile.order.length -
-                                                        1 || saving
-                                            }
-                                            aria-label={translate(
-                                                locale,
-                                                'dashboard.layout.moveDown',
-                                                { title: item.label },
-                                            )}
-                                            onClick={() => moveBy(id, 1)}
-                                        >
-                                            <ArrowDown aria-hidden="true" />
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant={
-                                                currentSpan === 'half'
-                                                    ? 'outline'
-                                                    : 'ghost'
-                                            }
-                                            size="sm"
-                                            className="min-h-11"
-                                            disabled={saving}
-                                            aria-pressed={
-                                                currentSpan === 'half'
-                                            }
-                                            aria-label={translate(
-                                                locale,
-                                                'dashboard.layout.setHalfWidth',
-                                                { title: item.label },
-                                            )}
-                                            onClick={() =>
-                                                setWidgetSpan(id, 'half')
-                                            }
-                                        >
-                                            {translate(
-                                                locale,
-                                                'dashboard.layout.widthHalf',
-                                            )}
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant={
-                                                currentSpan === 'full'
-                                                    ? 'outline'
-                                                    : 'ghost'
-                                            }
-                                            size="sm"
-                                            className="min-h-11"
-                                            disabled={saving}
-                                            aria-pressed={
-                                                currentSpan === 'full'
-                                            }
-                                            aria-label={translate(
-                                                locale,
-                                                'dashboard.layout.setFullWidth',
-                                                { title: item.label },
-                                            )}
-                                            onClick={() =>
-                                                setWidgetSpan(id, 'full')
-                                            }
-                                        >
-                                            {translate(
-                                                locale,
-                                                'dashboard.layout.widthFull',
-                                            )}
-                                        </Button>
-                                        {item.canHide ? (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                className="min-h-11"
-                                                disabled={saving}
-                                                aria-pressed={!hidden}
-                                                aria-label={translate(
-                                                    locale,
-                                                    hidden
-                                                        ? 'dashboard.layout.showWidget'
-                                                        : 'dashboard.layout.hideWidget',
-                                                    { title: item.label },
-                                                )}
-                                                onClick={() => toggleHidden(id)}
-                                            >
-                                                {hidden ? (
-                                                    <Eye
-                                                        aria-hidden="true"
-                                                        className="size-4"
-                                                    />
-                                                ) : (
-                                                    <EyeOff
-                                                        aria-hidden="true"
-                                                        className="size-4"
-                                                    />
-                                                )}
-                                                {translate(
-                                                    locale,
-                                                    hidden
-                                                        ? 'dashboard.layout.show'
-                                                        : 'dashboard.layout.hide',
-                                                )}
-                                            </Button>
-                                        ) : null}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            ) : null}
+            <p
+                className="sr-only"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+            >
+                {statusMessage}
+            </p>
 
             <div className="dashboard-layout-grid">
                 {visibleItems.map((item) => (
@@ -1106,9 +928,40 @@ export default function DashboardLayoutBuilder({
                                 ? ' dashboard-layout-item--resized'
                                 : '')
                         }
+                        role="group"
+                        tabIndex={0}
+                        aria-label={translate(
+                            locale,
+                            'dashboard.layout.widgetControls',
+                            { title: item.label },
+                        )}
+                        aria-keyshortcuts="ArrowUp ArrowDown"
                         data-dashboard-layout-widget={item.id}
+                        data-dashboard-layout-touch-active={touchActiveWidgetId === item.id ? 'true' : 'false'}
+                        onPointerDown={(event) =>
+                            handleCardPointerDown(event, item.id)
+                        }
+                        onPointerMove={handleCardPointerMove}
+                        onPointerUp={handleCardPointerUp}
+                        onPointerLeave={handleCardPointerUp}
+                        onPointerCancel={handleCardPointerUp}
+                        onContextMenu={(event) => {
+                            if (touchActiveWidgetId === item.id) {
+                                event.preventDefault();
+                            }
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.target !== event.currentTarget) return;
+                            if (event.key === 'ArrowUp') {
+                                event.preventDefault();
+                                moveBy(item.id, -1);
+                            } else if (event.key === 'ArrowDown') {
+                                event.preventDefault();
+                                moveBy(item.id, 1);
+                            }
+                        }}
                         onDragOver={(event) => {
-                            if (!editing || saving || !draggingId) return;
+                            if (saving || !draggingId) return;
                             event.preventDefault();
                             event.dataTransfer.dropEffect = 'move';
                             setDropTargetId(item.id);
@@ -1117,11 +970,10 @@ export default function DashboardLayoutBuilder({
                             if (!saving) handleDrop(event, item.id);
                         }}
                     >
-                        {editing ? (
-                            <>
-                                <button
+                        <button
                                     type="button"
                                     className="dashboard-layout-width-handle"
+                                    data-dashboard-layout-control=""
                                     data-dashboard-layout-resize-handle=""
                                     disabled={saving}
                                     aria-pressed={item.span === 'half'}
@@ -1159,6 +1011,8 @@ export default function DashboardLayoutBuilder({
                                 <button
                                     type="button"
                                     className="dashboard-layout-drag-handle min-h-11 min-w-11"
+                                    data-dashboard-layout-control=""
+                                    aria-keyshortcuts="ArrowUp ArrowDown"
                                     draggable={!saving}
                                     disabled={saving}
                                     aria-label={translate(
@@ -1166,6 +1020,15 @@ export default function DashboardLayoutBuilder({
                                         'dashboard.layout.drag',
                                         { title: item.label },
                                     )}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'ArrowUp') {
+                                            event.preventDefault();
+                                            moveBy(item.id, -1);
+                                        } else if (event.key === 'ArrowDown') {
+                                            event.preventDefault();
+                                            moveBy(item.id, 1);
+                                        }
+                                    }}
                                     onPointerDown={(event) =>
                                         handleTouchDragStart(event, item.id)
                                     }
@@ -1190,8 +1053,27 @@ export default function DashboardLayoutBuilder({
                                         <span />
                                     </span>
                                 </button>
-                            </>
-                        ) : null}
+                                {item.canHide ? (
+                                    <button
+                                        type="button"
+                                        className="dashboard-layout-visibility-handle"
+                                        data-dashboard-layout-control=""
+                                        disabled={saving}
+                                        aria-label={translate(
+                                            locale,
+                                            'dashboard.layout.hide',
+                                            { title: item.label },
+                                        )}
+                                        title={translate(
+                                            locale,
+                                            'dashboard.layout.hide',
+                                            { title: item.label },
+                                        )}
+                                        onClick={() => toggleHidden(item.id)}
+                                    >
+                                        <EyeOff aria-hidden="true" className="size-4" />
+                                    </button>
+                                ) : null}
                         {item.content}
                     </div>
                 ))}
