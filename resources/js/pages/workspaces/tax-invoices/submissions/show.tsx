@@ -487,53 +487,56 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                     {props.fiscalAssignment ? (
                         <>
                             <dl className="grid gap-3 rounded-lg bg-muted/30 p-3 text-sm sm:grid-cols-2">
-                            <div>
-                                <dt className="text-xs text-muted-foreground">
-                                    حافظه مالیاتی
-                                </dt>
-                                <dd className="font-medium">
-                                    {props.fiscalAssignment.memoryLabel}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className="text-xs text-muted-foreground">
-                                    نسخه اعتبارنامه
-                                </dt>
-                                <dd className="font-medium">
-                                    {props.fiscalAssignment.credentialVersion}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className="text-xs text-muted-foreground">
-                                    سریال گواهی عمومی
-                                </dt>
-                                <dd className="font-mono text-xs break-all">
-                                    {props.fiscalAssignment.certificateSerial ??
-                                        '—'}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className="text-xs text-muted-foreground">
-                                    زمان ثبت اتصال
-                                </dt>
-                                <dd>
-                                    {formatPersianDateTime(
-                                        props.fiscalAssignment.createdAt,
-                                    )}
-                                </dd>
-                            </div>
-                            <div className="sm:col-span-2">
-                                <dt className="text-xs text-muted-foreground">
-                                    اثر انگشت گواهی
-                                </dt>
-                                <dd className="font-mono text-xs break-all">
-                                    {
-                                        props.fiscalAssignment
-                                            .certificateFingerprint
-                                    }
-                                </dd>
-                            </div>
-                        </dl>
+                                <div>
+                                    <dt className="text-xs text-muted-foreground">
+                                        حافظه مالیاتی
+                                    </dt>
+                                    <dd className="font-medium">
+                                        {props.fiscalAssignment.memoryLabel}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-muted-foreground">
+                                        نسخه اعتبارنامه
+                                    </dt>
+                                    <dd className="font-medium">
+                                        {
+                                            props.fiscalAssignment
+                                                .credentialVersion
+                                        }
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-muted-foreground">
+                                        سریال گواهی عمومی
+                                    </dt>
+                                    <dd className="font-mono text-xs break-all">
+                                        {props.fiscalAssignment
+                                            .certificateSerial ?? '—'}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-muted-foreground">
+                                        زمان ثبت اتصال
+                                    </dt>
+                                    <dd>
+                                        {formatPersianDateTime(
+                                            props.fiscalAssignment.createdAt,
+                                        )}
+                                    </dd>
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <dt className="text-xs text-muted-foreground">
+                                        اثر انگشت گواهی
+                                    </dt>
+                                    <dd className="font-mono text-xs break-all">
+                                        {
+                                            props.fiscalAssignment
+                                                .certificateFingerprint
+                                        }
+                                    </dd>
+                                </div>
+                            </dl>
                             <p className="mt-3 text-xs leading-6 text-muted-foreground">
                                 اتصال ثبت‌شده تغییرپذیر نیست. برای تغییر گواهی یا
                                 حافظه، Snapshot جدید باید طبق گردش داخلی جداگانه
