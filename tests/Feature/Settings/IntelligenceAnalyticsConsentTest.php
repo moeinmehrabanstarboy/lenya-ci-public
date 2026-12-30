@@ -19,7 +19,7 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_collection_is_off_until_user_explicitly_opts_in(): void
+    public function test_collection_is_automatic_for_active_accounts_without_an_opt_in(): void
     {
         $user = User::factory()->create();
 
@@ -28,27 +28,8 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('settings/privacy')
-                ->where('analyticsEnabled', false)
+                ->missing('analyticsEnabled')
                 ->where('retentionDays', 180));
-
-        $this->actingAs($user)
-            ->postJson('/intelligence/events', [
-                'event_uuid' => (string) Str::uuid(),
-                'event_name' => 'module.viewed',
-                'module' => 'dashboard',
-            ])
-            ->assertAccepted()
-            ->assertJson(['accepted' => false]);
-
-        $this->assertDatabaseCount('platform_intelligence_events', 0);
-
-        $this->actingAs($user)
-            ->patch('/settings/privacy/intelligence-consent', [
-                'analytics_consent' => true,
-            ])
-            ->assertRedirect(route('privacy.edit', absolute: false));
-
-        $this->assertNotNull($user->fresh()->intelligence_analytics_consent_at);
 
         $this->actingAs($user)
             ->postJson('/intelligence/events', [
@@ -59,7 +40,42 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
             ->assertAccepted()
             ->assertJson(['accepted' => true]);
 
+        $this->assertDatabaseHas('platform_intelligence_events', [
+            'user_id' => $user->getKey(),
+            'event_name' => 'module.viewed',
+        ]);
         $this->assertDatabaseCount('platform_intelligence_events', 1);
+    }
+
+    public function test_legacy_opt_out_endpoint_is_removed_and_collection_continues(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->postJson('/intelligence/events', [
+                'event_uuid' => (string) Str::uuid(),
+                'event_name' => 'module.viewed',
+                'module' => 'workspace',
+            ])
+            ->assertAccepted()
+            ->assertJson(['accepted' => true]);
+
+        $this->actingAs($user)
+            ->patchJson('/settings/privacy/intelligence-consent', [
+                'analytics_consent' => false,
+            ])
+            ->assertNotFound();
+
+        $this->actingAs($user)
+            ->postJson('/intelligence/events', [
+                'event_uuid' => (string) Str::uuid(),
+                'event_name' => 'module.viewed',
+                'module' => 'dashboard',
+            ])
+            ->assertAccepted()
+            ->assertJson(['accepted' => true]);
+
+        $this->assertDatabaseCount('platform_intelligence_events', 2);
     }
 
     public function test_withdrawal_deletes_only_current_users_analytics_and_blocks_future_events(): void
@@ -67,7 +83,6 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $user = User::factory()->create();
         $otherUser = User::factory()->create();
 
-        $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
         $otherUser->forceFill(['intelligence_analytics_consent_at' => now()])->save();
 
         $this->actingAs($user)
@@ -134,7 +149,7 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertDatabaseCount('platform_intelligence_events', 0);
     }
 
-    public function test_password_confirmed_account_export_contains_only_the_users_identity_memberships_and_consent_analytics(): void
+    public function test_password_confirmed_account_export_contains_identity_memberships_and_automatic_usage_metadata(): void
     {
         $tenantOwner = User::factory()->create(['name' => 'Tenant owner']);
         $tenant = app(ProvisionPersonalTenant::class)->execute($tenantOwner);
@@ -266,6 +281,7 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertSame(1, count($payload['branch_memberships']));
         $this->assertSame('inactive', $payload['branch_memberships'][0]['status']);
         $this->assertSame($eventUuid, $payload['usage_analytics']['events'][0]['event_uuid']);
+        $this->assertTrue($payload['privacy']['analytics_collection_automatic']);
         $this->assertTrue($payload['usage_analytics']['included']);
         $this->assertArrayNotHasKey('session_fingerprint', $payload['usage_analytics']['events'][0]);
         $this->assertArrayNotHasKey('properties', $payload['usage_analytics']['events'][0]);
@@ -280,11 +296,13 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
         $this->assertStringContainsString('shared Workspace operational and financial records', $encoded);
     }
 
-    public function test_account_export_omits_usage_events_when_analytics_consent_is_off(): void
+    public function test_account_export_includes_usage_events_without_a_legacy_opt_in(): void
     {
         $user = User::factory()->create();
+        $eventUuid = (string) Str::uuid();
+
         DB::table('platform_intelligence_events')->insert([
-            'event_uuid' => (string) Str::uuid(),
+            'event_uuid' => $eventUuid,
             'event_name' => 'module.viewed',
             'user_id' => $user->getKey(),
             'tenant_id' => null,
@@ -307,13 +325,13 @@ final class IntelligenceAnalyticsConsentTest extends TestCase
 
         $payload = json_decode($response->streamedContent(), true, 512, JSON_THROW_ON_ERROR);
 
-        $this->assertFalse($payload['privacy']['analytics_consent_enabled']);
-        $this->assertFalse($payload['usage_analytics']['included']);
-        $this->assertSame(0, $payload['usage_analytics']['event_count']);
-        $this->assertSame([], $payload['usage_analytics']['events']);
+        $this->assertTrue($payload['privacy']['analytics_collection_automatic']);
+        $this->assertTrue($payload['usage_analytics']['included']);
+        $this->assertSame(1, $payload['usage_analytics']['event_count']);
+        $this->assertSame($eventUuid, $payload['usage_analytics']['events'][0]['event_uuid']);
+        $this->assertArrayNotHasKey('session_fingerprint', $payload['usage_analytics']['events'][0]);
+        $this->assertArrayNotHasKey('properties', $payload['usage_analytics']['events'][0]);
     }
-
-
 
     public function test_account_export_includes_personal_tenant_owner_references_created_by_another_account(): void
     {

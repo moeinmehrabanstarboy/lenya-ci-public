@@ -371,6 +371,7 @@ export default function Profile() {
                             id="current_password"
                             dir="ltr"
                             type="password"
+                            className="h-10 min-h-10 w-full text-sm"
                             value={profileForm.data.current_password}
                             onChange={(event) => {
                                 profileForm.setData(
