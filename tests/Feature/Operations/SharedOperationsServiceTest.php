@@ -4130,9 +4130,9 @@ class SharedOperationsServiceTest extends TestCase
         $ownerPolicyA = collect($ownerPage['records']['inventoryReorderPolicies']->items())
             ->firstWhere('id', $policyA);
         $this->assertNotNull($ownerPolicyA);
-        $this->assertTrue($ownerPolicyA->reorder_required);
-        $this->assertSame('8.0000', $ownerPolicyA->suggested_replenishment);
-        $this->assertSame('0.0000', $ownerPolicyA->available_quantity);
+        $this->assertTrue($ownerPolicyA['reorder_required']);
+        $this->assertSame('8.0000', $ownerPolicyA['suggested_replenishment']);
+        $this->assertSame('0.0000', $ownerPolicyA['available_quantity']);
 
         $updateA = [
             'minimum_quantity' => '3.0000',
@@ -4214,9 +4214,9 @@ class SharedOperationsServiceTest extends TestCase
         $managerPage = $service->pageData($workspace->getKey(), $manager, 'inventory');
         $visiblePolicies = $managerPage['records']['inventoryReorderPolicies']->items();
         $this->assertCount(1, $visiblePolicies);
-        $this->assertSame($warehouseA, (int) $visiblePolicies[0]->warehouse_id);
-        $this->assertFalse((bool) $visiblePolicies[0]->reorder_required);
-        $this->assertSame('0.0000', (string) $visiblePolicies[0]->suggested_replenishment);
+        $this->assertSame($warehouseA, (int) $visiblePolicies[0]['warehouse_id']);
+        $this->assertFalse((bool) $visiblePolicies[0]['reorder_required']);
+        $this->assertSame('0.0000', (string) $visiblePolicies[0]['suggested_replenishment']);
 
         $this->assertSame(
             3,
