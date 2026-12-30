@@ -304,7 +304,7 @@ const selectIndustry = (choice: HTMLElement) => {
 
     if (previewPanel && !reducedMotion.matches) {
         previewPanel.classList.remove('is-changing');
-        void previewPanel.offsetWidth;
+        previewPanel.getBoundingClientRect();
         previewPanel.classList.add('is-changing');
     }
 };
