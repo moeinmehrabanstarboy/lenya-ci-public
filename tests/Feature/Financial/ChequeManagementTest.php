@@ -1526,7 +1526,7 @@ class ChequeManagementTest extends TestCase
             ->value('timezone');
         $effectiveOn = now($timezone)->toDateString();
         $exchangeRates = app(ManageWorkspaceExchangeRates::class);
-        foreach ([['EUR', '1.1000'], ['JPY', '0.0100']] as [$quoteCurrency, $rate]) {
+        foreach ([['EUR', '1.1000'], ['JPY', '0.0080']] as [$quoteCurrency, $rate]) {
             $exchangeRates->record($workspace, $owner, [
                 'quote_currency' => $quoteCurrency,
                 'rate' => $rate,
