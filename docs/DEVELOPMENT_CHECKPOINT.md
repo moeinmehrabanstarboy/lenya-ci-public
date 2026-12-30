@@ -12721,3 +12721,12 @@ NaN
 - No manual WAMP acceptance was performed.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - The source branch is preserved, and PR #191 is fully merged. Remaining post-merge CI results are validation follow-up, not an outstanding merge.
+
+
+### Shared TaskDisclosure CI correction — 2026-12-30
+
+- Initial feature validation run `52808190384` on commit `f539af3d74429a317a8693c0970875ec74758bd6` completed setup successfully (PHP 8.4, Composer install, Laravel key generation and npm ci).
+- Oxfmt found a formatting mismatch in `resources/js/components/workspaces/core/TaskDisclosure.tsx`; remaining test, TypeScript and build steps were skipped due to the formatter gate. This is a source-format failure, not yet a functional test result.
+- Updated the feature validation workflow to apply Oxfmt to the three scoped files before checking and to print the normalized TaskDisclosure source for review. The formatted source will be committed separately; the workflow will then re-run on that exact branch head.
+- No passing test/type/build result is claimed at this stage. `main` remains unchanged. No PR or merge into development.
+
