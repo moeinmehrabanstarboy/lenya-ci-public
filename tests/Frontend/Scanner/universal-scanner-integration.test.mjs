@@ -615,7 +615,7 @@ void test('manufacturing scanner resolves reserved stock materials from the curr
     assert.match(manufacturingPage, /materialForm\.setData\('quantity'/);
     assert.match(
         manufacturingPage,
-        /Math\.min\(remainingAllowance,\s*remainingReserved,\s*latestRemaining\)/,
+        /Math\.min\(\s*remainingAllowance,\s*remainingReserved,\s*latestRemaining,?\s*\)/,
     );
     assert.match(manufacturingPage, /ثبت مصرف مواد/);
     assert.doesNotMatch(
@@ -647,7 +647,7 @@ void test('manufacturing scan queues carry the live reserved material limit into
     assert.match(manufacturingPage, /scanned\.remainingQuantity/);
     assert.match(
         manufacturingPage,
-        /Math\.min\(\s*remainingAllowance,\s*remainingReserved,\s*latestRemaining\s*\)/,
+        /Math\.min\(\s*remainingAllowance,\s*remainingReserved,\s*latestRemaining,?\s*\)/,
     );
 });
 
@@ -1050,7 +1050,7 @@ void test('domain draft adapters reject unmapped GS1 metadata instead of silentl
 void test('product barcode aliases reject GS1 metadata that belongs to a lot or individual unit', () => {
     assert.match(
         productBarcodeManager,
-        /hasGs1SupplementalMetadata\(\s*parseGs1ElementString\(\s*prepared\.resolverValue,?\s*\)\s*\)/,
+        /hasGs1SupplementalMetadata\(\s*parseGs1ElementString\(\s*prepared\.resolverValue\s*\)\s*,?\s*\)/,
     );
     assert.match(productBarcodeManager, /فقط GTIN خالص را ثبت کنید/);
     assert.match(operationsService, /BarcodeValue::assertProductIdentifier\(/);
@@ -1507,7 +1507,7 @@ void test('manufacturing output scans persist finished-good lot and serial metad
     );
     assert.match(
         manufacturingOrderPage,
-        /resolveEndpoint=\{orderUrl \+ \(scannerMode === 'output' \? '\/output-scanner\/resolve' : '\/scanner\/resolve'\)\}/,
+        /resolveEndpoint=\{\s*orderUrl\s*\+\s*\(\s*scannerMode === 'output'\s*\?\s*'\/output-scanner\/resolve'\s*:\s*'\/scanner\/resolve'\s*\)\s*\}/,
     );
     assert.match(
         manufacturingOrderPage,
