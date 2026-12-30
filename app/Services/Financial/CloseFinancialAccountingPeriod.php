@@ -227,39 +227,23 @@ final class CloseFinancialAccountingPeriod
                 ])
                 ->cursor();
 
-            $entries = [];
-            foreach ($periodRows as $row) {
-                $entryId = (int) $row->entry_id;
-                $entries[$entryId] ??= [
-                    'currency' => strtoupper((string) $row->currency),
-                    'line_count' => 0,
-                    'debit_total' => '0.0000',
-                    'credit_total' => '0.0000',
-                    'invalid_line' => false,
-                ];
-
-                if ($row->line_id === null) {
-                    continue;
-                }
-
-                $entries[$entryId]['line_count']++;
-                $amount = (string) $row->amount;
-                if (! in_array($row->side, ['debit', 'credit'], true)
-                    || Decimal::compare($amount, '0.0000') <= 0) {
-                    $entries[$entryId]['invalid_line'] = true;
-
-                    continue;
-                }
-
-                $totalKey = $row->side === 'debit' ? 'debit_total' : 'credit_total';
-                $entries[$entryId][$totalKey] = Decimal::add(
-                    $entries[$entryId][$totalKey],
-                    $amount,
-                );
-            }
-
+            // Stream the ordered cursor one entry at a time. Only currency
+            // aggregates are retained in memory, regardless of period length.
             $currencyTotalsByCode = [];
-            foreach ($entries as $entry) {
+            $entryCount = 0;
+            $lineCount = 0;
+            $currentEntryId = null;
+            $currentEntry = null;
+
+            $finalizeEntry = static function (?array $entry) use (
+                &$currencyTotalsByCode,
+                &$entryCount,
+                &$lineCount,
+            ): void {
+                if ($entry === null) {
+                    return;
+                }
+
                 if ($entry['line_count'] < 2
                     || $entry['invalid_line']
                     || Decimal::compare($entry['debit_total'], $entry['credit_total']) !== 0) {
@@ -286,12 +270,49 @@ final class CloseFinancialAccountingPeriod
                     $currencyTotalsByCode[$currency]['credit_total'],
                     $entry['credit_total'],
                 );
+
+                $entryCount++;
+                $lineCount += $entry['line_count'];
+            };
+
+            foreach ($periodRows as $row) {
+                $entryId = (int) $row->entry_id;
+
+                if ($currentEntryId !== $entryId) {
+                    $finalizeEntry($currentEntry);
+                    $currentEntryId = $entryId;
+                    $currentEntry = [
+                        'currency' => strtoupper((string) $row->currency),
+                        'line_count' => 0,
+                        'debit_total' => '0.0000',
+                        'credit_total' => '0.0000',
+                        'invalid_line' => false,
+                    ];
+                }
+
+                if ($row->line_id === null) {
+                    continue;
+                }
+
+                $currentEntry['line_count']++;
+                $amount = (string) $row->amount;
+                if (! in_array($row->side, ['debit', 'credit'], true)
+                    || Decimal::compare($amount, '0.0000') <= 0) {
+                    $currentEntry['invalid_line'] = true;
+
+                    continue;
+                }
+
+                $totalKey = $row->side === 'debit' ? 'debit_total' : 'credit_total';
+                $currentEntry[$totalKey] = Decimal::add(
+                    $currentEntry[$totalKey],
+                    $amount,
+                );
             }
 
+            $finalizeEntry($currentEntry);
             ksort($currencyTotalsByCode);
             $currencyTotals = array_values($currencyTotalsByCode);
-            $entryCount = count($entries);
-            $lineCount = array_sum(array_column($currencyTotals, 'line_count'));
             $summedEntryCount = array_sum(array_column($currencyTotals, 'entry_count'));
 
             if ($entryCount !== $summedEntryCount) {

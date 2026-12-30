@@ -180,6 +180,14 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
                 'occurred_at' => $period['occurred_at'],
             ],
         );
+        app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            [
+                ...$this->transactionData('income', $usdAccount, $category, $branch, '7.6600'),
+                'occurred_at' => $period['occurred_at'],
+            ],
+        );
 
         $closureId = app(CloseFinancialAccountingPeriod::class)->execute($workspace, $owner, [
             'period_start' => $period['start'],
@@ -194,13 +202,17 @@ final class FinancialAccountingPeriodCloseTest extends TestCase
 
         $currencyTotals = json_decode((string) $closure->currency_totals, true, 512, JSON_THROW_ON_ERROR);
 
-        $this->assertSame(2, (int) $closure->entry_count);
-        $this->assertSame(4, (int) $closure->line_count);
+        $this->assertSame(3, (int) $closure->entry_count);
+        $this->assertSame(6, (int) $closure->line_count);
         $this->assertSame(['EUR', 'USD'], array_column($currencyTotals, 'currency'));
         $this->assertSame('56.7800', $currencyTotals[0]['debit_total']);
         $this->assertSame('56.7800', $currencyTotals[0]['credit_total']);
-        $this->assertSame('12.3400', $currencyTotals[1]['debit_total']);
-        $this->assertSame('12.3400', $currencyTotals[1]['credit_total']);
+        $this->assertSame(1, $currencyTotals[0]['entry_count']);
+        $this->assertSame(2, $currencyTotals[0]['line_count']);
+        $this->assertSame(2, $currencyTotals[1]['entry_count']);
+        $this->assertSame(4, $currencyTotals[1]['line_count']);
+        $this->assertSame('20.0000', $currencyTotals[1]['debit_total']);
+        $this->assertSame('20.0000', $currencyTotals[1]['credit_total']);
     }
 
     public function test_closed_period_rejects_backdated_transactions_journals_and_reversals(): void
