@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowRight, FileSpreadsheet, ShieldCheck } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 
 import { formatCurrencyAmount } from '@/lib/finance';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
@@ -76,31 +77,28 @@ export default function WorkspacePayrollReportsIndex({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                    <div className="space-y-2">
-                        <Link
-                            href={'/workspaces/' + workspace.id + '/payroll'}
-                            className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
-                        >
-                            <ArrowRight className="size-4" />
-                            بازگشت به حقوق و دستمزد
-                        </Link>
-                        <h1
-                            data-lenya-tour-target="payroll-report-overview"
-                            className="text-2xl font-bold"
-                        >
-                            گزارش حقوق و دستمزد
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            {workspace.name} · گزارش نهایی به تفکیک ارز و مرکز
-                            سازمانی
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm text-muted-foreground">
-                        <ShieldCheck className="size-4 text-emerald-600" />
-                        فقط فیش‌های صادرشده و دوره‌های قفل‌شده
-                    </div>
-                </header>
+                <PageContextHeader
+                                    title={<>گزارش حقوق و دستمزد</>}
+                                    description={<>{workspace.name} · گزارش نهایی به تفکیک ارز و مرکز
+                                            سازمانی</>}
+                                    backAction={<>
+                <Link
+                                            href={'/workspaces/' + workspace.id + '/payroll'}
+                                            className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                                        >
+                                            <ArrowRight className="size-4" />
+                                            بازگشت به حقوق و دستمزد
+                                        </Link>
+                </>}
+                                    dataTourTarget="payroll-report-overview"
+                                >
+                                    <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                <div className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm text-muted-foreground">
+                                        <ShieldCheck className="size-4 text-emerald-600" />
+                                        فقط فیش‌های صادرشده و دوره‌های قفل‌شده
+                                    </div>
+                                    </div>
+                                </PageContextHeader>
 
                 <div data-lenya-tour-target="payroll-report-filters">
                     <BusinessTaskSection

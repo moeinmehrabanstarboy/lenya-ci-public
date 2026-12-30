@@ -1,5 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, Save } from 'lucide-react';
+
+import { PageContextHeader } from '@/components/page-context-header';import { ArrowRight, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -399,35 +400,37 @@ export default function EditOrganization({ workspace, organization }: Props) {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--organization workspace-organization-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header
-                    data-lenya-tour-target="workspace-organization-overview"
-                    className="workspace-organization-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                    <div>
-                        <h1 className="text-2xl font-bold">تنظیمات سازمان</h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            فضای کاری: {workspace.name}
-                        </p>
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                            اطلاعات هویتی، تماس، نشانی و تنظیمات محلی سازمان را
-                            مدیریت کنید.
-                        </p>
-                    </div>
-                    <Button variant="outline" asChild>
-                        <Link href={`/workspaces/${workspace.id}/branding`}>
-                            هویت برند
-                        </Link>
-                    </Button>
-                    <Button variant="outline" asChild>
-                        <Link href="/dashboard">
-                            <ArrowRight
-                                aria-hidden="true"
-                                className="ml-2 size-4"
-                            />
-                            بازگشت
-                        </Link>
-                    </Button>
-                </header>
+                <PageContextHeader
+                                    title={<>تنظیمات سازمان</>}
+                                    description={<>فضای کاری: {workspace.name}</>}
+                                    backAction={<>
+                <Button variant="outline" asChild>
+                                        <Link href="/dashboard">
+                                            <ArrowRight
+                                                aria-hidden="true"
+                                                className="ml-2 size-4"
+                                            />
+                                            بازگشت
+                                        </Link>
+                                    </Button>
+                </>}
+                                    dataTourTarget="workspace-organization-overview"
+                                    actions={<>
+                <div>
+                                        
+                                        
+                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                            اطلاعات هویتی، تماس، نشانی و تنظیمات محلی سازمان را
+                                            مدیریت کنید.
+                                        </p>
+                                    </div>
+                                    <Button variant="outline" asChild>
+                                        <Link href={`/workspaces/${workspace.id}/branding`}>
+                                            هویت برند
+                                        </Link>
+                                    </Button>
+                </>}
+                                ></PageContextHeader>
 
                 <form
                     id="organization-update-form"
