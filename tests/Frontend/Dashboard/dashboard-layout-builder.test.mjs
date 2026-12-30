@@ -253,6 +253,17 @@ void test('layout changes are saved automatically through the existing preferenc
 });
 
 
+void test('reduced motion styles keep valid dashboard item selectors', () => {
+    assert.match(
+        dashboardStyles,
+        /@media \(prefers-reduced-motion: reduce\) \{\s*\.dashboard-layout-item \{\s*transition: none;/,
+    );
+    assert.doesNotMatch(
+        dashboardStyles,
+        /\.dashboard-layout-item,\s*transition: none;/,
+    );
+});
+
 void test('hideable dashboard cards remain recoverable without the editor panel', () => {
     assert.match(builder, /const toggleHidden =/);
     assert.match(builder, /activeProfile\.hidden\.filter/);

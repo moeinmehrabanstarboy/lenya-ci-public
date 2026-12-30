@@ -1334,6 +1334,21 @@ class ChequeManagementTest extends TestCase
                 'rounding_mode' => 'half_up',
             ]);
 
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $effectiveOn = now($timezone)->toDateString();
+        $exchangeRates = app(ManageWorkspaceExchangeRates::class);
+        foreach ([['EUR', '1.1000'], ['JPY', '0.0100']] as [$quoteCurrency, $rate]) {
+            $exchangeRates->record($workspace, $owner, [
+                'quote_currency' => $quoteCurrency,
+                'rate' => $rate,
+                'effective_on' => $effectiveOn,
+                'source' => 'manual',
+            ]);
+        }
+
         $bankAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'حساب دریافت ین',
             'type' => 'bank',
@@ -1504,6 +1519,21 @@ class ChequeManagementTest extends TestCase
                 'currency_precision' => 2,
                 'rounding_mode' => 'half_up',
             ]);
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $effectiveOn = now($timezone)->toDateString();
+        $exchangeRates = app(ManageWorkspaceExchangeRates::class);
+        foreach ([['EUR', '1.1000'], ['JPY', '0.0100']] as [$quoteCurrency, $rate]) {
+            $exchangeRates->record($workspace, $owner, [
+                'quote_currency' => $quoteCurrency,
+                'rate' => $rate,
+                'effective_on' => $effectiveOn,
+                'source' => 'manual',
+            ]);
+        }
 
         $bankAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'حساب پرداخت ین',

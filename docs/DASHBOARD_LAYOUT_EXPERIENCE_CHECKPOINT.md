@@ -62,3 +62,12 @@
 - Exact-head focused workflow run `52802453838` on `ec0165b392ee4d3c8c45611b5c7a3fbace6ee89c` ran 21 tests: **20 passed, 1 failed**. The only failure was an outdated assertion in `personal-profile-contract.test.mjs` expecting the previous moveUp/moveDown labels. Corrected in commit `de19a1acaebc69a5ee36ba5d936885206f5e5755`; exact-head rerun has not yet been observed.
 - No WAMP/manual browser acceptance has been performed in this session.
 - No PR or merge was created. `development` and `main` remain unchanged; `main` observed at `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Hover-first integration synchronization (2026-12-30)
+
+- PR #193, `feat(dashboard): hover-first layout controls and touch activation`, targets `development`.
+- The source branch was created from `9a8701728fbc5b0170bba6ebec8936a3c5999948`; concurrent development advanced independently. To avoid a rebase and retain both histories, the feature branch is being synchronized with development using a normal two-parent merge commit.
+- Synchronized development snapshot: `0341871b6c5bda6b8cfb74499925fe02c300b759`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Focused contracts previously passed 22/22 and the dependency security audit passed. The full SQLite suite had 4 unrelated exchange-rate fixture errors and 2 failures in IndustryPack/Inventory tests. MySQL 8.4 migrations passed; the full MySQL suite was still in progress at this checkpoint.
+- An invalid reduced-motion CSS selector discovered during merge preparation has been fixed. Revalidation will run on the synchronized branch head before PR merge.

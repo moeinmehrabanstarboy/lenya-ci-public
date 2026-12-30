@@ -12552,14 +12552,84 @@ NaN
 - Checkpoint-only commit follows the validated application/test revision. development observed at `0431e87084deff496a6a0c5f3002c648a2e6e09c` with overlapping dashboard-layout work; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No PR and no merge.
 
 
+
+## Pinned dashboard operations — merge completed (2026-12-30)
+
+- Feature: `feature/pinned-dashboard-navigation-loading`; PR #189 merged into `development`.
+- Merge commit: `9a8701728fbc5b0170bba6ebec8936a3c5999948`; source branch validated head: `6d25b48784656539017470ff85aed88726990167`.
+- Development HEAD immediately after merge: `9a8701728fbc5b0170bba6ebec8936a3c5999948`.
+- Integrated files: `.github/workflows/pinned-dashboard-navigation-validation.yml`, `docs/DEVELOPMENT_CHECKPOINT.md`, `resources/js/lib/locale.ts`, `resources/js/pages/dashboard.tsx`, `resources/js/pages/features/index.tsx`, `tests/Frontend/Dashboard/dashboard-localization.test.mjs`, `tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs`.
+- The merge synchronization preserved concurrent `development` work: dashboard insight-grid class updates, current locale changes, rental maintenance/calendar/reporting work and the updated rental module.
+- The merge introduced a placement error for three multiline locale entries. It was corrected on the feature branch before merge; the three navigation labels were moved ahead of their multiline search-placeholder keys. The exact final source revision `6d25b48784656539017470ff85aed88726990167` passed the pinned-navigation workflow `52800814710`: scoped Oxfmt, all 12 focused frontend contracts and production Vite build.
+- Security Audit passed on the exact final source revision (run `52800814583`).
+- Earlier full SQLite suite run `52798212447` on the pre-sync revision reported 4 unrelated financial exchange-rate errors and 1 inventory traceability failure. Earlier MySQL run `52798212462` reported 6 failures in finance/reconciliation and inventory tests outside the feature files. Do not attribute these to the dashboard change.
+- Post-merge workflows on merge commit `9a8701728fbc5b0170bba6ebec8936a3c5999948` at checkpoint writing time: pinned-navigation workflow `52801053515`, Security Audit `52801053520`, scanner browser `52801053504`, and workspace browser `52801053556` were running; repository Tests `52801053525` and Operations MySQL `52801053564` were pending; UX 131-page browser acceptance `52801053532` was queued. No post-merge overall suite or browser pass is claimed.
+- Local WAMP visual acceptance has not been performed.
+- `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: inspect post-merge workflow results; perform local WAMP browser acceptance for pinned operations, permission/workspace filtering, de-duplication and navigation loading feedback; classify and route unrelated finance/inventory test failures to their owners.
+
+
+## Missions evidence form and single-sidebar UX — 2026-12-30
+
+- Feature branch: `feature/missions-evidence-form-ux-2026-12-30`.
+- Branch base at creation: `23909dc0819917e3171b2b41f6a1f9ba4126468b` (`development` at the time). `development` later advanced independently to `fb65ca39eddf754dffad4951d70f19973e8f3b9a`; no integration/rebase was performed.
+- Implementation commit: `7452ebeb73a65d420a0028a0a0422c317795676a`.
+- Fixed the nested Card/BusinessTaskCard auto-disclosure which had wrapped the conditionally rendered mission form in a second closed disclosure, leaving inputs inaccessible.
+- Mission form now uses an expanded, full-width card, an accessible drag/drop file picker with a selected-file summary/removal affordance, and a taller resizable text area with character count and clear validation/consent states.
+- Removed the missions page's redundant nested `AppLayout`; the global persistent application layout remains responsible for the single primary sidebar.
+- Changed: `resources/js/components/ui/card.tsx`, `resources/js/components/workspaces/core/BusinessTaskCard.tsx`, `resources/js/pages/missions/index.tsx`, `tests/Frontend/PlatformMissions/contract.test.mjs`.
+- Scoped checkpoint: `docs/MISSIONS_EVIDENCE_FORM_CHECKPOINT.md`.
+- Exact-head Security Audit run `52804475088` and Operations MySQL run `52804475048` were in progress; repository Tests run `52804475111` was queued at checkpoint creation. No green result claimed.
+- TypeScript/build/browser/WAMP acceptance remain pending until exact-head validation is observed. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR or merge.
+
+
+### Missions UX — test matcher follow-up (2026-12-30)
+
+- Test-only correction commit: `d91b0fe01f6a83c69b3c73324890c278f0feca5b`; source behavior from implementation commit `7452ebeb73a65d420a0028a0a0422c317795676a` is unchanged.
+- Fixed the contract test's JSX multiline matching and changed AppLayout absence checks to direct string assertions.
+- Exact-head CI for `d91b0fe01f6a83c69b3c73324890c278f0feca5b`: Tests run `52804705275` pending, Operations MySQL `52804705294` queued, Security Audit `52804705260` in progress at checkpoint update. No exact-head green result claimed.
+- Previous application-head Security Audit run `52804475088` succeeded; final exact-head audit and test/build conclusions remain pending.
+
+
+
+### Missions UX — latest validation snapshot
+
+- Feature branch documentation HEAD before this snapshot: `a8be946054818ec4acd629182be55c2083462b09`.
+- Latest application change: `7452ebeb73a65d420a0028a0a0422c317795676a`; latest contract-test correction: `d91b0fe01f6a83c69b3c73324890c278f0feca5b`.
+- Exact-head Security Audit for `d91b0fe01f6a83c69b3c73324890c278f0feca5b`: **success**, run `52804705260`.
+- Exact-head repository Tests run `52804705275`: pending (no test/build result available yet).
+- Exact-head Operations MySQL run `52804705294`: in progress (migrations/test/rollback stages not yet completed).
+- Browser/WAMP verification remains outstanding.
+- Current `development` observed: `fb65ca39eddf754dffad4951d70f19973e8f3b9a`; its only commit after feature-base creation was outside the changed files in this workstream. No branch synchronization or integration was attempted.
+- Current `main` observed: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- No PR opened and no merge performed.
+
+
+## Missions evidence form UX — merged into development (2026-12-30)
+
+- PR #192: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/192 — merged successfully.
+- Source branch: `feature/missions-evidence-form-ux-2026-12-30`; synchronized feature head before merge: `d506a4c95ccb9863908304d649763b1ed1d24af4`.
+- Destination pre-merge HEAD: `7a9866ce1782c1b87c95cca8a73228bb20432853`.
+- Merge commit: `04cc3316829d38599b82ed43fdda6935c2aa720e`; development HEAD verified at this merge commit.
+- Before PR merge, latest unrelated development commits were preserved using a normal two-parent sync merge on the feature branch; no rebase or force update was used. PR diff remained scoped to six mission/checkpoint files.
+- Integrated: prevent nested auto-disclosure from blocking mission form inputs; full-width expanded mission card; accessible file-picker/drag-drop, selected-file summary/removal, expanded resizable text entry and character count; remove nested AppLayout so the global shell renders one sidebar; add frontend contracts.
+- Integrated files: `resources/js/components/ui/card.tsx`, `resources/js/components/workspaces/core/BusinessTaskCard.tsx`, `resources/js/pages/missions/index.tsx`, `tests/Frontend/PlatformMissions/contract.test.mjs`, `docs/MISSIONS_EVIDENCE_FORM_CHECKPOINT.md`, and this root checkpoint.
+- Exact application/test commit `d91b0fe01f6a83c69b3c73324890c278f0feca5b` Security Audit succeeded (run `52804705260`). Full Tests and Operations MySQL runs for that revision did not complete before branch synchronization; no full-suite pass is claimed.
+- Exact merge-commit CI runs at recording time: Tests `52806170939` pending; Operations MySQL `52806170960` pending; Development Frontend Format `52806170878` in progress and `52806170909` pending; Security Audit `52806170876` queued; UX 131-page browser acceptance `52806170899` pending. No result is inferred from queued/in-progress runs.
+- Manual WAMP/browser acceptance remains outstanding.
+- `main` verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- No subsequent merge or change to `main` was made.
+
+
 ## Owner-assigned dashboard hover-first layout controls (2026-12-30)
 
-- Isolated work branch: `feature/dashboard-hover-layout-controls`, created from the then-current `development` HEAD `9a8701728fbc5b0170bba6ebec8936a3c5999948`. At the latest comparison, development had advanced independently to `fb65ca39eddf754dffad4951d70f19973e8f3b9a` (22 commits beyond this branch's base); the feature branch was not rebased or synchronized.
+- Isolated work branch: `feature/dashboard-hover-layout-controls`, created from the then-current `development` HEAD `9a8701728fbc5b0170bba6ebec8936a3c5999948`. At integration preparation, development had advanced to `0341871b6c5bda6b8cfb74499925fe02c300b759` (34 commits beyond the original feature base). The feature branch is synchronized by a two-parent merge commit, preserving both histories without rebasing.
 - Removed the expanded dashboard layout editor panel and its edit-mode toggle. Desktop card reorder/resize handles reveal on hover or keyboard focus. On mobile, a 460ms long press on a non-interactive card area reveals the handles; movement before activation cancels the hold.
 - Preserved card drag/drop, side-handle width switching, touch drag, keyboard ArrowUp/ArrowDown reordering, profile selection, compact profile creation/deletion controls, and hide/show capability. A small per-card visibility handle hides eligible cards, and a compact hidden-card list restores them. Layout changes auto-save with a 500ms debounce through the existing `/settings/preferences/dashboard-layout` endpoint.
 - Added accessible focus/status labels and localized long-press/hidden-card labels in five supported languages. Removed the unused editor-panel CSS and preserved reduced-motion behavior. No backend, database, route, permission, or preference-schema changes.
 - Changed files: dashboard layout builder, dashboard experience CSS, locale dictionary, dashboard layout frontend tests, personal profile contract tests, focused dashboard workflow branch trigger, existing dashboard checkpoint, and new `docs/DASHBOARD_HOVER_LAYOUT_CONTROLS_CHECKPOINT.md`.
-- An initial focused run reported 20/21 due to an obsolete moveUp/moveDown assertion; after updating the contract, the focused workflow [52802637850](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802637850) passed 21/21. After adding visibility recovery and touch-pointer refinements, the latest focused run [52803809404](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809404) on code commit `24fb18f97c12d7bb3ace43117dd79e410108943b` passed **22/22**. Security audit [52803809171](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809171) passed. Full repository Tests [52803809589] and Operations MySQL [52803809424] remain in progress at the latest observation; MySQL 8.4 migrations passed, but the full suite and rollback/reapply checks have not completed.
+- An initial focused run reported 20/21 due to an obsolete moveUp/moveDown assertion; corrected focused run [52802637850](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802637850) passed 21/21. The latest pre-sync focused run [52803809404](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809404) passed **22/22**. Security audit [52803809171](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809171) passed.
+- Full SQLite tests [52803809589]: 2,420 tests / 28,156 assertions / 4 errors / 2 failures. Failures are in missing exchange-rate fixtures for Financial/Operations tests and separate IndustryPackRegistry / Inventory FEFO tests; no dashboard source file is implicated. MySQL 8.4 migrations in [52803809424] passed; broader MySQL tests remained in progress.
+- During merge preparation, an invalid reduced-motion CSS selector left behind after editor CSS removal was found and corrected.
 - WAMP/mobile browser validation is not available in this session and is not claimed.
-- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No PR, merge, rebase, cherry-pick, or branch deletion was performed.
-- Next: inspect the full repository Tests and Operations MySQL workflow conclusions, then provide local pull/test commands. Keep all work on the isolated feature branch unless the owner explicitly directs another step.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`. PR #193 targets `development`; it will be merged after exact-head focused validation on the synchronized branch. No rebase or cherry-pick is being used.

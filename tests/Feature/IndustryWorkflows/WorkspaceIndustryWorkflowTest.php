@@ -3614,6 +3614,198 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: Workspace, 3: Branch}
      */
+    public function test_auto_service_labor_entries_require_manager_approval_and_reject_overlaps(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+        $orderData = $this->autoServiceCaseData('industry-workflow.auto-labor.parent.0001');
+        $orderData['details'] = [
+            ...$orderData['details'],
+            'inspection_summary' => 'بازرسی اولیه خودرو انجام شد',
+            'estimate_reference' => 'AUTO-LABOR-ESTIMATE-001',
+            'customer_approval_reference' => 'AUTO-LABOR-APPROVAL-001',
+            'technician' => 'تکنسین ارشد',
+        ];
+        $order = $service->create($workspace, $branch, $owner, $orderData);
+        $inspection = $service->transition(
+            $workspace, $branch, $order, $owner, 'inspection', 1,
+            'industry-workflow.auto-labor.parent-inspection.0001',
+        );
+        $estimatePending = $service->transition(
+            $workspace, $branch, $inspection, $owner, 'estimate_pending', 2,
+            'industry-workflow.auto-labor.parent-estimate.0001',
+        );
+        $approvedOrder = $service->transition(
+            $workspace, $branch, $estimatePending, $owner, 'approved', 3,
+            'industry-workflow.auto-labor.parent-approved.0001',
+        );
+        $inService = $service->transition(
+            $workspace, $branch, $approvedOrder, $owner, 'in_service', 4,
+            'industry-workflow.auto-labor.parent-in-service.0001',
+        );
+
+        $now = now();
+        $startedAt = $now->copy()->subHours(8)->format('Y-m-d H:i:s');
+        $endedAt = $now->copy()->subHours(6)->format('Y-m-d H:i:s');
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'labor_entry',
+                'idempotency_key' => 'industry-workflow.auto-labor.sub-minute-rejected.0001',
+                'details' => [
+                    'service_order_reference' => $inService->reference,
+                    'technician' => 'تکنسین با دقت ثانیه‌ای',
+                    'work_type' => 'testing',
+                    'started_at' => $now->copy()->subHours(10)->format('Y-m-d H:i:s'),
+                    'ended_at' => $now->copy()->subHours(9)->addSeconds(30)->format('Y-m-d H:i:s'),
+                    'break_minutes' => 0,
+                ],
+            ]);
+            $this->fail('Auto Service labor intervals must use whole-minute precision.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.ended_at', $exception->errors());
+        }
+
+        $ledgerCount = DB::table('ledger_entries')->count();
+        $movementCount = DB::table('operations_inventory_movements')->count();
+
+        $labor = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'labor_entry',
+            'idempotency_key' => 'industry-workflow.auto-labor.entry.0001',
+            'details' => [
+                'service_order_reference' => $inService->reference,
+                'technician' => 'تکنسین ارشد',
+                'work_type' => 'repair',
+                'started_at' => $startedAt,
+                'ended_at' => $endedAt,
+                'break_minutes' => 15,
+                'work_summary' => 'تعویض و آزمون قطعه طبق دستور کار',
+            ],
+        ]);
+
+        $this->assertSame('ثبت زمان نیروی کار خودرو', $labor->title);
+        $this->assertSame('draft', $labor->status);
+        $this->assertSame(15, (int) $labor->details['break_minutes']);
+
+        $submitted = $service->transition(
+            $workspace, $branch, $labor, $owner, 'submitted', 1,
+            'industry-workflow.auto-labor.submit.0001',
+        );
+        $this->assertSame('submitted', $submitted->status);
+
+        $overlap = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'labor_entry',
+            'idempotency_key' => 'industry-workflow.auto-labor.entry.0002',
+            'details' => [
+                'service_order_reference' => $inService->reference,
+                'technician' => 'تکنسین ارشد',
+                'work_type' => 'testing',
+                'started_at' => $now->copy()->subHours(7)->format('Y-m-d H:i:s'),
+                'ended_at' => $now->copy()->subHours(5)->format('Y-m-d H:i:s'),
+                'break_minutes' => 0,
+            ],
+        ]);
+
+        try {
+            $service->transition(
+                $workspace, $branch, $overlap, $owner, 'submitted', 1,
+                'industry-workflow.auto-labor.overlap-submit.0001',
+            );
+            $this->fail('A technician cannot submit overlapping labor time in the same branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.started_at', $exception->errors());
+        }
+        $this->assertSame('draft', $overlap->fresh()->status);
+
+        $roleKey = 'auto-service.labor-workflow-only';
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مدیر گردش‌کار بدون مجوز تأیید عملیات',
+            'permissions' => json_encode([
+                'workspace.view',
+                'branches.view',
+                'industry_workflows.view',
+                'industry_workflows.manage',
+            ], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => $roleKey, 'updated_at' => now()]);
+        $this->grantBranchScopedIndustryWorkflowAccess($tenant, $workspace, $branch, $owner);
+
+        $restrictedPage = $service->pageData($workspace, $branch, $owner);
+        $restrictedLabor = collect($restrictedPage['items'])->firstWhere('id', (int) $labor->getKey());
+        $restrictedTransitions = collect($restrictedLabor['transitions'])->pluck('key')->all();
+        $this->assertNotContains('approved', $restrictedTransitions);
+        $this->assertNotContains('rejected', $restrictedTransitions);
+
+        try {
+            $service->transition(
+                $workspace, $branch, $submitted, $owner, 'approved', 2,
+                'industry-workflow.auto-labor.denied-approval.0001',
+            );
+            $this->fail('Approval requires operations.manage even when workflow management is granted.');
+        } catch (AuthorizationException) {
+            $this->assertSame('submitted', $labor->fresh()->status);
+        }
+
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['role' => 'owner', 'updated_at' => now()]);
+
+        $approvedLabor = $service->transition(
+            $workspace, $branch, $submitted, $owner, 'approved', 2,
+            'industry-workflow.auto-labor.manager-approval.0001',
+        );
+        $this->assertSame('approved', $approvedLabor->status);
+
+        try {
+            $service->updateDetails(
+                $workspace, $branch, $approvedLabor, $owner,
+                ['work_summary' => 'تغییر پس از تأیید'],
+                3, 'industry-workflow.auto-labor.edit-after-approval.0001',
+            );
+            $this->fail('Approved labor time entries must be immutable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $this->assertSame($ledgerCount, DB::table('ledger_entries')->count());
+        $this->assertSame($movementCount, DB::table('operations_inventory_movements')->count());
+    }
+
+    private function grantBranchScopedIndustryWorkflowAccess(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        User $user,
+    ): void {
+        DB::table('branch_memberships')->updateOrInsert(
+            [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $user->getKey(),
+            ],
+            [
+                'role' => 'employee',
+                'status' => 'active',
+                'is_default' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        );
+    }
+
     private function industryWorkspace(string $profileId): array
     {
         $owner = User::factory()->create();
@@ -3722,4 +3914,146 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ];
     }
+    public function test_sports_attendance_entries_require_a_checked_in_booking_and_valid_same_branch_membership(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.sports_facility');
+        $service = app(WorkspaceIndustryWorkflowService::class);
+
+        $membership = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'membership',
+            'title' => 'عضویت سالانه',
+            'idempotency_key' => 'industry.sports.attendance.membership.0001',
+            'details' => [
+                'plan_name' => 'عضویت ورزشی',
+                'start_date' => '2027-01-01',
+                'end_date' => '2027-12-31',
+                'member_reference' => 'SPORT-MEMBER-001',
+            ],
+        ]);
+        $membership = $service->transition($workspace, $branch, $membership, $owner, 'active', 1, 'industry.sports.attendance.membership-active.0001');
+
+        $booking = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'facility_booking',
+            'title' => 'رزرو کلاس ورزشی',
+            'idempotency_key' => 'industry.sports.attendance.booking.0001',
+            'details' => [
+                'facility_name' => 'سالن اصلی',
+                'capacity' => 1,
+                'scheduled_at' => '2027-01-20 10:00:00',
+                'duration_minutes' => 60,
+                'booking_reference' => 'SPORT-BOOKING-001',
+            ],
+        ]);
+        $booking = $service->transition($workspace, $branch, $booking, $owner, 'confirmed', 1, 'industry.sports.attendance.booking-confirmed.0001');
+        $booking = $service->transition($workspace, $branch, $booking, $owner, 'checked_in', 2, 'industry.sports.attendance.booking-checked-in.0001');
+
+        $attendance = $service->create($workspace, $branch, $owner, [
+            'record_type' => 'attendance_entry',
+            'idempotency_key' => 'industry.sports.attendance.entry.0001',
+            'details' => [
+                'booking_reference' => 'SPORT-BOOKING-001',
+                'member_reference' => 'SPORT-MEMBER-001',
+                'attendance_date' => '2027-01-20',
+                'attendance_result' => 'present',
+            ],
+        ]);
+
+        $this->assertSame('attendance_entry', $attendance->record_type);
+        $this->assertSame('recorded', $attendance->status);
+        $this->assertSame('ثبت حضور ورزشی', $attendance->title);
+        $this->assertNull($attendance->contact_name);
+        $this->assertNull($attendance->contact_phone);
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'attendance_entry',
+                'idempotency_key' => 'industry.sports.attendance.duplicate.0001',
+                'details' => [
+                    'booking_reference' => 'SPORT-BOOKING-001',
+                    'member_reference' => 'SPORT-MEMBER-001',
+                    'attendance_date' => '2027-01-20',
+                    'attendance_result' => 'late',
+                ],
+            ]);
+            $this->fail('One member cannot be checked in twice for the same booking.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.member_reference', $exception->errors());
+        }
+
+        try {
+            $service->create($workspace, $branch, $owner, [
+                'record_type' => 'attendance_entry',
+                'idempotency_key' => 'industry.sports.attendance.spoofed.0001',
+                'title' => 'نام عضو',
+                'contact_name' => 'نام واقعی',
+                'contact_phone' => '+989120000000',
+                'details' => [
+                    'booking_reference' => 'SPORT-BOOKING-001',
+                    'member_reference' => 'SPORT-MEMBER-001',
+                    'attendance_date' => '2027-01-20',
+                    'attendance_result' => 'present',
+                ],
+            ]);
+            $this->fail('Attendance must not accept a user-entered title or contact details.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('title', $exception->errors());
+            $this->assertArrayHasKey('contact_name', $exception->errors());
+            $this->assertArrayHasKey('contact_phone', $exception->errors());
+        }
+
+        try {
+            $service->updateDetails($workspace, $branch, $booking, $owner, ['instructor_name' => 'تغییر پس از ثبت حضور'], 3, 'industry.sports.attendance.booking-edit-after-checkin.0001');
+            $this->fail('A booking with recorded attendance must not have its details changed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $membership = $service->updateDetails(
+            $workspace,
+            $branch,
+            $membership,
+            $owner,
+            ['plan_name' => 'عضویت ورزشی اصلاح‌شده'],
+            2,
+            'industry.sports.attendance.membership-label-after-checkin.0001',
+        );
+        $this->assertSame(3, (int) $membership->revision);
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $membership,
+                $owner,
+                ['member_reference' => 'SPORT-MEMBER-OTHER'],
+                3,
+                'industry.sports.attendance.membership-reference-after-checkin.0001',
+            );
+            $this->fail('A membership reference cannot be changed after it has attendance records.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details.member_reference', $exception->errors());
+        }
+
+        try {
+            $service->updateDetails(
+                $workspace,
+                $branch,
+                $membership,
+                $owner,
+                ['end_date' => '2027-01-19'],
+                3,
+                'industry.sports.attendance.membership-date-after-checkin.0001',
+            );
+            $this->fail('Membership validity cannot be shortened past an existing attendance date.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('details', $exception->errors());
+        }
+
+        $completed = $service->transition($workspace, $branch, $booking, $owner, 'completed', 3, 'industry.sports.attendance.booking-completed.0001');
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame(4, (int) $completed->revision);
+        $this->assertDatabaseCount('industry_workflow_items', 3);
+    }
+
+
 }

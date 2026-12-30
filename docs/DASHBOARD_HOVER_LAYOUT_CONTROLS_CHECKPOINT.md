@@ -4,7 +4,8 @@
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Work branch: `feature/dashboard-hover-layout-controls`
 - Base branch: `development`
-- Base HEAD: `9a8701728fbc5b0170bba6ebec8936a3c5999948`
+- Original base HEAD: `9a8701728fbc5b0170bba6ebec8936a3c5999948`
+- Integration sync target HEAD: `0341871b6c5bda6b8cfb74499925fe02c300b759`
 - `main` observed unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 
 ## Scope and implementation
@@ -32,14 +33,17 @@
 
 ## Validation
 
-- Initial focused workflow [52802453838](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802453838): **20 passed / 1 failed**, due to a stale assertion for the previous moveUp/moveDown editor buttons.
-- Corrected focused workflow [52802637850](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802637850): **21 passed / 0 failed**. After the visibility recovery controls and touch-pointer refinements, exact-head focused workflow [52803809404](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809404) passed **22/22**. Dependency security audit [52803809171](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809171): **success**.
-- Full repository Tests [52803809589] and Operations MySQL [52803809424] remain in progress at the latest observation; migrations on MySQL 8.4 have passed, but the full Laravel suite and rollback/reapply checks have not yet completed. No whole-suite pass is claimed.
+- Initial focused workflow [52802453838](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802453838): **20 passed / 1 failed**, due to a stale assertion for previous moveUp/moveDown editor buttons.
+- Corrected focused workflow [52802637850](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52802637850): **21 passed / 0 failed**. Latest focused workflow before branch synchronization [52803809404](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809404): **22/22 passed**. Security audit [52803809171](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52803809171): **success**.
+- Full SQLite suite [52803809589]: **2,420 tests, 28,156 assertions, 4 errors, 2 failures**. Reported errors are missing EUR/USD and JPY/USD exchange-rate fixtures in Financial/Operations tests; the two failures are IndustryPackRegistry expectation drift and Inventory FEFO traceability. No dashboard file is in those failure traces.
+- MySQL 8.4 migrations in [52803809424] passed; the complete MySQL suite and rollback/reapply checks were still running at the last observation.
+- During merge preparation, an invalid reduced-motion CSS selector left by editor-style removal was found and corrected. The synchronized branch will re-run focused validation.
+
 - WAMP/manual browser and mobile-device acceptance have not been performed in this session. No browser pass is claimed.
 
 ## Guardrails and next action
 
 - All work remains on `feature/dashboard-hover-layout-controls`, based on the verified development snapshot.
-- `development` and `main` were not modified. No PR, merge, rebase, cherry-pick or branch deletion was performed.
-- Current development verification: HEAD is `fb65ca39eddf754dffad4951d70f19973e8f3b9a`, 22 commits beyond this branch's base. The branch remains isolated at merge-base `9a8701728fbc5b0170bba6ebec8936a3c5999948`; no sync or rebase was performed.
-- Next: record final full-suite / MySQL conclusions when those runs finish, then hand off local pull/test instructions.
+- `main` remains unchanged. PR #193 targets `development`; the initial mergeability check detected concurrent changes. The feature branch is being synchronized with `development` through a two-parent merge commit, not a rebase or cherry-pick.
+- Current development verification at sync preparation: HEAD is `0341871b6c5bda6b8cfb74499925fe02c300b759`, 34 commits beyond the original feature base. The merge commit will preserve this development history and the feature history.
+- Next: validate the synchronized exact head, then merge PR #193 into `development`. No action on `main`.

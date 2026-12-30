@@ -557,6 +557,12 @@ export default function IndustryWorkflowsIndex({
             ) ?? firstRecordType,
         [definition.recordTypes, firstRecordType, recordType],
     );
+    const isSportsAttendanceEntry =
+        definition.key === 'sports_facility' &&
+        selectedRecordType?.key === 'attendance_entry';
+    const isAutoServiceLaborEntry =
+        definition.key === 'auto_service' &&
+        selectedRecordType?.key === 'labor_entry';
     const form = useForm<WorkflowForm>({
         record_type: recordType,
         title: '',
@@ -584,6 +590,15 @@ export default function IndustryWorkflowsIndex({
         setRecordType(value);
         form.setData('record_type', value);
         form.setData('details', {});
+        if (
+            (definition.key === 'sports_facility' &&
+                value === 'attendance_entry') ||
+            (definition.key === 'auto_service' && value === 'labor_entry')
+        ) {
+            form.setData('title', '');
+            form.setData('contact_name', '');
+            form.setData('contact_phone', '');
+        }
         form.clearErrors();
     }
 
@@ -881,15 +896,18 @@ export default function IndustryWorkflowsIndex({
                                     </select>
                                 </Field>
                                 {definition.privacyMode ===
-                                'administrative_only' ? (
+                                    'administrative_only' ||
+                                isSportsAttendanceEntry ||
+                                isAutoServiceLaborEntry ? (
                                     <div
                                         className="rounded-lg border border-dashed bg-muted/30 p-3 text-sm leading-6 text-muted-foreground"
                                         role="note"
                                     >
-                                        عنوان این نوبت به‌صورت خودکار «نوبت
-                                        اداری» ثبت می‌شود. نام، شماره تماس، تشخیص
-                                        و یادداشت بالینی را در این گردش‌کار وارد
-                                        نکنید.
+                                        {isSportsAttendanceEntry
+                                            ? 'عنوان ثبت حضور به‌صورت خودکار ثبت می‌شود؛ نام و شماره تماس عضو در این گردش‌کار ذخیره نمی‌شود.'
+                                            : isAutoServiceLaborEntry
+                                              ? 'عنوان ثبت زمان کار به‌صورت خودکار تعیین می‌شود؛ نام و شماره تماس مشتری در این پرونده ذخیره نمی‌شود.'
+                                              : 'عنوان این نوبت به‌صورت خودکار «نوبت اداری» ثبت می‌شود. نام، شماره تماس، تشخیص و یادداشت بالینی را در این گردش‌کار وارد نکنید.'}
                                     </div>
                                 ) : (
                                     <Field
@@ -913,45 +931,53 @@ export default function IndustryWorkflowsIndex({
                                     </Field>
                                 )}
                                 {definition.privacyMode !==
-                                    'administrative_only' && (
-                                    <>
-                                        <Field
-                                            id="workflow-contact-name"
-                                            label="نام مخاطب"
-                                            error={form.errors.contact_name}
-                                        >
-                                            <Input
+                                    'administrative_only' &&
+                                    !isSportsAttendanceEntry &&
+                                    !isAutoServiceLaborEntry && (
+                                        <>
+                                            <Field
                                                 id="workflow-contact-name"
-                                                value={form.data.contact_name}
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'contact_name',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                maxLength={180}
-                                            />
-                                        </Field>
-                                        <Field
-                                            id="workflow-contact-phone"
-                                            label="تلفن مخاطب"
-                                            error={form.errors.contact_phone}
-                                        >
-                                            <Input
+                                                label="نام مخاطب"
+                                                error={form.errors.contact_name}
+                                            >
+                                                <Input
+                                                    id="workflow-contact-name"
+                                                    value={
+                                                        form.data.contact_name
+                                                    }
+                                                    onChange={(event) =>
+                                                        form.setData(
+                                                            'contact_name',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    maxLength={180}
+                                                />
+                                            </Field>
+                                            <Field
                                                 id="workflow-contact-phone"
-                                                value={form.data.contact_phone}
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'contact_phone',
-                                                        event.target.value,
-                                                    )
+                                                label="تلفن مخاطب"
+                                                error={
+                                                    form.errors.contact_phone
                                                 }
-                                                maxLength={40}
-                                                dir="ltr"
-                                            />
-                                        </Field>
-                                    </>
-                                )}
+                                            >
+                                                <Input
+                                                    id="workflow-contact-phone"
+                                                    value={
+                                                        form.data.contact_phone
+                                                    }
+                                                    onChange={(event) =>
+                                                        form.setData(
+                                                            'contact_phone',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    maxLength={40}
+                                                    dir="ltr"
+                                                />
+                                            </Field>
+                                        </>
+                                    )}
                             </div>
 
                             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

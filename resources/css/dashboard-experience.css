@@ -1787,10 +1787,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .dashboard-layout-item,
-
+    .dashboard-layout-item {
         transition: none;
     }
+}
 }
 
 .dashboard-layout-profile-controls {
@@ -1854,7 +1854,6 @@
         flex: 0 0 2.75rem;
     }
 }
-
 
 @container dashboard-widget (max-width: 460px) {
     .dashboard-profile-card,

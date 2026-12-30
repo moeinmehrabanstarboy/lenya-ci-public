@@ -135,7 +135,13 @@ final class WorkspaceIndustryWorkflowService
             ->map(static fn ($count): int => (int) $count)
             ->all();
 
-        $itemsPayload = $items->map(function (IndustryWorkflowItem $item) use ($definition, $canManage): array {
+        $canManageOperations = $this->permissions->allows(
+            $role,
+            'operations.manage',
+            (int) $lockedWorkspace->getKey(),
+        );
+
+        $itemsPayload = $items->map(function (IndustryWorkflowItem $item) use ($definition, $canManage, $canManageOperations): array {
             $record = IndustryWorkflowCatalog::forRecordType($definition['key'], $item->record_type);
             $statusLabels = $record['statuses'];
             $details = $item->details ?? [];
@@ -180,7 +186,15 @@ final class WorkspaceIndustryWorkflowService
                             'key' => $status,
                             'label' => $statusLabels[$status] ?? $status,
                         ],
-                        IndustryWorkflowCatalog::allowedTransitions($definition['key'], $item->record_type, $item->status),
+                        array_values(array_filter(
+                            IndustryWorkflowCatalog::allowedTransitions($definition['key'], $item->record_type, $item->status),
+                            static fn (string $status): bool => ! (
+                                $definition['key'] === 'auto_service'
+                                && $item->record_type === 'labor_entry'
+                                && ! $canManageOperations
+                                && in_array($status, ['approved', 'rejected'], true)
+                            ),
+                        )),
                     )
                     : [],
             ];
@@ -319,7 +333,12 @@ final class WorkspaceIndustryWorkflowService
                 'branch_id' => (int) $lockedBranch->getKey(),
                 'domain_key' => (string) $definition['key'],
                 'record_type' => (string) $data['record_type'],
-                'title' => $definition['key'] === 'medical_practice' ? 'نوبت اداری' : trim((string) $data['title']),
+                'title' => match (true) {
+                    $definition['key'] === 'medical_practice' => 'نوبت اداری',
+                    $definition['key'] === 'sports_facility' && $recordType === 'attendance_entry' => 'ثبت حضور ورزشی',
+                    $definition['key'] === 'auto_service' && $recordType === 'labor_entry' => 'ثبت زمان نیروی کار خودرو',
+                    default => trim((string) ($data['title'] ?? '')),
+                },
                 'contact_name' => isset($data['contact_name']) ? trim((string) $data['contact_name']) : null,
                 'contact_phone' => isset($data['contact_phone']) ? trim((string) $data['contact_phone']) : null,
                 'scheduled_at' => $data['scheduled_at'] ?? ($details['scheduled_at'] ?? null),
@@ -526,7 +545,7 @@ final class WorkspaceIndustryWorkflowService
                 $lockedWorkspace,
                 $lockedBranch,
                 $lockedItem,
-                $details,
+                $normalizedDetails,
             );
 
             $currentDetails = $lockedItem->details ?? [];
@@ -618,7 +637,7 @@ final class WorkspaceIndustryWorkflowService
             $idempotencyKey,
             $reason,
         ): IndustryWorkflowItem {
-            [$tenant, $lockedWorkspace, $lockedBranch, $profile] = $this->context($workspace, $branch, $actor, true);
+            [$tenant, $lockedWorkspace, $lockedBranch, $profile, $role] = $this->context($workspace, $branch, $actor, true);
             $definition = IndustryWorkflowCatalog::forProfile($profile);
 
             if ($definition['key'] === 'medical_practice') {
@@ -677,7 +696,30 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
 
+            if ($definition['key'] === 'auto_service' && $lockedItem->record_type === 'labor_entry') {
+                if (in_array($toStatus, ['approved', 'rejected'], true)) {
+                    $this->permissions->assert($role, 'operations.manage', (int) $lockedWorkspace->getKey());
+                }
+
+                if (in_array($toStatus, ['submitted', 'approved'], true)) {
+                    $this->assertAutoServiceLaborEntryReferences(
+                        $tenant,
+                        $lockedWorkspace,
+                        $lockedBranch,
+                        is_array($lockedItem->details) ? $lockedItem->details : [],
+                        true,
+                    );
+                    $this->assertAutoServiceLaborEntryNoOverlap(
+                        $tenant,
+                        $lockedWorkspace,
+                        $lockedBranch,
+                        $lockedItem,
+                    );
+                }
+            }
+
             $this->assertOccupationalTransition($lockedItem, $toStatus);
+            $this->assertSportsAttendanceTransition($tenant, $lockedWorkspace, $lockedBranch, $lockedItem, $toStatus);
             $this->assertDeliveryTransition(
                 $tenant,
                 $lockedWorkspace,
@@ -898,6 +940,16 @@ final class WorkspaceIndustryWorkflowService
         ?int $excludeItemId = null,
         bool $allowInactivePolicy = false,
     ): void {
+        if ($domain === 'auto_service' && $recordType === 'labor_entry') {
+            $this->assertAutoServiceLaborEntryReferences(
+                $tenant,
+                $workspace,
+                $branch,
+                $details,
+                $excludeItemId !== null,
+            );
+        }
+
         if ($domain === 'insurance_agency' && $recordType === 'policy_record') {
             $policyReference = trim((string) ($details['policy_reference'] ?? ''));
 
@@ -1032,6 +1084,165 @@ final class WorkspaceIndustryWorkflowService
                 ]);
             }
         }
+        if ($domain === 'sports_facility' && $recordType === 'attendance_entry') {
+            $bookingReference = trim((string) ($details['booking_reference'] ?? ''));
+            $memberReference = trim((string) ($details['member_reference'] ?? ''));
+            $attendanceDate = CarbonImmutable::parse((string) ($details['attendance_date'] ?? ''))->startOfDay();
+
+            $booking = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'sports_facility')
+                ->where('record_type', 'facility_booking')
+                ->lockForUpdate()
+                ->get(['id', 'status', 'scheduled_at', 'details'])
+                ->first(static fn (IndustryWorkflowItem $candidate): bool => Str::lower(trim((string) ($candidate->details['booking_reference'] ?? '')))
+                    === Str::lower($bookingReference)
+                );
+
+            if (! $booking) {
+                throw ValidationException::withMessages([
+                    'details.booking_reference' => 'ثبت حضور باید به یک رزرو واقعی در همین شعبه متصل باشد.',
+                ]);
+            }
+
+            if ($booking->status !== 'checked_in') {
+                throw ValidationException::withMessages([
+                    'details.booking_reference' => 'ثبت حضور فقط پس از ورود رزرو به وضعیت «حضور ثبت شد» و پیش از پایان جلسه مجاز است.',
+                ]);
+            }
+
+            if (
+                ! $booking->scheduled_at
+                || CarbonImmutable::parse((string) $booking->scheduled_at)->toDateString()
+                    !== $attendanceDate->toDateString()
+            ) {
+                throw ValidationException::withMessages([
+                    'details.attendance_date' => 'تاریخ حضور باید با تاریخ رزرو ثبت‌شده در همان شعبه مطابقت داشته باشد.',
+                ]);
+            }
+
+            $membershipReferenceExpression = match (DB::connection()->getDriverName()) {
+                'mysql' => "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(industry_workflow_items.details, '$.member_reference'))))",
+                'sqlite' => "LOWER(TRIM(json_extract(industry_workflow_items.details, '$.member_reference')))",
+                default => null,
+            };
+
+            $membershipQuery = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'sports_facility')
+                ->where('record_type', 'membership')
+                ->orderBy('id')
+                ->lockForUpdate();
+
+            if ($membershipReferenceExpression !== null) {
+                $membershipQuery->whereRaw($membershipReferenceExpression.' = ?', [Str::lower($memberReference)]);
+            }
+
+            $matchingMemberships = $membershipQuery
+                ->get(['id', 'status', 'details'])
+                ->filter(static fn (IndustryWorkflowItem $candidate): bool => Str::lower(trim((string) ($candidate->details['member_reference'] ?? '')))
+                    === Str::lower($memberReference)
+                )
+                ->values();
+
+            $eligibleMemberships = $matchingMemberships
+                ->filter(static fn (IndustryWorkflowItem $candidate): bool => in_array($candidate->status, ['active', 'expired'], true))
+                ->values();
+
+            if ($eligibleMemberships->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'details.member_reference' => 'شناسه عضویت باید به عضویت معتبر ثبت‌شده در همین شعبه اشاره کند.',
+                ]);
+            }
+
+            $dateMatchingMemberships = $eligibleMemberships
+                ->filter(static function (IndustryWorkflowItem $candidate) use ($attendanceDate): bool {
+                    $membershipDetails = is_array($candidate->details) ? $candidate->details : [];
+
+                    if (! isset($membershipDetails['start_date'], $membershipDetails['end_date'])) {
+                        return false;
+                    }
+
+                    try {
+                        $startsOn = CarbonImmutable::parse((string) $membershipDetails['start_date'])->startOfDay();
+                        $endsOn = CarbonImmutable::parse((string) $membershipDetails['end_date'])->startOfDay();
+                    } catch (\Throwable) {
+                        return false;
+                    }
+
+                    return ! $attendanceDate->lt($startsOn) && ! $attendanceDate->gt($endsOn);
+                })
+                ->values();
+
+            if ($dateMatchingMemberships->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'details.attendance_date' => 'تاریخ حضور خارج از بازه اعتبار عضویت ثبت‌شده است.',
+                ]);
+            }
+
+            if ($dateMatchingMemberships->count() !== 1) {
+                throw ValidationException::withMessages([
+                    'details.member_reference' => 'برای این شناسه، چند عضویت معتبر هم‌زمان وجود دارد؛ ابتدا سوابق عضویت را اصلاح کنید.',
+                ]);
+            }
+
+            $duplicateAttendance = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'sports_facility')
+                ->where('record_type', 'attendance_entry')
+                ->when(
+                    $excludeItemId !== null,
+                    static fn ($query) => $query->where('id', '<>', $excludeItemId),
+                )
+                ->lockForUpdate()
+                ->get(['id', 'details'])
+                ->contains(static function (IndustryWorkflowItem $existing) use (
+                    $bookingReference,
+                    $memberReference,
+                ): bool {
+                    return Str::lower(trim((string) ($existing->details['booking_reference'] ?? '')))
+                            === Str::lower($bookingReference)
+                        && Str::lower(trim((string) ($existing->details['member_reference'] ?? '')))
+                            === Str::lower($memberReference);
+                });
+
+            if ($duplicateAttendance) {
+                throw ValidationException::withMessages([
+                    'details.member_reference' => 'برای این عضو و رزرو، ثبت حضور دیگری در همین شعبه وجود دارد.',
+                ]);
+            }
+            $bookingCapacity = isset($booking->details['capacity'])
+                ? (int) $booking->details['capacity']
+                : null;
+            if ($bookingCapacity !== null) {
+                $existingAttendanceCount = IndustryWorkflowItem::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->getKey())
+                    ->where('domain_key', 'sports_facility')
+                    ->where('record_type', 'attendance_entry')
+                    ->lockForUpdate()
+                    ->get(['details'])
+                    ->filter(static fn (IndustryWorkflowItem $entry): bool => Str::lower(trim((string) ($entry->details['booking_reference'] ?? '')))
+                        === Str::lower($bookingReference)
+                    )
+                    ->count();
+
+                if ($existingAttendanceCount >= $bookingCapacity) {
+                    throw ValidationException::withMessages([
+                        'details.booking_reference' => 'ظرفیت رزرو تکمیل شده است و ثبت حضور عضو دیگری مجاز نیست.',
+                    ]);
+                }
+            }
+
+        }
+
     }
 
     /**
@@ -1139,10 +1350,98 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        if ($item->domain_key === 'sports_facility' && $item->record_type === 'facility_booking') {
+            $bookingReference = trim((string) (($item->details ?? [])['booking_reference'] ?? ''));
+            $hasAttendance = $bookingReference !== '' && IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'sports_facility')
+                ->where('record_type', 'attendance_entry')
+                ->lockForUpdate()
+                ->get(['details'])
+                ->contains(static fn (IndustryWorkflowItem $attendance): bool => Str::lower(trim((string) ($attendance->details['booking_reference'] ?? '')))
+                    === Str::lower($bookingReference)
+                );
+
+            if ($hasAttendance) {
+                throw ValidationException::withMessages([
+                    'details' => 'پس از ثبت حضور اعضا، جزئیات اصلی رزرو قابل ویرایش نیست.',
+                ]);
+            }
+        }
+
+        if (
+            $item->domain_key === 'auto_service'
+            && $item->record_type === 'labor_entry'
+            && $item->status === 'submitted'
+        ) {
+            throw ValidationException::withMessages([
+                'details' => 'زمان کار ارسال‌شده تا تعیین نتیجه تأیید قابل ویرایش نیست.',
+            ]);
+        }
+
         if (IndustryWorkflowCatalog::allowedTransitions($item->domain_key, $item->record_type, $item->status) === []) {
             throw ValidationException::withMessages([
                 'details' => 'پرونده پس از رسیدن به وضعیت نهایی قابل ویرایش نیست.',
             ]);
+        }
+
+        if ($item->domain_key === 'sports_facility' && $item->record_type === 'membership') {
+            $currentDetails = is_array($item->details) ? $item->details : [];
+            $currentMemberReference = trim((string) ($currentDetails['member_reference'] ?? ''));
+            $attendanceEntries = $currentMemberReference === ''
+                ? collect()
+                : IndustryWorkflowItem::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->getKey())
+                    ->where('domain_key', 'sports_facility')
+                    ->where('record_type', 'attendance_entry')
+                    ->lockForUpdate()
+                    ->get(['details'])
+                    ->filter(static fn (IndustryWorkflowItem $attendance): bool => Str::lower(trim((string) ($attendance->details['member_reference'] ?? '')))
+                        === Str::lower($currentMemberReference)
+                    )
+                    ->values();
+
+            if (! $attendanceEntries->isEmpty()) {
+                $nextMemberReference = trim((string) ($details['member_reference'] ?? ''));
+                if ($nextMemberReference !== $currentMemberReference) {
+                    throw ValidationException::withMessages([
+                        'details.member_reference' => 'شناسه عضویت پس از ثبت حضور مرتبط قابل تعویض نیست.',
+                    ]);
+                }
+
+                $startDate = isset($details['start_date'])
+                    ? CarbonImmutable::parse((string) $details['start_date'])->toDateString()
+                    : (isset($currentDetails['start_date'])
+                        ? CarbonImmutable::parse((string) $currentDetails['start_date'])->toDateString()
+                        : null);
+                $endDate = isset($details['end_date'])
+                    ? CarbonImmutable::parse((string) $details['end_date'])->toDateString()
+                    : (isset($currentDetails['end_date'])
+                        ? CarbonImmutable::parse((string) $currentDetails['end_date'])->toDateString()
+                        : null);
+
+                foreach ($attendanceEntries as $attendanceEntry) {
+                    $attendanceDate = isset($attendanceEntry->details['attendance_date'])
+                        ? CarbonImmutable::parse((string) $attendanceEntry->details['attendance_date'])->toDateString()
+                        : null;
+
+                    if (
+                        $attendanceDate === null
+                        || $startDate === null
+                        || $endDate === null
+                        || $attendanceDate < $startDate
+                        || $attendanceDate > $endDate
+                    ) {
+                        throw ValidationException::withMessages([
+                            'details' => 'بازه اعتبار عضویت پس از ثبت حضور نباید طوری تغییر کند که سوابق حضور خارج از اعتبار قرار گیرند.',
+                        ]);
+                    }
+                }
+            }
         }
 
         if ($item->domain_key === 'insurance_agency' && $item->record_type === 'claim_case') {
@@ -1372,6 +1671,248 @@ final class WorkspaceIndustryWorkflowService
             }
         }
     }
+
+    private function assertAutoServiceLaborEntryReferences(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        array $details,
+        bool $allowInactiveReferences,
+    ): void {
+        $serviceOrderReference = Str::upper(trim((string) ($details['service_order_reference'] ?? '')));
+        $serviceOrder = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('domain_key', 'auto_service')
+            ->where('record_type', 'service_order')
+            ->whereRaw('UPPER(reference) = ?', [$serviceOrderReference])
+            ->lockForUpdate()
+            ->first(['id', 'reference', 'status']);
+
+        $allowedStatuses = $allowInactiveReferences
+            ? ['in_service', 'quality_check', 'ready', 'delivered']
+            : ['in_service', 'quality_check'];
+
+        if (! $serviceOrder || ! in_array($serviceOrder->status, $allowedStatuses, true)) {
+            throw ValidationException::withMessages([
+                'details.service_order_reference' => 'ثبت زمان کار باید به سفارش سرویس فعال همین شعبه متصل باشد.',
+            ]);
+        }
+
+        $technician = trim((string) ($details['technician'] ?? ''));
+        if ($technician === '') {
+            throw ValidationException::withMessages([
+                'details.technician' => 'تعیین تکنسین برای ثبت زمان کار الزامی است.',
+            ]);
+        }
+
+        try {
+            $startedAt = CarbonImmutable::parse((string) ($details['started_at'] ?? ''));
+            $endedAt = CarbonImmutable::parse((string) ($details['ended_at'] ?? ''));
+        } catch (\Throwable) {
+            throw ValidationException::withMessages([
+                'details.started_at' => 'زمان شروع و پایان کار باید معتبر باشد.',
+                'details.ended_at' => 'زمان شروع و پایان کار باید معتبر باشد.',
+            ]);
+        }
+
+        $elapsedSeconds = $endedAt->getTimestamp() - $startedAt->getTimestamp();
+        $breakMinutes = (int) ($details['break_minutes'] ?? 0);
+
+        if (
+            $elapsedSeconds < 60
+            || $elapsedSeconds > 86400
+            || ($elapsedSeconds % 60) !== 0
+            || $endedAt->greaterThan(now())
+            || $breakMinutes < 0
+            || ($breakMinutes * 60) >= $elapsedSeconds
+        ) {
+            throw ValidationException::withMessages([
+                'details.ended_at' => 'بازه ثبت‌شده باید مثبت، حداکثر ۲۴ ساعت، پایان‌یافته و با دقت یک دقیقه باشد؛ وقفه نیز باید از مدت کار کمتر باشد.',
+                'details.break_minutes' => 'مدت وقفه باید نامنفی و کمتر از بازه ثبت‌شده باشد.',
+            ]);
+        }
+    }
+
+
+    private function assertAutoServiceLaborEntryNoOverlap(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+    ): void {
+        $details = is_array($item->details) ? $item->details : [];
+        $technician = Str::lower(trim((string) ($details['technician'] ?? '')));
+        $startedAt = CarbonImmutable::parse((string) ($details['started_at'] ?? ''));
+        $endedAt = CarbonImmutable::parse((string) ($details['ended_at'] ?? ''));
+
+        $existingEntries = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('domain_key', 'auto_service')
+            ->where('record_type', 'labor_entry')
+            ->whereIn('status', ['submitted', 'approved'])
+            ->where('id', '<>', $item->getKey())
+            ->lockForUpdate()
+            ->get(['id', 'details']);
+
+        foreach ($existingEntries as $existing) {
+            $existingDetails = is_array($existing->details) ? $existing->details : [];
+            if (Str::lower(trim((string) ($existingDetails['technician'] ?? ''))) !== $technician) {
+                continue;
+            }
+
+            try {
+                $existingStart = CarbonImmutable::parse((string) ($existingDetails['started_at'] ?? ''));
+                $existingEnd = CarbonImmutable::parse((string) ($existingDetails['ended_at'] ?? ''));
+            } catch (\Throwable) {
+                continue;
+            }
+
+            if ($startedAt->lt($existingEnd) && $existingStart->lt($endedAt)) {
+                throw ValidationException::withMessages([
+                    'details.started_at' => 'زمان ثبت‌شده با کار تأییدشده یا در انتظار تأیید همین تکنسین هم‌پوشانی دارد.',
+                ]);
+            }
+        }
+    }
+
+
+    private function assertSportsAttendanceTransition(
+        Tenant $tenant,
+        Workspace $workspace,
+        Branch $branch,
+        IndustryWorkflowItem $item,
+        string $toStatus,
+    ): void {
+        if (
+            $item->domain_key !== 'sports_facility'
+            || $item->record_type !== 'facility_booking'
+            || $toStatus !== 'completed'
+        ) {
+            return;
+        }
+
+        $details = is_array($item->details) ? $item->details : [];
+        $bookingReference = trim((string) ($details['booking_reference'] ?? ''));
+        $bookingDate = isset($details['scheduled_at'])
+            ? CarbonImmutable::parse((string) $details['scheduled_at'])->toDateString()
+            : null;
+        $entries = IndustryWorkflowItem::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('domain_key', 'sports_facility')
+            ->where('record_type', 'attendance_entry')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['status', 'details'])
+            ->filter(static fn (IndustryWorkflowItem $entry): bool => Str::lower(trim((string) ($entry->details['booking_reference'] ?? '')))
+                === Str::lower($bookingReference)
+            )
+            ->values();
+
+        if ($entries->isEmpty()) {
+            throw ValidationException::withMessages([
+                'status' => 'پیش از پایان رزرو، حداقل یک رکورد حضور واقعی برای اعضای همین جلسه لازم است.',
+            ]);
+        }
+
+        $capacity = isset($details['capacity']) ? (int) $details['capacity'] : null;
+        if ($capacity !== null && $entries->count() > $capacity) {
+            throw ValidationException::withMessages([
+                'status' => 'تعداد رکوردهای حضور از ظرفیت رزرو بیشتر است؛ ابتدا مغایرت ظرفیت را رفع کنید.',
+            ]);
+        }
+
+        // Restrict the locked membership snapshot to the references actually
+        // present in this booking; do not load unrelated branch memberships.
+        $memberReferences = $entries
+            ->map(static fn (IndustryWorkflowItem $entry): string => Str::lower(trim((string) (($entry->details ?? [])['member_reference'] ?? ''))))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $membershipsByReference = [];
+
+        if ($memberReferences !== []) {
+            $membershipReferenceExpression = match (DB::connection()->getDriverName()) {
+                'mysql' => "LOWER(TRIM(JSON_UNQUOTE(JSON_EXTRACT(industry_workflow_items.details, '$.member_reference'))))",
+                'sqlite' => "LOWER(TRIM(json_extract(industry_workflow_items.details, '$.member_reference')))",
+                default => null,
+            };
+
+            $membershipQuery = IndustryWorkflowItem::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('domain_key', 'sports_facility')
+                ->where('record_type', 'membership')
+                ->orderBy('id')
+                ->lockForUpdate();
+
+            if ($membershipReferenceExpression !== null) {
+                $membershipQuery->whereIn(DB::raw($membershipReferenceExpression), $memberReferences);
+            }
+
+            foreach ($membershipQuery->get(['status', 'details']) as $membershipRow) {
+                $reference = Str::lower(trim((string) ($membershipRow->details['member_reference'] ?? '')));
+
+                if ($reference !== '') {
+                    $membershipsByReference[$reference][] = $membershipRow;
+                }
+            }
+        }
+
+        foreach ($entries as $entry) {
+            $entryDetails = is_array($entry->details) ? $entry->details : [];
+            $memberReference = trim((string) ($entryDetails['member_reference'] ?? ''));
+            $attendanceDate = isset($entryDetails['attendance_date'])
+                ? CarbonImmutable::parse((string) $entryDetails['attendance_date'])->toDateString()
+                : null;
+            $membershipReference = Str::lower(trim($memberReference));
+
+            $dateMatchingMemberships = collect($membershipsByReference[$membershipReference] ?? [])
+                ->filter(static function (IndustryWorkflowItem $membership) use ($attendanceDate): bool {
+                    if (
+                        ! in_array($membership->status, ['active', 'expired'], true)
+                        || $attendanceDate === null
+                    ) {
+                        return false;
+                    }
+
+                    $membershipDetails = is_array($membership->details) ? $membership->details : [];
+
+                    if (! isset($membershipDetails['start_date'], $membershipDetails['end_date'])) {
+                        return false;
+                    }
+
+                    try {
+                        $membershipStart = CarbonImmutable::parse((string) $membershipDetails['start_date'])->toDateString();
+                        $membershipEnd = CarbonImmutable::parse((string) $membershipDetails['end_date'])->toDateString();
+                    } catch (\Throwable) {
+                        return false;
+                    }
+
+                    return $attendanceDate >= $membershipStart && $attendanceDate <= $membershipEnd;
+                })
+                ->values();
+
+            if (
+                $entry->status !== 'recorded'
+                || $attendanceDate === null
+                || $attendanceDate !== $bookingDate
+                || $dateMatchingMemberships->count() !== 1
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'یکی از رکوردهای حضور با عضویت فعال یا تاریخ رزرو تطبیق ندارد؛ ابتدا اطلاعات را اصلاح کنید.',
+                ]);
+            }
+        }
+    }
+
 
     private function membership(Tenant $tenant, Workspace $workspace, User $actor): object
     {
