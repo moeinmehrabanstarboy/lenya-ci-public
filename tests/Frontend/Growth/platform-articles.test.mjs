@@ -329,12 +329,14 @@ void test('the shared animated uploader replaces all established media and docum
     const mediaLibrary = read('resources/js/pages/admin/growth/media/index.tsx');
     const branding = read('resources/js/pages/workspaces/branding/edit.tsx');
     const project = read('resources/js/pages/workspaces/projects/show.tsx');
+    const campaigns = read('resources/js/pages/admin/growth/campaigns/index.tsx');
     const editor = read('resources/js/pages/admin/growth/articles/index.tsx');
 
     for (const [source, marker] of [
         [mediaLibrary, 'MediaDropzone'],
         [branding, 'MediaDropzone'],
         [project, 'MediaDropzone'],
+        [campaigns, 'MediaDropzone'],
         [editor, 'MediaDropzone'],
     ]) assert.ok(source.includes(marker));
 

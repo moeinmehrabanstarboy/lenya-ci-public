@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
+import MediaDropzone from '@/components/media/media-dropzone';
 import { MoneyInput } from '@/components/ui/money-input';
 
 type SpendReceipt = {
@@ -684,21 +685,20 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                     بستن
                                 </button>
                             </div>
-                            <label className="grid gap-2 text-sm">
-                                فایل رسید (PDF، JPG یا PNG؛ حداکثر ۱۰ مگابایت)
-                                <input
-                                    required
-                                    type="file"
-                                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                                    onChange={(event) =>
-                                        receiptForm.setData(
-                                            'receipt',
-                                            event.target.files?.[0] ?? null,
-                                        )
-                                    }
-                                    className="block w-full rounded-lg border bg-background p-3 text-xs"
-                                />
-                            </label>
+                            <MediaDropzone
+                                id="growth-receipt-file"
+                                title="انتخاب رسید خصوصی"
+                                description="PDF، JPG یا PNG · حداکثر ۱۰ مگابایت"
+                                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                files={receiptForm.data.receipt ? [receiptForm.data.receipt] : []}
+                                onFilesChange={(files) => receiptForm.setData('receipt', files[0] ?? null)}
+                                maxFiles={1}
+                                maxFileSize={10 * 1024 * 1024}
+                                disabled={receiptForm.processing}
+                                uploading={receiptForm.processing}
+                                progress={receiptForm.progress?.percentage ?? null}
+                                error={receiptForm.errors.receipt ?? null}
+                            />
                             <label className="grid gap-1 text-sm">
                                 توضیح (اختیاری)
                                 <textarea

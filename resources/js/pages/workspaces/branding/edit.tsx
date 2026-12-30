@@ -529,7 +529,7 @@ export default function EditWorkspaceBrand({
                                     maxFileSize={5 * 1024 * 1024}
                                     disabled={!canManage || logoForm.processing}
                                     uploading={logoForm.processing}
-                                    error={logoForm.errors.file}
+                                    error={logoForm.errors.file ?? null}
                                 />
                                 <InputError
                                     id="logo-file-error"

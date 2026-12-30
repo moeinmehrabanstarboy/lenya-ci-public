@@ -3938,7 +3938,7 @@ export default function ProjectShow() {
                                         disabled={documentForm.processing}
                                         uploading={documentForm.processing}
                                         progress={documentForm.progress?.percentage ?? null}
-                                        error={documentForm.errors.file}
+                                        error={documentForm.errors.file ?? null}
                                     />
                                     {documentForm.errors.file && (
                                         <p

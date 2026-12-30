@@ -19,7 +19,9 @@ void test('Growth media library atomically stores a bounded multiple-file batch 
     const page = read('resources/js/pages/admin/growth/media/index.tsx');
     const controller = read('app/Http/Controllers/Growth/GrowthMediaController.php');
     const featureTests = read('tests/Feature/Growth/GrowthMediaLibraryTest.php');
+    const campaigns = read('resources/js/pages/admin/growth/campaigns/index.tsx');
     assert.ok(page.includes('MediaDropzone'));
+    assert.ok(campaigns.includes('MediaDropzone'));
     assert.ok(page.includes("files: [] as File[]"));
     assert.ok(page.includes("form.setData('files', files)"));
     assert.ok(controller.includes("'files.*'"));
