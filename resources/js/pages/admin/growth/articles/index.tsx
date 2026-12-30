@@ -1855,7 +1855,7 @@ export default function AdminArticlesIndex({
                             className="min-w-0"
                         >
                             <Card className="min-w-0 overflow-hidden">
-                                <CardHeader className="border-b p-0">
+                                <CardHeader className="border-b px-0 py-0">
                                     <CollapsibleTrigger asChild>
                                         <button
                                             type="button"
@@ -1890,39 +1890,39 @@ export default function AdminArticlesIndex({
                                     className="lenya-task-disclosure__content overflow-hidden"
                                 >
                                     <CardContent className="min-w-0 space-y-4 p-4 [overflow-wrap:anywhere]">
-                                    {displayedCover ? (
-                                        <img
-                                            src={displayedCover}
-                                            alt={
-                                                form.data.cover_alt_text ||
-                                                form.data.title
-                                            }
-                                            className="aspect-[16/9] w-full rounded-xl object-cover"
-                                        />
-                                    ) : (
-                                        <div className="grid aspect-[16/9] place-items-center rounded-xl bg-gradient-to-br from-primary/20 via-muted to-primary/5">
-                                            <ImagePlus className="size-10 text-primary/70" />
+                                        {displayedCover ? (
+                                            <img
+                                                src={displayedCover}
+                                                alt={
+                                                    form.data.cover_alt_text ||
+                                                    form.data.title
+                                                }
+                                                className="aspect-[16/9] w-full rounded-xl object-cover"
+                                            />
+                                        ) : (
+                                            <div className="grid aspect-[16/9] place-items-center rounded-xl bg-gradient-to-br from-primary/20 via-muted to-primary/5">
+                                                <ImagePlus className="size-10 text-primary/70" />
+                                            </div>
+                                        )}
+                                        <div className="flex items-center gap-2 text-xs font-bold text-primary">
+                                            <span>
+                                                {form.data.category || 'دسته‌بندی'}
+                                            </span>
+                                            <span>·</span>
+                                            <span>پیش‌نمایش مقاله</span>
                                         </div>
-                                    )}
-                                    <div className="flex items-center gap-2 text-xs font-bold text-primary">
-                                        <span>
-                                            {form.data.category || 'دسته‌بندی'}
-                                        </span>
-                                        <span>·</span>
-                                        <span>پیش‌نمایش مقاله</span>
-                                    </div>
-                                    <h2 className="min-w-0 max-w-full text-xl leading-9 font-black break-words [overflow-wrap:anywhere]">
-                                        {form.data.title || 'عنوان مقاله شما'}
-                                    </h2>
-                                    <p className="min-w-0 max-w-full text-sm leading-7 text-muted-foreground break-words [overflow-wrap:anywhere]">
-                                        {form.data.excerpt ||
-                                            'خلاصه مقاله در این قسمت نمایش داده می‌شود.'}
-                                    </p>
-                                    <div className="border-t pt-4">
-                                        <MarkdownPreview
-                                            value={form.data.body}
-                                        />
-                                    </div>
+                                        <h2 className="min-w-0 max-w-full text-xl leading-9 font-black break-words [overflow-wrap:anywhere]">
+                                            {form.data.title || 'عنوان مقاله شما'}
+                                        </h2>
+                                        <p className="min-w-0 max-w-full text-sm leading-7 text-muted-foreground break-words [overflow-wrap:anywhere]">
+                                            {form.data.excerpt ||
+                                                'خلاصه مقاله در این قسمت نمایش داده می‌شود.'}
+                                        </p>
+                                        <div className="border-t pt-4">
+                                            <MarkdownPreview
+                                                value={form.data.body}
+                                            />
+                                        </div>
                                     </CardContent>
                                 </CollapsibleContent>
                             </Card>
