@@ -1,18 +1,5 @@
 import { router } from '@inertiajs/react';
-import {
-    ArrowDown,
-    ArrowUp,
-    Eye,
-    EyeOff,
-    GripVertical,
-    LayoutGrid,
-    Plus,
-    Redo2,
-    RotateCcw,
-    Undo2,
-    Save,
-    Trash2,
-} from 'lucide-react';
+import { LayoutGrid, Plus, Trash2 } from 'lucide-react';
 import {
     useEffect,
     useMemo,
@@ -219,7 +206,6 @@ export default function DashboardLayoutBuilder({
         useState<DashboardLayoutValue>(normalizedInitial);
     const [savedLayout, setSavedLayout] =
         useState<DashboardLayoutValue>(normalizedInitial);
-    const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
     const [statusMessage, setStatusMessage] = useState('');
     const [draggingId, setDraggingId] = useState<DashboardWidgetId | null>(
@@ -243,6 +229,17 @@ export default function DashboardLayoutBuilder({
         pointerId: number;
     } | null>(null);
     const suppressResizeClickRef = useRef(false);
+    const [touchActiveWidgetId, setTouchActiveWidgetId] =
+        useState<DashboardWidgetId | null>(null);
+    const touchActivationRef = useRef<{
+        widgetId: DashboardWidgetId;
+        pointerId: number;
+        startX: number;
+        startY: number;
+        timer: number;
+        activated: boolean;
+    } | null>(null);
+    const attemptedLayoutRef = useRef<string | null>(null);
     const undoRedo = useUndoRedo(layout, setLayout, cloneLayout, 20);
 
     useEffect(() => {
@@ -263,13 +260,6 @@ export default function DashboardLayoutBuilder({
     }, [resizeAnimationId]);
 
     useEffect(() => {
-        if (!editing) return;
-
-        const editor = document.querySelector<HTMLElement>(
-            '.dashboard-layout-editor',
-        );
-        if (!editor) return;
-
         const handleHistoryShortcut = (event: KeyboardEvent) => {
             const key = event.key.toLowerCase();
             const hasHistoryModifier =
@@ -314,17 +304,23 @@ export default function DashboardLayoutBuilder({
             undoRedo.undo();
         };
 
-        editor.addEventListener('keydown', handleHistoryShortcut);
-        return () =>
-            editor.removeEventListener('keydown', handleHistoryShortcut);
+        window.addEventListener('keydown', handleHistoryShortcut);
+        return () => window.removeEventListener('keydown', handleHistoryShortcut);
     }, [
-        editing,
         saving,
         undoRedo.canRedo,
         undoRedo.canUndo,
         undoRedo.redo,
         undoRedo.undo,
     ]);
+
+    useEffect(
+        () => () => {
+            const pending = touchActivationRef.current;
+            if (pending) window.clearTimeout(pending.timer);
+        },
+        [],
+    );
 
     const itemById = useMemo(
         () => new Map(items.map((item) => [item.id, item] as const)),
