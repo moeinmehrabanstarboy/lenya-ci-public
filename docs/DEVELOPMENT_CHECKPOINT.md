@@ -13672,3 +13672,14 @@ NaN
 - All four user-specified reference pages were opened and reviewed; their stated visual notes inform translucent, reflective, role-specific glass treatments, but no browser pixel match is claimed.
 - `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch is 44 ahead / 6 behind current development. Neither base branch modified.
 - Next: poll exact-head CI, repair proven issues on this feature branch, then complete visual, accessibility and performance review in an available browser/runtime.
+
+## Liquid Glass Experience — SQLite assertion correction and CI rerun — 2026-12-30
+
+- Current mission branch HEAD: d6ecba06ddb2a4874c5b7e441ab9d23059135415; product implementation head: e51d9389758102bd077d7c28938a45fd50321bb9.
+- The first full SQLite PHPUnit run 52863356490 ended with 2 failures / 2,426 tests / 28,382 assertions / 37 skipped. Both failures were in pre-existing financial cheque tests: SQLite returned numeric strings 440 and 550, whereas assertions expected 440.0000 and 550.0000. The test file blob was identical on the mission base, feature branch and current development, confirming this was an existing SQLite representation assumption rather than a Liquid Glass product change.
+- Corrected only the two test assertions to compare numeric values with a 0.0001 delta. No finance backend, schema or runtime code changed. Commit: d6ecba06ddb2a4874c5b7e441ab9d23059135415.
+- Exact-HEAD reruns after this correction: tests 52864895954 pending; MySQL 52864896013 in progress at container initialization; security 52864896088 in progress after Composer audit succeeded while npm audit was running.
+- The feature-only tests.yml validation additions remain: Oxfmt check on all changed frontend files since mission base, Wayfinder generation, then TypeScript check. Workflow commits 80eec299686a61bec1b711e6fa4ec236bfd23920 and 31d513aa4d3838f591e5d2a295824459d6b9824a.
+- development remains 0304f2c805c1b399cf6a7bb1fc02e967c5869e9a; main remains 0339f608ea3055254128e7008210a1311838a14d. The feature branch compares 46 ahead / 6 behind. No sync, merge, rebase or cherry-pick.
+- Local test/build/browser execution remains blocked by DNS resolution failure when cloning GitHub. Browser/accessibility/performance checks are not complete.
+- Next: poll exact-HEAD Actions, repair verified failures only, and refresh docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md and this file.
