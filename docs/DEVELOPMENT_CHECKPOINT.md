@@ -6380,3 +6380,10 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Tests run `52670054874` on `8911304` failed only at static quality: all 2,190 SQLite tests passed (25,959 assertions, 36 skipped), receipt integrity/workflow regressions/migration rollback-reapply passed, npm install and Wayfinder passed, and Pint passed. The only remaining TypeScript lint warning was the original `void previewPanel.offsetWidth` in `resources/js/landing.ts:307`.
 - Corrected that final expression in `2a44f597378beec6bc05218d1b0783ce9b17056a`. The current-head Tests run `52670061722` is in progress; latest exact-head Security Audit `52670064399` passed. OpenAPI, frontend contract suite and frontend build still require latest-head result.
 - MySQL 8.4 complete suite and rollback/reapply passed on code-equivalent SHA `680e4b0` (2,187 passed / 3 skipped / 25,557 assertions). Isolated backup/restore current-script rehearsal passed on MySQL 8.4.13 (run `51668797506`), synthetic fixtures only.
+
+## Financial branch mission-evidence purge safety — 2026-12-30
+
+- Added non-destructive `--dry-run` to `platform-missions:purge-expired-evidence`, plus safe storage-metadata counting and tests. Extended the compatibility alias `platform-missions:prune-evidence` to forward the flag; the test suite now explicitly asserts no file, progress row, quota row or Audit mutation on dry-run, and that unsafe paths are skipped. Code/test commits: `5185ac9`, `fc0c451`, `8fc90b0`, `5e478e6`.
+- Destructive mission evidence purge remains unscheduled pending approved data-retention policy and legal-hold/recovery sign-off. No deletion was executed.
+- Exact-head Security Audit `52671838000` passed; SQLite Tests run `52671832679` is queued and Operations MySQL run `52671832694` is initializing. Results are pending.
+- PR #180 remains open/unmerged, still targets `main`; no merge, rebase or retarget. Protected branch SHA verification recorded in the financial checkpoint.
