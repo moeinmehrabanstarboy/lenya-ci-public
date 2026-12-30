@@ -980,7 +980,12 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                         ) : null}
 
                                         {lines.length > 0 ? (
-                                            <div role="region" aria-label="جدول خطوط و مقایسه اصلاحیه حقوق؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-lg border">
+                                            <div
+                                                role="region"
+                                                aria-label="جدول خطوط و مقایسه اصلاحیه حقوق؛ پیمایش افقی"
+                                                tabIndex={0}
+                                                className="overflow-x-auto rounded-lg border"
+                                            >
                                                 <table className="w-full min-w-[42rem] text-xs">
                                                     <thead className="bg-muted/40 text-right">
                                                         <tr>
@@ -1054,7 +1059,12 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                     مقایسه فیش‌های متأثر از
                                                     اصلاحیه
                                                 </h3>
-                                                <div role="region" aria-label="جدول خطوط و مقایسه اصلاحیه حقوق 2؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-lg border">
+                                                <div
+                                                    role="region"
+                                                    aria-label="جدول خطوط و مقایسه اصلاحیه حقوق 2؛ پیمایش افقی"
+                                                    tabIndex={0}
+                                                    className="overflow-x-auto rounded-lg border"
+                                                >
                                                     <table className="w-full min-w-[42rem] text-xs">
                                                         <thead className="bg-muted/40 text-right">
                                                             <tr>

@@ -742,7 +742,12 @@ export default function PayrollContractRevisionsPage(props: Props) {
                             هنوز اصلاحیه‌ای ثبت نشده است.
                         </p>
                     ) : (
-                        <div role="region" aria-label="جدول سوابق قرارداد حقوقی؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-xl border">
+                        <div
+                            role="region"
+                            aria-label="جدول سوابق قرارداد حقوقی؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto rounded-xl border"
+                        >
                             <table className="w-full min-w-[48rem] text-sm">
                                 <thead className="bg-muted/50 text-right">
                                     <tr>
@@ -804,7 +809,12 @@ export default function PayrollContractRevisionsPage(props: Props) {
                             هنوز خاتمه قراردادی ثبت نشده است.
                         </p>
                     ) : (
-                        <div role="region" aria-label="جدول سوابق قرارداد حقوقی 2؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-xl border">
+                        <div
+                            role="region"
+                            aria-label="جدول سوابق قرارداد حقوقی 2؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto rounded-xl border"
+                        >
                             <table className="w-full min-w-[42rem] text-sm">
                                 <thead className="bg-muted/50 text-right">
                                     <tr>

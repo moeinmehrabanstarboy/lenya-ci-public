@@ -3511,7 +3511,12 @@ export default function RestaurantLiveOperations() {
                                                                     </p>
                                                                 </div>
                                                             </div>
-                                                            <div role="region" aria-label="جدول اقلام صورتحساب رستوران؛ پیمایش افقی" tabIndex={0} className="overflow-x-auto rounded-md border">
+                                                            <div
+                                                                role="region"
+                                                                aria-label="جدول اقلام صورتحساب رستوران؛ پیمایش افقی"
+                                                                tabIndex={0}
+                                                                className="overflow-x-auto rounded-md border"
+                                                            >
                                                                 <table className="w-full min-w-[440px] text-right text-xs">
                                                                     <thead className="bg-muted/50">
                                                                         <tr>
