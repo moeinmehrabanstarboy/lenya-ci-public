@@ -311,3 +311,12 @@ The project owner explicitly assigned the isolated waiting-state and interaction
 Scope is limited to the Growth Agent page experience: provide a clear, accessible, animated but non-modal activity indicator while analysis is processing; show elapsed time without inventing a completion percentage; keep the prompt editable and the rest of the page interactive; prevent duplicate submissions while one request is active; respect reduced motion and RTL. Preserve the existing POST route, controller, aggregated-data privacy boundary, AI runtime, response contract and audit behavior. Do not add polling, background jobs, external providers, persistent prompt storage or new agent capabilities.
 
 Keep all implementation, focused tests and recovery records on `feature/growth-agent-nonblocking-wait`. Do not commit to `development` or `main`; do not merge, rebase, cherry-pick, synchronize or open a PR unless the owner explicitly requests that exact next action. Keep `main` untouched and preserve all existing branches. Maintain `docs/growth/AGENT_NONBLOCKING_WAIT_CHECKPOINT.md` and append a concise, accurate entry to `docs/DEVELOPMENT_CHECKPOINT.md` on this branch.
+
+
+## Owner-assigned personal dashboard layout interaction workstream (2026-12-30)
+
+The project owner explicitly assigned the `/dashboard` personal card layout interaction refinement to `feature/dashboard-layout-experience`, created from the verified development HEAD `8d1926e4032d54fe68547ce5e6aa6b07a80e73ed`. This is a narrow exception to the frozen-feature-branch rule and applies only to this dashboard UX scope.
+
+Deliverables are a dedicated four-dot reorder handle on each visible card, animated selected/drop feedback, a draggable side handle for half/full width, keyboard/click alternatives, responsive inner card layouts based on container width, and RTL/reduced-motion support. Preserve the existing account-scoped preference endpoint and payload, profile/visibility behavior, undo/redo, card contents, permissions, and all dashboard backend contracts.
+
+Keep implementation, focused tests and recovery records only on `feature/dashboard-layout-experience`. Do not commit directly to `development` or `main`; do not merge, rebase, cherry-pick, synchronize or open a PR without a separate explicit owner request. Keep `main` untouched and preserve all existing branch histories. Maintain `docs/DASHBOARD_LAYOUT_EXPERIENCE_CHECKPOINT.md` and append concise verified results to `docs/DEVELOPMENT_CHECKPOINT.md`.

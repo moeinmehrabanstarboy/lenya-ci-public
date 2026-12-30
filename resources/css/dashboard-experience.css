@@ -1451,11 +1451,19 @@
     position: relative;
     min-width: 0;
     grid-column: span 12;
+    container-name: dashboard-widget;
+    container-type: inline-size;
     border-radius: var(--lenya-radius-card);
     transition:
-        transform var(--lenya-duration-fast) var(--lenya-easing-standard),
-        opacity var(--lenya-duration-fast) var(--lenya-easing-standard),
-        outline-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+        transform 240ms var(--lenya-easing-standard),
+        opacity 240ms var(--lenya-easing-standard),
+        outline-color 240ms var(--lenya-easing-standard),
+        box-shadow 240ms var(--lenya-easing-standard);
+}
+
+.dashboard-layout-item > :where(section, article, div) {
+    min-width: 0;
+    max-width: 100%;
 }
 
 .dashboard-layout-item--half {
@@ -1467,13 +1475,44 @@
 }
 
 .dashboard-layout-item--dragging {
-    opacity: 0.48;
-    transform: scale(0.985);
+    z-index: 5;
+    opacity: 0.9;
+    outline: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 42%, transparent);
+    box-shadow: 0 18px 42px rgb(15 23 42 / 16%);
+    transform: translateY(-3px) scale(1.012);
 }
 
 .dashboard-layout-item--drop-target {
     outline: 2px dashed var(--lenya-color-interactive);
     outline-offset: 4px;
+    transform: translateY(2px) scale(1.004);
+}
+
+.dashboard-layout-item--resizing {
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 48%, transparent);
+    outline-offset: 3px;
+}
+
+.dashboard-layout-item--resized {
+    animation: dashboard-layout-resize 480ms var(--lenya-easing-standard);
+}
+
+@keyframes dashboard-layout-resize {
+    0% {
+        transform: scale(0.985);
+        box-shadow: 0 0 0 rgb(15 23 42 / 0%);
+    }
+    58% {
+        transform: scale(1.012);
+        box-shadow: 0 12px 28px
+            color-mix(in srgb, var(--lenya-color-interactive) 15%, transparent);
+    }
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 rgb(15 23 42 / 0%);
+    }
 }
 
 .dashboard-layout-drag-handle {
@@ -1497,9 +1536,82 @@
     cursor: grabbing;
 }
 
-.dashboard-layout-drag-handle:focus-visible {
+.dashboard-layout-drag-handle:focus-visible,
+.dashboard-layout-width-handle:focus-visible {
     outline: 2px solid var(--lenya-color-interactive);
     outline-offset: 3px;
+}
+
+.dashboard-layout-drag-handle {
+    touch-action: none;
+    transition:
+        border-color 180ms var(--lenya-easing-standard),
+        background-color 180ms var(--lenya-easing-standard),
+        color 180ms var(--lenya-easing-standard),
+        transform 180ms var(--lenya-easing-standard);
+}
+
+.dashboard-layout-drag-handle:hover {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    transform: translateY(-1px);
+}
+
+.dashboard-layout-drag-dots {
+    display: grid;
+    grid-template-columns: repeat(2, 4px);
+    grid-auto-rows: 4px;
+    gap: 4px;
+}
+
+.dashboard-layout-drag-dots > span,
+.dashboard-layout-width-dots > span {
+    display: block;
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: currentColor;
+}
+
+.dashboard-layout-width-handle {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: 50%;
+    inset-inline-start: 0.35rem;
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 0.8rem;
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content-secondary);
+    box-shadow: 0 3px 12px rgb(15 23 42 / 9%);
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    transform: translateY(-50%);
+    transition:
+        border-color 180ms var(--lenya-easing-standard),
+        background-color 180ms var(--lenya-easing-standard),
+        color 180ms var(--lenya-easing-standard),
+        box-shadow 180ms var(--lenya-easing-standard);
+}
+
+.dashboard-layout-width-handle:hover,
+.dashboard-layout-item--resizing .dashboard-layout-width-handle {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    box-shadow: 0 5px 18px
+        color-mix(in srgb, var(--lenya-color-interactive) 18%, transparent);
+}
+
+.dashboard-layout-width-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .dashboard-layout-editor {
@@ -1703,5 +1815,80 @@
 
     .dashboard-layout-profile-actions > button {
         flex: 1 1 auto;
+    }
+}
+
+
+@container dashboard-widget (max-width: 460px) {
+    .dashboard-profile-card,
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .uac-card {
+        padding: 0.9rem;
+    }
+
+    .dashboard-profile-detail {
+        grid-template-columns: minmax(4.5rem, 0.7fr) minmax(0, 1fr);
+    }
+
+    .dashboard-active-workspace-grid,
+    .dashboard-quick-link-grid,
+    .dashboard-insights-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-section-heading,
+    .uac-heading {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-stat-card > div {
+        gap: 0.7rem;
+        padding: 0.9rem;
+    }
+
+    .dashboard-stat-icon {
+        width: 2.5rem;
+        height: 2.5rem;
+        flex: 0 0 auto;
+    }
+}
+
+@container dashboard-widget (max-width: 340px) {
+    .dashboard-profile-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .dashboard-profile-identity {
+        align-items: flex-start;
+        gap: 0.65rem;
+    }
+
+    .dashboard-profile-avatar {
+        width: 3.25rem;
+        height: 3.25rem;
+    }
+
+    .dashboard-profile-detail {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.15rem;
+    }
+
+    .dashboard-stat-card > div {
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 767px) {
+    .dashboard-layout-item--half {
+        grid-column: span 12;
+    }
+
+    .dashboard-layout-width-handle {
+        inset-inline-start: 0.45rem;
+        width: 2rem;
+        height: 2rem;
     }
 }

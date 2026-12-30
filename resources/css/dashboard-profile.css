@@ -532,3 +532,35 @@
         transform: none !important;
     }
 }
+
+
+.dashboard-profile-card {
+    container-name: dashboard-profile;
+    container-type: inline-size;
+}
+
+@container dashboard-profile (max-width: 460px) {
+    .dashboard-profile-heading {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-achievement-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-profile-detail {
+        grid-template-columns: minmax(4.5rem, 0.65fr) minmax(0, 1fr);
+    }
+}
+
+@container dashboard-profile (max-width: 340px) {
+    .dashboard-profile-identity {
+        align-items: flex-start;
+    }
+
+    .dashboard-profile-detail {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.15rem;
+    }
+}
