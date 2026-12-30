@@ -12732,3 +12732,51 @@ NaN
 - Frontend formatter run `52807679903` completed Oxfmt formatting and `fmt --check` on 23 files, then safely refused to push because development advanced during the run. The failure is the stale-HEAD concurrency guard, not a reported formatting mismatch; no formatter commit was pushed.
 - Earlier unrelated SQLite failures on implementation SHA `c46bc1abe4d8e99a288935f05b71feebbb37f4d9` are recorded above; the frontend checks were skipped by that earlier suite failure. They are not represented as announcements regressions.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+
+### Narrowed exact-scope disclosure validation — 2026-12-30
+
+- Exact-head feature run `52809040512` passed dependency setup, Oxfmt apply and Oxfmt check. Node test execution reported **59 passed / 1 failed** in the broader BusinessVerticals contract.
+- The one remaining BusinessVerticals failure asserts an unrelated `OrganizationSection` wrapper's `forceCollapsible` contract; it does not involve `TaskDisclosure`, `BusinessTaskCard`, `BusinessTaskSection` or the financial-accounts page. It is left untouched.
+- The dedicated workflow now runs only `tests/Frontend/DesignSystem/task-disclosure.test.mjs`, which specifically covers the existing Radix trigger, native hidden panel, no inert state, and the financial account creation path through shared cards.
+- TypeScript and production build have not yet run because the broad test gate stopped first. No pass is claimed.
+- Feature branch remains isolated; main unchanged; no merge.
+
+
+
+### TypeScript and build validation handling — 2026-12-30
+
+- The latest focused run passed all three disclosure regression assertions and Oxfmt.
+- The full repository TypeScript check then failed before the production build. Inspection of the repository's existing test workflow showed it generates Wayfinder definitions before type checking; that preparation step was missing from this feature workflow.
+- Added `php artisan wayfinder:generate --with-form` before TypeScript. The build now runs even when repository-wide TypeScript reports a failure, and the final check remains failed when that baseline check is red, so the build result is not hidden or mislabeled.
+- Remaining current TypeScript diagnostics observed before Wayfinder generation included unrelated `dialogId` prop mismatches and duplicate `chequeLinked` identifiers. Recheck after generation; no such errors are changed in this feature.
+- No final build result claimed yet.
+
+
+
+### Exact validation snapshot — shared task disclosure (2026-12-30)
+
+- Feature branch HEAD validated: `2656dbf764c939d36553993ed7c582bc159f0be8`; workflow run [52809698952](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/52809698952).
+- Passed: PHP/composer setup, Wayfinder generation, npm install, Oxfmt apply/check, and all **3/3** dedicated disclosure contracts.
+- Full repository TypeScript check after Wayfinder generation still reports 5 existing errors outside this feature:
+  - Missing required `dialogId` props in `app-top-navigation.tsx`, `WorkspaceCard.tsx`, and `features/index.tsx`.
+  - Duplicate `chequeLinked` identifier in `financial-receivables/index.tsx`.
+- Production build then failed on a separate CSS parser error: `resources/css/dashboard-experience.css` — Tailwind reported `CssSyntaxError: Missing opening {`. This stylesheet is outside the branch's changed-file set; it was not modified here.
+- The TypeScript/build failures remain open repository-level blockers and are not attributed to this disclosure fix. No WAMP/manual browser acceptance performed.
+- Latest `development`: `0ce8d5da2c4b5c96b146aa7a3625f31a1965f0f8`; feature branch compare is ahead 8 / behind 0. `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Feature is ready for review at the isolated branch. No PR opened; no merge into development or main.
+
+
+
+## Shared task disclosure fix — merged into development (2026-12-30)
+
+- Explicit owner authorization received: merge this feature into `development`.
+- Feature branch: `fix/task-disclosure-form-interaction-20261230`; merged feature HEAD: `e8a5e06ceb3ebe65557ffe2c9ac855f7d2e0edfd`.
+- Development before merge: `0ce8d5da2c4b5c96b146aa7a3625f31a1965f0f8`; branch comparison before merge: 9 commits ahead, 0 behind.
+- Merge method: two-parent merge commit with development as first parent and the feature HEAD as second parent. No rebase, cherry-pick, squash or force update.
+- Root cause/fix: shared `TaskDisclosure` kept its accessible Radix `CollapsibleTrigger`; force-mounted form panel now uses native `hidden={!isOpen}` plus `aria-hidden={!isOpen}`, removing `inert={!isOpen}`. This restores user interaction/focus when opened while retaining form state between close/open.
+- Tests: dedicated task disclosure contract **3/3 passed**; Oxfmt check passed. Wayfinder generation passed.
+- Validation limitations: repository TypeScript check still fails on unrelated `dialogId` mismatches in app navigation / WorkspaceCard / Features page and duplicate `chequeLinked` in financial receivables. Production build fails on unrelated Tailwind CSS syntax in `resources/css/dashboard-experience.css` (`Missing opening {`). These files are not part of this fix.
+- Manual WAMP/browser acceptance has not been performed.
+- `main` before merge: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+

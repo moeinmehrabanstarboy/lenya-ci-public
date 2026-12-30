@@ -1,0 +1,107 @@
+name: Shared task disclosure validation
+
+on:
+  push:
+    branches:
+      - fix/task-disclosure-form-interaction-20261230
+    paths:
+      - 'resources/js/components/workspaces/core/TaskDisclosure.tsx'
+      - 'resources/js/components/workspaces/core/BusinessTaskCard.tsx'
+      - 'resources/js/components/workspaces/core/BusinessTaskSection.tsx'
+      - 'resources/js/pages/workspaces/financial-accounts/**'
+      - 'tests/Frontend/DesignSystem/task-disclosure.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/task-disclosure-validation.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'resources/js/components/workspaces/core/TaskDisclosure.tsx'
+      - 'resources/js/components/workspaces/core/BusinessTaskCard.tsx'
+      - 'resources/js/components/workspaces/core/BusinessTaskSection.tsx'
+      - 'resources/js/pages/workspaces/financial-accounts/**'
+      - 'tests/Frontend/DesignSystem/task-disclosure.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/task-disclosure-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: task-disclosure-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Disclosure contracts, format, types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: intl, mbstring, dom, fileinfo, pdo_sqlite, sqlite3, curl, xml, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies and prepare Laravel
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Apply Oxfmt and print normalized disclosure source
+        run: |
+          ./node_modules/.bin/vp fmt \
+            resources/js/components/workspaces/core/TaskDisclosure.tsx \
+            tests/Frontend/DesignSystem/task-disclosure.test.mjs \
+            package.json
+          echo "----- FORMATTED TaskDisclosure.tsx -----"
+          cat resources/js/components/workspaces/core/TaskDisclosure.tsx
+
+      - name: Check Oxfmt on changed files
+        run: |
+          ./node_modules/.bin/vp fmt --check \
+            resources/js/components/workspaces/core/TaskDisclosure.tsx \
+            tests/Frontend/DesignSystem/task-disclosure.test.mjs \
+            package.json
+
+      - name: Run focused shared disclosure frontend contract
+        run: |
+          node --test \
+            tests/Frontend/DesignSystem/task-disclosure.test.mjs \
+
+      - name: Generate Wayfinder TypeScript definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Check TypeScript
+        id: typecheck
+        continue-on-error: true
+        run: npm run types:check
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Preserve TypeScript failure in the final validation result
+        if: always() && steps.typecheck.outcome == 'failure'
+        run: |
+          echo "The repository-wide TypeScript check reports errors outside this disclosure change."
+          exit 1
