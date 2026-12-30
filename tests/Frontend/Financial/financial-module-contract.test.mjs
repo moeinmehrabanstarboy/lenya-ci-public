@@ -37,22 +37,22 @@ await test('workspace layout prevents document-level horizontal scrolling', () =
     );
     assert.match(
         viewportScrollbarStyles,
-        /html,\s*body\s*\{[^}]*overflow-x:\s*clip/s,
+        /html,\\s*body\\s*\\{[^}]*overflow-x:\\s*clip/s,
     );
 });
 
 await test('financial account creation reports success and failure in a toast', () => {
-    assert.match(financialAccountsPage, /import \{ toast \} from 'sonner';/);
+    assert.match(financialAccountsPage, /import \\{ toast \\} from 'sonner';/);
     assert.match(
         financialAccountsPage,
-        /toast\.success\(\s*'حساب جدید ساخته شد'/,
+        /toast\\.success\\(\\s*'حساب جدید ساخته شد'/,
     );
     assert.match(
         financialAccountsPage,
-        /toast\.error\(\s*'ساخت حساب انجام نشد'/,
+        /toast\\.error\\(\\s*'ساخت حساب انجام نشد'/,
     );
-    assert.match(financialAccountsPage, /onError:\s*\(errors\)\s*=>/);
-    assert.match(financialAccountsPage, /onFinish:\s*\(\)\s*=>/);
+    assert.match(financialAccountsPage, /onError:\\s*\\(errors\\)\\s*=>/);
+    assert.match(financialAccountsPage, /onFinish:\\s*\\(\\)\\s*=>/);
 });
 
 await test('all finance pages use the shared finance command design', () => {

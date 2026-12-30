@@ -13197,3 +13197,30 @@ NaN
 - Verified post-merge: PR #204 is closed and merged; `development` points to `58b6b4c626b5b18061f2498cde9777c09061073c`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - Next: refresh the MySQL workflow result and, once the known unrelated SQLite blockers are addressed separately, run frontend contracts, formatting, TypeScript and production build on the final development head.
 - No database reset, destructive action, force update, rebase, branch deletion or deployment occurred.
+
+
+
+## Financial accounts viewport containment and creation feedback — implementation checkpoint (2026-12-30)
+
+- Work branch: `feature/financial-accounts-layout-feedback`, created from the verified `development` HEAD `a0209b2cfead161ba9cc145feda1906fb6666840`.
+- Implementation commit: `30db23c72a5f6e4f567c02a171dc8ad206bd23ec`.
+- Regression assertion correction: `3232e1b3b0c6666946d10365b6543cc80e285831`.
+- Scope:
+  - Constrain the shared workspace shell and main content column with `min-w-0`, `max-w-full`, and horizontal clipping so oversized page descendants cannot widen the overall workspace grid.
+  - Apply document-level `overflow-x: clip` to the shared `html, body` viewport styles. Vertical document scrolling is retained; this is not a global `overflow: hidden` lock.
+  - Keep account-creation feedback in the shared Sonner toast system: success identifies the new account; client validation and server validation show their first useful error; unhandled request/transport failure gets a fallback error. Cancelled submissions do not produce a false failure.
+  - Add frontend contract assertions for shared layout containment and success/error toast paths. The existing contract is already included in `npm run test:frontend:contracts`.
+- Files changed:
+  - `resources/js/layouts/app/app-sidebar-layout.tsx`
+  - `resources/css/lenya-scrollbar.css`
+  - `resources/js/pages/workspaces/financial-accounts/index.tsx`
+  - `tests/Frontend/Financial/financial-module-contract.test.mjs`
+- Validation at this checkpoint:
+  - GitHub commit diff inspected and matches the requested scope.
+  - Regression assertions were reviewed and corrected for proper JavaScript regex escaping.
+  - No GitHub Actions runs or combined status checks were visible for the exact implementation/test commits at the time of this checkpoint refresh.
+  - Local WAMP browser reproduction, Node frontend contract suite, TypeScript check and production build have not been run in this GitHub-only execution context; no runtime/test/build pass is claimed.
+- No backend, database, migration or account creation service behavior was changed.
+- `development` remains at `a0209b2cfead161ba9cc145feda1906fb6666840`; feature work is isolated. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+- No PR was opened, no merge/rebase/cherry-pick was performed, and no deployment or destructive operation occurred.
+- Next: wait for exact-head checks to appear, then inspect CI outcomes; pull this feature branch locally and run frontend contracts, formatting, TypeScript, production build, and browser checks at desktop/tablet/mobile widths. Verify that intentionally scrollable inner tables remain usable and the sidebar stays fully visible.
