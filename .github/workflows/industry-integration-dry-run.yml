@@ -444,7 +444,98 @@ jobs:
         run: |
           php -d memory_limit=1024M vendor/bin/phpunit tests/Unit/IndustryPacks/IndustryPackRegistryTest.php
 
-      - name: Run Industry Workflow catalog unit tests in an isolated PHPUnit process
+      - name: Verify industry workflow catalog schema without PHPUnit process isolation
+        shell: bash
+        run: |
+          cat > /tmp/verify-industry-workflow-catalog.php <<'PHP'
+          <?php
+          require getcwd().'/vendor/autoload.php';
+
+          use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
+
+          $domains = IndustryWorkflowCatalog::domains();
+          if ($domains === []) {
+              throw new RuntimeException('Industry workflow catalog is empty.');
+          }
+
+          $recordCount = 0;
+          $fieldCount = 0;
+          foreach ($domains as $domainKey => $domain) {
+              if (! is_array($domain['record_types'] ?? null) || $domain['record_types'] === []) {
+                  throw new RuntimeException("Domain {$domainKey} has no record types.");
+              }
+
+              foreach ($domain['record_types'] as $recordType => $record) {
+                  $recordCount++;
+                  $statuses = array_keys($record['statuses'] ?? []);
+                  $transitions = $record['transitions'] ?? null;
+                  if ($statuses === [] || ! in_array($record['initial_status'] ?? null, $statuses, true)) {
+                      throw new RuntimeException("Invalid initial status: {$domainKey}.{$recordType}");
+                  }
+                  if (! is_array($transitions) || $statuses !== array_keys($transitions)) {
+                      throw new RuntimeException("Incomplete status graph: {$domainKey}.{$recordType}");
+                  }
+
+                  foreach ($transitions as $from => $targets) {
+                      if (! in_array($from, $statuses, true) || ! is_array($targets)) {
+                          throw new RuntimeException("Invalid transition source: {$domainKey}.{$recordType}.{$from}");
+                      }
+                      foreach ($targets as $target) {
+                          if (! in_array($target, $statuses, true) || $target === $from) {
+                              throw new RuntimeException("Invalid transition target: {$domainKey}.{$recordType}.{$from}");
+                          }
+                      }
+                  }
+
+                  foreach (($record['fields'] ?? []) as $fieldKey => $field) {
+                      $fieldCount++;
+                      if (! is_array($field)
+                          || ! is_string($field['label'] ?? null)
+                          || $field['label'] === ''
+                          || ! is_array($field['rules'] ?? null)
+                          || $field['rules'] === []) {
+                          throw new RuntimeException("Invalid field schema: {$domainKey}.{$recordType}.{$fieldKey}");
+                      }
+
+                      if (($field['type'] ?? null) !== 'select') {
+                          continue;
+                      }
+
+                      $runtimeScopedSelector = $domainKey === 'auto_service'
+                          && (($recordType === 'part_request' && $fieldKey === 'store_warehouse_id')
+                              || ($recordType === 'service_order'
+                                  && in_array($fieldKey, ['service_bay_resource_id', 'technician_resource_id'], true)));
+                      if ($runtimeScopedSelector) {
+                          if (($field['options'] ?? null) !== [] || ($field['option_labels'] ?? null) !== []) {
+                              throw new RuntimeException("Runtime selector leaked static options: {$domainKey}.{$recordType}.{$fieldKey}");
+                          }
+                          continue;
+                      }
+
+                      $options = $field['options'] ?? null;
+                      $labels = $field['option_labels'] ?? null;
+                      if (! is_array($options) || $options === [] || ! is_array($labels) || $options !== array_keys($labels)) {
+                          throw new RuntimeException("Invalid select options: {$domainKey}.{$recordType}.{$fieldKey}");
+                      }
+                      foreach ($labels as $label) {
+                          if (! is_string($label) || $label === '') {
+                              throw new RuntimeException("Empty select option label: {$domainKey}.{$recordType}.{$fieldKey}");
+                          }
+                      }
+                  }
+              }
+          }
+
+          printf(
+              "Industry workflow catalog schema OK: %d domains, %d record types, %d fields.\\n",
+              count($domains),
+              $recordCount,
+              $fieldCount,
+          );
+          PHP
+          php -d memory_limit=1024M /tmp/verify-industry-workflow-catalog.php
+
+      - name: Run remaining Industry Workflow catalog unit tests
         env:
           APP_ENV: testing
           DB_CONNECTION: sqlite
@@ -453,7 +544,9 @@ jobs:
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
         run: |
-          php -d memory_limit=1024M vendor/bin/phpunit --debug tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php
+          php -d memory_limit=1024M vendor/bin/phpunit \
+            --filter='~^(?!.*every_registered_domain_has_a_complete_status_graph_and_schema).*$~' \
+            tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php
 
       - name: Run Industry Pack and Workflow feature tests
         env:
