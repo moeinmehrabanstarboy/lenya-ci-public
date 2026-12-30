@@ -130,9 +130,9 @@ export function PageContextActionsDropdown({
             </button>
 
             <div
-                ref={undefined}
                 id={panelId}
                 className="lenya-page-actions-panel"
+                role="group"
                 data-open={isOpen ? 'true' : 'false'}
                 aria-label={direction === 'rtl' ? 'گزینه‌های صفحه' : 'Page actions'}
                 aria-hidden={!isOpen}
