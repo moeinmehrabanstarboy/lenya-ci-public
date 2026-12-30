@@ -5,6 +5,7 @@ import {
     BookOpen,
     CalendarClock,
     Check,
+    ChevronDown,
     Code2,
     Copy,
     Eye,
@@ -34,6 +35,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 
 type ArticleStatus = 'draft' | 'published' | 'scheduled';
 type MediaAsset = {
@@ -176,7 +182,7 @@ function Metric({
 
 function MarkdownPreview({ value }: { value: string }) {
     return (
-        <div className="min-h-64 space-y-3 rounded-2xl bg-background p-4 text-sm leading-8">
+        <div className="min-h-64 min-w-0 w-full max-w-full space-y-3 overflow-hidden rounded-2xl bg-background p-4 text-sm leading-8 break-words [overflow-wrap:anywhere]">
             {value.trim() ? (
                 value.split('\n').map((line, index) => {
                     if (!line.trim())
@@ -194,7 +200,7 @@ function MarkdownPreview({ value }: { value: string }) {
                                 <img
                                     src={previewUrl}
                                     alt={image[1]}
-                                    className="max-h-72 w-full rounded-xl object-contain"
+                                    className="max-h-72 max-w-full w-full rounded-xl object-contain"
                                 />
                                 {image[3] && (
                                     <figcaption className="text-center text-xs text-muted-foreground">
@@ -1843,25 +1849,47 @@ export default function AdminArticlesIndex({
                     </Card>
 
                     <div className="space-y-4">
-                        <Card className="overflow-hidden">
-                            <CardHeader className="border-b">
-                                <div className="flex items-center justify-between gap-3">
-                                    <CardTitle>پیش‌نمایش زنده</CardTitle>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() =>
-                                            setPreviewOpen((value) => !value)
-                                        }
-                                    >
-                                        <Eye className="ml-2 size-4" />
-                                        {previewOpen ? 'بستن' : 'نمایش'}
-                                    </Button>
-                                </div>
-                            </CardHeader>
-                            {previewOpen && (
-                                <CardContent className="space-y-4 p-4">
+                        <Collapsible
+                            open={previewOpen}
+                            onOpenChange={setPreviewOpen}
+                            className="min-w-0"
+                        >
+                            <Card className="min-w-0 overflow-hidden">
+                                <CardHeader className="border-b p-0">
+                                    <CollapsibleTrigger asChild>
+                                        <button
+                                            type="button"
+                                            className="lenya-task-disclosure__trigger group flex min-h-20 w-full min-w-0 items-center gap-3 p-4 text-start transition-colors duration-300 ease-out hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none"
+                                        >
+                                            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/10 ring-inset transition-[transform,background-color] duration-300 ease-out group-hover:scale-[1.04] group-active:scale-[0.98] motion-reduce:transition-none">
+                                                <Eye className="size-5" />
+                                            </span>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block text-sm font-semibold sm:text-base">
+                                                    پیش‌نمایش زنده
+                                                </span>
+                                                <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                                                    تغییرات مقاله را هم‌زمان در این بخش ببینید.
+                                                </span>
+                                            </span>
+                                            <span className="inline-flex shrink-0 items-center gap-2 text-muted-foreground">
+                                                <span className="hidden text-xs font-medium sm:inline">
+                                                    {previewOpen ? 'بستن' : 'نمایش'}
+                                                </span>
+                                                <span className="flex size-8 items-center justify-center rounded-full bg-muted transition-colors">
+                                                    <ChevronDown className="lenya-task-disclosure__chevron size-4" />
+                                                </span>
+                                            </span>
+                                        </button>
+                                    </CollapsibleTrigger>
+                                </CardHeader>
+                                <CollapsibleContent
+                                    forceMount
+                                    aria-hidden={!previewOpen}
+                                    inert={!previewOpen}
+                                    className="lenya-task-disclosure__content overflow-hidden"
+                                >
+                                    <CardContent className="min-w-0 space-y-4 p-4 [overflow-wrap:anywhere]">
                                     {displayedCover ? (
                                         <img
                                             src={displayedCover}
@@ -1883,10 +1911,10 @@ export default function AdminArticlesIndex({
                                         <span>·</span>
                                         <span>پیش‌نمایش مقاله</span>
                                     </div>
-                                    <h2 className="text-xl leading-9 font-black">
+                                    <h2 className="min-w-0 max-w-full text-xl leading-9 font-black break-words [overflow-wrap:anywhere]">
                                         {form.data.title || 'عنوان مقاله شما'}
                                     </h2>
-                                    <p className="text-sm leading-7 text-muted-foreground">
+                                    <p className="min-w-0 max-w-full text-sm leading-7 text-muted-foreground break-words [overflow-wrap:anywhere]">
                                         {form.data.excerpt ||
                                             'خلاصه مقاله در این قسمت نمایش داده می‌شود.'}
                                     </p>
@@ -1895,9 +1923,10 @@ export default function AdminArticlesIndex({
                                             value={form.data.body}
                                         />
                                     </div>
-                                </CardContent>
-                            )}
-                        </Card>
+                                    </CardContent>
+                                </CollapsibleContent>
+                            </Card>
+                        </Collapsible>
                         <Card>
                             <CardContent className="space-y-3 p-4">
                                 <div className="flex items-center justify-between gap-2">
