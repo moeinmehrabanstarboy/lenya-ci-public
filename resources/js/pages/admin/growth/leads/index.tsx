@@ -553,7 +553,7 @@ export default function GrowthLeads({
                         onChange={(event) => setQuery(event.target.value)}
                         onKeyDown={(event) => event.key === 'Enter' && search()}
                         placeholder="جست‌وجوی نام، شرکت، ایمیل یا تلفن"
-                        className="h-12 min-w-0 flex-1 rounded-xl border border-border/70 bg-background px-4 text-sm outline-none transition-shadow placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-primary/25"
+                        className="h-12 min-w-0 flex-1 rounded-xl border border-border/70 bg-background px-4 text-sm transition-shadow outline-none placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-primary/25"
                     />
                     <select
                         aria-label="فیلتر بر اساس مرحله"
@@ -578,7 +578,10 @@ export default function GrowthLeads({
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm sm:p-5">
                     <div>
                         <h2 className="text-lg font-black">قیف فروش</h2>
-                        <p className="mt-1 text-xs text-muted-foreground">برای مشاهده ستون‌های بیشتر، برد را به‌صورت افقی پیمایش کنید.</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            برای مشاهده ستون‌های بیشتر، برد را به‌صورت افقی پیمایش
+                            کنید.
+                        </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <button
@@ -638,7 +641,7 @@ export default function GrowthLeads({
                                         <h3 className="text-sm font-bold">
                                             {stageLabels[value] ?? value}
                                         </h3>
-                                        <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold tabular-nums text-primary">
+                                        <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary tabular-nums">
                                             {(
                                                 kanban[value] ?? []
                                             ).length.toLocaleString('fa-IR')}
@@ -654,16 +657,24 @@ export default function GrowthLeads({
                                                 }
                                                 className="cursor-grab rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md active:cursor-grabbing motion-reduce:transform-none motion-reduce:transition-none"
                                             >
-                                                <p className="text-base font-black leading-7 tracking-tight">{lead.name}</p>
+                                                <p className="text-base leading-7 font-black tracking-tight">
+                                                    {lead.name}
+                                                </p>
                                                 {lead.company && (
-                                                    <p className="mt-1 text-sm leading-6 text-muted-foreground">{lead.company}</p>
+                                                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                                                        {lead.company}
+                                                    </p>
                                                 )}
                                                 <div className="mt-3 flex flex-wrap gap-2">
                                                     <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                                                        {lead.industry ?? 'بدون صنعت'}
+                                                        {lead.industry ??
+                                                            'بدون صنعت'}
                                                     </span>
                                                     <span className="rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                                                        امتیاز {lead.score.toLocaleString('fa-IR')}
+                                                        امتیاز{' '}
+                                                        {lead.score.toLocaleString(
+                                                            'fa-IR',
+                                                        )}
                                                     </span>
                                                 </div>
                                                 <select
@@ -878,7 +889,9 @@ export default function GrowthLeads({
                     >
                         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 bg-muted/15 p-5 sm:p-6">
                             <div>
-                                <h2 className="text-lg font-black">فهرست سرنخ‌ها</h2>
+                                <h2 className="text-lg font-black">
+                                    فهرست سرنخ‌ها
+                                </h2>
                                 <span className="text-sm text-muted-foreground">
                                     {leads.total.toLocaleString('fa-IR')} سرنخ ·{' '}
                                     {selectedLeadIds.length.toLocaleString(
@@ -972,10 +985,14 @@ export default function GrowthLeads({
                                             />
                                         </th>
                                         <th className="px-5 py-5">مخاطب</th>
-                                        <th className="px-5 py-5">صنعت / کمپین</th>
+                                        <th className="px-5 py-5">
+                                            صنعت / کمپین
+                                        </th>
                                         <th className="px-5 py-5">منبع</th>
                                         <th className="px-5 py-5">امتیاز</th>
-                                        <th className="px-5 py-5">مرحله فروش</th>
+                                        <th className="px-5 py-5">
+                                            مرحله فروش
+                                        </th>
                                         <th className="px-5 py-5">مسئول</th>
                                         <th className="px-5 py-5">پیگیری</th>
                                         <th className="px-5 py-5">پرداخت‌ها</th>

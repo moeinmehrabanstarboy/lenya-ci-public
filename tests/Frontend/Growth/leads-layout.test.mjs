@@ -15,7 +15,10 @@ void test('Growth leads Kanban keeps lanes consistently wide and scrollable', ()
 });
 
 void test('lead cards and controls use comfortable spacing and motion safety', () => {
-    assert.match(page, /rounded-2xl border border-border\/70 bg-card p-4 shadow-sm/);
+    assert.match(
+        page,
+        /rounded-2xl border border-border\/70 bg-card p-4 shadow-sm/,
+    );
     assert.match(page, /mt-4 h-11 w-full rounded-xl/);
     assert.match(page, /h-11 min-w-0 rounded-xl/);
     assert.match(page, /motion-reduce:transition-none/);
