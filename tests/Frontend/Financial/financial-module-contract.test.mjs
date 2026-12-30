@@ -147,7 +147,8 @@ await test('payroll corrections and slips use active-locale date-time formatting
         corrections,
         /import \{[\s\S]*formatPersianDateTime[\s\S]*\} from '@\/lib\/persian-calendar';/,
     );
-    assert.match(        corrections,
+    assert.match(
+        corrections,
         /formatPersianDateTime\(value, props\.workspace\.timezone\)/,
     );
     assert.match(
@@ -301,24 +302,40 @@ await test('workspace budget drafts support bounded undo and redo before explici
 });
 
 await test('legacy FX snapshot controls are read-only without workspace-wide finance management', () => {
-    const page = read('resources/js/pages/workspaces/financial-legacy-fx/index.tsx');
-    const service = read('app/Services/Financial/RecordLegacyLedgerFxSnapshot.php');
-    const listing = read('app/Services/Financial/ListLegacyLedgerFxEntries.php');
+    const page = read(
+        'resources/js/pages/workspaces/financial-legacy-fx/index.tsx',
+    );
+    const service = read(
+        'app/Services/Financial/RecordLegacyLedgerFxSnapshot.php',
+    );
+    const listing = read(
+        'app/Services/Financial/ListLegacyLedgerFxEntries.php',
+    );
     assert.ok(page.includes('canManage: boolean'));
     assert.ok(page.includes('{canManage ? ('));
     assert.match(page, /<form\s+onSubmit=\{submit\}/);
     assert.ok(page.includes('canManage={props.canManage}'));
     assert.ok(page.includes('role="status"'));
     assert.ok(service.includes('assertCanManageWorkspaceWide('));
-    assert.ok(listing.includes("'canManage' => $this->authorization->canManage"));
+    assert.ok(
+        listing.includes("'canManage' => $this->authorization->canManage"),
+    );
 });
 await test('payable and receivable payments expose audited reversals without bypassing cheque settlement', () => {
     const service = read('app/Services/Financial/FinancialDocumentService.php');
-    const controller = read('app/Http/Controllers/Workspaces/AdvancedFinancialController.php');
+    const controller = read(
+        'app/Http/Controllers/Workspaces/AdvancedFinancialController.php',
+    );
     const routes = read('routes/advanced-finance.php');
-    const payables = read('resources/js/pages/workspaces/financial-payables/index.tsx');
-    const receivables = read('resources/js/pages/workspaces/financial-receivables/index.tsx');
-    const chequeService = read('app/Services/Financial/ChequeManagementService.php');
+    const payables = read(
+        'resources/js/pages/workspaces/financial-payables/index.tsx',
+    );
+    const receivables = read(
+        'resources/js/pages/workspaces/financial-receivables/index.tsx',
+    );
+    const chequeService = read(
+        'app/Services/Financial/ChequeManagementService.php',
+    );
     assert.ok(service.includes('public function reversePayablePayment('));
     assert.ok(service.includes('public function reverseReceivablePayment('));
     assert.ok(service.includes('private function reverseDocumentPayment('));
@@ -330,37 +347,82 @@ await test('payable and receivable payments expose audited reversals without byp
     assert.ok(service.includes('$chequeLinkedPayablePaymentIds'));
     assert.ok(service.includes('$chequeLinkedReceivablePaymentIds'));
     assert.ok(service.includes("'chequeLinked' =>"));
-    assert.ok(controller.includes("public function reversePayablePayment("));
-    assert.ok(controller.includes("public function reverseReceivablePayment("));
-    assert.ok(routes.includes("/financial-payables/{payable}/payments/{payment}/reverse"));
-    assert.ok(routes.includes("/financial-receivables/{receivable}/payments/{payment}/reverse"));
-    assert.ok(payables.includes("function reversePayment(item: Payable, payment: Payment)"));
-    assert.ok(payables.includes("props.canManage && item.sourceType !== 'payroll'"));
-    assert.ok(payables.includes("payment.reversedAt === null"));
-    assert.ok(payables.includes("chequeLinked: boolean;"));
-    assert.ok(payables.includes("!payment.chequeLinked"));
-    assert.ok(payables.includes("برگشت آن فقط از بخش مدیریت و برگشت تسویه چک انجام می‌شود"));
-    assert.ok(payables.includes("reversalReasons[payment.id]"));
-    assert.ok(receivables.includes("function reversePayment(item: Receivable, payment: Payment)"));
-    assert.ok(receivables.includes("props.canManage && payment.reversedAt === null"));
-    assert.ok(receivables.includes("chequeLinked: boolean;"));
-    assert.ok(receivables.includes("!payment.chequeLinked"));
-    assert.ok(receivables.includes("برگشت آن فقط از بخش مدیریت و برگشت تسویه چک انجام می‌شود"));
-    assert.ok(receivables.includes("payment.reversalJournalEntryId"));
+    assert.ok(controller.includes('public function reversePayablePayment('));
+    assert.ok(controller.includes('public function reverseReceivablePayment('));
+    assert.ok(
+        routes.includes(
+            '/financial-payables/{payable}/payments/{payment}/reverse',
+        ),
+    );
+    assert.ok(
+        routes.includes(
+            '/financial-receivables/{receivable}/payments/{payment}/reverse',
+        ),
+    );
+    assert.ok(
+        payables.includes(
+            'function reversePayment(item: Payable, payment: Payment)',
+        ),
+    );
+    assert.ok(
+        payables.includes("props.canManage && item.sourceType !== 'payroll'"),
+    );
+    assert.ok(payables.includes('payment.reversedAt === null'));
+    assert.ok(payables.includes('chequeLinked: boolean;'));
+    assert.ok(payables.includes('!payment.chequeLinked'));
+    assert.ok(
+        payables.includes(
+            'برگشت آن فقط از بخش مدیریت و برگشت تسویه چک انجام می‌شود',
+        ),
+    );
+    assert.ok(payables.includes('reversalReasons[payment.id]'));
+    assert.ok(
+        receivables.includes(
+            'function reversePayment(item: Receivable, payment: Payment)',
+        ),
+    );
+    assert.ok(
+        receivables.includes('props.canManage && payment.reversedAt === null'),
+    );
+    assert.ok(receivables.includes('chequeLinked: boolean;'));
+    assert.ok(receivables.includes('!payment.chequeLinked'));
+    assert.ok(
+        receivables.includes(
+            'برگشت آن فقط از بخش مدیریت و برگشت تسویه چک انجام می‌شود',
+        ),
+    );
+    assert.ok(receivables.includes('payment.reversalJournalEntryId'));
     assert.ok(chequeService.includes("'payment_id' => $paymentId"));
     assert.ok(chequeService.includes('paymentReversalAttributes('));
 });
 await test('purchase return cash refunds post WAC inventory and purchase price variance rather than revenue', () => {
-    const financial = read('app/Services/Financial/FinancialDocumentService.php');
-    const operations = read('app/Services/Operations/SharedOperationsService.php');
+    const financial = read(
+        'app/Services/Financial/FinancialDocumentService.php',
+    );
+    const operations = read(
+        'app/Services/Operations/SharedOperationsService.php',
+    );
     const chart = read('app/Services/Financial/ChartOfAccounts.php');
-    const controller = read('app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php');
-    const page = read('resources/js/components/workspaces/operations/operations-live-page.tsx');
-    assert.ok(financial.includes('public function postPurchaseReturnCashRefund('));
-    assert.ok(financial.includes("'source_type' => 'purchase_return_cash_refund'"));
-    assert.ok(financial.includes("'code' => '5200'") || chart.includes("'code' => '5200'"));
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
+    assert.ok(
+        financial.includes('public function postPurchaseReturnCashRefund('),
+    );
+    assert.ok(
+        financial.includes("'source_type' => 'purchase_return_cash_refund'"),
+    );
+    assert.ok(
+        financial.includes("'code' => '5200'") ||
+            chart.includes("'code' => '5200'"),
+    );
     assert.ok(operations.includes('postPurchaseReturnCashRefund('));
-    assert.ok(controller.includes("private function purchaseReturnRules(): array"));
+    assert.ok(
+        controller.includes('private function purchaseReturnRules(): array'),
+    );
     assert.match(page, /\[\s*'cash'\s*,\s*'bank'\s*,?\s*\]\s*\.includes\(/);
     assert.ok(!page.includes('purchase_return_category_'));
 });
@@ -369,7 +431,11 @@ await test('purchase return offers a supplier credit note against a matching pos
     const finance = read('app/Services/Financial/FinancialDocumentService.php');
     assert.ok(service.includes("'supplierPayables' => $supplierPayables"));
     assert.ok(service.includes('postPurchaseReturnSupplierCreditNote('));
-    assert.ok(finance.includes('public function postPurchaseReturnSupplierCreditNote('));
+    assert.ok(
+        finance.includes(
+            'public function postPurchaseReturnSupplierCreditNote(',
+        ),
+    );
     assert.ok(finance.includes('financial_payable_credit_notes'));
     assert.ok(finance.includes('purchase-return-credit-note:'));
     assert.ok(controller.includes("'supplier_credit_note_payable_id'"));
