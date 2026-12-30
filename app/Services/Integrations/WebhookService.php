@@ -68,7 +68,15 @@ final class WebhookService
             return [$tenant, $workspace];
         }
 
-        if ($actor->disabled_at !== null) {
+        $actorQuery = DB::table('users')->where('id', $actor->getKey());
+
+        if (DB::transactionLevel() > 0) {
+            $actorQuery->lockForUpdate();
+        }
+
+        $actorRecord = $actorQuery->first(['disabled_at']);
+
+        if (! $actorRecord || $actorRecord->disabled_at !== null) {
             throw new AuthorizationException('An active account is required to manage Webhook integrations.');
         }
 
