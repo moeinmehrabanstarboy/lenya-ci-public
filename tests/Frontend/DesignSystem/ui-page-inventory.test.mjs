@@ -623,6 +623,10 @@ await test('UX131 typed browser fixtures preserve safe canonical data for all al
         growthLeads.follow_up_reminders[0].follow_up_at,
         '2026-12-29T12:00:00.000Z',
     );
+    assert.equal(
+        growthLeads.leads.data[0].next_follow_up_at,
+        '2026-12-29T12:00:00.000Z',
+    );
 });
 
 await test('UX131 contrast and keyboard-scroll fixes remain in the shared page sources', () => {
