@@ -20,7 +20,10 @@ const onboardingChecklist = read(
 );
 
 void test('dashboard widgets can be reordered with keyboard or the drag handle', () => {
-    assert.match(builder, /const moveBy = \(id: DashboardWidgetId, offset: -1 \| 1\)/);
+    assert.match(
+        builder,
+        /const moveBy = \(id: DashboardWidgetId, offset: -1 \| 1\)/,
+    );
     assert.match(builder, /onKeyDown=\{\(event\) =>/);
     assert.match(builder, /moveBy\(item\.id, -1\)/);
     assert.match(builder, /moveBy\(item\.id, 1\)/);
@@ -47,7 +50,10 @@ void test('drag feedback remains paired with a live keyboard-accessible status',
 });
 
 void test('undo and redo shortcuts remain available without an editor panel', () => {
-    assert.match(builder, /window\.addEventListener\('keydown', handleHistoryShortcut\)/);
+    assert.match(
+        builder,
+        /window\.addEventListener\('keydown', handleHistoryShortcut\)/,
+    );
     assert.match(builder, /event\.shiftKey/);
     assert.match(builder, /key === 'y'/);
     assert.match(builder, /event\.repeat/);
@@ -162,7 +168,10 @@ void test('dashboard widget width controls are translated in all supported local
 });
 
 void test('dashboard layout handles keep accessible 44px touch targets', () => {
-    assert.match(builder, /className="dashboard-layout-drag-handle min-h-11 min-w-11"/);
+    assert.match(
+        builder,
+        /className="dashboard-layout-drag-handle min-h-11 min-w-11"/,
+    );
     assert.match(
         dashboardStyles,
         /\.dashboard-layout-width-handle\s*\{[\s\S]*?width:\s*2\.75rem;[\s\S]*?height:\s*2\.75rem;[\s\S]*?min-width:\s*2\.75rem;[\s\S]*?min-height:\s*2\.75rem;/,
@@ -224,12 +233,23 @@ void test('dashboard width drag handle keeps a 44px minimum touch target on desk
     );
 });
 
-
 void test('dashboard handles reveal on desktop hover and keyboard focus', () => {
-    assert.match(dashboardStyles, /@media \(hover:\s*hover\) and \(pointer:\s*fine\)/);
-    assert.match(dashboardStyles, /\.dashboard-layout-item:hover \.dashboard-layout-drag-handle/);
-    assert.match(dashboardStyles, /\.dashboard-layout-item:hover \.dashboard-layout-visibility-handle/);
-    assert.match(dashboardStyles, /\.dashboard-layout-item:focus-within \.dashboard-layout-width-handle/);
+    assert.match(
+        dashboardStyles,
+        /@media \(hover:\s*hover\) and \(pointer:\s*fine\)/,
+    );
+    assert.match(
+        dashboardStyles,
+        /\.dashboard-layout-item:hover \.dashboard-layout-drag-handle/,
+    );
+    assert.match(
+        dashboardStyles,
+        /\.dashboard-layout-item:hover \.dashboard-layout-visibility-handle/,
+    );
+    assert.match(
+        dashboardStyles,
+        /\.dashboard-layout-item:focus-within \.dashboard-layout-width-handle/,
+    );
     assert.match(builder, /tabIndex=\{0\}/);
     assert.match(builder, /role="group"/);
 });
@@ -240,7 +260,10 @@ void test('mobile long press activates card handles without opening the editor',
     assert.match(builder, /setTouchActiveWidgetId\(id\)/);
     assert.match(builder, /handleCardPointerMove/);
     assert.match(builder, /onPointerLeave=\{handleCardPointerUp\}/);
-    assert.doesNotMatch(builder, /activation\.pointerId[\s\S]*?setPointerCapture/);
+    assert.doesNotMatch(
+        builder,
+        /activation\.pointerId[\s\S]*?setPointerCapture/,
+    );
     assert.match(dashboardStyles, /data-dashboard-layout-touch-active='true'/);
 });
 
@@ -251,7 +274,6 @@ void test('layout changes are saved automatically through the existing preferenc
     assert.match(builder, /setSavedLayout\(nextLayout\)/);
     assert.doesNotMatch(builder, /onClick=\{saveLayout\}/);
 });
-
 
 void test('reduced motion styles keep valid dashboard item selectors', () => {
     assert.match(

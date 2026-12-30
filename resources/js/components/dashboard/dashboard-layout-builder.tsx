@@ -304,7 +304,8 @@ export default function DashboardLayoutBuilder({
         };
 
         window.addEventListener('keydown', handleHistoryShortcut);
-        return () => window.removeEventListener('keydown', handleHistoryShortcut);
+        return () =>
+            window.removeEventListener('keydown', handleHistoryShortcut);
     }, [
         saving,
         undoRedo.canRedo,
@@ -753,9 +754,7 @@ export default function DashboardLayoutBuilder({
         }
     };
 
-    const handleCardPointerUp = (
-        event: ReactPointerEvent<HTMLDivElement>,
-    ) => {
+    const handleCardPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
         clearPendingTouchActivation(event.pointerId);
     };
 
@@ -873,7 +872,10 @@ export default function DashboardLayoutBuilder({
                         <details className="dashboard-layout-hidden-menu">
                             <summary>
                                 <EyeOff aria-hidden="true" className="size-4" />
-                                {translate(locale, 'dashboard.layout.hiddenWidgets')}
+                                {translate(
+                                    locale,
+                                    'dashboard.layout.hiddenWidgets',
+                                )}
                                 <span>{hiddenItems.length}</span>
                             </summary>
                             <div className="dashboard-layout-hidden-menu-list">
@@ -887,8 +889,15 @@ export default function DashboardLayoutBuilder({
                                         disabled={saving}
                                         onClick={() => toggleHidden(item.id)}
                                     >
-                                        <Eye aria-hidden="true" className="size-4" />
-                                        {translate(locale, 'dashboard.layout.show')} {item.label}
+                                        <Eye
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                        {translate(
+                                            locale,
+                                            'dashboard.layout.show',
+                                        )}{' '}
+                                        {item.label}
                                     </Button>
                                 ))}
                             </div>
@@ -937,7 +946,9 @@ export default function DashboardLayoutBuilder({
                         )}
                         aria-keyshortcuts="ArrowUp ArrowDown"
                         data-dashboard-layout-widget={item.id}
-                        data-dashboard-layout-touch-active={touchActiveWidgetId === item.id ? 'true' : 'false'}
+                        data-dashboard-layout-touch-active={
+                            touchActiveWidgetId === item.id ? 'true' : 'false'
+                        }
                         onPointerDown={(event) =>
                             handleCardPointerDown(event, item.id)
                         }
@@ -971,109 +982,109 @@ export default function DashboardLayoutBuilder({
                         }}
                     >
                         <button
-                                    type="button"
-                                    className="dashboard-layout-width-handle"
-                                    data-dashboard-layout-control=""
-                                    data-dashboard-layout-resize-handle=""
-                                    disabled={saving}
-                                    aria-pressed={item.span === 'half'}
-                                    aria-label={translate(
-                                        locale,
-                                        item.span === 'half'
-                                            ? 'dashboard.layout.setFullWidth'
-                                            : 'dashboard.layout.setHalfWidth',
-                                        { title: item.label },
-                                    )}
-                                    title={translate(
-                                        locale,
-                                        item.span === 'half'
-                                            ? 'dashboard.layout.setFullWidth'
-                                            : 'dashboard.layout.setHalfWidth',
-                                        { title: item.label },
-                                    )}
-                                    onPointerDown={(event) =>
-                                        handleWidthPointerDown(event, item.id)
-                                    }
-                                    onPointerUp={handleWidthPointerUp}
-                                    onPointerCancel={handleWidthPointerCancel}
-                                    onClick={(event) =>
-                                        handleWidthClick(event, item.id)
-                                    }
-                                >
-                                    <span
-                                        className="dashboard-layout-width-dots"
-                                        aria-hidden="true"
-                                    >
-                                        <span />
-                                        <span />
-                                    </span>
-                                </button>
-                                <button
-                                    type="button"
-                                    className="dashboard-layout-drag-handle min-h-11 min-w-11"
-                                    data-dashboard-layout-control=""
-                                    aria-keyshortcuts="ArrowUp ArrowDown"
-                                    draggable={!saving}
-                                    disabled={saving}
-                                    aria-label={translate(
-                                        locale,
-                                        'dashboard.layout.drag',
-                                        { title: item.label },
-                                    )}
-                                    onKeyDown={(event) => {
-                                        if (event.key === 'ArrowUp') {
-                                            event.preventDefault();
-                                            moveBy(item.id, -1);
-                                        } else if (event.key === 'ArrowDown') {
-                                            event.preventDefault();
-                                            moveBy(item.id, 1);
-                                        }
-                                    }}
-                                    onPointerDown={(event) =>
-                                        handleTouchDragStart(event, item.id)
-                                    }
-                                    onPointerMove={handleTouchDragMove}
-                                    onPointerUp={handleTouchDragEnd}
-                                    onPointerCancel={handleTouchDragCancel}
-                                    onDragStart={(event) =>
-                                        handleDragStart(event, item.id)
-                                    }
-                                    onDragEnd={() => {
-                                        setDraggingId(null);
-                                        setDropTargetId(null);
-                                    }}
-                                >
-                                    <span
-                                        className="dashboard-layout-drag-dots"
-                                        aria-hidden="true"
-                                    >
-                                        <span />
-                                        <span />
-                                        <span />
-                                        <span />
-                                    </span>
-                                </button>
-                                {item.canHide ? (
-                                    <button
-                                        type="button"
-                                        className="dashboard-layout-visibility-handle"
-                                        data-dashboard-layout-control=""
-                                        disabled={saving}
-                                        aria-label={translate(
-                                            locale,
-                                            'dashboard.layout.hide',
-                                            { title: item.label },
-                                        )}
-                                        title={translate(
-                                            locale,
-                                            'dashboard.layout.hide',
-                                            { title: item.label },
-                                        )}
-                                        onClick={() => toggleHidden(item.id)}
-                                    >
-                                        <EyeOff aria-hidden="true" className="size-4" />
-                                    </button>
-                                ) : null}
+                            type="button"
+                            className="dashboard-layout-width-handle"
+                            data-dashboard-layout-control=""
+                            data-dashboard-layout-resize-handle=""
+                            disabled={saving}
+                            aria-pressed={item.span === 'half'}
+                            aria-label={translate(
+                                locale,
+                                item.span === 'half'
+                                    ? 'dashboard.layout.setFullWidth'
+                                    : 'dashboard.layout.setHalfWidth',
+                                { title: item.label },
+                            )}
+                            title={translate(
+                                locale,
+                                item.span === 'half'
+                                    ? 'dashboard.layout.setFullWidth'
+                                    : 'dashboard.layout.setHalfWidth',
+                                { title: item.label },
+                            )}
+                            onPointerDown={(event) =>
+                                handleWidthPointerDown(event, item.id)
+                            }
+                            onPointerUp={handleWidthPointerUp}
+                            onPointerCancel={handleWidthPointerCancel}
+                            onClick={(event) =>
+                                handleWidthClick(event, item.id)
+                            }
+                        >
+                            <span
+                                className="dashboard-layout-width-dots"
+                                aria-hidden="true"
+                            >
+                                <span />
+                                <span />
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            className="dashboard-layout-drag-handle min-h-11 min-w-11"
+                            data-dashboard-layout-control=""
+                            aria-keyshortcuts="ArrowUp ArrowDown"
+                            draggable={!saving}
+                            disabled={saving}
+                            aria-label={translate(
+                                locale,
+                                'dashboard.layout.drag',
+                                { title: item.label },
+                            )}
+                            onKeyDown={(event) => {
+                                if (event.key === 'ArrowUp') {
+                                    event.preventDefault();
+                                    moveBy(item.id, -1);
+                                } else if (event.key === 'ArrowDown') {
+                                    event.preventDefault();
+                                    moveBy(item.id, 1);
+                                }
+                            }}
+                            onPointerDown={(event) =>
+                                handleTouchDragStart(event, item.id)
+                            }
+                            onPointerMove={handleTouchDragMove}
+                            onPointerUp={handleTouchDragEnd}
+                            onPointerCancel={handleTouchDragCancel}
+                            onDragStart={(event) =>
+                                handleDragStart(event, item.id)
+                            }
+                            onDragEnd={() => {
+                                setDraggingId(null);
+                                setDropTargetId(null);
+                            }}
+                        >
+                            <span
+                                className="dashboard-layout-drag-dots"
+                                aria-hidden="true"
+                            >
+                                <span />
+                                <span />
+                                <span />
+                                <span />
+                            </span>
+                        </button>
+                        {item.canHide ? (
+                            <button
+                                type="button"
+                                className="dashboard-layout-visibility-handle"
+                                data-dashboard-layout-control=""
+                                disabled={saving}
+                                aria-label={translate(
+                                    locale,
+                                    'dashboard.layout.hide',
+                                    { title: item.label },
+                                )}
+                                title={translate(
+                                    locale,
+                                    'dashboard.layout.hide',
+                                    { title: item.label },
+                                )}
+                                onClick={() => toggleHidden(item.id)}
+                            >
+                                <EyeOff aria-hidden="true" className="size-4" />
+                            </button>
+                        ) : null}
                         {item.content}
                     </div>
                 ))}

@@ -463,7 +463,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.customize': 'شخصی‌سازی',
         'dashboard.layout.editorHint':
             'برای جابه‌جایی، دستگیرهٔ چهار‌نقطه‌ای بالای کارت را بکشید؛ دستگیرهٔ کناری را بکشید یا انتخاب کنید تا عرض کارت تغییر کند.',
-        'dashboard.layout.touchControlsReady': 'دستگیره‌های جابه‌جایی و تغییر اندازه فعال شدند.',
+        'dashboard.layout.touchControlsReady':
+            'دستگیره‌های جابه‌جایی و تغییر اندازه فعال شدند.',
         'dashboard.layout.widgetControls': 'کنترل چیدمان کارت {title}',
         'dashboard.layout.hiddenWidgets': 'کارت‌های پنهان',
         'dashboard.layout.undo': 'واگرد',
@@ -4562,7 +4563,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.customize': 'Customize',
         'dashboard.layout.editorHint':
             'Drag the four-dot handle to move a card; drag or select its side handle to switch its width.',
-        'dashboard.layout.touchControlsReady': 'Card move and resize handles are now available.',
+        'dashboard.layout.touchControlsReady':
+            'Card move and resize handles are now available.',
         'dashboard.layout.widgetControls': 'Layout controls for {title}',
         'dashboard.layout.hiddenWidgets': 'Hidden cards',
         'dashboard.layout.undo': 'Undo',
@@ -12646,8 +12648,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.customize': 'Personnaliser',
         'dashboard.layout.editorHint':
             'Faites glisser la poignée à quatre points pour déplacer une carte ; faites glisser ou sélectionnez la poignée latérale pour changer sa largeur.',
-        'dashboard.layout.touchControlsReady': 'Les poignées de déplacement et de redimensionnement sont activées.',
-        'dashboard.layout.widgetControls': 'Commandes de disposition pour {title}',
+        'dashboard.layout.touchControlsReady':
+            'Les poignées de déplacement et de redimensionnement sont activées.',
+        'dashboard.layout.widgetControls':
+            'Commandes de disposition pour {title}',
         'dashboard.layout.hiddenWidgets': 'Cartes masquées',
         'dashboard.layout.undo': 'Annuler',
         'forms.validation.required': 'Le champ {field} est obligatoire.',
@@ -17098,8 +17102,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboard.layout.customize': 'Настроить',
         'dashboard.layout.editorHint':
             'Перетаскивайте четырехточечный маркер, чтобы переместить карточку; перетащите или выберите боковой маркер, чтобы изменить ее ширину.',
-        'dashboard.layout.touchControlsReady': 'Маркеры перемещения и изменения ширины включены.',
-        'dashboard.layout.widgetControls': 'Настройки расположения карточки «{title}»',
+        'dashboard.layout.touchControlsReady':
+            'Маркеры перемещения и изменения ширины включены.',
+        'dashboard.layout.widgetControls':
+            'Настройки расположения карточки «{title}»',
         'dashboard.layout.hiddenWidgets': 'Скрытые карточки',
         'dashboard.layout.undo': 'Отменить',
         'forms.validation.required': 'Поле «{field}» обязательно.',
