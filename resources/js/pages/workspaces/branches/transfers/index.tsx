@@ -42,6 +42,7 @@ type TransferItem = {
     source_warehouse_id: number;
     destination_warehouse_id: number;
     quantity: string;
+    traceability?: { kind: 'lot' | 'serial'; identifier: string; quantity: string }[];
     product_name?: string;
     sku?: string;
     source_warehouse_name?: string;
@@ -1814,6 +1815,20 @@ export default function BranchTransfersPage({
                                                             ({item.sku})
                                                         </span>
                                                     </dd>
+                                                    {item.traceability && item.traceability.length > 0 && (
+                                                        <dd className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                                                            {item.traceability.map((entry, traceIndex) => (
+                                                                <span key={traceIndex} className="rounded bg-muted px-2 py-1">
+                                                                    {translate(
+                                                                        locale,
+                                                                        entry.kind === 'serial'
+                                                                            ? 'branchTransferPage.scan.kind.serial'
+                                                                            : 'branchTransferPage.scan.kind.lot',
+                                                                    )}: {entry.identifier} × {entry.quantity}
+                                                                </span>
+                                                            ))}
+                                                        </dd>
+                                                    )}
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-3">
                                                     <div className="min-w-0">
@@ -1905,6 +1920,20 @@ export default function BranchTransfersPage({
                                                                 <span className="text-xs text-muted-foreground">
                                                                     ({item.sku})
                                                                 </span>
+                                                                {item.traceability && item.traceability.length > 0 && (
+                                                                    <div className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground">
+                                                                        {item.traceability.map((entry, traceIndex) => (
+                                                                            <span key={traceIndex} className="rounded bg-muted px-2 py-1">
+                                                                                {translate(
+                                                                                    locale,
+                                                                                    entry.kind === 'serial'
+                                                                                        ? 'branchTransferPage.scan.kind.serial'
+                                                                                        : 'branchTransferPage.scan.kind.lot',
+                                                                                )}: {entry.identifier} × {entry.quantity}
+                                                                            </span>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
                                                             </td>
                                                             <td className="px-3 py-2">
                                                                 {
