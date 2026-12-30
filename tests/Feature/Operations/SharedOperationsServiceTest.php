@@ -171,7 +171,8 @@ class SharedOperationsServiceTest extends TestCase
     public function test_disabled_account_cannot_read_purchase_payment_data_through_service(): void
     {
         [$owner, , $workspace] = $this->business('حساب غیرفعال پرداخت خرید');
-        $owner->forceFill(['disabled_at' => now()])->save();
+        DB::table('users')->where('id', $owner->getKey())->update(['disabled_at' => now()]);
+        $this->assertNull($owner->disabled_at, 'The fixture intentionally retains a stale purchase-payment User instance.');
 
         $this->expectException(AuthorizationException::class);
 

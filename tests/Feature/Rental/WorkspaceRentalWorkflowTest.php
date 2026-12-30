@@ -41,7 +41,8 @@ class WorkspaceRentalWorkflowTest extends TestCase
     public function test_disabled_account_cannot_create_rental_asset_through_service(): void
     {
         [$owner, , $workspace, $branch] = $this->rentalWorkspace('کاربر غیرفعال اجاره');
-        $owner->forceFill(['disabled_at' => now()])->save();
+        DB::table('users')->where('id', $owner->getKey())->update(['disabled_at' => now()]);
+        $this->assertNull($owner->disabled_at, 'The fixture intentionally retains a stale Rental User instance.');
 
         $this->expectException(AuthorizationException::class);
 

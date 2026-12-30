@@ -2411,10 +2411,6 @@ final class WorkspaceRentalService
 
     private function context(Workspace $workspace, Branch $branch, User $actor, bool $write): array
     {
-        if ($actor->disabled_at !== null) {
-            throw new AuthorizationException('An active account is required to access Rental.');
-        }
-
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
@@ -2423,6 +2419,17 @@ final class WorkspaceRentalService
             $workspaceQuery->lockForUpdate();
         }
         $lockedWorkspace = $workspaceQuery->firstOrFail();
+        $actorQuery = DB::table('users')->where('id', $actor->getKey());
+
+        if (DB::transactionLevel() > 0) {
+            $actorQuery->lockForUpdate();
+        }
+
+        $actorRecord = $actorQuery->first(['disabled_at']);
+
+        if (! $actorRecord || $actorRecord->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access Rental.');
+        }
 
         if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {
             throw new AuthorizationException('عملیات اجاره فقط در فضای کاری تجاری فعال مجاز است.');

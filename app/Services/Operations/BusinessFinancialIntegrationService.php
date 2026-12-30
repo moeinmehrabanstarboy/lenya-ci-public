@@ -30,10 +30,6 @@ class BusinessFinancialIntegrationService
      */
     private function context(int $workspaceId, User $actor, bool $write = false): array
     {
-        if ($actor->disabled_at !== null) {
-            throw new AuthorizationException('An active account is required to access purchase payments.');
-        }
-
         $tenant = $this->currentTenant->require();
         $tenantMembershipExists = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
@@ -53,6 +49,18 @@ class BusinessFinancialIntegrationService
         }
 
         $workspace = $workspaceQuery->firstOrFail();
+        $actorQuery = DB::table('users')->where('id', $actor->getKey());
+
+        if (DB::transactionLevel() > 0) {
+            $actorQuery->lockForUpdate();
+        }
+
+        $actorRecord = $actorQuery->first(['disabled_at']);
+
+        if (! $actorRecord || $actorRecord->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access purchase payments.');
+        }
+
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
         $organization = DB::table('organizations')

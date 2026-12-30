@@ -2311,10 +2311,6 @@ final class WorkspaceProcurementService
         string $permission,
         bool $write = true,
     ): array {
-        if ($actor->disabled_at !== null) {
-            throw new AuthorizationException('An active account is required to access Procurement.');
-        }
-
         $tenant = $this->currentTenant->require();
         $workspaceQuery = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
@@ -2323,6 +2319,18 @@ final class WorkspaceProcurementService
             $workspaceQuery->lockForUpdate();
         }
         $lockedWorkspace = $workspaceQuery->firstOrFail();
+        $actorQuery = DB::table('users')->where('id', $actor->getKey());
+
+        if (DB::transactionLevel() > 0) {
+            $actorQuery->lockForUpdate();
+        }
+
+        $actorRecord = $actorQuery->first(['disabled_at']);
+
+        if (! $actorRecord || $actorRecord->disabled_at !== null) {
+            throw new AuthorizationException('An active account is required to access Procurement.');
+        }
+
         abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
         $this->profileAccess->assertSupportsAnyModule($lockedWorkspace, ['operations', 'inventory']);
 
