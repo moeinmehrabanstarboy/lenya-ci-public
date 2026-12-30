@@ -642,13 +642,21 @@ void test('optional export errors never describe a missing fieldset element', ()
     assert.ok(dataExchangePage.includes('id="export-columns-error"'));
 });
 
-
 void test('the document scrollbar is theme-aware, direction-aware and reduced-motion safe', () => {
     assert.match(appCss, /@import '\.\/lenya-scrollbar\.css';/);
-    assert.match(scrollbarCss, /html,\s*body\s*\{[\s\S]*?scrollbar-width:\s*thin/);
+    assert.match(
+        scrollbarCss,
+        /html,\s*body\s*\{[\s\S]*?scrollbar-width:\s*thin/,
+    );
     assert.match(scrollbarCss, /scrollbar-color:\s*color-mix/);
-    assert.match(scrollbarCss, /html\s*\{[\s\S]*?scrollbar-gutter:\s*stable;[\s\S]*?scroll-behavior:\s*smooth;/);
-    assert.match(scrollbarCss, /html::-webkit-scrollbar-thumb[\s\S]*?background-clip:\s*padding-box/);
+    assert.match(
+        scrollbarCss,
+        /html\s*\{[\s\S]*?scrollbar-gutter:\s*stable;[\s\S]*?scroll-behavior:\s*smooth;/,
+    );
+    assert.match(
+        scrollbarCss,
+        /html::-webkit-scrollbar-thumb[\s\S]*?background-clip:\s*padding-box/,
+    );
     assert.match(scrollbarCss, /::-webkit-scrollbar-thumb:hover/);
     assert.match(scrollbarCss, /prefers-reduced-motion:\s*reduce/);
     assert.match(scrollbarCss, /scroll-behavior:\s*auto\s*!important/);
