@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\IndustryWorkflowEvent;
 use App\Models\IndustryWorkflowItem;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\IndustryWorkflows\WorkspaceIndustryWorkflowService;
@@ -2385,6 +2386,16 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             4,
             'industry-workflow.sport-evidence.booking-checked-in.0001',
         );
+        $service->create($sportWorkspace, $sportBranch, $sportOwner, [
+            'record_type' => 'attendance_entry',
+            'idempotency_key' => 'industry-workflow.sport-evidence.real-attendance.0001',
+            'details' => [
+                'booking_reference' => 'SPORT-BOOKING-001',
+                'member_reference' => 'SPORT-MEMBER-001',
+                'attendance_date' => '2027-01-20',
+                'attendance_result' => 'present',
+            ],
+        ]);
         $completedBooking = $service->transition(
             $sportWorkspace,
             $sportBranch,
@@ -3942,6 +3953,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'scheduled_at' => '2027-01-20 10:00:00',
                 'duration_minutes' => 60,
                 'booking_reference' => 'SPORT-BOOKING-001',
+                'attendance_reference' => 'SPORT-ATTENDANCE-001',
             ],
         ]);
         $booking = $service->transition($workspace, $branch, $booking, $owner, 'confirmed', 1, 'industry.sports.attendance.booking-confirmed.0001');
