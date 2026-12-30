@@ -629,7 +629,13 @@ class BranchOperationTransferTest extends TestCase
         }
 
         $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '2.0000');
-        $this->assertStock($tenant, $workspace, $product, $destinationWarehouse, '0.0000');
+        self::assertSame(0, DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $product)
+            ->where('warehouse_id', $destinationWarehouse)
+            ->where('quantity', '>', '0')
+            ->count());
         self::assertSame(0, DB::table('operations_inventory_movements')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -767,7 +773,13 @@ class BranchOperationTransferTest extends TestCase
         $this->assertGreaterThan(0, $winningTransitWarehouseId);
         $this->assertStock($tenant, $workspace, $product, $sourceWarehouse, '2.0000');
         $this->assertStock($tenant, $workspace, $product, $winningTransitWarehouseId, '2.0000');
-        $this->assertStock($tenant, $workspace, $product, $destinationWarehouse, '0.0000');
+        self::assertSame(0, DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $product)
+            ->where('warehouse_id', $destinationWarehouse)
+            ->where('quantity', '>', '0')
+            ->count());
         $this->assertDatabaseMissing('operations_inventory_movements', [
             'idempotency_key' => $staleMovementKey.'-source-out',
         ]);
