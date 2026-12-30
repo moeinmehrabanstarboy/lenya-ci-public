@@ -13,9 +13,9 @@ use App\Services\Workspaces\BranchOperationTransferService;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -182,7 +182,7 @@ class BranchOperationTransferTest extends TestCase
                 ->get(['units.identifier', 'allocations.quantity'])
                 ->map(static fn ($row): array => [
                     'identifier' => (string) $row->identifier,
-                    'quantity' => \App\Support\Operations\Decimal::add((string) $row->quantity, '0'),
+                    'quantity' => Decimal::add((string) $row->quantity, '0'),
                 ])
                 ->all();
         };
@@ -246,7 +246,7 @@ class BranchOperationTransferTest extends TestCase
             ->map(static fn ($row): array => [
                 'warehouse_id' => (int) $row->warehouse_id,
                 'identifier' => (string) $row->identifier,
-                'quantity' => \App\Support\Operations\Decimal::add((string) $row->on_hand_quantity, '0'),
+                'quantity' => Decimal::add((string) $row->on_hand_quantity, '0'),
             ])
             ->all();
 
@@ -399,7 +399,7 @@ class BranchOperationTransferTest extends TestCase
                 ->get(['units.identifier', 'allocations.quantity'])
                 ->map(static fn ($row): array => [
                     'identifier' => (string) $row->identifier,
-                    'quantity' => \App\Support\Operations\Decimal::add((string) $row->quantity, '0'),
+                    'quantity' => Decimal::add((string) $row->quantity, '0'),
                 ])
                 ->all();
         };
@@ -982,7 +982,7 @@ class BranchOperationTransferTest extends TestCase
             ->map(static fn ($row): array => [
                 'warehouse_id' => (int) $row->warehouse_id,
                 'identifier' => (string) $row->identifier,
-                'quantity' => \App\Support\Operations\Decimal::add((string) $row->quantity, '0'),
+                'quantity' => Decimal::add((string) $row->quantity, '0'),
             ])
             ->all();
 
@@ -1345,7 +1345,7 @@ class BranchOperationTransferTest extends TestCase
     ): void {
         $this->assertSame(
             $expected,
-            \App\Support\Operations\Decimal::add('0', (string) DB::table('operations_stock_balances')
+            Decimal::add('0', (string) DB::table('operations_stock_balances')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('product_id', $product)
