@@ -416,25 +416,39 @@ jobs:
           }
 
           function mergeEvolvedIndustryWorkflowMethods() {
-            const path = 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php';
-            let target = fs.readFileSync(path, 'utf8');
-            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            const targets = [
+              {
+                path: 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php',
+                methods: ['assertScheduleAvailability', 'pageData', 'transition', 'assertDeliveryTransition', 'assertOccupationalTransition'],
+              },
+              {
+                path: 'app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php',
+                methods: ['exportReport'],
+              },
+            ];
             const replaced = [];
-            for (const methodName of ['assertScheduleAvailability', 'pageData', 'transition', 'assertDeliveryTransition', 'assertOccupationalTransition']) {
-              const targetSpan = methodSpan(target, methodName);
-              const featureSpan = methodSpan(feature, methodName);
-              const featureMethod = feature.slice(featureSpan.start, featureSpan.end).trim();
-              const currentMethod = target.slice(targetSpan.start, targetSpan.end).trim();
-              if (currentMethod === featureMethod) continue;
-              target = target.slice(0, targetSpan.start) + featureMethod + '\n\n' + target.slice(targetSpan.end);
-              replaced.push(methodName);
+            for (const targetSpec of targets) {
+              const path = targetSpec.path;
+              let target = fs.readFileSync(path, 'utf8');
+              const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+              const pathReplaced = [];
+              for (const methodName of targetSpec.methods) {
+                const targetSpan = methodSpan(target, methodName);
+                const featureSpan = methodSpan(feature, methodName);
+                const featureMethod = feature.slice(featureSpan.start, featureSpan.end).trim();
+                const currentMethod = target.slice(targetSpan.start, targetSpan.end).trim();
+                if (currentMethod === featureMethod) continue;
+                target = target.slice(0, targetSpan.start) + featureMethod + '\n\n' + target.slice(targetSpan.end);
+                pathReplaced.push(methodName);
+                replaced.push(path + '::' + methodName);
+              }
+              if (pathReplaced.length > 0) {
+                fs.writeFileSync(path, target);
+                execFileSync('git', ['add', path], { stdio: 'inherit' });
+                execFileSync('php', ['-l', path], { stdio: 'inherit' });
+              }
             }
-            if (replaced.length > 0) {
-              fs.writeFileSync(path, target);
-              execFileSync('git', ['add', path], { stdio: 'inherit' });
-              execFileSync('php', ['-l', path], { stdio: 'inherit' });
-            }
-            console.log('Industry workflow evolved methods replaced: ' + (replaced.join(', ') || 'none'));
+            console.log('Industry evolved methods replaced: ' + (replaced.join(', ') || 'none'));
           }
 
           mergeEvolvedIndustryWorkflowMethods();
