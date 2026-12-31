@@ -1708,7 +1708,7 @@ jobs:
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
         run: |
-          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+          php -d memory_limit=1024M vendor/bin/phpunit \
             tests/Feature/Operations/SharedOperationsServiceTest.php
 
           php -d memory_limit=1024M vendor/bin/phpunit --debug \
