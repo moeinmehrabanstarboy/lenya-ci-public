@@ -14428,3 +14428,18 @@ NaN
 - Local tests/typecheck/build/browser remain unexecuted in this remote-only session. Do not claim full acceptance until CI and browser checks finish.
 - No route, request payload, permission, database, migration, or other business rule changed. `main` remains untouched; no merge or PR.
 - Next: review exact-head tests and MySQL results, then complete responsive/RTL and keyboard browser acceptance. Confirm the specific dashboard group layout once the user provides or identifies its containing page if it is not covered by the shared launcher.
+
+
+## Task launcher consistency and onboarding form hierarchy — 2026-12-31
+
+- Working branch: `feature/lenya-adaptive-workspace-ux`.
+- Base implementation: `c260346074e47c0dd6309d3b49108c4ea99ae203`; this change keeps the same feature branch and does not touch `development` or `main`.
+- Findings from source review: the former accordion `defaultOpen` flag was being interpreted as “open modal on first render”; generic cards only became launchers when React.Children traversal could see a native `form`; wizard `OrganizationSection` was styled like an expanded card even though it belongs inside one parent form and must stay inline.
+- Launcher sizing is now a consistent fixed 7rem row with bounded title/description lines; the outer card no longer stretches to fill the parent row. A former accordion default-open flag no longer opens a dialog on page load; only validation recovery can auto-open the focused workspace.
+- `BusinessTaskCard` now treats explicit `taskTitle` / `taskDescription` as launcher intent for forms encapsulated in child components. `BusinessTaskSection` is explicitly a task launcher, while regular display-only Cards keep their non-interactive presentation.
+- Converted `OrganizationSection` to a lightweight semantic inline form section with a subtle divider, not a large non-interactive card. Removed stale `defaultOpen` attributes from workspace creation. This keeps all inputs inside the original parent `form` and avoids portalling form fields out of it.
+- Tests updated: `tests/Frontend/DesignSystem/task-disclosure.test.mjs` covers fixed dimensions, no initial modal, explicit nested-form intent, persistent dialog mount, reduced motion and validation recovery. `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs` confirms onboarding sections stay inline and visually distinct.
+- CI observations before this commit: exact implementation head `8a6f4c4abd173a2e495fcb5db09810152b612f24` had a successful security audit. Its full SQLite PHPUnit run failed one existing time-sensitive payroll-contract test with the validation message “تاریخ اثر اصلاح قرارداد باید بعد از تاریخ امروز سازمان باشد”; that failure is outside the UI files changed here. The prior MySQL run was still executing its Laravel suite at the last poll. New exact-head CI for `c260346074e47c0dd6309d3b49108c4ea99ae203`: tests run `53047486254` in progress, MySQL run `53047486259` pending, security run `53047486265` in progress.
+- Local Node/typecheck/build/browser execution is still unavailable in this session. No visual browser acceptance is claimed.
+- No routes, payloads, permissions, migrations, database data or external integrations changed. No PR or merge was created; `main` remains untouched.
+- Next: confirm latest CI, then recheck local browser rendering at desktop/mobile widths; the workspace onboarding flow, branch create form and financial-account create form need separate keyboard/focus and validation passes.

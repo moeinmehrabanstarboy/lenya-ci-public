@@ -593,7 +593,6 @@ export default function CreateBusinessWorkspace() {
                         {activeStep === 0 && (
                             <OrganizationSection
                                 title="اطلاعات پایه فضای کاری"
-                                defaultOpen
                                 description="با جست‌وجو یا انتخاب دسته، نزدیک‌ترین نوع فعالیت را پیدا کنید."
                             >
                                 {selectedProfile ? (
@@ -908,7 +907,6 @@ export default function CreateBusinessWorkspace() {
                         {activeStep === 1 && (
                             <OrganizationSection
                                 title="اطلاعات هویتی سازمان"
-                                defaultOpen
                                 description="مشخصات عمومی و حقوقی سازمان را ثبت کنید."
                             >
                                 <FieldRow>
@@ -1318,7 +1316,6 @@ export default function CreateBusinessWorkspace() {
                         {activeStep === 3 && (
                             <OrganizationSection
                                 title="بازبینی نهایی"
-                                defaultOpen
                                 description="پیش از ثبت، خلاصه اطلاعات را بررسی کنید. با انتخاب بازگشت می‌توانید هر بخش را اصلاح کنید."
                             >
                                 <dl className="workspace-onboarding-review grid gap-3 sm:grid-cols-2">
