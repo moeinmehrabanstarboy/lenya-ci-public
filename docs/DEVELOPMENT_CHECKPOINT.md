@@ -14073,3 +14073,15 @@ NaN
 - Dashboard shader is page-scoped again. Full-viewport coverage is deferred until the app shell can be changed with passing browser and build evidence.
 - Focused source test was rewritten for the restored structure and formatted. Oxfmt workflow `52980747481` and security audit `52980747485` passed. Full tests, type-check, Vite build and WAMP/browser visual verification are still pending; no claim is made that the local page has been visually confirmed.
 - Latest code HEAD: `7eafeec5e8d8a740ba94bfde66ed7308af16e854`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Public home page — CSS loading investigation (2026-12-31)
+
+- User reports that `http://127.0.0.1:8000/` renders HTML without styling.
+- Confirmed the root route is `LandingController` and renders `landing.index` through `resources/views/layouts/landing.blade.php`; it does not use the authenticated Inertia `app.blade.php` layout.
+- The landing layout still declares Vite entries for `resources/css/app.css`, `resources/css/landing.css`, and `resources/css/landing-experience.css`, plus the two landing JavaScript entrypoints. `resources/css/app.css` still imports Tailwind and the app-wide design/Liquid Glass styles.
+- `vite.config.ts` includes all of these entries; package scripts are `vp dev` and `vp build`. `public/hot` and `public/build` are gitignored generated local artifacts, so their current WAMP state cannot be determined from GitHub.
+- Latest source-code workflows: frontend-format `52980917879` and security audit `52980918018` succeeded. Tests workflow `52980917919` completed with 965/1018 frontend contracts passing and 53 failing; Laravel SQLite tests, receipt-integrity tests, workflow regressions and migration rollback/reapply passed in the same quality job. The frontend contract step prevented the production build from running. UX131 browser workflow `52980917890` timed out after 720 seconds while mounting 131 page components; it did not report a CSS-fetch failure. These failures do not establish the cause of the local WAMP rendering symptom.
+- No application source changes were made for this investigation. Local visual verification remains blocked because this session cannot inspect the user's localhost or generated `public/hot` / `public/build` files.
+- Next diagnostic: inspect whether `public/hot` exists and whether its Vite URL serves `resources/css/app.css`; otherwise inspect `public/build/manifest.json` and test the exact CSS URLs emitted by `http://127.0.0.1:8000/`. Do not change CSS source until the asset response identifies the failure.
+- Verified pre-checkpoint-update HEAD: `development` `e789f3ea75e04abec4bdda129b9acbee589ca25a`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
