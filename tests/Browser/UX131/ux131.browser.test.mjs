@@ -1068,7 +1068,8 @@ void it(
                             'wcag22aa',
                         ])
                         .analyze();
-                    pageRecord.axe.desktop_ltr_dark = axeSummary(desktopLtrDarkAxe);
+                    pageRecord.axe.desktop_ltr_dark =
+                        axeSummary(desktopLtrDarkAxe);
 
                     pageRecord.keyboard = await collectKeyboardEvidence();
 
@@ -1135,7 +1136,8 @@ void it(
                             'wcag22aa',
                         ])
                         .analyze();
-                    pageRecord.axe.mobile_rtl_light = axeSummary(mobileRtlLightAxe);
+                    pageRecord.axe.mobile_rtl_light =
+                        axeSummary(mobileRtlLightAxe);
 
                     await page.setViewportSize({
                         width: 768,
@@ -1155,7 +1157,8 @@ void it(
                             'wcag22aa',
                         ])
                         .analyze();
-                    pageRecord.axe.tablet_rtl_light = axeSummary(tabletRtlLightAxe);
+                    pageRecord.axe.tablet_rtl_light =
+                        axeSummary(tabletRtlLightAxe);
 
                     if (pagePath === 'resources/js/pages/dashboard.tsx') {
                         pageRecord.activity_calendar_keyboard =

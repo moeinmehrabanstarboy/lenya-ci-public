@@ -418,7 +418,9 @@ void test('top navbar brand and profile controls expose the Lenya identity and a
         appLogo,
         /className="lenya-app-logo-subtitle">\s*WORKSPACE OS\s*</,
     );
-    assert.ok(appLogo.includes('<span className="sr-only">LENYA WORKSPACE OS</span>'));
+    assert.ok(
+        appLogo.includes('<span className="sr-only">LENYA WORKSPACE OS</span>'),
+    );
     assert.doesNotMatch(appLogo, /usePage|\{name\}/);
     assert.match(topNavigation, /href="\/dashboard"/);
     assert.match(
@@ -435,6 +437,9 @@ void test('top navbar brand and profile controls expose the Lenya identity and a
     assert.doesNotMatch(profileTrigger, /ChevronsUpDown/);
     assert.ok(profileTrigger.includes('className="lenya-nav-user-label"'));
     assert.match(userInfo, /AvatarFallback className="rounded-full/);
-    assert.match(navigationCss, /\.lenya-nav-user > \.grid\s*\{\s*display:\s*none/);
+    assert.match(
+        navigationCss,
+        /\.lenya-nav-user > \.grid\s*\{\s*display:\s*none/,
+    );
     assert.match(navigationCss, /\.lenya-nav-user-label\s*\{/);
 });

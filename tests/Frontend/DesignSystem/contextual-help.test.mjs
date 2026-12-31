@@ -1892,7 +1892,9 @@ void test('every route-aware contextual Spotlight target has a real JSX anchor',
             }
 
             const hasDynamicAnchor =
-                /(?:data-lenya-tour-target|dataTourTarget|tourTarget)\s*=\s*\{/.test(source);
+                /(?:data-lenya-tour-target|dataTourTarget|tourTarget)\s*=\s*\{/.test(
+                    source,
+                );
 
             if (
                 hasDynamicAnchor &&
@@ -3541,10 +3543,7 @@ void test('branch pages expose targets for contextual workspace spotlights', () 
         /<section[^>]*data-lenya-tour-target="workspace-list"/,
     );
 
-    assert.match(
-        branchMembersPage,
-        /dataTourTarget="workspace-overview"/,
-    );
+    assert.match(branchMembersPage, /dataTourTarget="workspace-overview"/);
     assert.match(
         branchMembersPage,
         /<form[^>]*data-lenya-tour-target="workspace-actions"/,
