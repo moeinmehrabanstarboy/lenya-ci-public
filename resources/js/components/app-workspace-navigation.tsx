@@ -911,6 +911,7 @@ export function AppWorkspaceNavigation({
                                 type="button"
                                 className="lenya-workspace-nav-group-trigger"
                                 onClick={() => toggleGroup(group.id)}
+                                aria-label={collapsed ? group.title : undefined}
                                 aria-expanded={expanded}
                                 aria-controls={panelId}
                                 aria-current={
@@ -924,11 +925,12 @@ export function AppWorkspaceNavigation({
                                         <GroupIcon aria-hidden="true" />
                                     </span>
                                 )}
-                                {!collapsed && (
-                                    <span className="lenya-workspace-nav-group-label">
-                                        <strong>{group.title}</strong>
-                                    </span>
-                                )}
+                                <span
+                                    className="lenya-workspace-nav-group-label"
+                                    aria-hidden={collapsed}
+                                >
+                                    <strong>{group.title}</strong>
+                                </span>
                                 {!collapsed && (
                                     <ChevronDown
                                         aria-hidden="true"
@@ -972,11 +974,12 @@ export function AppWorkspaceNavigation({
                                                         aria-hidden="true"
                                                         className="lenya-workspace-nav-item-icon"
                                                     />
-                                                    {!collapsed && (
-                                                        <span>
-                                                            {item.title}
-                                                        </span>
-                                                    )}
+                                                    <span
+                                                        className="lenya-workspace-nav-item-label"
+                                                        aria-hidden={collapsed}
+                                                    >
+                                                        {item.title}
+                                                    </span>
                                                 </button>
                                             );
                                         }
@@ -1007,11 +1010,12 @@ export function AppWorkspaceNavigation({
                                                     aria-hidden="true"
                                                     className="lenya-workspace-nav-item-icon"
                                                 />
-                                                {!collapsed && (
-                                                    <span className="lenya-workspace-nav-item-label">
-                                                        {item.title}
-                                                    </span>
-                                                )}
+                                                <span
+                                                    className="lenya-workspace-nav-item-label"
+                                                    aria-hidden={collapsed}
+                                                >
+                                                    {item.title}
+                                                </span>
                                                 {!collapsed && active && (
                                                     <span className="lenya-workspace-nav-item-current">
                                                         {translate(
