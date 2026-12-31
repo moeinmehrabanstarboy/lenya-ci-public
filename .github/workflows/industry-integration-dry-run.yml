@@ -1639,6 +1639,14 @@ jobs:
                 path: 'tests/Feature/DataExchange/DataExchangeWorkflowTest.php',
                 methods: ['test_branch_scoped_inventory_balance_movement_and_event_exports_preserve_privacy'],
               },
+              {
+                path: 'tests/Feature/Workspaces/BranchMembershipTest.php',
+                methods: [
+                  'test_disabled_tenant_member_cannot_be_added_to_a_branch',
+                  'test_disabled_branch_member_cannot_be_reactivated',
+                  'test_disabled_branch_member_cannot_be_transferred_to_another_branch',
+                ],
+              },
             ];
 
             for (const group of methodGroups) {
