@@ -679,12 +679,12 @@ void test('workspace profile contains brand and industry management instead of s
     );
     assert.ok(
         workspaceProfilePage.includes(
-            'href={`\/workspaces/${workspace.id}/branding`}',
+            'href={`/workspaces/${workspace.id}/branding`}',
         ),
     );
     assert.ok(
         workspaceProfilePage.includes(
-            'href={`\/workspaces/${workspace.id}/industry-pack`}',
+            'href={`/workspaces/${workspace.id}/industry-pack`}',
         ),
     );
     assert.doesNotMatch(workspaceNavigation, /\/industry-pack|\/branding/);
