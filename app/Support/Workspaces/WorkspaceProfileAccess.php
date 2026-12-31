@@ -110,12 +110,9 @@ final class WorkspaceProfileAccess
         bool $requireActiveInstallation,
     ): void
     {
-        fwrite(STDERR, '[profile-access] start '.$module.PHP_EOL);
         $profile = $this->profile($workspace);
-        fwrite(STDERR, '[profile-access] profile '.$module.' '.$profile['id'].PHP_EOL);
 
         $manifest = $this->industryPacks->forProfile((string) $profile['id']);
-        fwrite(STDERR, '[profile-access] manifest '.$module.PHP_EOL);
         $manifestModules = [
             ...$manifest->requiredModules(),
             ...($manifest->toArray()['optional_modules'] ?? []),
