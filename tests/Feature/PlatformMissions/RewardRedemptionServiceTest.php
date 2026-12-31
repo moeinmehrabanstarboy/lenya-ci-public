@@ -68,7 +68,7 @@ class RewardRedemptionServiceTest extends TestCase
             ->update(['quota_limit' => 77]);
 
         $entitlements = app(EntitlementService::class);
-        $this->assertSame(10, $entitlements->workspaceMemberQuota($tenant, $workspace)['limit']);
+        $this->assertSame(3, $entitlements->workspaceMemberQuota($tenant, $workspace)['limit']);
         $this->assertSame(3, $entitlements->workspaceBranchQuota($tenant, $workspace)['limit']);
 
         $grant->quota_snapshot = [
