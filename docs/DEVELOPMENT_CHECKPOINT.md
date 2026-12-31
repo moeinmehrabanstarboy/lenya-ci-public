@@ -13952,3 +13952,17 @@ NaN
 - Post-merge Actions for exact merge SHA `58a57911eaf9ee2a48c818ac841ee224689ce333` are queued/pending at checkpoint time: Tests `52941062238`, MySQL `52941062079`, UX131 `52941062030`, Security `52941061984`, Settings `52941062007`, Workspace `52941062001`, and frontend format `52941062009`. Do not claim post-merge validation complete until these finish.
 - Next: poll exact merge-SHA Actions, repair genuine Liquid Glass/merge-introduced regressions on `development`, rerun affected validations, and update this checkpoint. No additional promotion to `main` is authorized.
 
+
+
+## Dashboard Paper Mesh Gradient — implementation on development (2026-12-31)
+
+- Work branch: \`development\`; code commit: \`1dc81babe2b0473856c17e112a01ea69997a4c0c\`.
+- Added \`@paper-design/shaders-react\` pinned to \`0.0.78\` and the matching \`@paper-design/shaders\` package in \`package-lock.json\`. The upstream project recommends pinning shader versions because breaking changes may ship within 0.0.x releases.
+- Added a lazy-loaded Paper \`MeshGradient\` behind the dashboard-only \`.dashboard-experience\` root. It follows the root \`.dark\` class, uses separate light/dark palettes, stops animation for \`prefers-reduced-motion\`, and caps the render pixel count.
+- Kept the shader decorative (\`aria-hidden\`, no pointer events); added a CSS gradient fallback for pre-mount/loading and a subdued wash to protect Liquid Glass readability.
+- Added \`tests/Frontend/Dashboard/mesh-gradient-background.test.mjs\` to \`test:frontend:contracts\`; checks mounting scope, appearance sync, reduced-motion/performance controls, and package-lock consistency.
+- Changed files: \`resources/js/components/dashboard/mesh-gradient-background.tsx\` (new), \`resources/js/pages/dashboard.tsx\`, \`resources/css/liquid-glass-dashboard.css\`, \`package.json\`, \`package-lock.json\`, and the focused dashboard contract test.
+- Exact code-commit Actions at checkpoint time: tests \`52944608411\` queued; frontend format \`52944608357\` pending and \`52944608361\` queued; dashboard navigation \`52944608497\` queued; security \`52944608420\` queued; UX131 \`52944608604\` queued; scanner browser \`52944608396\` in progress; workspace browser \`52944608384\` in progress; settings browser \`52944608522\` in progress; other unrelated validation workflows queued. No CI pass/failure is claimed yet. Combined commit status returned no status contexts.
+- No local WAMP build or test run was performed in this GitHub editing session. After pulling, run \`npm ci\`, \`npm run test:frontend:contracts\`, \`npm run types:check\`, and \`npm run build\` on the local machine.
+- \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\`; it was not modified.
+- Next: inspect exact-commit CI results, fix only confirmed regressions on \`development\`, and then sync the local WAMP checkout for visual testing.
