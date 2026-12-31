@@ -14507,3 +14507,12 @@ NaN
 - Validation before this change: exact source HEAD `551f7167dd0a61af959b7130d0d097ad230f4c0f` had a successful security audit; tests and Operations MySQL were still in progress. New exact-head CI and local browser/build verification must be checked before claiming full validation.
 - No business logic, routes, permissions, APIs, database schemas/data, or migrations changed. No merge, PR, rebase, or cherry-pick was performed. `development` and `main` were not modified.
 - Next: verify exact-head GitHub Actions and run the focused frontend test, TypeScript/build, and browser checks at desktop, collapsed-sidebar, RTL/LTR, tablet, and mobile widths.
+
+
+### CI and source-validation handoff — 2026-12-31
+
+- Final application/test source commit: `60bc6dfcd79b3c82f58611d7cf83f33aca222498`; subsequent change was documentation-only.
+- Remote source-contract inspection checked 27 focused assertions covering non-modal interaction, launcher semantics, persistent mount, RTL propagation, Dialog overlay defaults, responsive desktop geometry, expanded/collapsed sidebar offsets, mobile dock clearance, reduced motion, and inline onboarding form boundaries: 27/27 matched.
+- Exact source-commit GitHub Actions: security audit run `53050617023` completed successfully; tests run `53050617049` remained pending with no jobs reported; Operations MySQL run `53050617030` remained in progress in its `mysql` job. Do not describe the complete test or MySQL suite as passing.
+- A full local Node test invocation, TypeScript check, Vite build, and real browser/visual validation were not available from this remote-only session. Desktop, collapsed-sidebar, RTL/LTR, tablet, and mobile acceptance still needs confirmation in the local WAMP browser.
+- No further application changes were made after the validated source commit. `development` and `main` remain unchanged; there is no PR or merge.
