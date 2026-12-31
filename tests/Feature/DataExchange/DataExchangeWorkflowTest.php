@@ -62,13 +62,16 @@ final class DataExchangeWorkflowTest extends TestCase
             $key,
         );
     }
-
     public function test_disabled_account_cannot_upload_import_through_service(): void
     {
+        fwrite(STDERR, "DATA_IMPORT_DIAG_SETUP_BEFORE\n");
         [$owner, , $workspace] = $this->business('Disabled Import owner');
+        fwrite(STDERR, "DATA_IMPORT_DIAG_SETUP_AFTER\n");
         $owner->forceFill(['disabled_at' => now()])->save();
+        fwrite(STDERR, "DATA_IMPORT_DIAG_DISABLED_SAVED\n");
 
         $this->expectException(AuthorizationException::class);
+        fwrite(STDERR, "DATA_IMPORT_DIAG_UPLOAD_BEFORE\n");
 
         app(DataImportService::class)->upload(
             (int) $workspace->getKey(),
@@ -81,7 +84,6 @@ final class DataExchangeWorkflowTest extends TestCase
             'disabled-import-owner-upload-0001',
         );
     }
-
     public function test_disabled_account_cannot_create_export_through_service(): void
     {
         [$owner, , $workspace] = $this->business('Disabled Export owner');
