@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -13703,7 +13704,33 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
             'updated_at' => now(),
         ]);
 
-        $allocationQuantity = str_starts_with($quantity, '-') ? substr($quantity, 1) : $quantity;
+        $isOutbound = str_starts_with($quantity, '-');
+        $allocationQuantity = $isOutbound ? substr($quantity, 1) : $quantity;
+
+        if (Schema::hasTable('operations_inventory_traceability_events')) {
+            DB::table('operations_inventory_traceability_events')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'traceability_unit_id' => $traceabilityUnitId,
+                'inventory_movement_id' => $movementId,
+                'event_type' => $isOutbound ? 'adjustment_out' : 'receipt',
+                'quantity' => $allocationQuantity,
+                'from_warehouse_id' => $isOutbound ? $warehouseId : null,
+                'to_warehouse_id' => $isOutbound ? null : $warehouseId,
+                'source_type' => 'industry_test',
+                'source_id' => null,
+                'source_item_id' => null,
+                'reverses_event_id' => null,
+                'idempotency_key' => hash('sha256', 'industry-traceability-event:'.$idempotencyKey),
+                'created_by' => $actor->getKey(),
+                'occurred_at' => now(),
+                'created_at' => now(),
+            ]);
+
+            return;
+        }
+
+        // Compatibility for legacy test schemas that still expose the allocation table.
         DB::table('operations_inventory_movement_traceability')->insert([
             'tenant_id' => $tenantId,
             'workspace_id' => $workspaceId,
