@@ -230,7 +230,7 @@ export function SectionCard({
     className?: string;
 }) {
     return (
-        <Card className={className ? `min-w-0 ${className}` : "min-w-0"}>
+        <Card className={className ? `min-w-0 ${className}` : 'min-w-0'}>
             <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
                 <div>
                     <CardTitle className="text-base">{title}</CardTitle>
