@@ -56,17 +56,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     public function test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
-        fwrite(STDERR, "WFDBG 01 fixture complete\n");
+        $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
+        fwrite(STDERR, "WFDBG 01a entry URL resolved: ".$entryUrl."\n");
 
-
-        fwrite(STDERR, "WFDBG 01a before entry request\n");
-        $this->actingAs($owner)
+        $entryResponse = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('workspaces.industry-workflows.entry', $workspace))
-            ->assertRedirect(route('workspaces.industry-workflows.show', [
-                'workspace' => $workspace->getKey(),
-                'branch' => $branch->getKey(),
-            ]));
+            ->get($entryUrl);
+        fwrite(STDERR, "WFDBG 01b entry request completed: ".$entryResponse->getStatusCode()."\n");
+        $entryResponse->assertRedirect(route('workspaces.industry-workflows.show', [
+            'workspace' => $workspace->getKey(),
+            'branch' => $branch->getKey(),
+        ]));
 
         fwrite(STDERR, "WFDBG 01b entry request completed\n");
         $this->actingAs($owner)
