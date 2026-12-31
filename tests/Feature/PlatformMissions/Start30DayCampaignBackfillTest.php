@@ -327,4 +327,69 @@ final class Start30DayCampaignBackfillTest extends TestCase
                 ->count('activity_date'),
         );
     }
+
+    public function test_backfill_resume_cursor_respects_source_ownership_and_skips_disabled_users(): void
+    {
+        $firstUser = User::factory()->unverified()->create([
+            'name' => 'First legacy account',
+        ]);
+        $qrOwner = User::factory()->unverified()->create([
+            'name' => 'QR owner account',
+        ]);
+        $disabledUser = User::factory()->unverified()->create([
+            'name' => 'Disabled legacy account',
+        ]);
+        $disabledUser->forceFill(['disabled_at' => now()])->save();
+
+        $createdAt = CarbonImmutable::parse('2026-12-12 10:00:00', 'Asia/Tehran')->utc();
+        foreach ([$qrOwner, $disabledUser] as $owner) {
+            DB::table('lenya_club_qr_codes')->insert([
+                'user_id' => $owner->getKey(),
+                'title' => 'Legacy owned QR',
+                'payload' => 'https://example.test/legacy/'.$owner->getKey(),
+                'foreground_color' => '#172554',
+                'background_color' => '#FFFFFF',
+                'image_size' => 512,
+                'created_at' => $createdAt,
+                'updated_at' => $createdAt,
+            ]);
+        }
+
+        $qrMission = PlatformMission::query()
+            ->where('code', 'start-30d-qr')
+            ->firstOrFail();
+        $points = app(PointsLedgerService::class);
+
+        $this->artisan('platform-missions:backfill-start-30d --limit=1')
+            ->assertExitCode(0);
+
+        $this->assertSame(0, $points->balance($firstUser));
+        $this->assertSame(0, $points->balance($qrOwner));
+        $this->assertDatabaseMissing('user_mission_progress', [
+            'user_id' => $firstUser->getKey(),
+            'platform_mission_id' => $qrMission->getKey(),
+        ]);
+
+        $this->artisan('platform-missions:backfill-start-30d --after='.$firstUser->getKey().' --limit=1')
+            ->assertExitCode(0);
+
+        $this->assertSame((int) $qrMission->points_reward, $points->balance($qrOwner));
+        $this->assertSame(0, $points->balance($disabledUser));
+        $this->assertDatabaseHas('user_mission_progress', [
+            'user_id' => $qrOwner->getKey(),
+            'platform_mission_id' => $qrMission->getKey(),
+            'status' => 'completed',
+        ]);
+        $this->assertDatabaseMissing('user_mission_progress', [
+            'user_id' => $disabledUser->getKey(),
+            'platform_mission_id' => $qrMission->getKey(),
+        ]);
+
+        $this->artisan('platform-missions:backfill-start-30d --after='.$qrOwner->getKey().' --limit=10')
+            ->assertExitCode(0);
+
+        $this->assertSame(0, $points->balance($disabledUser));
+        $this->assertDatabaseCount('user_points_ledger', 1);
+        $this->assertDatabaseCount('platform_mission_activity_days', 1);
+    }
 }
