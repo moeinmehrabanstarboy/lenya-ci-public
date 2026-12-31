@@ -740,10 +740,10 @@
         center,
         center top,
         center;
-    background-repeat: no-repeat, repeat-y, no-repeat;
+    background-repeat: no-repeat, no-repeat, no-repeat;
     background-size:
         100% 100%,
-        100% 680px,
+        100% 100%,
         100% 100%;
     content: '';
     opacity: 0.58;
@@ -1131,6 +1131,30 @@
 }
 
 @supports not (backdrop-filter: blur(1px)) {
+    .lenya-workspace-sidebar {
+        background: var(--lenya-color-surface);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .lenya-workspace-context,
+    .lenya-workspace-command-trigger,
+    .lenya-workspace-sidebar-footer {
+        border-color: var(--lenya-color-border);
+        background: var(--lenya-color-surface-secondary);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .lenya-workspace-nav-item.is-active,
+    .lenya-workspace-nav-item[aria-current='page'] {
+        border-color: var(--lenya-color-border);
+        background: var(--lenya-color-interactive-soft);
+        color: var(--lenya-color-content);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
     .lenya-workspace-sidebar::before {
         opacity: 0.12;
     }

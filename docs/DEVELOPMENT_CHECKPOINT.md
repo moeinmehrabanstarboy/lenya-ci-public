@@ -14182,3 +14182,12 @@ NaN
 - Workspace navigation records usage when a pinned shortcut is clicked, while the regular navigation handler only gates branch setup and does not record usage. Replaced the broad “no usage recorder anywhere” assertion with handler-scoped assertions that preserve this distinction.
 - No navigation source or runtime behavior was changed. Only tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs and this checkpoint are updated.
 - Re-run focused contract through the branch Liquid Glass validation pipeline and confirm exact-head tests, TypeScript and build.
+
+
+## Sidebar fallback and wave continuity correction — 2026-12-31
+
+- Final CSS cascade review identified that the earlier generic no-backdrop-filter fallback was superseded by the later, more specific reference treatment. Added explicit late fallback declarations for the rail, workspace/search/footer surfaces and selected destination, including removal of backdrop-filter.
+- Made the SVG wave relief scale once over the sidebar viewport instead of repeating a fixed-height tile, avoiding visible joins in tall/scrollable sidebars.
+- Extended the focused frontend contract to guard the concrete fallback surface and active-row declarations.
+- Changed files: resources/css/app-workspace-sidebar-glass.css, tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs, and this checkpoint. Runtime navigation remains unchanged.
+- Revalidate formatter, focused contract, TypeScript, full frontend contracts, production build, SQLite and MySQL on the next exact head. Local browser/WAMP visual check is still outstanding.

@@ -613,7 +613,11 @@ void test(
         );
         assert.match(
             workspaceSidebarGlassCss,
-            /@supports not \(backdrop-filter:\s*blur\(1px\)\)/,
+            /@supports not \(backdrop-filter:\s*blur\(1px\)\)\s*\{[\s\S]*?\.lenya-workspace-sidebar\s*\{[^}]*background:\s*var\(--lenya-color-surface\)/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /\.lenya-workspace-nav-item\.is-active,[\s\S]*?background:\s*var\(--lenya-color-interactive-soft\)/,
         );
     },
 );
