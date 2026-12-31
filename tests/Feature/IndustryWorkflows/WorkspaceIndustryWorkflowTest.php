@@ -1779,13 +1779,22 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         fwrite(STDERR, "INDUSTRY_DIAG_RUN_TRANSITION_AFTER\n");
 
+        fwrite(STDERR, "INDUSTRY_DIAG_AUTH_CSV_GET_BEFORE\n");
         $authorizedWorkflowCsv = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.industry-workflows.reports.export', [
                 'workspace' => $workspace->getKey(),
                 'branch' => $branch->getKey(),
             ]));
+        fwrite(STDERR, "INDUSTRY_DIAG_AUTH_CSV_GET_AFTER\n");
         $authorizedWorkflowCsv->assertOk();
+        fwrite(STDERR, "INDUSTRY_DIAG_AUTH_CSV_ASSERT_OK\n");
+        $this->assertStringContainsString(
+            'ORDER-STORE-PERMISSION-001',
+            $authorizedWorkflowCsv->streamedContent(),
+        );
+        fwrite(STDERR, "INDUSTRY_DIAG_AUTH_CSV_STREAMED\n");
+        /* TEMP-INDUSTRY-DIAG-STREAMED-CONTENT-CHECK */
         $this->assertStringContainsString(
             'ORDER-STORE-PERMISSION-001',
             $authorizedWorkflowCsv->streamedContent(),
