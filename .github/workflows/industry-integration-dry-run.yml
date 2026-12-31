@@ -595,6 +595,11 @@ jobs:
           function mergeDataExchangeImportsLazily() {
             const registryPath = 'app/Services/DataExchange/ImportAdapterRegistry.php';
             let registry = fs.readFileSync(registryPath, 'utf8');
+            const exceptionImportAnchor = String.raw`use Illuminate\\Validation\\ValidationException;`;
+            if (!registry.includes(exceptionImportAnchor)) {
+              throw new Error('ImportAdapterRegistry ValidationException import anchor is missing.');
+            }
+            registry = registry.replace(exceptionImportAnchor, exceptionImportAnchor + '\\nuse UnexpectedValueException;');
             const classMarker = 'final class ImportAdapterRegistry\n{\n';
             if (registry.split(classMarker).length - 1 !== 1) {
               throw new Error('ImportAdapterRegistry class declaration is not unique.');
@@ -624,7 +629,7 @@ jobs:
               '',
               '        $adapter = $candidate instanceof \Closure ? $candidate() : $candidate;',
               '        if (! ($adapter instanceof ImportAdapter)) {',
-              "            throw new \UnexpectedValueException(sprintf('Import adapter factory at index %s returned %s (candidate: %s); expected %s.', (string) $index, get_debug_type($adapter), get_debug_type($candidate), ImportAdapter::class));",
+              "            throw new UnexpectedValueException(sprintf('Import adapter factory at index %s returned %s (candidate: %s); expected %s.', (string) $index, get_debug_type($adapter), get_debug_type($candidate), ImportAdapter::class));",
               '        }',
               '',
               '        return $this->resolvedAdapters[$index] = $adapter;',
@@ -1009,6 +1014,21 @@ jobs:
           }
 
           mergeDisabledBranchMembershipGuards();
+
+          function mergeProcurementDecisionRetries() {
+            const path = 'app/Services/Procurement/WorkspaceProcurementService.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            const span = methodSpan(feature, 'decide');
+            const replacement = feature.slice(span.start, span.end);
+            target = replacePhpMethod(target, 'decide', replacement);
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Procurement approval decision idempotency merged from the feature service method.');
+          }
+
+          mergeProcurementDecisionRetries();
 
           function mergeFeatureWorkflowCatalog() {
             const path = 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php';
