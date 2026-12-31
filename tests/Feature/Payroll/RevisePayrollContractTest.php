@@ -31,7 +31,7 @@ class RevisePayrollContractTest extends TestCase
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll cost center revision');
         app(CurrentTenant::class)->set($tenant);
         $effectiveOn = now('UTC')->addDays(2)->toDateString();
-        $previousEndsOn = \\Carbon\\CarbonImmutable::parse($effectiveOn, 'UTC')->subDay()->toDateString();
+        $previousEndsOn = \Carbon\CarbonImmutable::parse($effectiveOn, 'UTC')->subDay()->toDateString();
 
         $employee = app(CreatePayrollEmployee::class)->execute($workspace, $owner, [
             'employee_code' => 'EMP-COST-REV-001',
