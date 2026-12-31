@@ -1235,7 +1235,7 @@ jobs:
                 '    }',
                 '};',
                 '',
-              ].join('\\n');
+              ].join('\n');
               fs.writeFileSync(productPolicyMigrationPath, productPolicyMigration);
               execFileSync('git', ['add', productPolicyMigrationPath], { stdio: 'inherit' });
               execFileSync('php', ['-l', productPolicyMigrationPath], { stdio: 'inherit' });
@@ -1250,19 +1250,19 @@ jobs:
                 ['show', featureRef + ':' + legacyReservationMigrationPath],
                 { encoding: 'utf8' }
               );
-              const classAnchor = 'return new class extends Migration\\n{\\n';
+              const classAnchor = 'return new class extends Migration\n{\n';
               if (reservationMigration.split(classAnchor).length - 1 !== 1) {
                 throw new Error('Manual reservation traceability migration class anchor is not unique.');
               }
               reservationMigration = reservationMigration.replace(
                 classAnchor,
-                classAnchor + "    private const TRACEABILITY_SCOPE_INDEX = 'ops_trace_units_workspace_id_unique';\\n\\n"
+                classAnchor + "    private const TRACEABILITY_SCOPE_INDEX = 'ops_trace_units_workspace_id_unique';\n\n"
               );
               const upAnchor = [
                 '        // CREATE TABLE is atomic on the supported databases. If a previous',
                 '        // attempt completed it but failed while creating a trigger, keep the',
                 '        // immutable allocation records and only repair the trigger pair.',
-              ].join('\\n');
+              ].join('\n');
               if (reservationMigration.split(upAnchor).length - 1 !== 1) {
                 throw new Error('Manual reservation traceability migration up anchor is not unique.');
               }
@@ -1273,7 +1273,7 @@ jobs:
                 '            });',
                 '        }',
                 '',
-              ].join('\\n');
+              ].join('\n');
               reservationMigration = reservationMigration.replace(upAnchor, scopeIndexSetup + upAnchor);
 
               const downAnchor = "        Schema::dropIfExists('operations_stock_reservation_traceability_allocations');";
@@ -1287,7 +1287,7 @@ jobs:
                 '                $table->dropUnique(self::TRACEABILITY_SCOPE_INDEX);',
                 '            });',
                 '        }',
-              ].join('\\n');
+              ].join('\n');
               reservationMigration = reservationMigration.replace(downAnchor, downAnchor + dropScopeIndex);
               fs.writeFileSync(reservationTraceabilityMigrationPath, reservationMigration);
               execFileSync('git', ['add', reservationTraceabilityMigrationPath], { stdio: 'inherit' });
