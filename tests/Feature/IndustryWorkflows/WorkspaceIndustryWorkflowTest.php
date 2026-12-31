@@ -56,34 +56,20 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     public function test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
-        fwrite(STDERR, "WFDBG 00 before health request\n");
-        $healthResponse = $this->get('/up');
-        fwrite(STDERR, "WFDBG 00 after health request: ".$healthResponse->getStatusCode()."\n");
-        fwrite(STDERR, "WFDBG 00a before docs request\n");
-        $docsResponse = $this->get('/docs');
-        fwrite(STDERR, "WFDBG 00b docs response: ".$docsResponse->getStatusCode()."\n");
-        fwrite(STDERR, "WFDBG 00c before dashboard request\n");
-        $dashboardResponse = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('dashboard'));
-        fwrite(STDERR, "WFDBG 00d dashboard response: ".$dashboardResponse->getStatusCode()."\n");
         $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
-        fwrite(STDERR, "WFDBG 01a entry URL resolved: ".$entryUrl."\n");
-        $entryRoute = app('router')->getRoutes()->getByName('workspaces.industry-workflows.entry');
-        fwrite(STDERR, "WFDBG route middleware: ".json_encode(app('router')->gatherRouteMiddleware($entryRoute))."\n");
-        $this->withoutMiddleware(\App\Http\Middleware\EnsureWorkspaceModuleAccess::class);
+        app(CurrentTenant::class)->set($tenant);
 
 
         $entryResponse = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get($entryUrl);
-        fwrite(STDERR, "WFDBG 01b entry request completed: ".$entryResponse->getStatusCode()."\n");
         $entryResponse->assertRedirect(route('workspaces.industry-workflows.show', [
             'workspace' => $workspace->getKey(),
             'branch' => $branch->getKey(),
         ]));
 
-        fwrite(STDERR, "WFDBG 01b entry request completed\n");
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.industry-workflows.show', [
@@ -101,7 +87,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             );
 
         $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
-        fwrite(STDERR, "WFDBG 02 page requests complete\n");
 
 
         $this->actingAs($owner)
@@ -115,11 +100,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->assertSessionHasNoErrors();
 
         app(CurrentTenant::class)->set($tenant);
-        fwrite(STDERR, "WFDBG 03 create request complete\n");
 
 
         $item = IndustryWorkflowItem::query()->firstOrFail();
-        fwrite(STDERR, "WFDBG 04 item lookup complete\n");
 
         $this->assertSame('auto_service', $item->domain_key);
         $this->assertSame('service_order', $item->record_type);
@@ -128,9 +111,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 1);
 
         $service = app(WorkspaceIndustryWorkflowService::class);
-        fwrite(STDERR, "WFDBG 05 service resolved\n");
         $replayed = $service->create($workspace, $branch, $owner, $data);
-        fwrite(STDERR, "WFDBG 06 create replay complete\n");
 
         $this->assertSame((int) $item->getKey(), (int) $replayed->getKey());
         $this->assertDatabaseCount('industry_workflow_items', 1);
@@ -150,7 +131,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
 
         $this->assertSame('inspection', $transitioned->status);
-        fwrite(STDERR, "WFDBG 07 first transition complete\n");
         $this->assertSame(2, (int) $transitioned->revision);
 
         $replayedTransition = $service->transition(
@@ -166,7 +146,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
 
         $this->assertSame('inspection', $replayedTransition->status);
-        fwrite(STDERR, "WFDBG 08 transition replay complete\n");
         $this->assertDatabaseCount('industry_workflow_events', 2);
 
         try {
@@ -203,7 +182,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 2);
 
         $secondItemData = $data;
-        fwrite(STDERR, "WFDBG 09 replay validation complete\n");
 
         $secondItemData['idempotency_key'] = 'industry-workflow.create.auto-service.0002';
         $secondItem = $service->create($workspace, $branch, $owner, $secondItemData);
@@ -229,7 +207,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 3);
 
         $event = IndustryWorkflowEvent::query()->firstOrFail();
-        fwrite(STDERR, "WFDBG 10 second item checks complete\n");
 
         try {
             $event->update(['to_status' => 'cancelled']);
