@@ -42,6 +42,13 @@ async function openDocs(
         state: 'visible',
         timeout: 30000,
     });
+    // The SSR shell is visible before Inertia hydrates; wait for app.tsx's
+    // focus-modality initializer before exercising client-side Docs behavior.
+    await page.waitForFunction(
+        () => document.documentElement.dataset.inputModality === 'pointer',
+        null,
+        { timeout: 30000 },
+    );
     return page;
 }
 
