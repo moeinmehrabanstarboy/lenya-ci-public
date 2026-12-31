@@ -13939,3 +13939,16 @@ NaN
 - Other unrelated workflows (MySQL, payment gateway, workspace browser and assistant validations) were still running at the last check; they do not change the completed scope-specific validation result.
 - No backend, routes, database schema, persistence or financial/activity business logic was changed by this work.
 - Follow-up: retain the source branch and PR history for audit; normal future calendar work proceeds from `development`.
+
+ 
+## Liquid Glass experience — merged PR #210 (2026-12-31)
+- Owner-authorized PR #210: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/210 — merged into `development`.
+- Feature head at merge: `2c8d5b41a668032d25460af4012c04aa5d694665`; merge commit: `58a57911eaf9ee2a48c818ac841ee224689ce333`.
+- Merge method: GitHub merge commit. Development was synchronized into the feature branch first; the merge commit has development as its second parent and the PR reports no conflicts.
+- Resolved shared files while preserving both sides: `resources/css/app.css` (Liquid Glass and calendar imports), `tests/Frontend/SPA/navigation-contract.test.mjs` (Club layout and Liquid Glass contracts), and `docs/DEVELOPMENT_CHECKPOINT.md` (append-only histories).
+- Preserved development-only calendar additions: calendar Liquid Glass stylesheet/import, Persian date picker, personal-finance calendar, Club AppLayout routing/tests, calendar CI workflow and governance docs.
+- Original feature branch `feature/lenya-liquid-glass-experience` remains preserved. `main` remains at `0339f608ea3055254128e7008210a1311838a14d` and was not modified.
+- Pre-merge validation evidence: security audit passed; Settings and Workspace/Dashboard/Pricing browser suites passed on earlier source revisions; full SQLite suite + receipt integrity + workflow regression + migration rollback/reapply passed on the preceding feature revision. A later frontend contract run reported 54 failures in 1,005 assertions (many against unrelated/missing development changes and two exact account-label assertions, which were fixed afterward). A separate dashboard/feature-discovery contract run failed on two existing assertions; payment formatting also failed in an independent Assistant 2 workflow. These failures were not hidden or represented as passes.
+- Post-merge Actions for exact merge SHA `58a57911eaf9ee2a48c818ac841ee224689ce333` are queued/pending at checkpoint time: Tests `52941062238`, MySQL `52941062079`, UX131 `52941062030`, Security `52941061984`, Settings `52941062007`, Workspace `52941062001`, and frontend format `52941062009`. Do not claim post-merge validation complete until these finish.
+- Next: poll exact merge-SHA Actions, repair genuine Liquid Glass/merge-introduced regressions on `development`, rerun affected validations, and update this checkpoint. No additional promotion to `main` is authorized.
+
