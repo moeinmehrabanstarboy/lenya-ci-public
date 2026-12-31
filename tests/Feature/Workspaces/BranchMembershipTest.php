@@ -28,20 +28,27 @@ class BranchMembershipTest extends TestCase
     public function test_disabled_tenant_member_cannot_be_added_to_a_branch(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createScenario();
-        $member = $this->addWorkspaceMember(
-            $tenant,
-            $workspace,
-        );
+        $member = $this->addWorkspaceMember($tenant, $workspace);
         $member->forceFill(['disabled_at' => now()])->save();
 
-        $this->expectException(AuthorizationException::class);
+        try {
+            app(ManageBranchMembers::class)->add(
+                $branch,
+                $owner,
+                (int) $member->getKey(),
+                'employee',
+            );
+            $this->fail('A disabled account cannot receive an active branch membership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('user_id', $exception->errors());
+        }
 
-        app(ManageBranchMembers::class)->add(
-            $branch,
-            $owner,
-            (int) $member->getKey(),
-            'employee',
-        );
+        $this->assertDatabaseMissing('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+        ]);
     }
 
     public function test_disabled_branch_member_cannot_be_reactivated(): void
@@ -53,9 +60,21 @@ class BranchMembershipTest extends TestCase
         $manager->update($branch, $owner, $member, 'employee', 'inactive');
         $member->forceFill(['disabled_at' => now()])->save();
 
-        $this->expectException(AuthorizationException::class);
+        try {
+            $manager->update($branch, $owner, $member, 'branch_manager', 'active');
+            $this->fail('A disabled account cannot receive an active branch membership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
 
-        $manager->update($branch, $owner, $member, 'branch_manager', 'active');
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'employee',
+            'status' => 'inactive',
+        ]);
     }
 
     public function test_disabled_branch_member_cannot_be_transferred_to_another_branch(): void
@@ -70,9 +89,27 @@ class BranchMembershipTest extends TestCase
             ->update(['disabled_at' => now()]);
 
         $this->assertNull($member->disabled_at, 'The fixture intentionally retains a stale branch-member User instance.');
-        $this->expectException(AuthorizationException::class);
 
-        $manager->transfer($branch, $owner, $member, (int) $destination->getKey());
+        try {
+            $manager->transfer($branch, $owner, $member, (int) $destination->getKey());
+            $this->fail('A disabled account cannot receive an active branch membership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('member', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseMissing('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $destination->getKey(),
+            'user_id' => $member->getKey(),
+        ]);
     }
 
     public function test_branch_membership_requires_active_tenant_and_workspace_memberships(): void
