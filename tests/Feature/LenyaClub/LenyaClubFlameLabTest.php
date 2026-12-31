@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\LenyaClub;
 
+use App\Models\AiConversation;
 use App\Models\LenyaClubFlameUsage;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ class LenyaClubFlameLabTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_authenticated_user_can_open_the_personal_flame_lab(): void
+    public function test_authenticated_user_receives_a_stable_server_owned_private_flame_conversation(): void
     {
         $user = User::factory()->create();
 
@@ -24,7 +25,29 @@ class LenyaClubFlameLabTest extends TestCase
                 ->component('club/flame/index')
                 ->has('dailySuggestion.title')
                 ->has('prompts', 4)
-                ->has('quota.remaining'));
+                ->has('quota.remaining')
+                ->has('conversationId'));
+
+        $conversation = AiConversation::query()
+            ->where('user_id', $user->getKey())
+            ->where('scope', 'private')
+            ->whereNull('tenant_id')
+            ->whereNull('workspace_id')
+            ->where('metadata->club_context', 'flame_lab')
+            ->firstOrFail();
+
+        $this->actingAs($user)
+            ->get('/club/flame')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('conversationId', (string) $conversation->getKey()));
+
+        $this->assertDatabaseCount('ai_conversations', 1);
+
+        $this->actingAs($user)
+            ->getJson('/club/flame/quota')
+            ->assertOk()
+            ->assertJsonStructure(['limit', 'used', 'remaining', 'resetsAt']);
     }
 
     public function test_guest_cannot_open_the_personal_flame_lab(): void

@@ -98,6 +98,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->middleware('throttle:5,1')
         ->name('club.guide.complete');
     Route::get('/club/flame', LenyaClubFlameLabController::class)->middleware('throttle:30,1')->name('club.flame.index');
+    Route::get('/club/flame/quota', [LenyaClubFlameLabController::class, 'quota'])->middleware('throttle:60,1')->name('club.flame.quota');
     Route::post('/club/flame/reserve', [LenyaClubFlameLabController::class, 'reserve'])->middleware('throttle:30,1')->name('club.flame.reserve');
     Route::get('/club/qr', [LenyaClubQrController::class, 'index'])->middleware('throttle:60,1')->name('club.qr.index');
     Route::post('/club/qr', [LenyaClubQrController::class, 'store'])->middleware('throttle:10,1')->name('club.qr.store');

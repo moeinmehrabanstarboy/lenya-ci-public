@@ -52,6 +52,25 @@ void test('multi-step game attempts retain wrong answers, resume and award only 
     assert.ok(page.includes('motion-reduce:transition-none'));
 });
 
+void test('Flame Lab uses one server-owned private conversation and no client-side quota reservation', () => {
+    const controller = read('app/Http/Controllers/LenyaClubFlameLabController.php');
+    const page = read('resources/js/pages/club/flame/index.tsx');
+    const assistant = read('resources/js/components/ai/assistant-chat.tsx');
+    const routes = read('routes/web.php');
+
+    assert.ok(controller.includes("['club_context' => 'flame_lab']"));
+    assert.ok(controller.includes("'conversationId' => (string) $conversation->getKey()"));
+    assert.ok(page.includes('initialConversationId={conversationId}'));
+    assert.ok(page.includes('lockConversation'));
+    assert.ok(page.includes("fetch('/club/flame/quota'"));
+    assert.ok(!page.includes('reserveRequest'));
+    assert.ok(!page.includes('onBeforeSend='));
+    assert.ok(assistant.includes('handledFixedConversationRef'));
+    assert.ok(assistant.includes('onAfterSend?: () => void | Promise<void>'));
+    assert.ok(assistant.includes('lockConversation?: boolean'));
+    assert.ok(routes.includes("Route::get('/club/flame/quota'"));
+});
+
 void test('stale step requests are rejected or safely replayed using the submitted step index', () => {
     const service = read('app/Services/LenyaClub/LenyaClubGameService.php');
     const controller = read('app/Http/Controllers/LenyaClubGamesController.php');

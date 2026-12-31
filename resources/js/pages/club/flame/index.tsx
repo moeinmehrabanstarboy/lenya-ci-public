@@ -30,6 +30,7 @@ type Props = {
     dailySuggestion: Prompt;
     prompts: Prompt[];
     quota: { limit: number; used: number; remaining: number; resetsAt: string };
+    conversationId: string;
 };
 type PromptRequest = { id: string; content: string };
 
@@ -37,6 +38,7 @@ export default function LenyaClubFlameLab({
     dailySuggestion,
     prompts,
     quota: initialQuota,
+    conversationId,
 }: Props) {
     const [promptRequest, setPromptRequest] = useState<PromptRequest | null>(
         null,
@@ -63,52 +65,29 @@ export default function LenyaClubFlameLab({
         setPromptRequest((current) => (current?.id === id ? null : current));
     }, []);
 
-    const reserveRequest = useCallback(async (): Promise<boolean> => {
+    const refreshQuota = useCallback(async (): Promise<void> => {
         try {
-            const csrfToken = document.querySelector<HTMLMetaElement>(
-                'meta[name="csrf-token"]',
-            )?.content;
-            const requestKey = window.crypto?.randomUUID
-                ? window.crypto.randomUUID()
-                : 'club-flame-' +
-                  Date.now() +
-                  '-' +
-                  Math.random().toString(36).slice(2, 12);
-            const response = await fetch('/club/flame/reserve', {
-                method: 'POST',
+            const response = await fetch('/club/flame/quota', {
                 credentials: 'same-origin',
                 headers: {
                     Accept: 'application/json',
-                    'Content-Type': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
-                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
                 },
-                body: JSON.stringify({ request_key: requestKey }),
-            });
-            const result = (await response.json()) as typeof initialQuota & {
-                allowed: boolean;
-            };
-            setQuota({
-                limit: result.limit,
-                used: result.used,
-                remaining: result.remaining,
-                resetsAt: result.resetsAt,
             });
 
-            if (!response.ok || !result.allowed) {
-                setQuotaMessage(
-                    'سهمیه روزانه آزمایشگاه شعله به پایان رسیده است. پس از شروع روز بعد دوباره می‌توانی درخواست بفرستی.',
-                );
-                return false;
+            if (!response.ok) {
+                return;
             }
 
-            setQuotaMessage(null);
-            return true;
-        } catch {
+            const result = (await response.json()) as typeof initialQuota;
+            setQuota(result);
             setQuotaMessage(
-                'ثبت سهمیه انجام نشد؛ برای جلوگیری از ارسال بدون کنترل مصرف، درخواست فعلاً ارسال نشد.',
+                result.remaining === 0
+                    ? 'سهمیه روزانه آزمایشگاه شعله به پایان رسیده است. پس از شروع روز بعد دوباره می‌توانی درخواست بفرستی.'
+                    : null,
             );
-            return false;
+        } catch {
+            // Keep the last server-confirmed quota snapshot when a refresh fails.
         }
     }, []);
 
@@ -266,7 +245,9 @@ export default function LenyaClubFlameLab({
                             <AssistantChat
                                 variant="panel"
                                 lockPrivateScope
-                                onBeforeSend={reserveRequest}
+                                lockConversation
+                                initialConversationId={conversationId}
+                                onAfterSend={refreshQuota}
                                 promptRequest={promptRequest}
                                 onPromptRequestComplete={completePrompt}
                                 onAssistantStatusChange={setAssistantStatus}
