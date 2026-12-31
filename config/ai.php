@@ -8,6 +8,8 @@ return [
     'max_tool_arguments_bytes' => (int) env('AI_MAX_TOOL_ARGUMENTS_BYTES', env('AI_MAX_TOOL_ARGUMENTS_CHARS', 12000)),
     'max_context_chars' => (int) env('AI_MAX_CONTEXT_CHARS', 16000),
     'max_context_provider_chars' => (int) env('AI_MAX_CONTEXT_PROVIDER_CHARS', 8000),
+    'max_prompt_chars' => (int) env('AI_MAX_PROMPT_CHARS', 18000),
+    'max_system_prompt_chars' => (int) env('AI_MAX_SYSTEM_PROMPT_CHARS', 9000),
     'max_history_chars' => (int) env('AI_MAX_HISTORY_CHARS', 24000),
     'max_tool_definitions' => (int) env('AI_MAX_TOOL_DEFINITIONS', 192),
     'max_tool_definitions_bytes' => (int) env('AI_MAX_TOOL_DEFINITIONS_BYTES', env('AI_MAX_TOOL_DEFINITIONS_CHARS', 192000)),
@@ -67,6 +69,7 @@ return [
         'timeout' => (int) env('AI_RUNTIME_TIMEOUT', 60),
         'health_timeout' => (int) env('AI_RUNTIME_HEALTH_TIMEOUT', 2),
         'max_tokens' => (int) env('AI_RUNTIME_MAX_TOKENS', 1024),
+        'max_tools_per_request' => (int) env('AI_RUNTIME_MAX_TOOLS_PER_REQUEST', 12),
         'context_tokens' => (int) env('AI_RUNTIME_CONTEXT_TOKENS', 8192),
         'temperature' => (float) env('AI_RUNTIME_TEMPERATURE', 0.2),
         'think' => (static function (): ?bool {
