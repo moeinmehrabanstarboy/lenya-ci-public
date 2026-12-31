@@ -1939,6 +1939,70 @@ export function AppTopNavigation({
             dir={direction}
             className="lenya-app-nav sticky top-0 z-40 w-full"
         >
+            <svg
+                aria-hidden="true"
+                className="lenya-nav-glass-filter-defs"
+                width="0"
+                height="0"
+                focusable="false"
+            >
+                <defs>
+                    <filter
+                        id="lenya-nav-distortion"
+                        x="0%"
+                        y="0%"
+                        width="100%"
+                        height="100%"
+                    >
+                        <feTurbulence
+                            type="fractalNoise"
+                            baseFrequency="0.008 0.008"
+                            numOctaves="2"
+                            seed="92"
+                            result="navNoise"
+                        />
+                        <feGaussianBlur
+                            in="navNoise"
+                            stdDeviation="2"
+                            result="navBlurred"
+                        />
+                        <feDisplacementMap
+                            in="SourceGraphic"
+                            in2="navBlurred"
+                            scale="150"
+                            xChannelSelector="R"
+                            yChannelSelector="G"
+                        />
+                    </filter>
+                    <filter
+                        id="lenya-context-distortion"
+                        x="0%"
+                        y="0%"
+                        width="100%"
+                        height="100%"
+                    >
+                        <feTurbulence
+                            type="fractalNoise"
+                            baseFrequency="0.015 0.015"
+                            numOctaves="2"
+                            seed="92"
+                            result="contextNoise"
+                        />
+                        <feGaussianBlur
+                            in="contextNoise"
+                            stdDeviation="2"
+                            result="contextBlurred"
+                        />
+                        <feDisplacementMap
+                            in="SourceGraphic"
+                            in2="contextBlurred"
+                            scale="95"
+                            xChannelSelector="R"
+                            yChannelSelector="G"
+                        />
+                    </filter>
+                </defs>
+            </svg>
             <a className="lenya-app-skip-link" href="#main-content">
                 {translate(locale, 'navigation.skipToMain')}
             </a>
