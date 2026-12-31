@@ -1803,7 +1803,10 @@ jobs:
                   "            $this->assertArrayHasKey('user_id', $exception->errors());",
                   '        }',
                 ].join('\n'),
-                '        } catch (AuthorizationException) {',
+                [
+                  '        } catch (AuthorizationException) {',
+                  '        }',
+                ].join('\\n'),
                 'add disabled-account contract',
               ],
             ]);
@@ -1815,7 +1818,10 @@ jobs:
                   "            $this->assertArrayHasKey('status', $exception->errors());",
                   '        }',
                 ].join('\n'),
-                '        } catch (AuthorizationException) {',
+                [
+                  '        } catch (AuthorizationException) {',
+                  '        }',
+                ].join('\\n'),
                 'reactivation disabled-account contract',
               ],
               [
@@ -1824,17 +1830,25 @@ jobs:
                   "            $this->assertArrayHasKey('member', $exception->errors());",
                   '        }',
                 ].join('\n'),
-                '        } catch (AuthorizationException) {',
+                [
+                  '        } catch (AuthorizationException) {',
+                  '        }',
+                ].join('\\n'),
                 'transfer disabled-account contract',
               ],
             ]);
 
-            if (! target.includes('use Illuminate\\Auth\\Access\\AuthorizationException;')) {
-              const importAnchor = 'use Illuminate\\Foundation\\Testing\\RefreshDatabase;';
-              if (target.split(importAnchor).length !== 2) {
+            const slash = String.fromCharCode(92);
+            const authorizationImport = 'use Illuminate' + slash + 'Auth' + slash + 'Access' + slash + 'AuthorizationException;';
+            const refreshImport = 'use Illuminate' + slash + 'Foundation' + slash + 'Testing' + slash + 'RefreshDatabase;';
+            if (! target.includes(authorizationImport)) {
+              const lines = target.split('\n');
+              const importIndex = lines.findIndex((line) => line.trim() === refreshImport);
+              if (importIndex < 0) {
                 throw new Error('Could not insert AuthorizationException import into BranchMembershipTest.');
               }
-              target = target.replace(importAnchor, 'use Illuminate\\Auth\\Access\\AuthorizationException;\\n' + importAnchor);
+              lines.splice(importIndex, 0, authorizationImport);
+              target = lines.join('\n');
             }
 
             fs.writeFileSync(path, target);
