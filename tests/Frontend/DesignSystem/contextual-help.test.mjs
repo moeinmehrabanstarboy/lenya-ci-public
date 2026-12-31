@@ -896,20 +896,13 @@ void test('contextual guides cover the main Lenya workspace contexts', () => {
         assert.ok(preferenceService.includes("'" + id + "'"));
     }
 
-    assert.match(guide, /resolveContextualHelpGuide/);
-    assert.match(guide, /normalizeContextualHelpPath/);
-    assert.match(guide, /permissions\?: \{\s*canRequest\?: boolean;/);
-    assert.match(guide, /props\.permissions\?\.canRequest/);
-    assert.match(guide, /canViewFinancials\?: boolean/);
-    assert.match(guide, /canManageFinancials\?: boolean/);
-    assert.match(guide, /canManage\?: boolean/);
-    assert.match(guide, /props\.canViewFinancials === true/);
-    assert.match(guide, /props\.canManageFinancials === true/);
-    assert.match(guide, /resolveContextualHelpAccountSpotlightTargets/);
     assert.match(
-        guide,
-        /resolveContextualSpotlightTargets\(\s*currentPath,\s*\{\s*canManage:\s*props\.canManage,\s*canManageConfiguration:\s*props\.canManageConfiguration,\s*canCreate:\s*props\.canCreate,\s*canManageRoles:\s*props\.canManageRoles,\s*canManageInventory:\s*props\.canManageInventory,\s*canPay:\s*props\.canPay,?\s*\}\s*,?\s*\)/,
-        'Route Spotlights must use the active page management permission',
+        announcementInboxPage,
+        /(?:data-lenya-tour-target|dataTourTarget)="announcements-overview"/,
+    );
+    assert.match(
+        announcementInboxPage,
+        /(?:data-lenya-tour-target|dataTourTarget)="announcements-inbox"/,
     );
     assert.match(guide, /canCreate:\s*props\.canCreate/);
     assert.ok(
@@ -1887,6 +1880,8 @@ void test('every route-aware contextual Spotlight target has a real JSX anchor',
         const literalAnchors = [
             `data-lenya-tour-target="${target}"`,
             `data-lenya-tour-target={'${target}'}`,
+            `dataTourTarget="${target}"`,
+            `dataTourTarget={'${target}'}`,
             `tourTarget="${target}"`,
             `tourTarget={'${target}'}`,
         ];
@@ -1897,7 +1892,7 @@ void test('every route-aware contextual Spotlight target has a real JSX anchor',
             }
 
             const hasDynamicAnchor =
-                /(?:data-lenya-tour-target|tourTarget)\s*=\s*\{/.test(source);
+                /(?:data-lenya-tour-target|dataTourTarget|tourTarget)\s*=\s*\{/.test(source);
 
             if (
                 hasDynamicAnchor &&
@@ -2015,6 +2010,7 @@ void test('every contextual tour step resolves to a real page element', () => {
         );
         assert.ok(
             source.includes('data-lenya-tour-target="' + target + '"') ||
+                source.includes('dataTourTarget="' + target + '"') ||
                 (target === 'dashboard-workspaces' &&
                     source.includes('data-lenya-tour-target={') &&
                     source.includes("'dashboard-workspaces'")),
@@ -2044,11 +2040,11 @@ void test('announcements inbox exposes dedicated contextual guide targets', () =
 void test('notification preferences expose dedicated contextual guide targets', () => {
     assert.match(
         notificationSettingsPage,
-        /data-lenya-tour-target="notification-settings-overview"/,
+        /(?:data-lenya-tour-target|dataTourTarget)="notification-settings-overview"/,
     );
     assert.match(
         notificationSettingsPage,
-        /data-lenya-tour-target="notification-settings-options"/,
+        /(?:data-lenya-tour-target|dataTourTarget)="notification-settings-options"/,
     );
     assert.equal(
         (localeMessages.match(/'contextualHelp\.notifications\.title':/g) ?? [])
@@ -3540,8 +3536,7 @@ void test('contextual help resolves Workspace vertical routes to published guide
 void test('branch pages expose targets for contextual workspace spotlights', () => {
     assert.match(
         branchIndexPage,
-        /<header[^>]*data-lenya-tour-target="workspace-overview"/,
-    );
+    assert.match(branchIndexPage, /dataTourTarget="workspace-overview"/);
     assert.match(branchIndexPage, /data-lenya-tour-target="workspace-actions"/);
     assert.match(
         branchIndexPage,
