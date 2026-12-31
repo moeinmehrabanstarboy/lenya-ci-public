@@ -32,3 +32,16 @@ A platform-admin-only dashboard background manager for the Paper Mesh Gradient. 
 - Only `development` is targeted.
 - `main` remains unchanged.
 - No merge, rebase, force-push, or branch deletion.
+
+
+## Full-viewport dashboard background correction — 2026-12-31
+
+- Base: `development` at `2e839123b78c34745a01232735b8b6b0539719e2`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and left untouched.
+- Moved the configured Paper Mesh Gradient from the dashboard page's content subtree to the authenticated application shell. It now fills the viewport below the complete workspace shell, including the top navigation, breadcrumb row, sidebar and main content.
+- Removed opaque shell surfaces on the dashboard route only: top navigation, breadcrumb context, sidebar plate and workspace/main canvases now remain transparent over the shader. Dashboard content cards and controls keep their own Liquid Glass surfaces.
+- The dashboard main content is now full-width, with no `max-w-7xl` inset, outer padding, or rounded white frame. The inner dashboard spacing remains intact.
+- Reduced the full-screen wash so configured mesh colors remain visible. Admin preview positioning and other application routes are unchanged.
+- Added source contracts for viewport positioning, stacking order, transparent chrome and the full-width main canvas.
+- Validation in this GitHub editing session: source changes and assertions were statically checked while preparing the commit; Node frontend contracts, TypeScript, Vite build and browser/WAMP visual rendering have **not** been executed here.
+- Next local validation: `npm run test:frontend:contracts`, `npm run types:check`, `npm run build`; visually inspect `/dashboard` in light/dark mode and reduced-motion mode.
+- No database, routes, authorization, or persisted background configuration changed. No merges were performed.
