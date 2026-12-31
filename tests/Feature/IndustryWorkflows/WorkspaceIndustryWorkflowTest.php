@@ -61,8 +61,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $entryRequest = \Illuminate\Http\Request::create($entryUrl, 'GET');
         $entryRequest->setUserResolver(static fn (): User => $owner);
 
+        fwrite(STDERR, "DIRECT-ENTRY-1 before controller\n");
         $entryResponse = app(\App\Http\Controllers\Workspaces\WorkspaceIndustryWorkflowController::class)
             ->workspaceEntry($entryRequest, $workspace, $service);
+        fwrite(STDERR, "DIRECT-ENTRY-2 controller returned\n");
 
         $this->assertSame(
             route('workspaces.industry-workflows.show', [
@@ -72,13 +74,15 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $entryResponse->getTargetUrl(),
         );
 
-        $this->actingAs($owner)
+        fwrite(STDERR, "SHOW-HTTP-1 before GET\n");
+        $showResponse = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.industry-workflows.show', [
                 'workspace' => $workspace->getKey(),
                 'branch' => $branch->getKey(),
-            ]))
-            ->assertOk()
+            ]));
+        fwrite(STDERR, "SHOW-HTTP-2 GET returned ".$showResponse->getStatusCode()."\n");
+        $showResponse->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('workspaces/industry-workflows/index')
                 ->where('definition.key', 'auto_service')
