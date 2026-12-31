@@ -13655,3 +13655,15 @@ NaN
 - CI exact HEAD `684ffecbca020dfe4fe4c28cea3be12f19950c74`: tests run `52872503072` pending; MySQL run `52872504114` pending; security audit run `52872504559` queued. No local tests or build were run.
 - Check detailed recovery record in `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md`.
 - Next: poll exact-head CI, fix actual failures, then continue Club acceptance. No merge/rebase/PR authorized.
+
+
+## Lenya Club — campaign admin reporting checkpoint (2026-12-31)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; latest HEAD: `ff685215daeb767616fc7c63f1cf47ed76ab9e9f`.
+- Comparison: 34 commits ahead and 34 behind `development`; no merge, rebase, PR or cherry-pick was performed.
+- `development` remains `54cf249b9dc224f629bd1161842a4693dd1ee416`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added aggregate Start campaign reporting to the Club admin page: distinct participants, participants with at least one completed mission, completed points, per-mission participation/completion/submission, redemptions and grant lifecycle states (active/scheduled/voucher/other).
+- Reporting excludes identifying user data. Backend/feature and frontend-contract assertions were added.
+- Exact-head CI: tests run `52934282595` pending; MySQL run `52934282610` pending; security audit run `52934282560` queued. Prior security audit passed only for preceding head `bb889c23...`.
+- No local PHP/Node test or build command has been run. See `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md` for detailed history and stage notes.
+- Next: poll exact-head CI, address confirmed failures, continue remaining Club integrations and accessibility checks. Keep this branch separate; no merge is authorized.

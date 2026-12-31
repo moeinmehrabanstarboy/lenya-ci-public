@@ -197,3 +197,39 @@ Files changed include:
 2. Fix only confirmed failures and rerun on the resulting exact HEAD.
 3. Continue the remaining Club content/admin/accessibility review after tests pass.
 4. Revisit synchronization with current `development` only after a separate explicit instruction; do not merge/rebase this branch automatically.
+
+
+## 10. Update — 2026-12-31 — Campaign administration and aggregate reporting
+
+### Admin reporting delivered
+- Extended `LenyaClubAdminController::index` with the `start-30d-route-v1` campaign report.
+- Mission progress is aggregated using distinct user counts and server-stored `user_mission_progress` status; completion points are calculated from the campaign mission reward and completed progress rows.
+- Reward redemption and temporary grant states are reported separately: active, scheduled, voucher and other.
+- The admin page now displays total participants, participants with at least one completed campaign mission, points distributed toward the 1000-point goal, maximum campaign points, per-mission participants/completions/submissions, and reward/grant lifecycle counts.
+- The report deliberately excludes usernames, emails and other user-identifying information.
+- The admin feature test seeds two different campaign progress states and one active redemption, then asserts participant counts, points awarded and redemption status in the Inertia payload.
+- Frontend contract asserts that the aggregate report is rendered and does not expose participant identity fields.
+
+### Latest commits since the previous report
+- `882513a189afa04a44a25e0f52a6cc55844fec98` — campaign and reward lifecycle report in Club admin.
+- `bb889c23d6a875248b54a8816737e092d637bac2` — distinct per-mission participant aggregation and report feature test.
+- `ff685215daeb767616fc7c63f1cf47ed76ab9e9f` — display all reward/grant lifecycle buckets and add frontend contract coverage.
+
+### Current exact-head validation
+- Feature HEAD: `ff685215daeb767616fc7c63f1cf47ed76ab9e9f`.
+- Comparison to development: 34 commits ahead, 34 behind. The branch is not synchronized; no merge/rebase was performed.
+- `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416` (unchanged by this work).
+- `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Latest Actions for the exact HEAD:
+  - Tests: run `52934282595`, pending.
+  - MySQL migration and operations: run `52934282610`, pending.
+  - Security audit: run `52934282560`, queued.
+- Previous security audit `52934182081` passed for the previous HEAD `bb889c23...`; it does not validate the new exact HEAD.
+- No local runtime is available in this execution; no local PHP, MySQL/SQLite, TypeScript or frontend build command was run.
+- No PR, merge or release was created.
+
+### Next exact actions
+1. Poll Actions IDs `52934282595`, `52934282610`, and `52934282560` on this exact HEAD.
+2. If tests fail, inspect the failing quality job logs and fix only confirmed failures.
+3. Continue the remaining Flame integration, badge/XP acceptance and accessibility review.
+4. Do not synchronize with `development` or merge this branch without explicit authorization.
