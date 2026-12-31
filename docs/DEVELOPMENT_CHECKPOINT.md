@@ -13667,3 +13667,15 @@ NaN
 - Exact-head CI: tests run `52934282595` pending; MySQL run `52934282610` pending; security audit run `52934282560` queued. Prior security audit passed only for preceding head `bb889c23...`.
 - No local PHP/Node test or build command has been run. See `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md` for detailed history and stage notes.
 - Next: poll exact-head CI, address confirmed failures, continue remaining Club integrations and accessibility checks. Keep this branch separate; no merge is authorized.
+
+## Lenya Club complete experience — dedicated feature branch checkpoint (2026-12-31)
+
+- This entry is recorded on `feature/lenya-club-complete-experience` only. It does not represent a write or commit to `development`.
+- Application implementation commit: `6ca008cbdcb773788abe63e0c6fb1409f6512ebb`.
+- Active work remains on the dedicated Club branch; it is 38 commits ahead and 34 behind the read-only `origin/development` snapshot `54cf249b9dc224f629bd1161842a4693dd1ee416`.
+- Read-only `main` snapshot: `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was changed.
+- Current delivered work on the feature includes the verified Start campaign and Personal Tenant-only reward lifecycle, server-checked guide and legacy-account backfill, resumable/versioned multi-step financial and inventory simulations, tool activity recording, aggregate Club admin reporting, and the latest ledger-backed campaign-points report correction.
+- The most recent admin change sources awarded campaign points from the append-only Platform Mission Points ledger and removes N+1 counts for game attempts and poster templates. Club XP, Platform Mission Points and Workspace Loyalty remain separate.
+- New code regression coverage is committed in `tests/Feature/LenyaClub/LenyaClubGameAdminTest.php` and `tests/Frontend/LenyaClub/game-engine-contract.test.mjs`; exact-head CI has not yet returned for implementation commit `6ca008c...`. Local PHP/Node/TypeScript/build checks were not available in this connector session.
+- Keep `main` and `development` read-only. No PR, merge, rebase, cherry-pick, or public release is authorized.
+- Next: verify exact-head CI, finish Flame/QR/Poster and admin/accessibility acceptance, then update the detailed Club checkpoint before any handoff.

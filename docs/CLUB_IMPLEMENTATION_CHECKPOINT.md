@@ -233,3 +233,39 @@ Files changed include:
 2. If tests fail, inspect the failing quality job logs and fix only confirmed failures.
 3. Continue the remaining Flame integration, badge/XP acceptance and accessibility review.
 4. Do not synchronize with `development` or merge this branch without explicit authorization.
+
+## 11. Update — 2026-12-31 — Ledger-backed campaign reporting and admin query optimization
+
+### Delivered on the dedicated feature branch
+- Implementation commit: `6ca008cbdcb773788abe63e0c6fb1409f6512ebb` (`fix(club-admin): read campaign awards from points ledger`).
+- Start campaign `pointsAwarded` now comes from immutable `user_points_ledger` rows, scoped to the campaign mission IDs, `source_type=platform_mission`, `entry_type=mission_award`, and positive awards. Historical totals no longer change when an administrator edits a mission's current points reward.
+- Added a feature regression fixture with a completed mission whose current configured reward is 100 points but whose actual ledger award is 75; the expected report is 75.
+- Replaced per-row scenario-attempt and poster-template count queries with `withCount('attempts')` and `withCount('posters')`, removing two N+1 query patterns from the Club admin index.
+- Extended the frontend source contract to guard the ledger aggregation and pre-counted relationship fields.
+- No migrations or data changes were introduced.
+
+### Current repository state at implementation commit
+- Dedicated branch: `feature/lenya-club-complete-experience`.
+- Feature HEAD: `6ca008cbdcb773788abe63e0c6fb1409f6512ebb`.
+- Compared with read-only `development`: 38 commits ahead, 34 behind; no merge, rebase, cherry-pick or synchronization was performed.
+- `origin/development`: `54cf249b9dc224f629bd1161842a4693dd1ee416` (read-only).
+- `main`: `0339f608ea3055254128e7008210a1311838a14d` (read-only).
+- Preserved the immediately preceding Flame hardening commits `6f20eea6950274755365a2aca76e732355688442` and `7d8431b0c10b6f5a4637686abf0e20e1ccbb4c9a`; they reject disabled accounts during quota reservation and assert that quota is not consumed.
+
+### Validation status
+- Focused PHP and Node tests, TypeScript, and production build were not run locally in this connector-only environment.
+- No GitHub Actions run was returned for the new implementation HEAD `6ca008c...` at checkpoint capture. Previous-head runs on `7d8431b...` (tests pending; MySQL and security in progress) do not validate this commit.
+- Added regression assertions are committed, but results remain unverified until exact-head CI completes.
+- No PR or public release was created.
+
+### Files changed in the implementation commit
+- `app/Http/Controllers/Growth/LenyaClubAdminController.php`
+- `tests/Feature/LenyaClub/LenyaClubGameAdminTest.php`
+- `tests/Frontend/LenyaClub/game-engine-contract.test.mjs`
+
+### Remaining work / exact next actions
+1. Obtain CI runs for the exact implementation HEAD and inspect any failures; do not treat previous-head runs as validation.
+2. Continue the Stage 9 review of Flame, QR and Poster success-event integration, including disabled-account and idempotent quota behavior.
+3. Complete XP/badge, campaign backfill, redemption concurrency and expiry regression review.
+4. Review Club admin permissions/audit and accessibility/RTL/reduced-motion contracts; complete visual browser acceptance when an executable project environment is available.
+5. Refresh this checkpoint after the next verified milestone. Keep the feature branch isolated; no integration is authorized.
