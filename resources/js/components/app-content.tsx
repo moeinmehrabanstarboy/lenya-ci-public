@@ -28,7 +28,6 @@ export function AppContent({
 }: Props) {
     const { component, url } = usePage();
     const currentPath = pathnameOf(url);
-    const isDashboardRoute = currentPath.replace(/\/+$/, '') === '/dashboard';
     const navigationContext = useRef({ component, currentPath });
     navigationContext.current = { component, currentPath };
     const previousPage = useRef({ component, url });
@@ -272,7 +271,6 @@ export function AppContent({
 
     const contentClassName = cn(
         'lenya-app-content',
-        isDashboardRoute && 'is-dashboard-route',
         pageEntering && 'is-page-entering',
         loadingSkeletonVisible && 'is-route-skeletonizing',
         className,
@@ -325,9 +323,7 @@ export function AppContent({
             aria-busy={contentBusy}
             className={cn(
                 contentClassName,
-                isDashboardRoute
-                    ? 'mx-0 flex h-full w-full max-w-none flex-1 flex-col gap-0 rounded-none'
-                    : 'mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl',
+                'mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl',
             )}
             {...props}
         >
