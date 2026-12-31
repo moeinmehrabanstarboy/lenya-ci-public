@@ -3661,3 +3661,18 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - The earlier integration dry run on documentation commit `982b1bfdfad99770eb86dfcc87a501c706b0c696` was superseded/cancelled by this correction before its push step. No candidate merge was pushed.
 - Latest observed refs: feature `943f78dde82541e4d83d99bf890e316a6fb87946`, development `72f4f5a7128399b387593a34221ca8d63e6fa0fe`, main `0339f608ea3055254128e7008210a1311838a14d`. Main remains untouched. Revalidate exact head and current development SHA before integration; do not bypass the guarded candidate workflow.
 - Outstanding gates: rerun static format, Operations/Procurement/Data Exchange/Branch tests, full SQLite suite, MySQL 8.4 suite and migration rollback/reapply, Industry validation, frontend contracts/build and Security Audit on the corrected tree. WAMP/browser RTL/accessibility and manufacturer evidence remain owner-side acceptance items.
+
+
+
+## Current integration candidate and CI safety repair — 2026-12-31
+
+- Current feature branch HEAD when recorded: `e1ab9635b1ad510abcc99ad2fa99164127d54c1e` (this checkpoint update follows tested candidate `2cbc1fa614630834e72d35a0eedd6c325c52f491`).
+- Current `development`: `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`; current `main`: `0339f608ea3055254128e7008210a1311838a14d` (untouched).
+- PR #174 remains Draft/open/unmerged. Compare was 2,418 ahead / 7,693 behind, diverged from `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Candidate workflow repairs: precise four-decimal Industry quantity assertion; feature Procurement repeated-decision regression test overlay; removal of the automatic development push step; workflow token now has read-only `contents` permission. The workflow must only validate and record candidate metadata.
+- Candidate run `53045256654` targets `2cbc1fa614630834e72d35a0eedd6c325c52f491`. At the time of writing, PHP lint, setup/dependencies, Finance route regression, Industry Pack Unit, workflow schema verifier, decimal assertion alignment and Industry Workflow Unit steps were successful; the Industry Pack/Workflow Feature test step was still running.
+- The schema verifier confirmed 23 domains, 39 record types and 342 fields. Previous candidate run `53044792195` passed the Industry feature tests and reported 93 Operations tests / 933 assertions passing, but failed because the Development-side Procurement test expected an obsolete exception type. The current workflow now overlays the feature-side test that verifies exact retry idempotency and conflicting retry rejection; current-head proof remains pending.
+- Still required: current-head Industry Feature result; complete Operations, Procurement, Data Exchange and Branch suite; MySQL 8.4 migration rollback/reapply; frontend route/report contracts and production build; Security Audit; owner-side WAMP/browser RTL, responsive, keyboard and accessibility review.
+- Do not infer merge readiness from the candidate workflow. It no longer pushes to `development`; PR #174 stays Draft/unmerged until review and explicit owner authorization. No merge/rebase/push to `development` or `main` occurred during this repair.
+- Changed implementation file: `.github/workflows/industry-integration-dry-run.yml`. Checkpoint files updated: `docs/DEVELOPMENT_CHECKPOINT.md` and this file.
+- Next action: inspect the latest run after the documentation commits (documentation updates can supersede an in-progress exact-head run); continue fixing failures only on this feature branch, then update this checkpoint with actual outcomes.
