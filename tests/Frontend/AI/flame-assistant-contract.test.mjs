@@ -351,3 +351,12 @@ void test('floating assistant exposes actionable recovery and polished quick-sta
     assert.match(panelStyles, /assistant-floating-suggestion/);
     assert.match(panelStyles, /prefers-reduced-motion:\s*reduce/);
 });
+
+
+void test('floating welcome content and quick-start suggestions share a valid React fragment', () => {
+    const panelWelcome = chat.slice(
+        chat.indexOf("variant === 'panel' ? (", chat.indexOf('data-chat-messages')),
+        chat.indexOf('<div className="mx-auto flex min-h-full max-w-xl'),
+    );
+    assert.match(panelWelcome, /<>[\s\S]*lenya-ai-experience__welcome[\s\S]*assistant-floating-suggestions[\s\S]*<\/>/);
+});

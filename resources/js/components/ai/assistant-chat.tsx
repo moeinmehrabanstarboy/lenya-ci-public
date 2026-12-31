@@ -1331,7 +1331,8 @@ export default function AssistantChat({
                             >
                                 {chat.messages.length === 0 ? (
                                     variant === 'panel' ? (
-                                        <div className="lenya-ai-experience__welcome">
+                                        <>
+                                            <div className="lenya-ai-experience__welcome">
                                             <div className="lenya-ai-experience__welcome-avatar">
                                                 <Sparkles
                                                     aria-hidden="true"
@@ -1397,6 +1398,7 @@ export default function AssistantChat({
                                                     ))}
                                                 </div>
                                             ) : null}
+                                        </>
                                     ) : (
                                         <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center py-8 text-center">
                                             <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
