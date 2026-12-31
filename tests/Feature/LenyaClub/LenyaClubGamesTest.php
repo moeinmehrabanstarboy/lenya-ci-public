@@ -51,12 +51,13 @@ class LenyaClubGamesTest extends TestCase
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
         $this->assertDatabaseCount('lenya_club_xp_ledger', 0);
 
+        $expectedXp = (int) $attempt->scenario->xp_reward;
         $completed = $games->submit($user, $first, (string) $attempt->scenario->correct_option);
 
         $this->assertSame('completed', $completed->status);
         $this->assertTrue((bool) $completed->is_correct);
-        $this->assertSame(35, (int) $completed->xp_awarded);
-        $this->assertSame(35, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertSame($expectedXp, (int) $completed->xp_awarded);
+        $this->assertSame($expectedXp, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
     }
     public function test_multi_step_attempt_retries_wrong_answers_and_uses_immutable_scenario_snapshot(): void
     {
