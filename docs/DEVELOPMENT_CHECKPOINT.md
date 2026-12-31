@@ -14191,3 +14191,11 @@ NaN
 - Extended the focused frontend contract to guard the concrete fallback surface and active-row declarations.
 - Changed files: resources/css/app-workspace-sidebar-glass.css, tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs, and this checkpoint. Runtime navigation remains unchanged.
 - Revalidate formatter, focused contract, TypeScript, full frontend contracts, production build, SQLite and MySQL on the next exact head. Local browser/WAMP visual check is still outstanding.
+
+
+## Final navigation contract count correction — 2026-12-31
+
+- A post-edit source audit found the locale shortcut-count assertion still held the stale value 105, because the earlier exact string replacement did not match the formatted assertion line. The actual top-navigation source contains 106 calls to shortcut(locale, ...).
+- Updated the assertion to 106 and verified that the old assertion no longer remains in the file.
+- This is test-only; no runtime navigation or styling changes.
+- Exact-head focused validation is required before local handoff. Existing security audit on the styling head passed; full SQLite and MySQL suites were still running at the time of this note.
