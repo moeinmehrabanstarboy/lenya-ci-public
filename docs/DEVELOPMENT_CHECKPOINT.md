@@ -14018,3 +14018,18 @@ NaN
 - The first formatter/parser run on implementation commit `f3e5c36298c363e9a6dd8ca6434d4fd15827b4a2` found a syntax error in the English translation: an unescaped apostrophe inside a single-quoted string.
 - Replaced the phrase with equivalent apostrophe-free wording. No runtime logic, authorization or persistence behavior changed.
 - Re-run formatter and test workflows on this follow-up commit before declaring validation complete.
+
+
+## Dashboard background — full-viewport shell integration (2026-12-31)
+
+- Verified base branch HEAD before changes: `development` = `2e839123b78c34745a01232735b8b6b0539719e2`; `main` = `0339f608ea3055254128e7008210a1311838a14d`.
+- Moved the globally-configured Paper Mesh Gradient from inside `dashboard-experience` to the authenticated `AppShell`, where it now occupies a fixed viewport layer below the complete dashboard shell.
+- Removed opaque dashboard-route backgrounds from the top navigation, breadcrumb surface, sidebar plate, workspace shell and main canvas. Controls/cards keep their own glass materials.
+- Removed the dashboard main's `max-w-7xl` cap, outer padding and rounded frame; dashboard content now reaches the full available width while keeping its inner spacing.
+- Increased the full-screen mesh visibility by lowering the overlay wash. The admin preview still uses its local absolute layer; non-dashboard routes do not receive the shell background class.
+- Changed files: `resources/js/components/app-shell.tsx`, `resources/js/pages/dashboard.tsx`, `resources/js/components/app-content.tsx`, `resources/css/liquid-glass-shell.css`, `resources/css/liquid-glass-dashboard.css`, `tests/Frontend/Dashboard/mesh-gradient-background.test.mjs`, `docs/DASHBOARD-BACKGROUND-ADMIN-CHECKPOINT.md`.
+- Development commits: `2a374eb063b5b3aa38431d6384c89afeae72afe4`, `861fd054fd8c10162bc35de011446d923637ced8`, `68b685790e51da22b3f2353b265d66298914e1df`, `d0a57b20dcefe83aca5769f1f28f3bc7c4ce85ec`, `6387d4ab971ee119f9f253b802dbd3e1906b7c31`, `a153772e11e2b6c79cce96c4a35cfd5b49f0ecf5`, `8ea7c05ff82738371ad574a1f135d1b82feaab99`, `caca892ab5d1ad4a27ead73afdf6eb959bcb376f`.
+- Tests: revised the focused dashboard source-contract test to assert global shell placement, fixed viewport stacking, transparency and full-width main. The test, TypeScript check, Vite build and browser/WAMP visual inspection have not been executed in this remote editing session; exact-commit CI must be inspected before declaring them passed.
+- Main remains untouched at `0339f608ea3055254128e7008210a1311838a14d`. No merge, rebase, force-push, database or permission changes were performed.
+- Next: verify Actions for the post-fix development commit, then run `npm run test:frontend:contracts`, `npm run types:check`, `npm run build` and inspect `/dashboard` on local WAMP.
+
