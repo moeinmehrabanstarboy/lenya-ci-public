@@ -55,6 +55,14 @@ class OllamaChatRuntime implements LocalModelRuntime
             $payload,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
         );
+        $encodedMessages = json_encode(
+            $messages,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+        );
+        $encodedTools = json_encode(
+            $payload['tools'] ?? [],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+        );
         // Keep diagnostics useful without ever logging prompts, tool schemas, or user content.
         $diagnostics = [
             'request_id' => is_string($options['request_id'] ?? null) ? $options['request_id'] : null,
@@ -63,6 +71,8 @@ class OllamaChatRuntime implements LocalModelRuntime
             'message_count' => count($messages),
             'tool_count' => count($payload['tools'] ?? []),
             'payload_bytes' => is_string($encodedPayload) ? strlen($encodedPayload) : null,
+            'message_bytes' => is_string($encodedMessages) ? strlen($encodedMessages) : null,
+            'tool_schema_bytes' => is_string($encodedTools) ? strlen($encodedTools) : null,
         ];
 
         $sendStreamRequest = fn (array $requestPayload): Response => Http::acceptJson()
@@ -94,10 +104,9 @@ class OllamaChatRuntime implements LocalModelRuntime
         // it opens the stream. Retry once without tools so ordinary chat remains
         // available; Orchestrator is told to keep all tool execution disabled.
         if ($this->isToolParserFailure($response, $payload)) {
-            $remoteError = $this->safeRemoteError($response);
             Log::notice('ai.runtime.tool_parser_fallback', $diagnostics + [
                 'http_status' => $response->status(),
-                'remote_error' => $remoteError,
+                'remote_error_category' => 'xml_syntax_error',
             ]);
 
             $fallbackPayload = $payload;
@@ -115,11 +124,17 @@ class OllamaChatRuntime implements LocalModelRuntime
                 $fallbackPayload,
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
             );
+            $fallbackEncodedMessages = json_encode(
+                $fallbackPayload['messages'],
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+            );
             $diagnostics = array_merge($diagnostics, [
                 'tool_fallback_attempted' => true,
                 'tool_fallback_reason' => 'ollama_xml_tool_parser_error',
                 'tool_count' => 0,
+                'tool_schema_bytes' => 2,
                 'payload_bytes' => is_string($fallbackEncodedPayload) ? strlen($fallbackEncodedPayload) : null,
+                'message_bytes' => is_string($fallbackEncodedMessages) ? strlen($fallbackEncodedMessages) : null,
             ]);
 
             try {
@@ -138,7 +153,7 @@ class OllamaChatRuntime implements LocalModelRuntime
         if (! $response->successful()) {
             Log::warning('ai.runtime.http_error', $diagnostics + [
                 'http_status' => $response->status(),
-                'remote_error' => $this->safeRemoteError($response),
+                'remote_error_category' => $this->remoteErrorCategory($response),
                 'response_bytes' => strlen($response->body()),
                 'duration_ms' => (int) round((hrtime(true) - $requestStartedAt) / 1_000_000),
             ]);
@@ -219,6 +234,25 @@ class OllamaChatRuntime implements LocalModelRuntime
         throw new RuntimeUnavailableException('runtime_stream_interrupted');
     }
 
+    private function remoteErrorCategoryFromMessage(string $error): string
+    {
+        $normalized = mb_strtolower($error, 'UTF-8');
+
+        if (str_contains($normalized, 'xml syntax error')) {
+            return 'xml_syntax_error';
+        }
+
+        if (str_contains($normalized, 'context length') || str_contains($normalized, 'context window')) {
+            return 'context_limit';
+        }
+
+        if (str_contains($normalized, 'tool')) {
+            return 'tool_request_error';
+        }
+
+        return 'upstream_error';
+    }
+
     private function isToolParserFailure(Response $response, array $payload): bool
     {
         if ($response->status() < 500 || ! is_array($payload['tools'] ?? null) || $payload['tools'] === []) {
@@ -230,37 +264,25 @@ class OllamaChatRuntime implements LocalModelRuntime
         return is_string($error) && preg_match('/xml syntax error/i', $error) === 1;
     }
 
-    private function safeRemoteError(Response $response): ?string
+    private function remoteErrorCategory(Response $response): string
     {
         $error = $response->json('error');
 
-        if (! is_string($error)) {
-            return null;
+        if (! is_string($error) || trim($error) === '') {
+            return 'unspecified';
         }
 
-        return mb_substr(
-            trim((string) preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $error)),
-            0,
-            500,
-            'UTF-8',
-        );
+        return $this->remoteErrorCategoryFromMessage($error);
     }
 
     /** @return iterable<RuntimeChunk> */
     private function parsePayload(array $payload, array $diagnostics = []): iterable
     {
         if (isset($payload['error'])) {
-            $remoteError = is_string($payload['error'])
-                ? mb_substr(
-                    trim((string) preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $payload['error'])),
-                    0,
-                    500,
-                    'UTF-8',
-                )
-                : null;
-
             Log::warning('ai.runtime.generation_error', $diagnostics + [
-                'remote_error' => $remoteError,
+                'remote_error_category' => is_string($payload['error'])
+                    ? $this->remoteErrorCategoryFromMessage($payload['error'])
+                    : 'unspecified',
             ]);
 
             throw new RuntimeUnavailableException('runtime_generation_failed');

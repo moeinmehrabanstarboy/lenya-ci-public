@@ -100,8 +100,10 @@ class OllamaChatRuntimeTest extends TestCase
                     && ($context['request_id'] ?? null) === 'runtime-diagnostic-test'
                     && ($context['http_status'] ?? null) === 500
                     && ($context['tool_count'] ?? null) === 1
-                    && ($context['remote_error'] ?? null) === 'XML syntax error while parsing a generated tool call'
+                    && ($context['remote_error_category'] ?? null) === 'upstream_error'
                     && is_int($context['payload_bytes'] ?? null)
+                    && is_int($context['message_bytes'] ?? null)
+                    && is_int($context['tool_schema_bytes'] ?? null)
                     && is_string($serialized)
                     && ! str_contains($serialized, 'PRIVATE_PROMPT_MUST_NOT_APPEAR_IN_LOGS')
                     && ! str_contains($serialized, 'workspace.example.read');

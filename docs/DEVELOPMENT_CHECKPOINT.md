@@ -14422,3 +14422,11 @@ NaN
 - Added unit coverage for the one-time text-only retry and a feature-level fail-closed assertion proving a tool call after fallback cannot execute.
 - Enabled the existing full test workflow for `fix/**` branches so the bug-fix branch is validated by the standard test matrix.
 - This is a narrow recovery for the Qwen/Ollama XML tool-parser failure signature, not proof that the user's specific historical request returned that error. The next real Flame request and exact-head CI determine whether further adaptation is needed.
+
+
+### Runtime diagnostic privacy refinement — 2026-12-31
+
+- Raw Ollama error text is not written to logs because upstream parser errors can potentially echo generated or user-derived content. Logs now store only a coarse `remote_error_category` such as `xml_syntax_error`, `context_limit`, `tool_request_error` or `upstream_error`.
+- Added message/prompt and tool-schema byte counts (not contents) to diagnostics to distinguish large orchestration payloads from transport failures.
+- Hardened system-message insertion in the text-only parser fallback for unexpected message shapes.
+- Updated the diagnostic unit assertion to verify safe categories, byte counters, and absence of prompt/tool values in logs.
