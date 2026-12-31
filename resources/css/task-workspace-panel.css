@@ -100,13 +100,17 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
     box-sizing: border-box;
     width: 100%;
     min-height: 2.5rem !important;
-    height: 2.5rem;
+    height: 2.5rem !important;
     padding-block: 0.4rem;
     padding-inline: 0.75rem;
     border-radius: 0.7rem;
     font-size: 0.84rem;
     line-height: 1.45;
     box-shadow: none;
+}
+
+.lenya-task-workspace-panel__legacy-content {
+    padding-inline: 0 !important;
 }
 
 .lenya-task-workspace-panel__content [data-slot='select-trigger'] {
@@ -117,7 +121,7 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
 
 .lenya-task-workspace-panel__content textarea {
     min-height: 5.25rem !important;
-    height: auto;
+    height: auto !important;
     padding-block: 0.65rem;
     line-height: 1.6;
 }
