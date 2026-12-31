@@ -12,7 +12,7 @@ const card = read('../../../resources/js/components/ui/card.tsx');
 const organizationSection = read('../../../resources/js/components/workspaces/core/OrganizationSection.tsx');
 const quotaNotice = read('../../../resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx');
 
-test('business profile discovery uses search and visible family cards instead of long selects', () => {
+await test('business profile discovery uses search and visible family cards instead of long selects', () => {
     assert.match(picker, /type="search"/);
     assert.match(picker, /families\.map\(/);
     assert.match(picker, /profiles\s*\.filter\(/);
@@ -22,14 +22,14 @@ test('business profile discovery uses search and visible family cards instead of
     assert.doesNotMatch(picker, /<select\b/);
 });
 
-test('profile discovery keeps the complete catalog available while prioritizing common profiles', () => {
+await test('profile discovery keeps the complete catalog available while prioritizing common profiles', () => {
     assert.match(picker, /POPULAR_PROFILES/);
     assert.match(picker, /مشاهده همه/);
     assert.match(picker, /showAllProfiles/);
     assert.match(picker, /selectedProfileId/);
 });
 
-test('workspace creation uses a four-stage journey and retains the existing POST contract', () => {
+await test('workspace creation uses a four-stage journey and retains the existing POST contract', () => {
     assert.match(page, /'انتخاب کسب‌وکار'[\s\S]*'هویت سازمان'[\s\S]*'اطلاعات تکمیلی'[\s\S]*'بازبینی'/);
     assert.match(page, /<BusinessProfilePicker/);
     assert.match(page, /post\('\/workspaces\/business'/);
@@ -37,19 +37,19 @@ test('workspace creation uses a four-stage journey and retains the existing POST
     assert.match(page, /activeStep === 3 &&/);
 });
 
-test('optional contact, address and local settings are grouped in the same optional stage', () => {
+await test('optional contact, address and local settings are grouped in the same optional stage', () => {
     const stageTwoCount = (page.match(/activeStep === 2 &&/g) ?? []).length;
     assert.equal(stageTwoCount, 3);
     assert.match(page, /'organization\.address': 2/);
     assert.match(page, /'organization\.timezone': 2/);
 });
 
-test('stepper responds to the number of steps instead of leaving an empty six-column layout', () => {
+await test('stepper responds to the number of steps instead of leaving an empty six-column layout', () => {
     assert.match(stepper, /steps\.length <= 4/);
     assert.match(stepper, /sm:grid-cols-4/);
 });
 
-test('onboarding surfaces keep keyboard focus, reduced motion and sidebar columns stable', () => {
+await test('onboarding surfaces keep keyboard focus, reduced motion and sidebar columns stable', () => {
     assert.match(styles, /:focus-visible/);
     assert.match(styles, /prefers-reduced-motion/);
     assert.match(styles, /grid-template-columns: 17\.5rem minmax\(0, 1fr\)/);
@@ -58,7 +58,7 @@ test('onboarding surfaces keep keyboard focus, reduced motion and sidebar column
     assert.match(appCss, /business-workspace-onboarding\.css/);
 });
 
-test('the active selection, identity and review sections are open on first paint', () => {
+await test('the active selection, identity and review sections are open on first paint', () => {
     assert.match(card, /defaultOpen\?: boolean/);
     assert.match(card, /defaultOpen=\{defaultOpen\}/);
     assert.match(organizationSection, /defaultOpen\?: boolean/);
@@ -71,7 +71,7 @@ test('the active selection, identity and review sections are open on first paint
 });
 
 
-test('the onboarding hero is removed and the selected business replaces the long discovery picker in place', () => {
+await test('the onboarding hero is removed and the selected business replaces the long discovery picker in place', () => {
     assert.doesNotMatch(page, /workspace-onboarding-hero|workspace-onboarding-eyebrow/);
     assert.match(page, /selectedProfile \? \(/);
     assert.match(page, /workspace-profile-selected__summary/);
@@ -83,7 +83,7 @@ test('the onboarding hero is removed and the selected business replaces the long
     assert.ok(page.indexOf('<BusinessProfilePicker', selectedPanel) > selectedPanel);
 });
 
-test('workspace quota is a compact icon trigger with a dismissing, keyboard-accessible detail card', () => {
+await test('workspace quota is a compact icon trigger with a dismissing, keyboard-accessible detail card', () => {
     assert.match(quotaNotice, /onMouseEnter=\{\(\) => setIsExpanded\(true\)\}/);
     assert.match(quotaNotice, /onMouseLeave=\{\(\) => setIsExpanded\(false\)\}/);
     assert.match(quotaNotice, /onFocusCapture/);
@@ -94,7 +94,7 @@ test('workspace quota is a compact icon trigger with a dismissing, keyboard-acce
     assert.match(styles, /\.lenya-workspace-quota__trigger:focus-visible/);
 });
 
-test('profile search focus uses a quiet neutral treatment instead of the interactive blue border', () => {
+await test('profile search focus uses a quiet neutral treatment instead of the interactive blue border', () => {
     assert.match(styles, /workspace-profile-picker__search-control:focus-within/);
     assert.match(styles, /color-mix\(in srgb, var\(--lenya-color-content\)/);
     assert.doesNotMatch(
