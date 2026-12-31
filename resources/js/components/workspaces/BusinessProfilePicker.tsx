@@ -83,7 +83,7 @@ const normalizeSearch = (value: string) =>
         .toLocaleLowerCase()
         .replace(/[ي]/g, 'ی')
         .replace(/[ك]/g, 'ک')
-        .replace(/[\u200c\u200e\u200f\u064b-\u065f]/g, '')
+        .replace(/[\u200c\u200e\u200f]|\p{M}/gu, '')
         .replace(/\s+/g, '');
 
 export default function BusinessProfilePicker({
