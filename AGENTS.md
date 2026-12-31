@@ -11,6 +11,7 @@ The following exact branches are currently authorized for active assistant devel
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 3 — Lenya Growth platform acquisition, CRM, campaigns, analytics, experiments and content: `feature/lenya-growth-platform` (owner-assigned 2026-12-11; exact branch and scope only)
 - Owner-assigned Docs loading experience: `feature/docs-nonblocking-loading` (2026-12-30; public Docs navigation waiting feedback, request-scoped Markdown catalog caching, lighter article payloads and scoped tests only).
+- Owner-assigned Liquid Glass calendar redesign: `feature/lenya-calendar-liquid-glass` (2026-12-30; shared calendar/date-picker visual system only).
 - Owner-directed Growth leads UI refinement: `feature/growth-leads-layout` (owner-assigned 2026-12-30; exact presentation-only scope).
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
 - Jack — Lenya Home and business-specific dashboards (Gaming, Hospitality, Restaurant/Cafe, Store), owner/operator experience, and scoped Gaming customer-payment permission: `feature/lenya-business-dashboards-jack` (owner-assigned 2026-12-12; exact branch and scope only)
@@ -229,3 +230,14 @@ The owner-authorized `feature/global-date-picker-modal` change was integrated th
 ## Owner-directed compact page-context navigation — integrated (2026-12-30)
 
 The owner-authorized workstream on `feature/compact-page-context-navigation` has been integrated into `development` through PR #196. The work consolidates authenticated page-level titles, concise descriptions, back links and primary actions in the shared app navigation across 107 page files. Preserve the source branch at its final merge head for audit/recovery; all follow-up implementation belongs on `development`. Keep `main` unchanged.
+
+
+## Owner-assigned Liquid Glass calendar redesign (2026-12-30)
+
+Keep all implementation, focused tests, and recovery records for the unified Lenya calendar visual redesign on `feature/lenya-calendar-liquid-glass`. Scope is limited to:
+- Re-style the shared Persian date/date-time calendar overlay and all forms that use it with a restrained Liquid Glass treatment.
+- Preserve the centered viewport-level modal, softly blurred/dimmed backdrop, close/selection transitions, Persian calendar arithmetic, ISO 8601 form values, min/max validation, manual input, Today action, keyboard behavior, focus restoration, reduced-motion behavior, locale handling, and current disabled/read-only behavior.
+- Bring the dashboard activity calendar and personal-finance calendar surface into the same visual language without changing their data, range selection, navigation, event selection, keyboard access, or page layout semantics.
+- Keep mobile sizing, RTL/LTR, light/dark themes, contrast and readable date states.
+
+Do not change backend behavior, routes, persistence, financial/activity calculations, or unrelated form controls. Do not modify `development` or `main`; do not merge, rebase, cherry-pick, synchronize, or open a PR unless the owner explicitly requests that exact next step. Preserve every existing branch and PR. Maintain `docs/calendar-liquid-glass/DEVELOPMENT_CHECKPOINT.md` and append a concise, accurate entry to `docs/DEVELOPMENT_CHECKPOINT.md` on this branch.

@@ -32,6 +32,11 @@ void createInertiaApp({
                 return DocsLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout, AssistantShell];
+            case name === 'club' || name.startsWith('club/'):
+                // Club pages provide AppLayout themselves to preserve their
+                // page-specific breadcrumbs; keep the shared assistant shell
+                // without mounting a second navigation sidebar.
+                return [AssistantShell];
             default:
                 return [AppLayout, AssistantShell];
         }

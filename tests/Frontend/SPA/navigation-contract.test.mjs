@@ -798,3 +798,38 @@ void test('Lenya Club sections share the responsive Liquid Glass surface system'
     assert.ok(clubStyles.includes('prefers-reduced-motion: reduce'));
     assert.ok(clubStyles.includes('@media (max-width: 639px)'));
 });
+
+void test('Club routes mount exactly one breadcrumb-aware app layout', async () => {
+    assert.match(
+        appBootstrap,
+        /case name === 'club' \|\| name\.startsWith\('club\/'\):[\s\S]*?return \[AssistantShell\];\s*default:/,
+    );
+
+    const clubPages = await collectTypeScriptFiles(
+        new URL('../../../resources/js/pages/club/', import.meta.url),
+    );
+    assert.ok(clubPages.length > 0, 'Expected Lenya Club page components.');
+
+    for (const page of clubPages) {
+        const source = await readFile(page, 'utf8');
+        const pageName = page.pathname.split('/').pop() ?? String(page);
+
+        assert.match(
+            source,
+            /import AppLayout from '@\/layouts\/app-layout';/,
+            'Expected ' +
+                pageName +
+                ' to provide its breadcrumb-aware AppLayout.',
+        );
+        assert.equal(
+            (source.match(/<AppLayout\b/g) ?? []).length,
+            1,
+            'Expected exactly one AppLayout in ' + pageName + '.',
+        );
+        assert.equal(
+            (source.match(/<\/AppLayout>/g) ?? []).length,
+            1,
+            'Expected exactly one AppLayout closing tag in ' + pageName + '.',
+        );
+    }
+});

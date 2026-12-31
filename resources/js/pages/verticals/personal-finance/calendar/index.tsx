@@ -245,6 +245,7 @@ export default function PersonalFinanceCalendar({
             <SectionCard
                 title={t('month.title')}
                 description={t('month.description')}
+                className="personal-finance-calendar-glass"
                 action={
                     <div className="flex items-center gap-2">
                         <Button
@@ -274,13 +275,13 @@ export default function PersonalFinanceCalendar({
                 }
             >
                 <div
-                    className="grid grid-cols-7 gap-1 sm:gap-2"
+                    className="personal-finance-calendar-grid grid grid-cols-7 gap-1 sm:gap-2"
                     data-lenya-tour-target="finance-calendar-month"
                 >
                     {weekdays.map((day) => (
                         <div
                             key={day}
-                            className="py-2 text-center text-xs font-medium text-muted-foreground"
+                            className="personal-finance-calendar-weekday py-2 text-center text-xs font-medium text-muted-foreground"
                         >
                             {day}
                         </div>
@@ -320,7 +321,7 @@ export default function PersonalFinanceCalendar({
                                 aria-pressed={selected}
                                 aria-label={dayLabel}
                                 className={
-                                    'min-h-16 rounded-xl border p-1 text-sm tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-20 sm:p-2 ' +
+                                    'personal-finance-calendar-day min-h-16 rounded-xl border p-1 text-sm tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-20 sm:p-2 ' +
                                     (selected
                                         ? 'border-primary bg-primary/10'
                                         : 'hover:bg-muted/50')

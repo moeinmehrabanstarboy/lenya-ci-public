@@ -13809,3 +13809,133 @@ NaN
 - Previous Actions from code/test SHA `9bea1d4c0c3b6f370e6deaaf80ff76a6c291af59` are superseded by this exact-head rerun. At the last completed poll, SQLite PHPUnit + receipt integrity + workflow regression + migration rollback/reapply passed; Oxfmt/format + Wayfinder generation passed; TypeScript was in progress. Previous MySQL suite and UX131 results were still in progress. Earlier Settings and Workspace/Dashboard/Pricing browser suites, plus the security audit, passed at their UI source revisions.
 - Next: inspect the new exact-head run logs and the new UX131 artifact. Verify that the fixture's reported LTR modes are genuinely rendered with `locale: 'en'` and `direction: 'ltr'`; inspect five Axe summaries for all 131 pages and address any real violations. Complete TypeScript, static checks, frontend contracts, production build and MySQL suite/rollback.
 
+## Lenya Club duplicate-sidebar correction (2026-12-30)
+
+- Active branch: `development`.
+- Verified starting HEAD: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`.
+- Implementation commit: `928f42bd26439b00ad9f818279ca001310f7166b` (`fix(club): prevent duplicate application sidebar`).
+- Root cause: `resources/js/app.tsx` assigned the global `[AppLayout, AssistantShell]` layout to every authenticated page, while all current pages under `resources/js/pages/club/` also rendered their own breadcrumb-aware `AppLayout`. This mounted two complete application shells and therefore two workspace sidebars on Club routes.
+- Correction: the global layout resolver now returns `[AssistantShell]` for `club` and every `club/*` page. The page-level `AppLayout` remains the single shell, preserving each page's explicit breadcrumb configuration and the shared assistant host.
+- Coverage: `/club`, `/club/games`, `/club/games/inventory`, `/club/games/financial`, game attempts, `/club/flame`, `/club/qr`, and `/club/posters`.
+- Files changed in the implementation commit:
+  - `resources/js/app.tsx`
+  - `tests/Frontend/SPA/navigation-contract.test.mjs`
+- Regression coverage: the SPA navigation contract verifies that all TypeScript pages under `resources/js/pages/club/` provide exactly one `AppLayout`, and that the global layout resolver does not mount a second one for Club routes.
+- Validation: GitHub source/tree review completed; the regression test has been added but has not yet been executed in this session. Local `npm run test:frontend:contracts`, `npm run types:check`, `npm run build`, and manual WAMP/browser checks remain outstanding. Exact-head GitHub Actions status must be refreshed before declaring CI passed.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- Next: refresh checks for implementation commit `928f42bd26439b00ad9f818279ca001310f7166b`; run the local frontend contract suite/build and visually verify Club routes (including the financial game) at desktop and mobile widths.
+
+### Lenya Club duplicate-sidebar correction — validation follow-up (2026-12-30)
+
+- Regression contract follow-up commit: `377d9105ddc169b1c381aa868bc94ac00757cca7`. Fixed a malformed escaped template-literal message discovered by Oxfmt; the assertion now checks the Club-only layout branch before the default branch and uses ordinary string concatenation for diagnostic messages.
+- Formatter workflow: run `52862548081` completed **successfully** on the corrected frontend test source. It created formatting-only commit `a424437b7efec8ca5fef1174da50d5ef9bc14298` (`style(frontend): apply repository Oxfmt`); the only file adjusted was `tests/Frontend/SPA/navigation-contract.test.mjs`.
+- Current `development` HEAD at this record: `a424437b7efec8ca5fef1174da50d5ef9bc14298`.
+- Current CI evidence:
+  - Security audit run `52862615359` on exact HEAD: **success**.
+  - Frontend formatter run `52862548081` for the corrected regression source: **success**.
+  - Tests run `52862608871` on exact HEAD: **pending** at this capture; no full test/build pass is claimed.
+  - MySQL run `52862611948` on exact HEAD: **in progress** (migrations stage).
+  - UX 131-page browser acceptance run `52862178875` on implementation commit `928f42bd26439b00ad9f818279ca001310f7166b`: **in progress**, mounting all 131 page components and running per-page Axe checks. This is not yet a completed browser pass.
+  - Earlier formatter attempts: run `52862178937` declined to push after `development` advanced between checkout and the guarded push; run `52862374513` exposed the malformed regression-test string. Neither changed `development`; the later corrected formatter run above passed.
+- The seven current Club page components were rechecked against the final source: each has exactly one `AppLayout` import, one opening tag, and one closing tag. Controller render names confirm the `club/*` layout exception covers all Club Inertia pages, including `club/games/show` for the financial game route.
+- Local Windows/WAMP frontend contract execution, TypeScript validation, production build, and manual desktop/mobile browser review remain outstanding in this connector session.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- Next: refresh exact-HEAD tests/MySQL and browser acceptance, then complete local WAMP visual acceptance for `/club`, `/club/games/financial`, and the other Club routes.
+
+
+## Owner-assigned Liquid Glass calendar redesign — kickoff (2026-12-30)
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Work branch: `feature/lenya-calendar-liquid-glass`, created from verified `development` HEAD `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- The repository already has one shared Persian date/date-time picker used by form controls. It opens a body-level centered modal by default; preserve its existing selection, validation, keyboard and focus semantics while upgrading the glass surface and backdrop.
+- Also in scope: the dashboard activity heatmap and the personal-finance month calendar, treated as calendar surfaces rather than converted into date-entry dialogs.
+- Governance registration and task-specific branch assignment are being recorded before visual implementation. No application code or runtime behavior has changed in this kickoff step.
+- Validation at kickoff: source/tree and existing frontend contract review only; tests, TypeScript, production build and browser review have not been executed in this connector session.
+- Next: implement isolated visual styles, update focused contracts and workstream checkpoint, then inspect exact-head CI where available.
+
+
+## Liquid Glass calendar redesign — implementation and CI handoff (2026-12-30)
+
+- Active branch: `feature/lenya-calendar-liquid-glass`.
+- Latest implementation HEAD at this record: `61441ce1d112720df2e839ec877daa6c9dadc626`.
+- Base `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a` (unchanged).
+- `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Compare result: 15 commits ahead / 0 behind development; no integration PR opened.
+- Visual implementation:
+  - Shared Persian date/date-time picker now uses a wider frosted-glass surface, soft reflections, improved day selection/today state, glass navigation/footer controls, and a centered overlay with a 10px blurred/dimmed backdrop.
+  - The finance month calendar now has a scoped translucent surface and glass day tiles; its selected-date and event navigation behavior is unchanged.
+  - The dashboard activity calendar heatmap, summary metrics, range controls and selected-day details use coordinated glass surfaces; data and keyboard handling are unchanged.
+  - Shared visual rules live in `resources/css/calendar-liquid-glass.css`, loaded by `resources/css/app.css`.
+- Functional invariants retained in source review:
+  - Persian calendar conversion and ISO form values.
+  - Manual date/time entry, min/max boundaries, Today/close actions and selected-day updates.
+  - Modal body scroll lock, Escape, backdrop dismissal, Tab focus trap, focus restoration, close transition, disabled/read-only behavior and reduced motion.
+  - Existing non-Persian native date/time inputs, locale direction, and activity keyboard navigation.
+- Changed application files:
+  - `resources/js/components/ui/persian-date-picker.tsx`
+  - `resources/js/pages/verticals/personal-finance/calendar/index.tsx`
+  - `resources/js/components/verticals/personal-finance/finance-kit.tsx`
+  - `resources/css/app.css`
+  - `resources/css/calendar-liquid-glass.css` (new)
+- Updated focused tests:
+  - `tests/Frontend/PersianCalendar/component-contract.test.mjs`
+  - `tests/Frontend/UserActivity/activity-calendar-contract.test.mjs`
+  - `tests/Frontend/PersonalFinance/contract.test.mjs`
+  - All three are already included in `npm run test:frontend:contracts`.
+- Exact-head CI observations:
+  - Tests run `52868442257` on exact code HEAD `61441ce1d112720df2e839ec877daa6c9dadc626`: **pending**, with no jobs provisioned yet; no pass or failure claimed.
+  - Security audit run `52868442181` on exact code HEAD `61441ce1d112720df2e839ec877daa6c9dadc626`: **success**. Composer and npm dependency audits both passed.
+  - No local Node contracts, TypeScript check, production build, or browser visual review was executed in this GitHub connector session. A container-side GitHub network lookup was unavailable, so do not claim local execution.
+- Scope: visual-only. No backend, route, database, persistence, business calculations or unrelated product behavior changed.
+- Next: poll exact-head tests/security runs; resolve only confirmed test/format failures, update this checkpoint, and leave the branch unmerged until the owner separately authorizes integration.
+
+- Latest GitHub combined commit status for the exact code HEAD reported no status contexts. No PR is open.
+- Documentation-only checkpoint follow-up HEAD: recorded after the implementation validation refresh. The code-bearing commit remains `61441ce1d112720df2e839ec877daa6c9dadc626`.
+
+
+## Owner merge instruction — PR #209 opened, merge blocked on CI (2026-12-30)
+
+- The project owner explicitly instructed: "ادغام کن" (merge this work).
+- PR #209: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/209 — open, head `0b21fa5941540a8f54666723332ae15822be7db4`, base `development` at `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- The branch is 19 commits ahead and 0 behind the then-current `development` head. The PR is mergeable at the Git graph level.
+- Exact PR-head security audit run `52868966350`: **success**.
+- Exact PR-head main test workflow run `52868966315`: **in progress**; its quality job is still running the full SQLite PHPUnit suite. Frontend contracts and production build have not yet run in that job.
+- Separate unrelated PR checks:
+  - `assistant-2-validation` quality failed in existing, untouched `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs` (two `typescript(no-floating-promises)` errors); the affected file is not part of this PR.
+  - `assistant-2-validation` payment / `payment-gateway` Vandar failed; this PR changes no payment code, configuration, routes, or dependencies. No attempt was made to modify those unrelated areas.
+  - Other workflow checks were still running at this checkpoint.
+- Since exact-head tests have not completed and the PR check suite is not green, the merge was **not** performed. No check was bypassed.
+- `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a` and `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next action: after the exact-head main test workflow finishes, inspect its result (especially static quality, frontend contract tests and build), refresh the PR head/base and final checks, then merge PR #209 into `development` using a merge commit only if the repository's CI/merge gate is satisfied.
+
+
+## PR #209 exact-head refresh — checkpoint commits changed PR head (2026-12-30)
+
+- App implementation is unchanged from code-bearing commit `61441ce1d112720df2e839ec877daa6c9dadc626`.
+- Two recovery-checkpoint commits were added after PR creation; current PR/source-branch HEAD is now `8324f0f5e159a9ba591b0237b0d01d743a169b7c`.
+- Current `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: 21 commits ahead / 0 behind development.
+- PR #209 remains open and graph-mergeable; it has not been merged.
+- Current exact PR-head CI run IDs:
+  - Tests: `52869423775` — pending.
+  - Security audit: `52869423691` — queued.
+  - Other workflow checks are queued/pending on this new documentation-only HEAD.
+- Prior code-equivalent PR-head checks on `0b21fa5941540a8f54666723332ae15822be7db4`: security audit succeeded; main test workflow remained in progress at the last poll. These do not replace the new exact-head run.
+- No merge was performed; continue to require successful exact-head tests/security before merging into `development`.
+
+
+## Liquid Glass calendar redesign — merged into development (2026-12-31)
+
+- Owner explicitly authorized integration with: "ادامه بده و ادغام را کامل کن".
+- PR #209: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/209 — **merged**.
+- Source branch: `feature/lenya-calendar-liquid-glass`, preserved at final head `8e8e9a259f50782e2b9b5ebd479a35c4958450e8`.
+- Merge commit: `feb0d44f1b4d78b1809f411a504d48c02a3fe9ed`.
+- `development` now points to the merge commit above.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- Exact-head focused workflow `52870575418`: **success** — repository formatter, Persian modal contracts (targeted), Persian calendar calculations, activity calendar keyboard/visual contracts (targeted), personal-finance calendar contracts, and production frontend build all passed.
+- Exact-head dependency security audit `52870583288`: **success**.
+- Broad repository workflow `52870583242` (Tests) remained pending at the last check. Its prior code-equivalent attempt exposed two unrelated existing financial cheque test failures (`ChequeManagementTest`, expected decimal formatting vs normalized integer strings); neither the tests nor financial/backend code were changed in this calendar PR. The exact full-suite workflow result is not claimed as passed.
+- Other unrelated workflows (MySQL, payment gateway, workspace browser and assistant validations) were still running at the last check; they do not change the completed scope-specific validation result.
+- No backend, routes, database schema, persistence or financial/activity business logic was changed by this work.
+- Follow-up: retain the source branch and PR history for audit; normal future calendar work proceeds from `development`.
