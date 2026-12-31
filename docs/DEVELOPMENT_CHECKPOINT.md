@@ -14461,3 +14461,14 @@ NaN
 - No new application behavior beyond the already recorded launcher sizing and inline form-section hierarchy.
 - Latest branch head before this correction: `cc460bdc322de0cce4f056e2cafb227419329d8e`. The `b5ce0b8` workflow set was cancelled/superseded when the branch advanced; it is not a validation result for this final source.
 - Next exact-head CI must validate the corrected JSX and focused frontend contracts. Local build/browser checks remain outstanding.
+
+
+## Non-modal workspace panel and shell interaction fix — 2026-12-31
+
+- Confirmed root cause of the reported freeze: `TaskDisclosure` opened a Radix modal Dialog with a viewport-wide overlay. Radix modal behavior made the rest of the application inert, intercepted sidebar interactions, and disabled document scrolling while the panel was open. This was inconsistent with the persistent SPA shell.
+- Changed only the task workspace Dialog to `modal={false}` and added an optional `showOverlay` switch to the shared DialogContent primitive (default remains true for all existing dialogs). Task workspaces now render without a full-screen overlay or modal scroll/focus lock; clicking a sidebar item remains possible and dismisses the panel as an outside interaction.
+- Added `resources/css/task-workspace-panel.css`: desktop panel is confined to the main workspace area after the sidebar; collapsed sidebar uses a smaller logical inset; mobile leaves the bottom navigation dock reachable; no overlay covers the rest of the app; document wheel/touch scrolling remains available.
+- Added a focused regression test asserting non-modal root, absent overlay, main-area positioning, sidebar collapsed state and mobile dock-safe lower inset.
+- Previous branch HEAD: `f5b84fa93b2c2f1bc324d866cfccbd475833c1f7`. This change remains on `feature/lenya-adaptive-workspace-ux`; `development` and `main` were not modified.
+- Previous exact-head CI: security audit succeeded. Full tests failed at a time-sensitive payroll contract validation (“effective date must be after organization today”), while MySQL remained in progress at its last check. These results are not validation of the current commit.
+- Next: run exact-head security/tests/MySQL and verify the non-modal panel with mouse wheel, trackpad/touch scroll, sidebar group toggle/navigation, RTL/LTR, collapsed rail and mobile dock. Local browser is not available in this session; do not claim visual pass.

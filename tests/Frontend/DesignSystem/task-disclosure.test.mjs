@@ -19,6 +19,7 @@ const financialAccountsPage = read(
     'resources/js/pages/workspaces/financial-accounts/index.tsx',
 );
 const dialog = read('resources/js/components/ui/dialog.tsx');
+const workspacePanelCss = read('resources/css/task-workspace-panel.css');
 const organizationSection = read(
     'resources/js/components/workspaces/core/OrganizationSection.tsx',
 );
@@ -56,6 +57,19 @@ void test('form cards support explicit launcher intent when a nested component h
     assert.match(taskCard, /forceCollapsible \|\|\s*hasNativeForm\(children\) \|\|\s*hasExplicitLauncherIntent/);
     assert.match(taskCard, /if \(disableAutoCollapse \|\| !shouldLaunch\)/);
     assert.match(financialSection, /forceCollapsible/);
+});
+
+void test('focused workspace is non-modal and keeps the sidebar and document interactive', () => {
+    assert.match(disclosure, /<Dialog modal=\{false\} open=\{open\}/);
+    assert.match(disclosure, /showOverlay=\{false\}/);
+    assert.doesNotMatch(disclosure, /overlayClassName=/);
+    assert.match(dialog, /showOverlay\?: boolean/);
+    assert.match(dialog, /showOverlay \? \([\s\S]*<DialogOverlay/);
+    assert.match(workspacePanelCss, /inset-inline-start: 19rem/);
+    assert.match(workspacePanelCss, /body:has\(\.lenya-workspace-shell\.is-sidebar-collapsed\)/);
+    assert.match(workspacePanelCss, /z-index: 40/);
+    assert.match(workspacePanelCss, /pointer-events: auto/);
+    assert.match(workspacePanelCss, /inset-block-end: calc\([\s\S]*safe-area-inset-bottom/);
 });
 
 void test('focused workspace stays mounted across close and open while remaining hidden from layout when closed', () => {

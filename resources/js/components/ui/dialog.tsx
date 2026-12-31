@@ -48,12 +48,14 @@ function DialogOverlay({
 
 type DialogContentProps = React.ComponentProps<typeof DialogPrimitive.Content> & {
   overlayClassName?: string;
+  showOverlay?: boolean;
 };
 
 function DialogContent({
   className,
   children,
   overlayClassName,
+  showOverlay = true,
   forceMount,
   ...props
 }: DialogContentProps) {
@@ -65,7 +67,9 @@ function DialogContent({
 
   return (
     <DialogPortal forceMount={forceMount} data-slot="dialog-portal">
-      <DialogOverlay forceMount={forceMount} className={overlayClassName} />
+      {showOverlay ? (
+        <DialogOverlay forceMount={forceMount} className={overlayClassName} />
+      ) : null}
       <DialogPrimitive.Content
         forceMount={forceMount}
         data-slot="dialog-content"
