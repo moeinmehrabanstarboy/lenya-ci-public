@@ -689,21 +689,21 @@
     background:
         radial-gradient(
             118% 38% at 0% 0%,
-            rgb(255 255 255 / 28%),
+            rgb(255 255 255 / 14%),
             transparent 68%
         ),
         radial-gradient(
             95% 34% at 100% 100%,
-            color-mix(in srgb, var(--lenya-color-interactive) 5%, transparent),
+            color-mix(in srgb, var(--lenya-color-interactive) 3%, transparent),
             transparent 72%
         ),
         linear-gradient(
             145deg,
-            rgb(247 249 255 / 26%),
-            rgb(226 233 255 / 16%) 52%,
-            rgb(245 231 255 / 12%)
+            rgb(247 249 255 / 10%),
+            rgb(226 233 255 / 5%) 52%,
+            rgb(245 231 255 / 3%)
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 22%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 8%, transparent);
     box-shadow:
         0 30px 64px -42px
             color-mix(in srgb, var(--lenya-color-content) 48%, transparent),
@@ -711,8 +711,8 @@
         inset 1px 0 0 rgb(255 255 255 / 54%),
         inset -1px 0 0 rgb(255 255 255 / 35%),
         inset 0 -1px 0 rgb(255 255 255 / 42%);
-    -webkit-backdrop-filter: blur(40px) saturate(1.72) contrast(1.03);
-    backdrop-filter: blur(40px) saturate(1.72) contrast(1.03);
+    -webkit-backdrop-filter: blur(24px) saturate(1.82) contrast(1.05);
+    backdrop-filter: blur(24px) saturate(1.82) contrast(1.05);
 }
 
 .lenya-workspace-sidebar::before {
@@ -994,21 +994,21 @@
     background:
         radial-gradient(
             115% 36% at 0% 0%,
-            rgb(255 255 255 / 8%),
+            rgb(255 255 255 / 6%),
             transparent 70%
         ),
         radial-gradient(
             90% 34% at 100% 100%,
-            color-mix(in srgb, var(--lenya-color-interactive) 6%, transparent),
+            color-mix(in srgb, var(--lenya-color-interactive) 3%, transparent),
             transparent 72%
         ),
         linear-gradient(
             145deg,
-            rgb(28 34 57 / 40%),
-            rgb(22 26 47 / 30%) 55%,
-            rgb(37 25 57 / 26%)
+            rgb(28 34 57 / 16%),
+            rgb(22 26 47 / 11%) 55%,
+            rgb(37 25 57 / 9%)
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 24%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 10%, transparent);
     box-shadow:
         0 30px 64px -42px rgb(0 0 0 / 78%),
         inset 0 1.5px 0 rgb(255 255 255 / 24%),
