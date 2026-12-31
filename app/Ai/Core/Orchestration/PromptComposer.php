@@ -226,7 +226,6 @@ class PromptComposer
             '/hotel|hospitality|room|folio|housekeeping|هتل|اتاق|مهمان|فولیو|خانه.?داری|پذیرش/iu' => [40, 41, 42, 45, 46, 69],
             '/restaurant|table|menu|modifier|kitchen|رستوران|میز|منو|غذا|آشپزخانه|سفارش رستوران/iu' => [40, 43, 47, 69],
             '/gaming|game center|station|waitlist|گیم|گیمینگ|بازی|کافینت|ایستگاه بازی|صف انتظار/iu' => [40, 44, 69],
-            '/reservation|booking|رزرو|رزرواسیون|ظرفیت اتاق|ظرفیت میز/iu' => [35, 40, 41, 42, 43, 44, 45, 46, 47, 69],
             '/project|پروژه|پیشرفت پروژه|برنامه زمان.?بندی پروژه/iu' => [36, 70],
             '/workflow|sequence|گردش.?کار|فرایند چندمرحله.?ای|مراحل وابسته/iu' => [71],
             '/manufactur|production|bom|work center|تولید|ساخت محصول|کارگاه|خط تولید|مواد اولیه|سفارش تولید/iu' => [72, 75, 69],
