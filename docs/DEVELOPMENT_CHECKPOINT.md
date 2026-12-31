@@ -13761,3 +13761,13 @@ NaN
 - Exact-head MySQL workflow `52940616695` was pending at checkpoint capture; exact-head test workflow not yet returned. No local PHP/Node/TypeScript/build was executed.
 - Feature is `63` ahead / `34` behind read-only `development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch changed. No PR/merge/rebase/cherry-pick/release.
 - Next: inspect exact-head CI, then finish reward expiry/concurrency and accessibility acceptance.
+
+## Lenya Club — reward expiry/activation idempotency tests (2026-12-31)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; latest application/test commit `bf5230fc2ba62c2e0c068ace4d6e765ed4883059`.
+- Added assertions that the scheduled activation command/service cannot activate an already-active grant twice, create duplicate activation audits or debit points twice.
+- Added assertions that reward expiry leaves the Personal Tenant base plan and points balance unchanged, writes one expiry audit and remains idempotent across a second run.
+- Existing tests cover subscription extension rescheduling, voucher conversion when the Personal plan is upgraded, later explicit activation, and isolation from commercial Tenants.
+- Exact-head Tests run `52941215985` pending; security audit `52941216007` queued; no exact-head MySQL workflow yet. Earlier MySQL run `52941103838` for the prior test commit was cancelled when the branch advanced. No local PHP/Node/TypeScript/build was executed.
+- Feature is `67` ahead / `179` behind read-only `development` `85232b00b27f2f0c0ce1d33640f80582ddea91a7`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was changed. No PR/merge/rebase/cherry-pick/release.
+- Next: resolve exact-head CI and run MySQL 8.4 suite/rollback verification, then finish responsive/accessibility acceptance.

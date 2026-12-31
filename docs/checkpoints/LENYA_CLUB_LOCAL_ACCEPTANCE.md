@@ -6,10 +6,11 @@ This checklist is for Windows/WAMP acceptance of Lenya Club on its isolated feat
 
 - Repository: `moeinmehrabanstarboy/lenya-ci-public`
 - Branch: `feature/lenya-club-complete-experience`
-- Candidate checkpoint SHA: `45220c7945a3743ee15e789e76539aaf56c22b28`
-- Read-only base observed during this checkpoint: `development` at `54cf249b9dc224f629bd1161842a4693dd1ee416`.
+- Application/test candidate SHA: `bf5230fc2ba62c2e0c068ace4d6e765ed4883059` (later docs-only commits may follow)
+- Read-only base observed during this checkpoint: `development` at `85232b00b27f2f0c0ce1d33640f80582ddea91a7`.
 - Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Confirm the current remote branch and `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md` before testing; newer commits may supersede the candidate SHA.
+- Feature comparison at this checkpoint: 67 ahead / 179 behind `development`. Do not attempt to synchronize it as part of local acceptance.
+- Confirm the current remote feature branch and `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md` before testing; newer commits may supersede the application/test SHA.
 - Do not merge, rebase, cherry-pick, or switch to `development` as part of this acceptance run.
 
 ## 1. Safe checkout

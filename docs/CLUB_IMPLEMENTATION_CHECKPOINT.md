@@ -603,3 +603,32 @@ Files changed include:
 2. Add any remaining invalid-source/date and partial-batch regression cases only where the source contract requires them.
 3. Complete the reward expiry/activation concurrency and Club admin/accessibility acceptance review.
 4. Keep browser/WAMP acceptance as pending until it is run in an executable local environment; retain the feature branch in isolation.
+
+## 20. Update — 2026-12-31 — Reward expiry and scheduled activation idempotency coverage
+
+### Delivered
+- Test commit `9912b954d2c33c999c156f34ff4af79d007242a6` extends the reward expiry test: the expiry job writes one `reward_grant.expired` audit event, the Personal Tenant base subscription remains on its original Personal plan, and the previously debited points balance is unchanged. A second job run leaves both grant/redemption expired and does not create another audit row.
+- Test commit `bf5230fc2ba62c2e0c068ace4d6e765ed4883059` extends the scheduled activation test: a second direct activation attempt after the grant is active returns false, leaves the grant active, records no second `reward_grant.activated` audit event and does not debit points again.
+- Existing lifecycle coverage also verifies scheduled extension when the base Start period is extended, voucher conversion after a Personal plan upgrade, explicit later voucher activation, and no modification of unrelated commercial Tenants.
+- Production source and migrations were not changed in these two test-only commits.
+
+### Exact-head validation status
+- Latest application/test commit: `bf5230fc2ba62c2e0c068ace4d6e765ed4883059`.
+- Tests workflow: run `52941215985`, `pending` / `no conclusion yet`.
+- Dependency security audit: run `52941216007`, `queued` / `no conclusion yet`.
+- No MySQL workflow had been returned for `bf5230f...` at checkpoint capture. The previous MySQL run for `9912b95...` (`52941103838`) was cancelled when the next commit was pushed; it is not a pass.
+- Full Laravel suite, rollback/reapply, frontend contracts, TypeScript and production build remain unverified at this HEAD.
+
+### Git state
+- Branch: `feature/lenya-club-complete-experience`.
+- App/test HEAD: `bf5230fc2ba62c2e0c068ace4d6e765ed4883059`.
+- Comparison against read-only `development`: `67` ahead / `179` behind.
+- Read-only `development`: `85232b00b27f2f0c0ce1d33640f80582ddea91a7`.
+- Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- The development branch has advanced significantly since the last checkpoint; no synchronization was performed. Both base branches remain untouched. No merge, rebase, cherry-pick, PR or release.
+
+### Next actions
+1. Resolve exact-head tests/security and obtain a MySQL 8.4 run for the updated test commit.
+2. Inspect all exact failing job logs and fix confirmed issues only.
+3. Complete manual browser/accessibility checks and reward/mission concurrency review.
+4. Keep the branch isolated; no integration is authorized.
