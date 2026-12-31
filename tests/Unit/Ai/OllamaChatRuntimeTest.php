@@ -179,6 +179,35 @@ class OllamaChatRuntimeTest extends TestCase
         }
     }
 
+    public function test_http_request_rejection_has_a_distinct_failure_code(): void
+    {
+        Http::fake([
+            'http://127.0.0.1:11434/api/chat' => Http::response([
+                'error' => 'invalid tool definition',
+            ], 400),
+        ]);
+
+        try {
+            iterator_to_array(app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'سلام'],
+            ], [
+                'tools' => [[
+                    'type' => 'function',
+                    'function' => [
+                        'name' => 'workspace.read',
+                        'parameters' => ['type' => 'object', 'properties' => []],
+                    ],
+                ]],
+            ]), false);
+            $this->fail('An HTTP 400 response must be identified as a rejected request.');
+        } catch (RuntimeUnavailableException $exception) {
+            $this->assertSame('runtime_request_rejected', $exception->stableCode());
+        }
+
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST'
+            && data_get($request->data(), 'tools.0.function.name') === 'workspace.read');
+    }
+
     public function test_runtime_redirect_response_is_not_followed(): void
     {
         Http::fake([

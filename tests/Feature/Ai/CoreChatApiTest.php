@@ -8,6 +8,7 @@ use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Gateway\RuntimeConcurrencyGate;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Ai\Core\Runtime\UnavailableRuntime;
 use App\Ai\Flame\FlameExpressionToolProvider;
 use App\Models\AiConversation;
@@ -1587,4 +1588,73 @@ class CoreChatApiTest extends TestCase
         $this->assertSame(1, AiRequest::query()->count());
         $this->assertSame(1, $runtime->calls);
     }
+
+    public function test_chat_falls_back_to_safe_text_response_when_ollama_rejects_tool_definitions(): void
+    {
+        $runtime = new class implements LocalModelRuntime {
+            public int $calls = 0;
+            public int $rejectedToolCount = 0;
+            public bool $receivedSafeFallback = false;
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->calls++;
+                $tools = is_array($options['tools'] ?? null) ? $options['tools'] : [];
+
+                if ($tools !== []) {
+                    $this->rejectedToolCount = count($tools);
+                    throw new RuntimeUnavailableException('runtime_request_rejected');
+                }
+
+                $systemText = is_string($messages[0]['content'] ?? null)
+                    ? $messages[0]['content']
+                    : '';
+                $this->receivedSafeFallback = str_contains($systemText, 'Never claim to have read live Lenya');
+
+                yield RuntimeChunk::text(
+                    'برای اطلاعات زنده یا انجام عملیات، ابزارها موقتاً در دسترس نیستند؛ اما می‌توانم به پرسش‌های عمومی پاسخ بدهم.'
+                );
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready'];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $toolProvider = new FakeAiToolProvider;
+        $this->app->instance($toolProvider::class, $toolProvider);
+        $this->app->tag($toolProvider::class, 'lenya.ai.tool-providers');
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'سلام',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: message.completed', $body);
+        $this->assertSame(2, $runtime->calls);
+        $this->assertGreaterThan(0, $runtime->rejectedToolCount);
+        $this->assertTrue($runtime->receivedSafeFallback);
+        $this->assertDatabaseHas('ai_requests', [
+            'conversation_id' => $conversation->getKey(),
+            'status' => 'succeeded',
+        ]);
+    }
+
 }
