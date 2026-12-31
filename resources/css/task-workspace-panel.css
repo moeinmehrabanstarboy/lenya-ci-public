@@ -37,6 +37,10 @@
     pointer-events: none !important;
 }
 
+.lenya-task-workspace-panel__viewport[data-state='closed'] {
+    display: none !important;
+}
+
 body:has(.lenya-workspace-shell.is-sidebar-collapsed)
     .lenya-task-workspace-panel__viewport {
     --lenya-task-panel-sidebar-width: 4.75rem;
