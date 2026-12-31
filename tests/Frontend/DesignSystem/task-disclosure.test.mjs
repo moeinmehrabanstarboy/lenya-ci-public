@@ -67,9 +67,11 @@ void test('focused workspace is non-modal and keeps the sidebar and document int
     assert.doesNotMatch(disclosure, /overlayClassName=/);
     assert.match(dialog, /showOverlay\?: boolean/);
     assert.match(dialog, /showOverlay \? \([\s\S]*<DialogOverlay/);
-    assert.match(workspacePanelCss, /inset-inline-start: 19rem !important/);
+    assert.match(workspacePanelCss, /inset-inline-start: calc\(var\(--lenya-task-panel-sidebar-offset\) \+ 1\.5rem\) !important/);
     assert.match(workspacePanelCss, /body:has\(\.lenya-workspace-shell\.is-sidebar-collapsed\)/);
-    assert.match(workspacePanelCss, /z-index: 40/);
+    assert.match(workspacePanelCss, /inset-inline-end: 1\.5rem !important/);
+    assert.match(workspacePanelCss, /margin: 0 auto/);
+    assert.match(workspacePanelCss, /z-index: 45/);
     assert.match(workspacePanelCss, /pointer-events: auto/);
     assert.match(workspacePanelCss, /inset-inline: 0\.75rem !important/);
     assert.match(workspacePanelCss, /inset-block-end: calc\([\s\S]*safe-area-inset-bottom/);
@@ -103,7 +105,7 @@ void test('focused task workspace is centered in the available app area and scal
     assert.match(disclosure, /motion-reduce:animate-none/);
     assert.match(disclosure, /motion-reduce:transition-none/);
     assert.match(workspacePanelCss, /--lenya-task-panel-sidebar-offset: 19rem/);
-    assert.match(workspacePanelCss, /--lenya-task-panel-header-offset: 6\.5rem/);
+    assert.match(workspacePanelCss, /--lenya-task-panel-center-offset: 3\.25rem/);
     assert.match(workspacePanelCss, /width: min\([\s\S]*64rem/);
     assert.match(workspacePanelCss, /height: min\(46rem, calc\(100dvh - 8rem\)\)/);
     assert.match(workspacePanelCss, /translate: 0 -50% !important/);
