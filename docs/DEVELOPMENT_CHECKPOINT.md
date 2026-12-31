@@ -14441,3 +14441,14 @@ NaN
 ### Security audit workflow coverage — 2026-12-31
 
 - Enabled the existing dependency/security audit workflow for `fix/**` branches so this branch receives the same dependency and static security checks as feature work.
+
+
+### CI verification snapshot — 2026-12-31
+
+- Latest dedicated branch HEAD at this checkpoint: `b94981bcaad5eefb424a18ddefd34363d444d569`.
+- Development base remains `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`; current observed development HEAD: `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`. This task made no changes to development or main and created no PR/merge.
+- Live Qwen3.5 validation run `53048040606` completed successfully on code-equivalent commit `45951c5855504d9bdb6f4864a6bb5aff1268bf0e`. The run pulled and verified `qwen3.5:4b`; `LiveOllamaRuntimeTest.php` passed 4 tests / 32 assertions, including real Persian inference, a structured tool call (parsed only; no tool execution), and Workspace RAG citation persistence/replay. Persian inference reported about 8.2 seconds.
+- Dependency security audit run `53048131791` completed successfully on `b94981bcaad5eefb424a18ddefd34363d444d569`.
+- Standard full SQLite/PHP Tests run `53047961392` remained in progress at the last observation; its quality job was still running the full PHPUnit suite. No pass/fail result is claimed.
+- Local WAMP verification of the exact failing Flame prompt remains unperformed from this remote GitHub session. The original incident's exact Ollama HTTP/parser error therefore remains unconfirmed; the new content-free diagnostics and narrowly scoped parser-error fallback make that failure observable and recover from the identified Qwen XML-parser 5xx signature without allowing tool execution during fallback.
+- Next: finish/review run `53047961392`; owner-side pull and one real Flame request are required to confirm the historical local symptom is resolved. Keep this branch isolated until separately authorized.
