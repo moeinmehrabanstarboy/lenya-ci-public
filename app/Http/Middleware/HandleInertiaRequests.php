@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\WorkspaceOwnershipTransfer;
+use App\Support\Backgrounds\DashboardBackgroundConfiguration;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\UserPreferences\UserPreferenceService;
 use App\Support\IndustryPacks\IndustryPackRegistry;
@@ -731,6 +732,9 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'dashboardBackground' => fn () => $user !== null
+                ? DashboardBackgroundConfiguration::current()
+                : DashboardBackgroundConfiguration::defaults(),
             'locale' => app()->getLocale(),
             'direction' => app()->getLocale() === 'fa' ? 'rtl' : 'ltr',
             'auth' => ['user' => $user],
