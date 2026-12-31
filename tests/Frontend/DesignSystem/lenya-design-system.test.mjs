@@ -415,14 +415,24 @@ void test('the application navigation uses restrained semantic surfaces and moti
         /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.lenya-app-content\.is-page-entering\s*\{\s*animation: none !important;/,
     );
 
-    const nonSkipNavigationCss = navigationCss
-        .replace(mobileDockRule, '')
-        .replace(pageEnterAnimation, '')
-        .replace(/\.lenya-app-skip-link\s*\{[^}]*\}/s, '')
-        .replace(/\.lenya-app-skip-link:focus\s*\{[^}]*\}/s, '');
+    const pageActionsSurface =
+        navigationCss.match(
+            /\.lenya-page-actions-panel-inner\s*\{[^}]*\}/,
+        )?.[0] ?? '';
+    assert.ok(
+        pageActionsSurface.includes('backdrop-filter: blur(18px)'),
+        'The floating page-actions surface keeps its dedicated glass material.',
+    );
+    assert.match(
+        navigationCss,
+        /\.lenya-mobile-dock-item\.is-featured\s*\{[\s\S]*?backdrop-filter:\s*blur\(16px\) saturate\(1\.25\)/,
+    );
+    const appNavigationSurface =
+        navigationCss.match(/\.lenya-app-nav\s*\{[^}]*\}/)?.[0] ?? '';
     assert.doesNotMatch(
-        nonSkipNavigationCss,
-        /backdrop-filter|linear-gradient|radial-gradient|transform:\s*translate/,
+        appNavigationSurface,
+        /backdrop-filter|filter:\s*blur/,
+        'The global navigation container stays optically clear while floating controls use glass.',
     );
     assert.match(
         navigationCss,
@@ -455,9 +465,11 @@ void test('the central dashboard uses semantic surfaces and restrained reveal mo
     assert.match(dashboardCss, /--lenya-color-interactive/);
     assert.match(dashboardCss, /prefers-reduced-motion:\s*reduce/);
     assert.match(dashboardCss, /animation:\s*none\s*!important/);
-    assert.doesNotMatch(
-        dashboardCss,
-        /backdrop-filter|filter:\s*blur|@keyframes/,
+    assert.doesNotMatch(dashboardCss, /backdrop-filter|filter:\s*blur/);
+    assert.match(dashboardCss, /@keyframes dashboard-layout-resize/);
+    assert.match(
+        liquidGlassDashboard,
+        /backdrop-filter:\s*blur\(var\(--lenya-glass-blur-floating\)\)/,
     );
     assert.match(dashboardPage, /IntersectionObserver/);
     assert.match(dashboardPage, /data-dashboard-reveal/);
@@ -594,7 +606,7 @@ void test('dashboard profile, activity and workspace sections use live account d
     assert.match(dashboardPage, /<DashboardLayoutBuilder/);
     assert.match(
         dashboardPage,
-        /<DashboardLayoutBuilder[\\s\\S]*items=\\{dashboardLayoutItems\\}/,
+        /<DashboardLayoutBuilder[\s\S]*items=\{dashboardLayoutItems\}/,
     );
     assert.match(dashboardCss, /\.dashboard-layout-grid\s*\{/);
     assert.match(dashboardPage, /function PersonalProfileCard/);
