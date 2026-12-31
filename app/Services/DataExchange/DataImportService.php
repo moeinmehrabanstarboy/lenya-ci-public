@@ -985,6 +985,10 @@ final class DataImportService
             [$tenant, $workspace, $actor] = $this->jobContext($import);
         } catch (Throwable $exception) {
             $this->markFailed($importId, $processingToken);
+            if ($exception instanceof AuthorizationException) {
+                return;
+            }
+
             throw $exception;
         }
 
@@ -1127,7 +1131,7 @@ final class DataImportService
         } catch (Throwable $exception) {
             if ($exception instanceof AuthorizationException) {
                 $this->markFailed($importId, $processingToken);
-                throw $exception;
+                return;
             }
 
             $released = DB::table('data_imports')
@@ -1215,6 +1219,10 @@ final class DataImportService
             [$tenant, $workspace, $actor] = $this->jobContext($import);
         } catch (Throwable $exception) {
             $this->markFailed($importId, $processingToken);
+            if ($exception instanceof AuthorizationException) {
+                return;
+            }
+
             throw $exception;
         }
 
@@ -1409,7 +1417,7 @@ final class DataImportService
         } catch (Throwable $exception) {
             if ($exception instanceof AuthorizationException) {
                 $this->markFailed($importId, $processingToken);
-                throw $exception;
+                return;
             }
 
             $released = DB::table('data_imports')
