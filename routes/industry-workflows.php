@@ -3,7 +3,11 @@
 use App\Http\Controllers\Workspaces\WorkspaceIndustryWorkflowController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware([...$dashboardMiddleware, 'workspace.module:industry_workflows'])
+Route::middleware([
+    ...$dashboardMiddleware,
+    \\App\\Http\\Middleware\\IndustryWorkflowDebugTrace::class,
+    'workspace.module:industry_workflows',
+])
     ->get('/workspaces/{workspace}/industry-workflows', [WorkspaceIndustryWorkflowController::class, 'workspaceEntry'])
     ->name('workspaces.industry-workflows.entry');
 
