@@ -200,6 +200,7 @@ export default function LenyaClubGameAttempt({ attempt, game }: Props) {
                                             '/submit',
                                         {
                                             preserveScroll: true,
+                                            onSuccess: () => form.reset('answer_code'),
                                         },
                                     );
                                 }}
