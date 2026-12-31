@@ -514,11 +514,10 @@ class Orchestrator
             '/form|draft|فرم|پیش.?نویس/iu' => ['forms.'],
             '/navigation|navigate|open page|go to|صفحه|باز کن|برو به|رفتن به/iu' => ['navigation.'],
             '/tax|مؤدی|مودیان|اظهارنامه|مالیات|مالیاتی/iu' => ['workspace.tax.', 'finance.'],
+            '/flame|visi|فاکی|شعله|حس فاکی|حالت احساسی|حالت چهره/iu' => ['flame.'],
         ];
 
-        // Avatar expression is a lightweight presentation tool and stays available
-        // independently from business-domain tool selection.
-        $prefixes = ['flame.'];
+        $prefixes = [];
 
         if ($requestsWrite) {
             // Form drafts collect missing data without executing a business operation.
