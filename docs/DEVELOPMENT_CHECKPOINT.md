@@ -14416,3 +14416,15 @@ NaN
 - Browser acceptance still required: open/close and focus restoration, form state after close/reopen, inline validation errors, RTL/LTR, desktop and mobile sizing, long-content scrolling, keyboard-only navigation, and reduced-motion.
 - `main` was not modified. No merge, rebase, cherry-pick, or pull request was performed.
 - Next: inspect exact-head CI results, repair any evidence-backed failures, and extend the launcher pattern only to suitable standalone form cards. Preserve inline sections that belong to a parent form.
+
+
+### Launcher state and accessibility hardening — 2026-12-31
+
+- Latest implementation commit: `8a6f4c4abd173a2e495fcb5db09810152b612f24`.
+- Follow-up fix: dialog content, portal and overlay are force-mounted and become `display:none` while closed. This keeps form component state alive across close/reopen without leaving hidden controls in the tab order.
+- Reduced-motion preferences now suppress launcher and dialog transitions/animations.
+- Updated the focused contract test to check persistent mounting, hidden closed state, optional overlay styling, reduced motion, forced opening for server/client validation errors, and inline onboarding form boundaries.
+- Exact-head CI for implementation commit `8a6f4c4abd173a2e495fcb5db09810152b612f24`: tests run `53045761430` was pending at the last poll (no jobs reported); security audit run `53045761498` succeeded; Operations MySQL run `53045761473` was in progress at container initialization. The earlier MySQL attempt `53045537704` was cancelled and is not treated as a code failure.
+- Local tests/typecheck/build/browser remain unexecuted in this remote-only session. Do not claim full acceptance until CI and browser checks finish.
+- No route, request payload, permission, database, migration, or other business rule changed. `main` remains untouched; no merge or PR.
+- Next: review exact-head tests and MySQL results, then complete responsive/RTL and keyboard browser acceptance. Confirm the specific dashboard group layout once the user provides or identifies its containing page if it is not covered by the shared launcher.
