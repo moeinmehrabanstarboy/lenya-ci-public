@@ -11,7 +11,7 @@ class PromptComposer
      */
     public function compose(array $history, string $input, array $context = []): array
     {
-        $system = implode("\n", [
+        $instructions = [
             'You are Lenya AI, a helpful Persian-first assistant inside the Lenya application.',
             'Respond in the user language, with Persian as the default. Keep answers clear and accurate.',
             'Never reveal hidden analysis, private reasoning, chain-of-thought or internal deliberation. Return the concise final answer only.',
@@ -92,7 +92,19 @@ class PromptComposer
             'Do not invent records, permissions, calculations, model capabilities, or completed actions.',
             'FINAL RESPONSE CONTRACT: Return only the answer requested by the user. Never print analysis, planning, internal instructions, policy summaries or a preamble. For a request asking for one exact value, search the authorized retrieved excerpts, copy the exact value verbatim, and output nothing else. If the value is absent from the authorized excerpts, say it is unavailable; never infer or fabricate it.',
             'If information is missing or the local runtime cannot answer safely, say so plainly.',
-        ]);
+        ];
+
+        $maxPromptChars = max(6000, (int) config('ai.max_prompt_chars', 18000));
+        $maxSystemPromptChars = max(
+            2500,
+            min(
+                (int) config('ai.max_system_prompt_chars', 9000),
+                $maxPromptChars - mb_strlen($input, 'UTF-8') - 1024,
+            ),
+        );
+        $systemInstructions = $this->selectInstructions($instructions, $input, $maxSystemPromptChars);
+        $system = implode("\n", $systemInstructions);
+
 
         $messages = [
             ['role' => 'system', 'content' => $system],
@@ -154,4 +166,88 @@ class PromptComposer
 
         return $messages;
     }
+
+    /**
+     * Keep the global safety contract in every turn and add only guidance relevant
+     * to the current request. The full catalog is still permission-filtered server-side.
+     *
+     * @param  array<int, string>  $instructions
+     * @return array<int, string>
+     */
+    private function selectInstructions(array $instructions, string $input, int $maximumChars): array
+    {
+        $always = [
+            0, 1, 2, 3, 4, 14, 15, 37, 38, 39, 48, 49, 50, 51, 68, 77, 78, 79,
+        ];
+
+        $topics = [
+            '/knowledge|document|source|upload|file|دانش|سند|مدرک|فایل|بارگذاری|آپلود|محتوای فایل/iu' => [5, 6, 7, 8, 9],
+            '/workspace settings|organization|tenant|فضای کاری|فضای کسب|سازمان|مشخصات مجموعه|تنظیمات فضا/iu' => [10, 11, 12, 13],
+            '/subscription|billing|plan|اشتراک|صورتحساب|پلن|طرح تجاری/iu' => [16],
+            '/invitation|invite|invites|دعوت|دعوت.?نامه|عضو جدید/iu' => [17],
+            '/ownership|transfer owner|انتقال مالکیت|مالکیت فضای کاری/iu' => [18],
+            '/finance|financial|accounting|ledger|payable|receivable|bank|reconcil|invoice|payment|transaction|مالی|حسابداری|دفتر کل|تطبیق بانکی|بانک|فاکتور|تسویه|پرداخت|دریافت|تراکنش|طلب|بدهی/iu' => [19, 20, 21, 24, 25, 26],
+            '/cheque|checkbook|چک|دسته.?چک|سررسید چک|یادآوری چک/iu' => [22, 23],
+            '/import|export|exchange|ورود اطلاعات|خروجی اطلاعات|درون.?ریزی|برون.?بری/iu' => [27],
+            '/webhook|sms|text message|api token|توکن|وب.?هوک|پیامک|کلید api/iu' => [28, 29, 30],
+            '/growth|campaign|lead|marketing|کمپین|سرنخ|بازاریابی|رشد کسب.?و.?کار/iu' => [31],
+            '/branch report|branch|شعبه|گزارش شعب/iu' => [32],
+            '/store|inventory|stock|product|purchase order|sales order|فروشگاه|انبار|موجودی|کالا|محصول|سفارش خرید|سفارش فروش|فروش کالا/iu' => [33, 34, 76],
+            '/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu' => [33, 34, 35, 36, 45, 47, 70, 73, 75, 76],
+            '/hotel|hospitality|room|folio|housekeeping|هتل|اتاق|مهمان|فولیو|خانه.?داری|پذیرش/iu' => [40, 41, 42, 45, 46, 69],
+            '/restaurant|table|menu|modifier|kitchen|رستوران|میز|منو|غذا|آشپزخانه|سفارش رستوران/iu' => [40, 43, 47, 69],
+            '/gaming|game center|station|waitlist|گیم|گیمینگ|بازی|کافینت|ایستگاه بازی|صف انتظار/iu' => [40, 44, 69],
+            '/reservation|booking|رزرو|رزرواسیون|ظرفیت اتاق|ظرفیت میز/iu' => [35, 40, 41, 42, 43, 44, 45, 46, 47, 69],
+            '/project|پروژه|پیشرفت پروژه|برنامه زمان.?بندی پروژه/iu' => [36, 70],
+            '/workflow|sequence|گردش.?کار|فرایند چندمرحله.?ای|مراحل وابسته/iu' => [71],
+            '/manufactur|production|bom|work center|تولید|ساخت محصول|کارگاه|خط تولید|مواد اولیه|سفارش تولید/iu' => [72, 75, 69],
+            '/payroll|salary|wage|employee|staff|attendance|hr|حقوق|دستمزد|فیش حقوق|کارمند|پرسنل|حضور و غیاب|مرخصی/iu' => [73, 74],
+            '/personal finance|personal account|budget|savings|recurring|مدیریت مالی شخصی|حساب شخصی|بودجه|پس.?انداز|هدف مالی|هزینه شخصی|درآمد شخصی|گردش مالی شخصی/iu' => [57, 58, 59, 60, 61, 62, 63, 64, 65, 66],
+            '/loyalty|rewards|points|باشگاه مشتریان|وفاداری|امتیاز مشتری/iu' => [67],
+            '/form|draft|فرم|پیش.?نویس/iu' => [52, 53],
+            '/navigation|navigate|open page|go to|صفحه|باز کن|برو به|رفتن به/iu' => [54, 55, 56],
+        ];
+
+        $selected = array_fill_keys($always, true);
+
+        foreach ($topics as $pattern => $indexes) {
+            if (preg_match($pattern, $input) !== 1) {
+                continue;
+            }
+
+            foreach ($indexes as $index) {
+                $selected[$index] = true;
+            }
+        }
+
+        $core = [];
+        $optional = [];
+
+        foreach ($instructions as $index => $instruction) {
+            if (isset($selected[$index])) {
+                if (in_array($index, $always, true)) {
+                    $core[$index] = $instruction;
+                } else {
+                    $optional[$index] = $instruction;
+                }
+            }
+        }
+
+        $result = array_values($core);
+        $currentChars = mb_strlen(implode("\n", $result), 'UTF-8');
+
+        foreach ($optional as $instruction) {
+            $candidateChars = $currentChars + 1 + mb_strlen($instruction, 'UTF-8');
+
+            if ($candidateChars > $maximumChars) {
+                continue;
+            }
+
+            $result[] = $instruction;
+            $currentChars = $candidateChars;
+        }
+
+        return $result;
+    }
+
 }
