@@ -45,23 +45,30 @@ final class WorkspaceIndustryWorkflowService
 
     public function workspaceEntryBranchId(int $workspaceId, User $actor): ?int
     {
+        fwrite(STDERR, "SERVICE 01 workspaceEntryBranchId entered\n");
         $tenant = $this->currentTenant->require();
+        fwrite(STDERR, "SERVICE 02 tenant require returned\n");
         $workspace = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId)
             ->firstOrFail();
 
+        fwrite(STDERR, "SERVICE 03 workspace fetched\n");
         if (! $workspace->isBusiness() || $workspace->isArchived()) {
             throw new AuthorizationException('این گردش‌کار فقط در فضای کاری تجاری فعال در دسترس است.');
         }
 
+        fwrite(STDERR, "SERVICE 04 workspace valid\n");
         $this->profileAccess->assertSupportsModule($workspace, 'industry_workflows');
+        fwrite(STDERR, "SERVICE 05 profile module ok\n");
         $membership = $this->membership($tenant, $workspace, $actor);
         if (! $this->permissions->allows($membership->role, 'industry_workflows.view', (int) $workspace->getKey())) {
             throw new AuthorizationException('مجوز مشاهده گردش‌کارهای تخصصی را ندارید.');
         }
 
+        fwrite(STDERR, "SERVICE 06 permission ok\n");
         $branchScope = $this->financialAuthorization->branchScope($workspace, $tenant, $actor);
+        fwrite(STDERR, "SERVICE 07 branch scope ok\n");
 
         return Branch::query()
             ->where('tenant_id', $tenant->getKey())
