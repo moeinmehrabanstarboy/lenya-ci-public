@@ -14097,3 +14097,20 @@ NaN
 - Safe local remediation supplied: move `public/hot` to a timestamped backup (not delete), then hard-refresh. Laravel should fall back to the existing build manifest; no rebuild, dependency install, CSS edits, or database migration is required for this diagnosis.
 - Follow-up verification: inspect the root HTML to confirm stylesheet URLs now reference `/build/assets/*.css`, then request those URLs and expect HTTP 200 with CSS content type.
 - No application source files changed. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; only `development` is targeted.
+
+
+## Dashboard Paper Mesh — viewport-wide shell placement (2026-12-31)
+
+- Working branch: `development`; implementation commit: `6828ad3832fdd0f016633e6feacf37f3f2df08ed`; repository formatter commit: `38bae9ed63623111649af3da6b557e3e00fbe100`.
+- Confirmed root cause from the supplied DOM: `DashboardMeshGradient` was mounted inside `.dashboard-experience`, itself a child of `main#main-content`. That main has a `max-w-7xl` width constraint and the shader canvas inherited the content-area dimensions (334 × 4485 in the captured view), so the background could not extend behind the top navigation, workspace sidebar, or the full viewport.
+- Moved the single dashboard shader mount to the authenticated `AppShell`. It is route-gated to `/dashboard` and only mounts when the dashboard background setting is enabled. The shader now uses a fixed viewport layer with `inset: 0`, below the workspace shell; the workspace shell stays above it with its existing Liquid Glass surfaces.
+- Scoped transparency and stacking rules to the dashboard-marked app shell only. The dashboard content root is transparent so it no longer paints a second, content-only ambient background. Other authenticated routes and the platform-admin preview retain their existing rendering.
+- The shader remains decorative, non-interactive, lazy-loaded, theme-aware, paused for reduced motion/hidden tabs, and capped at 1.5 million pixels. The admin preview continues to use its own local absolute layer.
+- Changed files: `resources/js/components/app-shell.tsx`, `resources/js/pages/dashboard.tsx`, `resources/css/liquid-glass-dashboard.css`, and `tests/Frontend/Dashboard/mesh-gradient-background.test.mjs`. The follow-up formatter commit changed formatting only in the dashboard CSS and the focused mesh contract test.
+- Formatter workflow `52992431740`: success. Dependency security audit `52992431729` on the implementation commit: success.
+- Pinned dashboard navigation workflow `52992431850`: failed 2 of 14 focused assertions in legacy dashboard layout / Feature Discovery contracts (the selectors for `.dashboard-layout-editor` and the Feature Discovery `aria-pressed` assertion). These failures are outside the changed files and match previously recorded navigation-contract failures; that workflow skipped its production build after those assertions failed.
+- Main tests workflow `52992431753` on the implementation commit was still running at the last poll in the full SQLite PHPUnit suite; frontend contract tests, TypeScript and Vite build had not yet started. MySQL 8.4 workflow `52992431831` was running the full Laravel suite. UX131 workflow `52992431765` was running the 131-page Axe acceptance pass.
+- After the formatter-only commit, fresh tests workflow `52992764772` and MySQL workflow `52992774122` were queued; security workflow `52992777385` was in progress. No results are claimed for these new exact-head runs yet.
+- No local WAMP/browser visual inspection was available from this GitHub editing session. Visual acceptance across the full viewport, scrolling, light/dark appearance and mobile viewport still needs owner-side verification after syncing `development`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not modified. No branch merge, PR merge, rebase, or release was performed.
+- Next: collect the exact-head SQLite/frontend/build, MySQL and UX131 outcomes; fix only failures caused by this change; then verify the dashboard visually in the local WAMP environment.
