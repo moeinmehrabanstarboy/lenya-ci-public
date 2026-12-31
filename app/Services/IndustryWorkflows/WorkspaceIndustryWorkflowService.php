@@ -8817,8 +8817,8 @@ final class WorkspaceIndustryWorkflowService
                         'trace_movements.quantity as movement_quantity',
                     ], (Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
                         && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity')) ? [
-                        'trace_units.remaining_quantity as snapshot_remaining',
-                    ] : []));
+                            'trace_units.remaining_quantity as snapshot_remaining',
+                        ] : []));
 
                 $traceRows = [];
 
@@ -9018,8 +9018,8 @@ final class WorkspaceIndustryWorkflowService
                         'trace_movements.quantity as movement_quantity',
                     ], (Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
                         && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity')) ? [
-                        'trace_units.remaining_quantity as snapshot_remaining',
-                    ] : []));
+                            'trace_units.remaining_quantity as snapshot_remaining',
+                        ] : []));
 
                 $serialTraceByPair = [];
 
