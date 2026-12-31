@@ -1131,7 +1131,7 @@ final class DataImportService
         } catch (Throwable $exception) {
             if ($exception instanceof AuthorizationException) {
                 $this->markFailed($importId, $processingToken);
-                return;
+                throw $exception;
             }
 
             $released = DB::table('data_imports')
@@ -1417,7 +1417,7 @@ final class DataImportService
         } catch (Throwable $exception) {
             if ($exception instanceof AuthorizationException) {
                 $this->markFailed($importId, $processingToken);
-                return;
+                throw $exception;
             }
 
             $released = DB::table('data_imports')
