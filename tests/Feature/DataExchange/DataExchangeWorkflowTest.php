@@ -78,6 +78,8 @@ final class DataExchangeWorkflowTest extends TestCase
             'App\\Services\\DataExchange\\PartyImportAdapter',
             'App\\Services\\DataExchange\\FinancialCategoryImportAdapter',
             'App\\Services\\DataExchange\\FinancialAccountImportAdapter',
+            'App\\Support\\Financial\\FinancialAccountAuthorization',
+            'App\\Services\\FixedAssets\\WorkspaceFixedAssetService',
             'App\\Services\\DataExchange\\FixedAssetImportAdapter',
             'App\\Services\\DataExchange\\FinancialBalanceItemImportAdapter',
             'App\\Services\\DataExchange\\FinancialBudgetImportAdapter',
