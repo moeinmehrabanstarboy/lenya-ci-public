@@ -1624,7 +1624,7 @@ jobs:
                   'salon_and_property_profiles_resolve_to_bounded_operational_settings',
                   'car_wash_profile_resolves_to_bounded_operational_settings',
                   'after_sales_profile_resolves_to_operational_settings_with_safe_defaults',
-                  'stone_processing_profile_resolves_to_bounded_operational_settings',
+                  'stone_processing_profile_resolves_to_operational_settings',
                   'print_and_hvac_profiles_resolve_to_bounded_operational_settings',
                   'catering_profile_resolves_to_operational_settings_with_safe_defaults',
                   'general_manufacturing_profiles_resolve_to_quality_release_settings',
