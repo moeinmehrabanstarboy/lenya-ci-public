@@ -130,46 +130,46 @@ export default function TaskDisclosure({
                 className="lenya-task-workspace-panel__viewport data-[state=closed]:hidden motion-reduce:animate-none motion-reduce:transition-none"
             >
                 <div className="lenya-task-workspace-panel relative flex min-h-0 min-w-0 flex-col overflow-hidden">
-                <div className="relative shrink-0 border-b border-border/60 bg-gradient-to-br from-background/95 via-card/95 to-primary/[0.07] px-4 py-4 pe-16 sm:px-6 sm:py-5">
-                    <div className="flex min-w-0 items-start gap-4">
-                        <span
-                            aria-hidden="true"
-                            className="mt-0.5 flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/15"
-                        >
-                            {icon ?? <ClipboardList className="size-5" />}
-                        </span>
-                        <DialogHeader className="min-w-0 flex-1 gap-2 text-start sm:text-start">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <DialogTitle className="text-base leading-7 font-semibold sm:text-lg">
-                                    {title}
-                                </DialogTitle>
-                                {meta ? (
-                                    <span className="rounded-full border border-border/60 bg-muted/65 px-2.5 py-1 text-[11px] leading-4 font-medium text-muted-foreground">
-                                        {meta}
-                                    </span>
-                                ) : null}
-                            </div>
-                            <DialogDescription className="text-start text-xs leading-5 sm:text-sm">
-                                {supportingText}
-                            </DialogDescription>
-                        </DialogHeader>
+                    <div className="relative shrink-0 border-b border-border/60 bg-gradient-to-br from-background/95 via-card/95 to-primary/[0.07] px-4 py-4 pe-16 sm:px-6 sm:py-5">
+                        <div className="flex min-w-0 items-start gap-4">
+                            <span
+                                aria-hidden="true"
+                                className="mt-0.5 flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/15"
+                            >
+                                {icon ?? <ClipboardList className="size-5" />}
+                            </span>
+                            <DialogHeader className="min-w-0 flex-1 gap-2 text-start sm:text-start">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <DialogTitle className="text-base leading-7 font-semibold sm:text-lg">
+                                        {title}
+                                    </DialogTitle>
+                                    {meta ? (
+                                        <span className="rounded-full border border-border/60 bg-muted/65 px-2.5 py-1 text-[11px] leading-4 font-medium text-muted-foreground">
+                                            {meta}
+                                        </span>
+                                    ) : null}
+                                </div>
+                                <DialogDescription className="text-start text-xs leading-5 sm:text-sm">
+                                    {supportingText}
+                                </DialogDescription>
+                            </DialogHeader>
+                        </div>
                     </div>
-                </div>
-                <DialogClose
-                    aria-label={closeLabel}
-                    title={closeLabel}
-                    className="lenya-task-workspace-panel__close absolute end-4 top-4 z-10 inline-flex size-10 items-center justify-center rounded-xl border border-border/70 bg-background/75 text-muted-foreground shadow-sm backdrop-blur-md transition-[background-color,border-color,color,transform] duration-200 hover:border-border hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
-                >
-                    <X aria-hidden="true" className="size-4" />
-                </DialogClose>
-                <div
-                    className={cn(
-                        'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 lg:p-6',
-                        contentClassName,
-                    )}
-                >
-                    {children}
-                </div>
+                    <DialogClose
+                        aria-label={closeLabel}
+                        title={closeLabel}
+                        className="lenya-task-workspace-panel__close absolute end-4 top-4 z-10 inline-flex size-10 items-center justify-center rounded-xl border border-border/70 bg-background/75 text-muted-foreground shadow-sm backdrop-blur-md transition-[background-color,border-color,color,transform] duration-200 hover:border-border hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
+                    >
+                        <X aria-hidden="true" className="size-4" />
+                    </DialogClose>
+                    <div
+                        className={cn(
+                            'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 lg:p-6',
+                            contentClassName,
+                        )}
+                    >
+                        {children}
+                    </div>
                 </div>
             </DialogContent>
         </Dialog>
