@@ -8801,7 +8801,7 @@ final class WorkspaceIndustryWorkflowService
                         if (is_string($encodedExpiry) && trim($encodedExpiry) !== '') {
                             try {
                                 $expiry = CarbonImmutable::parse($encodedExpiry)->toDateString();
-                            } catch (\\Throwable) {
+                            } catch (\Throwable) {
                                 $expiry = null;
                             }
                         }
