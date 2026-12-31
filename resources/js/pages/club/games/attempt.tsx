@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useEffect } from 'react';
 
 import { PageContextHeader } from '@/components/page-context-header';
 import {
@@ -55,7 +56,11 @@ type Props = { attempt: Attempt; game: Game };
 const number = (value: number) => value.toLocaleString('fa-IR');
 
 export default function LenyaClubGameAttempt({ attempt, game }: Props) {
-    const form = useForm({ answer_code: '' });
+    const form = useForm({ answer_code: '', step_index: attempt.currentStepIndex });
+    useEffect(() => {
+        form.setData('step_index', attempt.currentStepIndex);
+        form.setData('answer_code', '');
+    }, [attempt.id, attempt.currentStepIndex]);
     const data = attempt.scenario.scenarioData;
     const result = attempt.result;
     return (
@@ -194,9 +199,13 @@ export default function LenyaClubGameAttempt({ attempt, game }: Props) {
                                             '/attempts/' +
                                             attempt.id +
                                             '/submit',
+                                        {
+                                            preserveScroll: true,
+                                        },
                                     );
                                 }}
                             >
+                                <input type="hidden" name="step_index" value={form.data.step_index} />
                                 <fieldset className="space-y-3">
                                     <legend className="mb-2 text-sm font-bold">
                                         بهترین تصمیم را انتخاب کن

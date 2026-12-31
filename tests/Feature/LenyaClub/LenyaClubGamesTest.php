@@ -158,8 +158,20 @@ class LenyaClubGamesTest extends TestCase
 
         $this->assertSame($attempt->getKey(), $games->activeAttempt($user, 'financial')?->getKey());
 
-        $firstStep = $games->submit($user, $wrong, '120');
+        $firstStep = $games->submit($user, $wrong, '120', 0);
         $this->assertSame('in_progress', $firstStep->status);
+
+        $duplicateFirstStep = $games->submit($user, $firstStep, '120', 0);
+        $this->assertSame($firstStep->getKey(), $duplicateFirstStep->getKey());
+        $this->assertSame(1, (int) $duplicateFirstStep->current_step_index);
+        $this->assertCount(2, $duplicateFirstStep->step_responses);
+
+        try {
+            $games->submit($user, $firstStep, 'protect', 0);
+            $this->fail('A stale step request with a different answer must be rejected.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('answer', $exception->errors());
+        }
         $this->assertSame(1, (int) $firstStep->current_step_index);
         $this->assertSame(0, (int) data_get($firstStep->step_feedback, 'stepIndex'));
         $this->assertSame(0, (int) $firstStep->xp_awarded);

@@ -67,10 +67,11 @@ final class LenyaClubGamesController extends Controller
     {
         $data = $request->validate([
             'answer_code' => ['required', 'string', 'min:1', 'max:80'],
+            'step_index' => ['required', 'integer', 'min:0', 'max:11'],
         ]);
 
         $record = $games->findAttempt($request->user(), $game, $attempt);
-        $games->submit($request->user(), $record, $data['answer_code']);
+        $games->submit($request->user(), $record, $data['answer_code'], (int) $data['step_index']);
 
         return to_route('club.games.attempt', [
             'game' => $game,

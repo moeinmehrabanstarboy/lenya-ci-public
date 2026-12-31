@@ -166,9 +166,9 @@ final class LenyaClubGameService
      * Submit exactly one answer to the current step. A wrong answer is retained
      * as attempt history but does not advance or erase earlier correct steps.
      */
-    public function submit(User $user, LenyaClubGameAttempt $attempt, string $answerCode): LenyaClubGameAttempt
+    public function submit(User $user, LenyaClubGameAttempt $attempt, string $answerCode, ?int $expectedStepIndex = null): LenyaClubGameAttempt
     {
-        $completed = DB::transaction(function () use ($user, $attempt, $answerCode): LenyaClubGameAttempt {
+        $completed = DB::transaction(function () use ($user, $attempt, $answerCode, $expectedStepIndex): LenyaClubGameAttempt {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
 
             if ($lockedUser->disabled_at !== null) {
@@ -189,6 +189,33 @@ final class LenyaClubGameService
             $snapshot = $this->attemptSnapshot($lockedAttempt);
             $steps = $snapshot['steps'];
             $stepIndex = (int) $lockedAttempt->current_step_index;
+            $responses = is_array($lockedAttempt->step_responses) ? $lockedAttempt->step_responses : [];
+
+            if ($expectedStepIndex !== null && $expectedStepIndex !== $stepIndex) {
+                $wasAlreadyRecorded = collect($responses)->contains(
+                    static fn (array $response): bool => (int) ($response['step_index'] ?? -1) === $expectedStepIndex
+                        && ($response['answer_code'] ?? null) === $answerCode,
+                );
+
+                if ($wasAlreadyRecorded) {
+                    return $lockedAttempt->fresh('scenario');
+                }
+
+                throw ValidationException::withMessages([
+                    'answer' => 'این مرحله قبلاً تغییر کرده است؛ پاسخ مرحله جاری را تازه‌سازی کن.',
+                ]);
+            }
+
+            if ($expectedStepIndex !== null) {
+                $wasAlreadyRecorded = collect($responses)->contains(
+                    static fn (array $response): bool => (int) ($response['step_index'] ?? -1) === $stepIndex
+                        && ($response['answer_code'] ?? null) === $answerCode,
+                );
+
+                if ($wasAlreadyRecorded) {
+                    return $lockedAttempt->fresh('scenario');
+                }
+            }
 
             if (! isset($steps[$stepIndex])) {
                 throw ValidationException::withMessages([
@@ -208,7 +235,6 @@ final class LenyaClubGameService
             }
 
             $isCorrect = hash_equals((string) $step['correctOption'], $answerCode);
-            $responses = is_array($lockedAttempt->step_responses) ? $lockedAttempt->step_responses : [];
             $stepAttemptNumber = count(array_filter(
                 $responses,
                 static fn (array $response): bool => (int) ($response['step_index'] ?? -1) === $stepIndex,
@@ -226,6 +252,7 @@ final class LenyaClubGameService
             $feedback = [
                 'stepIndex' => $stepIndex,
                 'stepKey' => $step['key'],
+                'answerCode' => $answerCode,
                 'correct' => $isCorrect,
                 'attemptNumber' => $stepAttemptNumber,
                 'explanation' => $step['explanation'],
