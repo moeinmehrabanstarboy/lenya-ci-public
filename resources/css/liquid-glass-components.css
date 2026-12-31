@@ -212,7 +212,6 @@
 
 [data-slot='dialog-content'],
 [data-slot='sheet-content'] {
-    position: relative;
     isolation: isolate;
     max-height: calc(
         100dvh - max(1rem, env(safe-area-inset-top)) -
