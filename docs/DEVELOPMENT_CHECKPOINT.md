@@ -13737,3 +13737,44 @@ NaN
 - Remaining: exact-HEAD SQLite/frontend contracts/build, MySQL 8.4/rollback, five-mode Axe artifact inspection, full 180-page visual review, and GPU/performance/memory assessment. Mission estimate 85%; not merge-ready.
 - No local runtime execution was available; hosted Actions only. Continue on the mission branch. Do not merge, rebase, cherry-pick, open a PR or modify `main` without explicit authorization.
 - Exact next action: poll `52935411653`, `52935411677`, `52935411689`, repair verified failures, complete build/accessibility/performance review, then refresh this checkpoint. Never claim pending or skipped jobs as successful.
+
+ 
+## Liquid Glass continuation — verified findings and accessibility remediation — 2026-12-31T09:14:57.460Z
+
+### Branch and integration state
+- Active mission branch: `feature/lenya-liquid-glass-experience`.
+- Latest code/test HEAD before this checkpoint refresh: `9bea1d4c0c3b6f370e6deaaf80ff76a6c291af59`.
+- Mission merge base: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`.
+- Current observed `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416`; compare is **129 ahead / 40 behind**.
+- Current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No merge, rebase, cherry-pick, PR creation or PR merge was performed. The 40-commit divergence and overlapping `resources/css/app.css` / global checkpoint remain integration blockers. Do not describe the branch as merge-ready until reconciliation is explicitly authorized and completed.
+
+### Axe report analysis and product fixes
+- Inspected artifact from UX131 run `52872689063` (HEAD `0be3ea14f90944d60f40b8d6cfe2f33997d872d7`): 131/131 pages mounted; zero browser errors, execution errors, horizontal overflow, keyboard-focus issues or route guard failures; 6,506 interactive-name candidates; one dashboard activity-calendar keyboard pass.
+- Axe reported 245 serious violation instances: 244 repeated `label-content-name-mismatch` instances from the account-menu trigger and one `color-contrast` instance on the page-actions trigger in dark mode. The artifact showed these were two repeated root causes, not 245 independent defects.
+- Fixed the account menu in `resources/js/components/app-top-navigation.tsx`: its visible localized label and accessible name/title now use the same translated label. The responsive button shows the avatar plus label on wider screens and a compact text label on narrow screens.
+- Added all five translations in `resources/js/lib/locale.ts` (fa/en/zh/fr/ru).
+- Fixed dark-mode page-actions label contrast in `resources/css/app-navigation.css` with an explicit high-contrast foreground for the dark theme.
+- Added regression assertions in `tests/Frontend/DesignSystem/lenya-design-system.test.mjs` for the localized visible account label, all five translations, and dark-mode contrast hook.
+- Fix commits: `5f9a0659e75b07cda391906a5f050aaf0d967ed4`, `228db2747e98829abbdff8b3be93b83d595ef2ae`, `27508b1ce92b538d12eee6c85b5885bb2ea9a2c9`, `9bea1d4c0c3b6f370e6deaaf80ff76a6c291af59`.
+
+### Current CI evidence
+- Exact code/test HEAD `9bea1d4c0c3b6f370e6deaaf80ff76a6c291af59`:
+  - Security audit run `52937658717`: **success** (Composer and npm audits).
+  - Core tests/quality run `52937658677`: pending; no result available yet.
+  - MySQL 8.4 run `52937658712`: in progress during service initialization at last poll.
+- UX131 run `52937622247` is in progress on source HEAD `27508b1ce92b538d12eee6c85b5885bb2ea9a2c9`, which contains the account-menu and contrast fixes. It had completed app setup/dependency preparation and was installing Chromium at last poll. It is not a pass until all five Axe scans per page complete.
+- Settings browser run `52937622222` and workspace/dashboard/pricing browser run `52937622230` are in progress on the same source revision.
+- A previous MySQL 8.4 run `52872844677` completed successfully, including the full Laravel suite and migration rollback/reapply; the current exact-HEAD MySQL run is still pending/in progress and must be inspected.
+- The earlier static-quality failure on `52873186604` was in stale frontend contract sources. The currently fetched MoneyInput and SharedOperations contracts have corrected syntax; exact-current CI must confirm the full quality, TypeScript, frontend contracts and production build result.
+- No current pending/in-progress run is counted as passing. Hosted Actions are the available execution evidence; local clone/test/build/browser execution remains blocked by GitHub DNS resolution in this session.
+
+### Progress and remaining work
+- Mission estimate: **86%**. Stages 1–6 are implemented; Stage 7 verification and merge preparation are not complete.
+- Remaining: complete exact-current core tests/TypeScript/frontend contracts/build; complete MySQL and migration verification; inspect all five-mode UX131 Axe artifact and repair further genuine failures; finish Settings/Workspace browser runs; complete full 180-page visual review plus GPU/compositing/backdrop-filter/performance/memory review.
+- Merge readiness is separately blocked by the 40-commit development divergence. Do not merge/rebase/cherry-pick or update `main` without explicit authorization.
+
+### Next action
+- Poll runs `52937658677`, `52937658712`, `52937622247`, `52937622222`, and `52937622230`; inspect logs/artifacts and correct only evidenced defects.
+- Refresh this checkpoint with the final exact SHA and completed test results. Only after validation, prepare a documented synchronization/conflict plan for the 40 commits; wait for explicit authorization before any integration operation.
+
