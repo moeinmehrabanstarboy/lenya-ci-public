@@ -376,3 +376,40 @@ Files changed include:
 3. Finish accessibility, responsive/RTL/LTR, reduced-motion and keyboard acceptance; record local WAMP/browser acceptance as pending until it is actually run.
 4. Run project-defined final tests/contracts/type check/build before delivery.
 5. Keep the feature branch isolated; no integration is authorized.
+
+## 15. Update — 2026-12-31 — Disabled-account guard in the central Platform Mission Points ledger
+
+### Delivered
+- Implementation commit: `82c564e8e340171d5be7e01ff76ab023ed1da9bd` (`fix(missions): reject point credits for disabled users`).
+- `PointsLedgerService::credit` now locks and checks the authoritative user row before creating or replaying a credit. Disabled accounts receive an authorization denial; no new points ledger entry is written.
+- Added direct service regression coverage in `PointsLedgerServiceTest`.
+- Test commit: `9d525483afae9e25bd63e1d0ad7816e2b8637ca5` (`test(missions): block admin credits to disabled users`).
+- Added an admin endpoint regression proving manual credit to a disabled user is forbidden and writes neither a points-ledger row nor an audit event.
+- Earlier commits in this segment also cover scheduled Start reward re-evaluation, voucher conversion after Personal Tenant upgrade, admin read/write denial for regular/disabled accounts, and audit coverage for badge updates.
+- Club XP, Platform Mission Points and Workspace Loyalty remain separate; only the Platform Mission Points credit service was hardened here. No new migration.
+
+### Branch and files
+- Feature branch: `feature/lenya-club-complete-experience`.
+- Latest test commit: `9d525483afae9e25bd63e1d0ad7816e2b8637ca5`.
+- Comparison at this point: `46` ahead, `34` behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`.
+- Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified.
+- Files changed across these new milestones:
+  - `app/Services/PlatformMissions/PointsLedgerService.php`
+  - `tests/Feature/PlatformMissions/PointsLedgerServiceTest.php`
+  - `tests/Feature/PlatformMissions/PlatformMissionsAdminAdjustPointsTest.php`
+  - `tests/Feature/PlatformMissions/RewardRedemptionServiceTest.php`
+  - `tests/Feature/LenyaClub/LenyaClubBadgeAdminTest.php`
+- No new files or migrations. No PR, merge, rebase, cherry-pick or public release.
+
+### Validation
+- Local PHPUnit/Pest, TypeScript, frontend contracts and production build were not run in this connector-only session.
+- GitHub Actions query for exact test commit `9d525483afae9e25bd63e1d0ad7816e2b8637ca5` returned no workflow runs at checkpoint capture. This is unverified, not a pass.
+- Prior exact-head workflows on commit `654cf52...`: test run `52935502112` pending, MySQL `52935502105` pending and dependency audit `52935502195` in progress at the last recorded poll. Those do not validate the later disabled-account service guard.
+- No test result for the two new disabled-account cases is claimed.
+
+### Next actions
+1. Check whether CI starts for `9d525483...`; obtain exact-head tests, MySQL and security runs or document the workflow trigger blocker.
+2. Continue mission/XP race-condition and reward concurrency/idempotency review.
+3. Finish responsive, RTL/LTR, accessibility, keyboard and reduced-motion acceptance, then record owner-side WAMP/browser results separately.
+4. Run all project-defined focused tests, frontend contracts, type check and production build before handoff.
+5. Keep this branch isolated; no integration is authorized.

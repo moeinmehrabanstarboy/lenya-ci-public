@@ -13700,3 +13700,13 @@ NaN
 - Exact-head Actions for `654cf52ed3b783624d97653e244eb6d4e3c00640`: tests `52935502112` pending, MySQL `52935502105` pending, dependency security audit `52935502195` in progress. No local PHP/Pest, Node, TypeScript or build commands were run in this connector-only environment.
 - Feature branch comparison: 43 ahead, 34 behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
 - Next: resolve exact-head CI, finish XP/mission/backfill concurrency coverage and accessibility acceptance, then record browser/WAMP acceptance separately. No PR/merge/rebase/release.
+
+## Lenya Club — disabled-account Platform Mission Points hardening (2026-12-31)
+
+- Feature branch only: `feature/lenya-club-complete-experience`.
+- Implementation commit `82c564e8e340171d5be7e01ff76ab023ed1da9bd` adds a disabled-account rejection in the central `PointsLedgerService::credit` transaction after locking the user row.
+- Test commit `9d525483afae9e25bd63e1d0ad7816e2b8637ca5` adds direct service coverage and verifies the admin manual-credit endpoint returns 403 with no ledger row and no audit event for a disabled target account.
+- Also in the immediately preceding work: scheduled Start grant rescheduling after extending an existing Personal Tenant Start term, voucher conversion after a higher-tier personal upgrade, explicit later activation, and regular/disabled admin access + audit tests.
+- Latest feature test commit is 46 ahead / 34 behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was changed.
+- No exact-head GitHub Actions were returned for `9d525483...` at checkpoint capture. Earlier workflows on `654cf52...` were pending/in progress and do not validate the latest guard. No local PHP/Node/TypeScript/build checks were run.
+- Next: ensure CI starts for exact latest test commit, inspect outcomes, then complete remaining race, audit and accessibility acceptance. No PR/merge/rebase/release.
