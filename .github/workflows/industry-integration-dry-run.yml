@@ -457,6 +457,27 @@ jobs:
             return output.join('');
           }
 
+          function normalizeExactDuplicateControllerMethods(source) {
+            const declarationPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+            const names = [...new Set([...source.matchAll(declarationPattern)].map((match) => match[1]))];
+            let normalized = source;
+            const removed = [];
+            for (const methodName of names) {
+              const spans = methodSpans(normalized, methodName).sort((a, b) => a.start - b.start);
+              if (spans.length < 2) continue;
+              const blocks = spans.map((span) => normalized.slice(span.start, span.end).trim());
+              if (blocks.some((block) => block !== blocks[0])) {
+                throw new Error('Non-identical duplicate controller method "' + methodName + '" requires explicit reconciliation.');
+              }
+              for (let index = spans.length - 1; index >= 1; index -= 1) {
+                const span = spans[index];
+                normalized = normalized.slice(0, span.start) + normalized.slice(span.end);
+              }
+              removed.push(methodName + ':' + (spans.length - 1));
+            }
+            return { source: normalized, removed };
+          }
+
           function mergeEvolvedIndustryWorkflowMethods() {
             const servicePath = 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php';
             let serviceTarget = fs.readFileSync(servicePath, 'utf8');
@@ -481,6 +502,8 @@ jobs:
             const controllerTarget = fs.readFileSync(controllerPath, 'utf8');
             const controllerFeature = execFileSync('git', ['show', featureRef + ':' + controllerPath], { encoding: 'utf8' });
             let controllerMethod = replaceEveryMethodWithFeatureVersion(controllerTarget, controllerFeature, 'exportReport');
+            const controllerNormalization = normalizeExactDuplicateControllerMethods(controllerMethod);
+            controllerMethod = controllerNormalization.source;
             // Both sides may import the same controller dependency. The selected
             // method body must not duplicate a development import in the candidate.
             const classMatch = controllerMethod.match(/^final class WorkspaceIndustryWorkflowController\b/m);
