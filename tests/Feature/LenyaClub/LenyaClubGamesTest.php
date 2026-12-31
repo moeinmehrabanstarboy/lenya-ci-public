@@ -117,6 +117,13 @@ class LenyaClubGamesTest extends TestCase
         $this->assertSame(4, (int) $attempt->ruleset_version_snapshot);
         $this->assertCount(2, $attempt->scenario_snapshot['steps']);
 
+        try {
+            $attempt->forceFill(['scenario_snapshot' => []])->save();
+            $this->fail('A started game attempt must retain its original scenario snapshot.');
+        } catch (\LogicException $exception) {
+            $this->assertStringContainsString('snapshot is immutable', $exception->getMessage());
+        }
+
         $changedSteps = $scenario->steps;
         $changedSteps[0]['question'] = 'پرسش نسخه جدید سناریو';
         $scenario->forceFill([

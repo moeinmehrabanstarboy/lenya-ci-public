@@ -299,9 +299,11 @@ final class LenyaClubAdminController extends Controller
 
         $scenarioData = json_decode($data['scenario_data'], true, 32, JSON_THROW_ON_ERROR);
         $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
-        $steps = filled($data['steps'] ?? null)
-            ? json_decode((string) $data['steps'], true, 32, JSON_THROW_ON_ERROR)
-            : null;
+        $steps = array_key_exists('steps', $data)
+            ? (filled($data['steps'])
+                ? json_decode((string) $data['steps'], true, 32, JSON_THROW_ON_ERROR)
+                : null)
+            : $scenario->steps;
 
         $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
         $this->validateScenarioSteps($steps);
