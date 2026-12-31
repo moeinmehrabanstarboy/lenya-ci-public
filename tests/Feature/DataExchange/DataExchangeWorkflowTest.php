@@ -61,8 +61,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'parties',
             $key,
         );
-    }
-    public function test_disabled_account_cannot_upload_import_through_service(): void
+    }    public function test_disabled_account_cannot_upload_import_through_service(): void
     {
         fwrite(STDERR, "DATA_IMPORT_DIAG_SETUP_BEFORE\n");
         [$owner, , $workspace] = $this->business('Disabled Import owner');
@@ -73,6 +72,21 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->expectException(AuthorizationException::class);
         fwrite(STDERR, "DATA_IMPORT_DIAG_UPLOAD_BEFORE\n");
 
+        $dependencies = [
+            'App\\Support\\Tenancy\\CurrentTenant',
+            'App\\Support\\Workspaces\\WorkspacePermission',
+            'App\\Services\\DataExchange\\ImportAdapterRegistry',
+            'App\\Services\\DataExchange\\SpreadsheetReader',
+            'App\\Services\\DataExchange\\SpreadsheetWriter',
+            'App\\Services\\Operations\\SharedOperationsService',
+            'App\\Support\\Workspaces\\WorkspaceWideAccess',
+            'App\\Services\\Storage\\TenantStorageQuotaService',
+        ];
+        foreach ($dependencies as $index => $dependency) {
+            fwrite(STDERR, 'DATA_IMPORT_DEP_BEFORE_' . ($index + 1) . ':' . $dependency . "\\n");
+            app($dependency);
+            fwrite(STDERR, 'DATA_IMPORT_DEP_AFTER_' . ($index + 1) . "\\n");
+        }
         fwrite(STDERR, "DATA_IMPORT_DIAG_RESOLVE_BEFORE\n");
         $importService = app(DataImportService::class);
         fwrite(STDERR, "DATA_IMPORT_DIAG_RESOLVE_AFTER\n");
@@ -86,8 +100,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'parties',
             'disabled-import-owner-upload-0001',
         );
-    }
-    public function test_disabled_account_cannot_create_export_through_service(): void
+    }    public function test_disabled_account_cannot_create_export_through_service(): void
     {
         [$owner, , $workspace] = $this->business('Disabled Export owner');
         $owner->forceFill(['disabled_at' => now()])->save();
