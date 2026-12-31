@@ -374,3 +374,13 @@ Poll exact-HEAD runs `52868184018`, `52868184146`, and `52868184021`; inspect co
 - Poll runs `52937658677`, `52937658712`, `52937622247`, `52937622222`, and `52937622230`; inspect logs/artifacts and correct only evidenced defects.
 - Refresh this checkpoint with the final exact SHA and completed test results. Only after validation, prepare a documented synchronization/conflict plan for the 40 commits; wait for explicit authorization before any integration operation.
 
+ 
+### Read-only merge-preparation inventory — 2026-12-31T09:18:58.614Z
+- Comparing both sides from the common base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8` identifies three files changed on both branches:
+  1. `resources/css/app.css`: development adds `calendar-liquid-glass.css`; this branch adds the eight-file Liquid Glass layer stack. Preserve both import groups; the calendar-specific layer should load after the shared/base materials if it needs to override them.
+  2. `tests/Frontend/SPA/navigation-contract.test.mjs`: development adds the Club breadcrumb-aware AppLayout contract; this branch replaces formatter-fragile workspace profile regex assertions with literal source checks. Retain both test intentions.
+  3. `docs/DEVELOPMENT_CHECKPOINT.md`: both sides append recovery records. Preserve both histories and retain the exact source branch/commit/test evidence from each.
+- Development-only changes to preserve during authorized synchronization include `resources/css/calendar-liquid-glass.css`, `resources/js/components/ui/persian-date-picker.tsx`, `resources/js/components/verticals/personal-finance/finance-kit.tsx`, `resources/js/pages/verticals/personal-finance/calendar/index.tsx`, the Persian calendar/personal finance/activity calendar contracts, and the Club route-layout handling in `resources/js/app.tsx`. The branch-governance and calendar workstream documentation should also be retained.
+- All feature-only Liquid Glass CSS, AI/Flame presentation, accessibility fixes, tests and mission checkpoints must remain intact.
+- This is a read-only conflict inventory only. No merge simulation was committed, and no synchronization, rebase, cherry-pick, PR creation or merge was performed.
+
