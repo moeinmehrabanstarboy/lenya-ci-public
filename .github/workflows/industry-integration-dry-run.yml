@@ -569,7 +569,52 @@ jobs:
             console.log(path + ': added ' + missing.length + ' missing fixed-asset routes');
           }
 
+          function mergeFeatureOnlyMigrations() {
+            const migrationPrefix = 'database/migrations/';
+            const featureMigrations = execFileSync(
+              'git',
+              ['ls-tree', '-r', '--name-only', featureRef, '--', migrationPrefix],
+              { encoding: 'utf8' }
+            )
+              .split('\n')
+              .map((entry) => entry.trim())
+              .filter((entry) => entry.endsWith('.php'));
+
+            const added = [];
+            for (const migrationPath of featureMigrations) {
+              // Preserve every migration already present in development; only add
+              // independently named feature migrations to the candidate tree.
+              if (fs.existsSync(migrationPath)) {
+                continue;
+              }
+
+              const migrationSource = execFileSync(
+                'git',
+                ['show', featureRef + ':' + migrationPath],
+                { encoding: 'utf8' }
+              );
+              fs.writeFileSync(migrationPath, migrationSource);
+              execFileSync('git', ['add', migrationPath], { stdio: 'inherit' });
+              execFileSync('php', ['-l', migrationPath], { stdio: 'inherit' });
+              added.push(migrationPath);
+            }
+
+            const expectedMissing = featureMigrations.filter((migrationPath) => !fs.existsSync(migrationPath));
+            if (expectedMissing.length > 0) {
+              throw new Error('Feature-only migrations were not added: ' + expectedMissing.join(', '));
+            }
+
+            console.log(
+              'Feature-only migrations added without replacing development files: '
+                + added.length
+            );
+            for (const migrationPath of added) {
+              console.log('  + ' + migrationPath);
+            }
+          }
+
           mergeFeatureFixedAssetRoutes();
+          mergeFeatureOnlyMigrations();
           NODE
 
       - name: Lint merged industry PHP and expose syntax context
