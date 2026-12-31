@@ -1829,12 +1829,12 @@ jobs:
               ],
             ]);
 
-            if (! target.includes('use Illuminate\\\\Auth\\\\Access\\\\AuthorizationException;')) {
-              const importAnchor = 'use Illuminate\\\\Foundation\\\\Testing\\\\RefreshDatabase;';
+            if (! target.includes('use Illuminate\\Auth\\Access\\AuthorizationException;')) {
+              const importAnchor = 'use Illuminate\\Foundation\\Testing\\RefreshDatabase;';
               if (target.split(importAnchor).length !== 2) {
                 throw new Error('Could not insert AuthorizationException import into BranchMembershipTest.');
               }
-              target = target.replace(importAnchor, 'use Illuminate\\\\Auth\\\\Access\\\\AuthorizationException;\\\\n' + importAnchor);
+              target = target.replace(importAnchor, 'use Illuminate\\Auth\\Access\\AuthorizationException;\\n' + importAnchor);
             }
 
             fs.writeFileSync(path, target);
