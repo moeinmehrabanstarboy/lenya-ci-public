@@ -396,7 +396,17 @@ class SharedOperationsServiceTest extends TestCase
                 'quantity' => '7.0000',
             ],
         ];
-        // Each opening movement already carries its lot identity in the same service transaction.
+        // Each opening movement carries its lot identity in the same service transaction.
+        foreach ($traceFixtures as $traceFixture) {
+            app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
+                'product_id' => $traceProduct,
+                'warehouse_id' => $traceFixture['warehouse_id'],
+                'direction' => 'in',
+                'quantity' => $traceFixture['quantity'],
+                'lot_number' => $traceFixture['lot_number'],
+                'idempotency_key' => $traceFixture['idempotency_key'],
+            ]);
+        }
 
         $manualReservation = app(SharedOperationsService::class)->reserveManualInventory(
             $workspace->getKey(),
