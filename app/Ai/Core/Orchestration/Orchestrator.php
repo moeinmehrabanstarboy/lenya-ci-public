@@ -464,7 +464,7 @@ class Orchestrator
             '/subscription|billing|plan|اشتراک|صورتحساب|پلن|طرح تجاری/iu' => ['subscription.'],
             '/invitation|invite|invites|دعوت|دعوت.?نامه|عضو جدید/iu' => ['workspace.invitations.'],
             '/ownership|transfer owner|انتقال مالکیت|مالکیت فضای کاری/iu' => ['workspace.ownership.'],
-            '/finance|financial|accounting|ledger|payable|receivable|bank|reconcil|invoice|payment|transaction|مالی|حسابداری|دفتر کل|تطبیق بانکی|بانک|فاکتور|تسویه|پرداخت|دریافت|تراکنش|طلب|بدهی/iu' => ['finance.', 'workspace.finance.'],
+            '/finance|financial|accounting|ledger|payable|receivable|bank|reconcil|invoice|payment|transaction|income|revenue|profit|مالی|حسابداری|دفتر کل|تطبیق بانکی|بانک|فاکتور|تسویه|پرداخت|دریافت|درآمد|سود|هزینه|تراکنش|طلب|بدهی/iu' => ['finance.', 'workspace.finance.'],
             '/cheque|checkbook|چک|دسته.?چک|سررسید چک|یادآوری چک/iu' => ['finance.cheques.'],
             '/import|export|exchange|ورود اطلاعات|خروجی اطلاعات|درون.?ریزی|برون.?بری/iu' => ['data.exchange.'],
             '/webhook|sms|text message|api token|توکن|وب.?هوک|پیامک|کلید api/iu' => ['integrations.'],
