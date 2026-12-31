@@ -434,7 +434,7 @@
 
 
 /* Consistent resting glass material for inactive workspace destinations. */
-.lenya-workspace-nav-item:not(.is-active):not([aria-current='page']) {
+.lenya-workspace-nav-item:not(.is-active):not([aria-current='page']):not(.is-featured) {
     border-color: rgba(255, 255, 255, 0.14);
     background:
         linear-gradient(
@@ -451,7 +451,7 @@
     backdrop-filter: blur(8px) saturate(1.12);
 }
 
-.lenya-workspace-nav-item:not(.is-active):not([aria-current='page']):hover {
+.lenya-workspace-nav-item:not(.is-active):not([aria-current='page']):not(.is-featured):hover {
     border-color: rgba(255, 255, 255, 0.28);
     background:
         linear-gradient(
@@ -478,7 +478,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-    .lenya-workspace-nav-item:not(.is-active):not([aria-current='page']),
+    .lenya-workspace-nav-item:not(.is-active):not([aria-current='page']):not(.is-featured),
     .lenya-workspace-nav-group-trigger:not([data-active='true']) {
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
