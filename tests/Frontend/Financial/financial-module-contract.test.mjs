@@ -530,7 +530,7 @@ await test('payroll guides users to create a workspace-default cost center and r
     );
     assert.match(
         controller,
-        /route\('workspaces\.ledger\.index', \$workspace\)\.\'?return=payroll#cost-centers'/,
+        /route\('workspaces\.ledger\.index', \$workspace\)\.'?return=payroll#cost-centers'/,
     );
 });
 
