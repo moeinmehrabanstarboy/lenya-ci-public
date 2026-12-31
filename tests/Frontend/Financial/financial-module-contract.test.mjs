@@ -462,6 +462,12 @@ await test('purchase return cash refunds post WAC inventory and purchase price v
     assert.ok(!page.includes('purchase_return_category_'));
 });
 await test('purchase return offers a supplier credit note against a matching posted payable', () => {
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
     const service = read('app/Services/Operations/SharedOperationsService.php');
     const finance = read('app/Services/Financial/FinancialDocumentService.php');
     assert.ok(service.includes("'supplierPayables' => $supplierPayables"));
