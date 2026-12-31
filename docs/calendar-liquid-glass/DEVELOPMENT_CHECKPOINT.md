@@ -100,3 +100,18 @@
 - Since exact-head tests have not completed and the PR check suite is not green, the merge was **not** performed. No check was bypassed.
 - `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a` and `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next action: after the exact-head main test workflow finishes, inspect its result (especially static quality, frontend contract tests and build), refresh the PR head/base and final checks, then merge PR #209 into `development` using a merge commit only if the repository's CI/merge gate is satisfied.
+
+
+## PR #209 exact-head refresh — checkpoint commits changed PR head (2026-12-30)
+
+- App implementation is unchanged from code-bearing commit `61441ce1d112720df2e839ec877daa6c9dadc626`.
+- Two recovery-checkpoint commits were added after PR creation; current PR/source-branch HEAD is now `8324f0f5e159a9ba591b0237b0d01d743a169b7c`.
+- Current `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: 21 commits ahead / 0 behind development.
+- PR #209 remains open and graph-mergeable; it has not been merged.
+- Current exact PR-head CI run IDs:
+  - Tests: `52869423775` — pending.
+  - Security audit: `52869423691` — queued.
+  - Other workflow checks are queued/pending on this new documentation-only HEAD.
+- Prior code-equivalent PR-head checks on `0b21fa5941540a8f54666723332ae15822be7db4`: security audit succeeded; main test workflow remained in progress at the last poll. These do not replace the new exact-head run.
+- No merge was performed; continue to require successful exact-head tests/security before merging into `development`.
