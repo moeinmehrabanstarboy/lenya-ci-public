@@ -13609,3 +13609,85 @@ NaN
 - Local Windows/WAMP frontend contract execution, TypeScript validation, production build, and manual desktop/mobile browser review remain outstanding in this connector session.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 - Next: refresh exact-HEAD tests/MySQL and browser acceptance, then complete local WAMP visual acceptance for `/club`, `/club/games/financial`, and the other Club routes.
+
+
+## Owner-assigned Liquid Glass calendar redesign — kickoff (2026-12-30)
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Work branch: `feature/lenya-calendar-liquid-glass`, created from verified `development` HEAD `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- The repository already has one shared Persian date/date-time picker used by form controls. It opens a body-level centered modal by default; preserve its existing selection, validation, keyboard and focus semantics while upgrading the glass surface and backdrop.
+- Also in scope: the dashboard activity heatmap and the personal-finance month calendar, treated as calendar surfaces rather than converted into date-entry dialogs.
+- Governance registration and task-specific branch assignment are being recorded before visual implementation. No application code or runtime behavior has changed in this kickoff step.
+- Validation at kickoff: source/tree and existing frontend contract review only; tests, TypeScript, production build and browser review have not been executed in this connector session.
+- Next: implement isolated visual styles, update focused contracts and workstream checkpoint, then inspect exact-head CI where available.
+
+
+## Liquid Glass calendar redesign — implementation and CI handoff (2026-12-30)
+
+- Active branch: `feature/lenya-calendar-liquid-glass`.
+- Latest implementation HEAD at this record: `61441ce1d112720df2e839ec877daa6c9dadc626`.
+- Base `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a` (unchanged).
+- `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Compare result: 15 commits ahead / 0 behind development; no integration PR opened.
+- Visual implementation:
+  - Shared Persian date/date-time picker now uses a wider frosted-glass surface, soft reflections, improved day selection/today state, glass navigation/footer controls, and a centered overlay with a 10px blurred/dimmed backdrop.
+  - The finance month calendar now has a scoped translucent surface and glass day tiles; its selected-date and event navigation behavior is unchanged.
+  - The dashboard activity calendar heatmap, summary metrics, range controls and selected-day details use coordinated glass surfaces; data and keyboard handling are unchanged.
+  - Shared visual rules live in `resources/css/calendar-liquid-glass.css`, loaded by `resources/css/app.css`.
+- Functional invariants retained in source review:
+  - Persian calendar conversion and ISO form values.
+  - Manual date/time entry, min/max boundaries, Today/close actions and selected-day updates.
+  - Modal body scroll lock, Escape, backdrop dismissal, Tab focus trap, focus restoration, close transition, disabled/read-only behavior and reduced motion.
+  - Existing non-Persian native date/time inputs, locale direction, and activity keyboard navigation.
+- Changed application files:
+  - `resources/js/components/ui/persian-date-picker.tsx`
+  - `resources/js/pages/verticals/personal-finance/calendar/index.tsx`
+  - `resources/js/components/verticals/personal-finance/finance-kit.tsx`
+  - `resources/css/app.css`
+  - `resources/css/calendar-liquid-glass.css` (new)
+- Updated focused tests:
+  - `tests/Frontend/PersianCalendar/component-contract.test.mjs`
+  - `tests/Frontend/UserActivity/activity-calendar-contract.test.mjs`
+  - `tests/Frontend/PersonalFinance/contract.test.mjs`
+  - All three are already included in `npm run test:frontend:contracts`.
+- Exact-head CI observations:
+  - Tests run `52868442257` on exact code HEAD `61441ce1d112720df2e839ec877daa6c9dadc626`: **pending**, with no jobs provisioned yet; no pass or failure claimed.
+  - Security audit run `52868442181` on exact code HEAD `61441ce1d112720df2e839ec877daa6c9dadc626`: **success**. Composer and npm dependency audits both passed.
+  - No local Node contracts, TypeScript check, production build, or browser visual review was executed in this GitHub connector session. A container-side GitHub network lookup was unavailable, so do not claim local execution.
+- Scope: visual-only. No backend, route, database, persistence, business calculations or unrelated product behavior changed.
+- Next: poll exact-head tests/security runs; resolve only confirmed test/format failures, update this checkpoint, and leave the branch unmerged until the owner separately authorizes integration.
+
+- Latest GitHub combined commit status for the exact code HEAD reported no status contexts. No PR is open.
+- Documentation-only checkpoint follow-up HEAD: recorded after the implementation validation refresh. The code-bearing commit remains `61441ce1d112720df2e839ec877daa6c9dadc626`.
+
+
+## Owner merge instruction — PR #209 opened, merge blocked on CI (2026-12-30)
+
+- The project owner explicitly instructed: "ادغام کن" (merge this work).
+- PR #209: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/209 — open, head `0b21fa5941540a8f54666723332ae15822be7db4`, base `development` at `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- The branch is 19 commits ahead and 0 behind the then-current `development` head. The PR is mergeable at the Git graph level.
+- Exact PR-head security audit run `52868966350`: **success**.
+- Exact PR-head main test workflow run `52868966315`: **in progress**; its quality job is still running the full SQLite PHPUnit suite. Frontend contracts and production build have not yet run in that job.
+- Separate unrelated PR checks:
+  - `assistant-2-validation` quality failed in existing, untouched `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs` (two `typescript(no-floating-promises)` errors); the affected file is not part of this PR.
+  - `assistant-2-validation` payment / `payment-gateway` Vandar failed; this PR changes no payment code, configuration, routes, or dependencies. No attempt was made to modify those unrelated areas.
+  - Other workflow checks were still running at this checkpoint.
+- Since exact-head tests have not completed and the PR check suite is not green, the merge was **not** performed. No check was bypassed.
+- `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a` and `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next action: after the exact-head main test workflow finishes, inspect its result (especially static quality, frontend contract tests and build), refresh the PR head/base and final checks, then merge PR #209 into `development` using a merge commit only if the repository's CI/merge gate is satisfied.
+
+
+## PR #209 exact-head refresh — checkpoint commits changed PR head (2026-12-30)
+
+- App implementation is unchanged from code-bearing commit `61441ce1d112720df2e839ec877daa6c9dadc626`.
+- Two recovery-checkpoint commits were added after PR creation; current PR/source-branch HEAD is now `8324f0f5e159a9ba591b0237b0d01d743a169b7c`.
+- Current `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: 21 commits ahead / 0 behind development.
+- PR #209 remains open and graph-mergeable; it has not been merged.
+- Current exact PR-head CI run IDs:
+  - Tests: `52869423775` — pending.
+  - Security audit: `52869423691` — queued.
+  - Other workflow checks are queued/pending on this new documentation-only HEAD.
+- Prior code-equivalent PR-head checks on `0b21fa5941540a8f54666723332ae15822be7db4`: security audit succeeded; main test workflow remained in progress at the last poll. These do not replace the new exact-head run.
+- No merge was performed; continue to require successful exact-head tests/security before merging into `development`.

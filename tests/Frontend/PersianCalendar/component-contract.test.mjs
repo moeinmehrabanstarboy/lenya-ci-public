@@ -241,7 +241,15 @@ await test('shared Persian date fields open a centered, dimmed modal by default'
     assert.ok(picker.includes('createPortal('));
     assert.ok(picker.includes('data-slot="persian-date-calendar-overlay"'));
     assert.ok(picker.includes('fixed inset-0 z-[120]'));
-    assert.ok(picker.includes('backdrop-blur-[3px]'));
+    assert.ok(picker.includes('backdrop-blur-[10px]'));
+    assert.ok(picker.includes('persian-date-calendar--glass'));
+    assert.ok(picker.includes('persian-date-calendar-grid'));
+    assert.ok(picker.includes('persian-date-calendar-footer'));
+    assert.ok(
+        read('resources/css/app.css').includes(
+            "@import './calendar-liquid-glass.css';",
+        ),
+    );
     assert.ok(
         picker.includes(
             "aria-modal={presentation === 'modal' ? true : undefined}",
@@ -365,4 +373,23 @@ await test('operational report audit timestamps use the active locale and browse
     assert.match(reports, /formatEventDateTime\(\s*session\.endedAt,?\s*\)/);
     assert.match(reports, /formatEventDateTime\(\s*event\.occurredAt,?\s*\)/);
     assert.doesNotMatch(reports, /toLocaleString\(\s*'fa-IR'/);
+});
+
+void test('shared calendar modal uses the Liquid Glass visual layer without changing its modal contract', () => {
+    const picker = read('resources/js/components/ui/persian-date-picker.tsx');
+    const glass = read('resources/css/calendar-liquid-glass.css');
+
+    assert.match(picker, /data-slot="persian-date-calendar-overlay"/);
+    assert.match(
+        picker,
+        /data-slot="persian-date-calendar"[\s\S]*?persian-date-calendar--glass/,
+    );
+    assert.match(
+        picker,
+        /fixed inset-0 z-\[120\] flex items-center justify-center/,
+    );
+    assert.match(glass, /\[data-slot='persian-date-calendar-overlay'\]/);
+    assert.match(glass, /backdrop-filter:\s*blur\(10px\)/);
+    assert.match(glass, /persian-date-calendar--glass::before/);
+    assert.match(glass, /prefers-reduced-motion:\s*reduce/);
 });

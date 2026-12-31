@@ -19,6 +19,7 @@ Only the following branches may receive new assistant development work:
 | Owner-directed Growth leads UI | Presentation-only refinement of `/admin/growth/leads` | `feature/growth-leads-layout` | No PR requested |
 | Owner-assigned Docs loading UX | Non-blocking public Docs navigation, catalog reuse and scoped validation | `feature/docs-nonblocking-loading` | Merged PR #187 (2026-12-30); source branch preserved |
 | Owner-assigned shared date-picker modal UX | Global Persian date/date-time modal overlay across shared form controls, including payroll time entries | `development` (integrated) | Merged PR #195 (2026-12-30); source branch preserved |
+| Owner-assigned Liquid Glass calendar redesign | Shared date/date-time modal, dashboard activity calendar and personal-finance calendar surfaces in a coherent Liquid Glass visual system; preserve current behavior and centered modal/backdrop blur | `feature/lenya-calendar-liquid-glass` (owner-assigned 2026-12-30; exact visual scope) | No PR requested |
 | Owner-directed announcements inbox UI | Stable announcement-card geometry across inbox filters and accessible request state | `feature/announcements-filter-card-stability` | Merged PR #191 (2026-12-30); source branch preserved |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
@@ -426,3 +427,17 @@ Keep all implementation on this exact branch. Do not modify `development` or `ma
 - Formatting run and format validation succeeded. Dependency audit succeeded on the merge commit and Oxfmt head.
 - Full Tests, MySQL and the UX/workspace/Settings browser checks had not all completed at the latest poll; no broad acceptance claim is made.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+
+## Owner-assigned Liquid Glass calendar redesign (2026-12-30)
+
+The project owner explicitly assigned the shared calendar/date-picker visual redesign to `feature/lenya-calendar-liquid-glass`, created from the verified `development` HEAD `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+
+Scope:
+- Apply a coherent Liquid Glass treatment to the shared Persian date/date-time modal and all shared form usages.
+- Keep the picker centered in the viewport with a gently dimmed, blurred background.
+- Preserve existing date/time behavior, Persian calendar calculations, canonical ISO values, manual entry, min/max boundaries, selection, Today and close actions, Escape/outside-click handling, focus management, RTL/LTR and reduced motion.
+- Restyle the dashboard activity heatmap and personal-finance calendar surface without changing their data contracts or interaction behavior.
+- Keep the work strictly presentational; no backend, route, schema, persistence or business-logic changes.
+
+All implementation and scoped validation belong exclusively on this exact branch. Do not commit to `development` or `main`, open a PR, merge, rebase, cherry-pick or synchronize without a separate explicit owner instruction. Preserve all existing branches and PRs. Maintain `docs/calendar-liquid-glass/DEVELOPMENT_CHECKPOINT.md` and append an accurate entry to `docs/DEVELOPMENT_CHECKPOINT.md` after each logical step.
