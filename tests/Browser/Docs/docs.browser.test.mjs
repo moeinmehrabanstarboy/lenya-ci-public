@@ -209,6 +209,9 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
     void it('shows delayed non-blocking feedback while the current Docs page stays usable', async () => {
         await openDocs();
 
+        const search = page.getByRole('textbox', {
+            name: 'جست‌وجو در مستندات لنیا',
+        });
         const articleLink = page.locator(
             '.lenya-docs-feature-grid a[href="/docs/flame-assistant"]',
         );
