@@ -4549,3 +4549,11 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Latest CI failure found an SQLite decimal-scale mismatch in receipt-inspection CSV. Export now uses the exact Decimal helper to keep received/discrepancy quantities at four decimal places. Added regression coverage for `1.0000` and `0.2500`.
 - Repair commits: `6f555e1db764940d4c2e049ec1421f7823b52a6a`, `01b44055e95aef1f46607fd32cd88f5f3fb86917`. Exact-head CI pending; merge not yet performed.
 - Latest comparison before the repair was 2,347 commits ahead / 7,632 behind development. Integration must proceed only through the reviewed, stale-ref-guarded candidate workflow. No rebase, force-push or direct unvalidated update is permitted.
+
+
+## Industry Pack CI follow-up — 2026-12-31
+
+- Decimal precision repair now keeps receipt-inspection CSV quantities at four decimal places, with tests asserting `1.0000` and `0.2500`.
+- CI then caught a Pint style violation in the touched controller: fully-qualified CarbonImmutable calls. Added the proper import and short-name usage in commit `943f78dde82541e4d83d99bf890e316a6fb87946`.
+- The preceding integration dry run was superseded before its guarded push. No merge has occurred. Re-run all required checks on the corrected head and only integrate through the stale-ref-guarded workflow.
+- Latest refs recorded in the Industry Pack checkpoint: feature `943f78dde82541e4d83d99bf890e316a6fb87946`, development `72f4f5a7128399b387593a34221ca8d63e6fa0fe`, main `0339f608ea3055254128e7008210a1311838a14d`. Main is unchanged.
