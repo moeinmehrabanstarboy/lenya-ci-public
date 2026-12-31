@@ -303,3 +303,41 @@ Files changed include:
 3. Complete Flame success-event architecture only when a server-owned completed-result record exists.
 4. Continue responsive/RTL/reduced-motion and screen-reader checks; no local visual acceptance is claimed.
 5. Preserve branch isolation; do not merge/rebase without explicit authorization.
+
+## 13. Update — 2026-12-31 — Scheduled Start grant re-evaluation tests
+
+### Added acceptance coverage
+- Test commit: `1ea97644031f171b38395ced554571791b555442` (`test(rewards): cover scheduled grant re-evaluation`).
+- Added `test_scheduled_start_grant_moves_forward_when_personal_start_period_is_extended`: after a Start reward is scheduled, extending the Personal Tenant's existing Start subscription causes the due scheduler to move the grant's effective start/end forward; the next due run activates a full 30 days from the actual activation time.
+- Added `test_scheduled_start_grant_becomes_voucher_when_personal_plan_is_upgraded_before_activation`: upgrading the Personal Tenant before the scheduled date converts the scheduled grant/redemption to a voucher with null effective dates; it remains unapplied until the user later becomes eligible and explicitly activates it.
+- Both tests assert the Platform Mission Points balance remains 500 after the initial 1000-point redemption; scheduler re-evaluation and voucher activation do not debit points again.
+- No production code or migration was changed in this milestone.
+
+### Git state
+- Feature branch: `feature/lenya-club-complete-experience`.
+- Test commit: `1ea97644031f171b38395ced554571791b555442`.
+- The feature branch is 41 commits ahead and 34 behind read-only `origin/development` (`54cf249b9dc224f629bd1161842a4693dd1ee416)); no synchronization/rebase/merge was performed.
+- Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Both base branches remain untouched. No PR or release was created.
+
+### Files / migrations
+- Changed: `tests/Feature/PlatformMissions/RewardRedemptionServiceTest.php`.
+- New files: none.
+- Migrations: none.
+- Production source changed: none.
+
+### Validation
+- Local PHP/Pest, Node, TypeScript and build commands were not executable in this GitHub-connector-only session; do not mark them passed.
+- Exact-head Actions for `1ea97644031f171b38395ced554571791b555442`:
+  - Tests run `52935302468`: pending.
+  - MySQL operations run `52935302456`: pending.
+  - Dependency security audit run `52935302478`: queued.
+- Prior implementation-head security audit `52934799140` succeeded for `6ca008c...`; it does not replace exact-head checks for this test commit.
+- No confirmed code failure is recorded. CI validation is the outstanding risk.
+
+### Next actions
+1. Poll the three exact-head workflows above and inspect failing job logs if any run fails.
+2. Continue reward lifecycle concurrency/idempotency review and XP/badge/backfill acceptance.
+3. Review admin permission/audit and responsive, RTL/LTR, keyboard and reduced-motion acceptance.
+4. Run final project-defined focused tests, full frontend contracts, type check and build in CI or a local checkout before delivery.
+5. Keep this branch separate; do not merge, rebase or open a PR without explicit authorization.

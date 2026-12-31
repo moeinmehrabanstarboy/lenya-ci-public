@@ -13679,3 +13679,14 @@ NaN
 - New code regression coverage is committed in `tests/Feature/LenyaClub/LenyaClubGameAdminTest.php` and `tests/Frontend/LenyaClub/game-engine-contract.test.mjs`; exact-head CI has not yet returned for implementation commit `6ca008c...`. Local PHP/Node/TypeScript/build checks were not available in this connector session.
 - Keep `main` and `development` read-only. No PR, merge, rebase, cherry-pick, or public release is authorized.
 - Next: verify exact-head CI, finish Flame/QR/Poster and admin/accessibility acceptance, then update the detailed Club checkpoint before any handoff.
+
+## Lenya Club complete experience — scheduled reward regression tests (2026-12-31)
+
+- Dedicated branch only: `feature/lenya-club-complete-experience`.
+- Latest test commit: `1ea97644031f171b38395ced554571791b555442`.
+- Added regression coverage that (1) reschedules a pending Start grant when the Personal Tenant's current Start subscription is extended before due activation, then activates the full duration from the eventual activation time; and (2) converts a scheduled Start grant into a preserved voucher if the Personal Tenant is upgraded before due time, requiring explicit user activation after later eligibility.
+- Both scenarios assert no second Platform Mission Points debit; no production source or migration changed.
+- Feature branch comparison: 41 ahead / 34 behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`. Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head workflows for test commit `1ea97644031f171b38395ced554571791b555442`: tests `52935302468` pending, MySQL `52935302456` pending, dependency security audit `52935302478` queued. No local PHP/Node/TypeScript/build command has been executed in this connector-only session.
+- Neither `development` nor `main` was changed; no PR, merge, rebase, cherry-pick or release occurred.
+- Next: resolve exact-head CI, then complete the remaining Club permissions, audit, XP/badge/backfill and accessibility acceptance on this feature branch.
