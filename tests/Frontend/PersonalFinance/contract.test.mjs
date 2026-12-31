@@ -172,7 +172,7 @@ void test('Personal Finance calendar is marked live and opens on its first event
     assert.ok(source.includes('personal-finance-calendar-day'));
     const financeKit = read('resources/js/components/verticals/personal-finance/finance-kit.tsx');
     assert.ok(financeKit.includes('className?: string;'));
-    assert.ok(financeKit.includes('className ? `min-w-0 ${className}` : "min-w-0"'));
+    assert.ok(financeKit.includes("className ? `min-w-0 ${className}` : 'min-w-0'"));
     assert.match(source, /live/);
     assert.match(
         source,
