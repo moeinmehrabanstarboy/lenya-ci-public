@@ -26,8 +26,9 @@ export default function OrganizationSection({
     return (
         <Card
             data-lenya-tour-target={tourTarget}
+            data-initial-open={defaultOpen ? 'true' : undefined}
             defaultOpen={defaultOpen}
-            forceCollapsible
+            disableAutoCollapse
             className="workspace-onboarding-section space-y-5 rounded-xl border bg-card p-4 sm:p-6"
         >
             <CardHeader className="p-0">

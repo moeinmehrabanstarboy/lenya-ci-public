@@ -18,30 +18,36 @@ const financialSection = read(
 const financialAccountsPage = read(
     'resources/js/pages/workspaces/financial-accounts/index.tsx',
 );
+const dialog = read('resources/js/components/ui/dialog.tsx');
+const organizationSection = read(
+    'resources/js/components/workspaces/core/OrganizationSection.tsx',
+);
 
-void test('shared task disclosure keeps the accessible Radix trigger and controlled state', () => {
-    assert.match(
-        disclosure,
-        /<Collapsible open=\{isOpen\} onOpenChange=\{setOpen\}/,
-    );
-    assert.match(disclosure, /<CollapsibleTrigger asChild>/);
+void test('shared task disclosure is an accessible card launcher with controlled dialog state', () => {
+    assert.match(disclosure, /<Dialog open=\{isOpen\} onOpenChange=\{setOpen\}/);
+    assert.match(disclosure, /<DialogTrigger asChild>/);
     assert.match(disclosure, /<button\s+type="button"/);
-    assert.match(disclosure, /<CollapsibleTrigger asChild>[\s\S]*?<button/);
+    assert.match(disclosure, /<DialogContent/);
+    assert.match(disclosure, /ورود به بخش/);
+    assert.match(disclosure, /DialogTitle/);
+    assert.match(disclosure, /DialogDescription/);
+    assert.match(disclosure, /forceOpen/);
+    assert.doesNotMatch(disclosure, /Collapsible(?:Content|Trigger)?/);
 });
 
-void test('collapsed form content remains mounted but is natively hidden and editable when opened', () => {
-    assert.match(
-        disclosure,
-        /<CollapsibleContent\s+forceMount\s+hidden=\{!isOpen\}\s+aria-hidden=\{!isOpen\}/,
-    );
-    assert.doesNotMatch(
-        disclosure,
-        /inert=\{/,
-        'Opening the disclosure must not leave its form controls inert.',
-    );
+void test('focused task workspace uses a frosted overlay, bounded scroll area and mobile full-screen layout', () => {
+    assert.match(dialog, /overlayClassName\?: string/);
+    assert.match(dialog, /<DialogOverlay className=\{overlayClassName\} \/>/);
+    assert.match(disclosure, /overlayClassName="bg-background\/55 backdrop-blur-lg"/);
+    assert.match(disclosure, /max-h-\[calc\(100dvh-2rem\)\]/);
+    assert.match(disclosure, /overflow-y-auto overscroll-contain/);
+    assert.match(disclosure, /max-sm:h-\[100dvh\]/);
+    assert.match(disclosure, /sm:w-\[min\(72rem,calc\(100vw-3rem\)\)\]/);
+    assert.match(disclosure, /motion-reduce:transition-none/);
 });
 
-void test('financial account creation uses the shared disclosure-aware task section', () => {
+void test('form errors continue to open the focused workspace and native forms retain their existing source contract', () => {
+    assert.match(disclosure, /useEffect\(\(\) => \{[\s\S]*if \(forceOpen\) setOpen\(true\)/);
     assert.match(taskCard, /function hasNativeForm\(/);
     assert.match(taskCard, /child\.type\.toLowerCase\(\) === 'form'/);
     assert.match(taskCard, /<TaskDisclosure/);
@@ -52,4 +58,10 @@ void test('financial account creation uses the shared disclosure-aware task sect
     assert.match(financialSection, /<Card/);
     assert.match(financialAccountsPage, /<BusinessTaskSection/);
     assert.match(financialAccountsPage, /<form[\s\S]*onSubmit=\{submit\}/);
+});
+
+void test('onboarding organization sections stay inside their parent form instead of being portalled into dialogs', () => {
+    assert.match(organizationSection, /disableAutoCollapse/);
+    assert.doesNotMatch(organizationSection, /forceCollapsible/);
+    assert.match(organizationSection, /data-initial-open=\{defaultOpen \? 'true' : undefined\}/);
 });
