@@ -4,8 +4,8 @@ namespace Tests\Feature\PlatformMissions;
 
 use App\Models\User;
 use App\Models\UserPointsLedger;
-use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\PlatformMissions\PointsLedgerService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -41,6 +41,17 @@ class PointsLedgerServiceTest extends TestCase
             'test:credit:disabled-user',
             'test',
         );
+    }
+
+    public function test_disabled_accounts_cannot_spend_platform_mission_points(): void
+    {
+        $user = User::factory()->create();
+        $service = app(PointsLedgerService::class);
+        $service->credit($user, 100, 'اعتبار آزمایشی', 'test:credit:before-disable', 'test');
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+        $service->debit($user, 25, 'مصرف آزمایشی', 'test:debit:disabled-user', 'test');
     }
 
     public function test_debit_consumes_the_earliest_expiring_lot_first(): void

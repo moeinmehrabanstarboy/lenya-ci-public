@@ -229,7 +229,8 @@ final class PlatformMissionsAdminController extends Controller
         ]);
 
         $recorded = DB::transaction(function () use ($request, $user, $points, $data): bool {
-            User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            abort_unless($lockedUser->disabled_at === null, 403);
 
             $existing = UserPointsLedger::query()
                 ->where('user_id', $user->getKey())
