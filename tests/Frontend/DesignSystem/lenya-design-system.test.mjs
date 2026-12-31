@@ -1065,7 +1065,7 @@ void test('navigation, identity triggers and long tables preserve accessible nam
         ),
     );
 
-    assert.match(userInfoComponent, /<Avatar aria-hidden="true"/);
+    assert.match(userInfoComponent, /<Avatar\s+aria-hidden="true"/);
     assert.match(userInfoComponent, /showName = true/);
     assert.match(userInfoComponent, /showName &&/);
     assert.ok(
