@@ -1011,6 +1011,16 @@ void test('navigation, identity triggers and long tables preserve accessible nam
     assert.match(userInfoComponent, /<Avatar aria-hidden="true"/);
     assert.match(userInfoComponent, /showName = true/);
     assert.match(userInfoComponent, /showName &&/);
+    assert.ok(userInfoComponent.includes('import { UserRound } from \'lucide-react\';'));
+    assert.ok(userInfoComponent.includes('<UserRound aria-hidden="true" className="size-4" />'));
+    assert.ok(
+        navigationCss
+            .slice(
+                navigationCss.indexOf('.lenya-page-actions-trigger {'),
+                navigationCss.indexOf('.lenya-page-actions-trigger:hover'),
+            )
+            .includes('color: var(--lenya-color-content);'),
+    );
     assert.ok(
         navigationComponent.includes(
             '<UserInfo user={auth.user} showName={false} />',
