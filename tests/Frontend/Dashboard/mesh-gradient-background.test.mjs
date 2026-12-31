@@ -5,10 +5,13 @@ import { resolve } from 'node:path';
 
 const read = (path) => readFileSync(resolve(process.cwd(), path), 'utf8');
 const dashboard = read('resources/js/pages/dashboard.tsx');
+const appShell = read('resources/js/components/app-shell.tsx');
+const appContent = read('resources/js/components/app-content.tsx');
 const component = read(
     'resources/js/components/dashboard/mesh-gradient-background.tsx',
 );
 const styles = read('resources/css/liquid-glass-dashboard.css');
+const shellStyles = read('resources/css/liquid-glass-shell.css');
 const packageJson = JSON.parse(read('package.json'));
 const packageLock = JSON.parse(read('package-lock.json'));
 
@@ -85,7 +88,7 @@ void test('the mesh gradient has a visible fallback before and after the shader 
     assert.match(component, /ShaderErrorBoundary/);
 });
 
-void test('the mesh layer is above the dashboard canvas but below all dashboard content', () => {
+void test('the mesh layer fills the viewport below the complete dashboard shell', () => {
     assert.match(
         styles,
         /\.dashboard-experience > \.dashboard-mesh-gradient\s*\{[\s\S]*?z-index:\s*0;/,
@@ -99,4 +102,12 @@ void test('the mesh layer is above the dashboard canvas but below all dashboard 
         /\.dashboard-mesh-gradient__fallback\s*\{[\s\S]*?radial-gradient/,
     );
     assert.match(styles, /pointer-events:\s*none/);
+});
+
+
+void test('dashboard navigation, breadcrumb, sidebar, and main have no opaque canvas', () => {
+    assert.match(shellStyles, /has-dashboard-background \\.lenya-app-nav\\s*\\{[\\s\\S]*?background:\\s*transparent;/);
+    assert.match(shellStyles, /has-dashboard-background \\.lenya-app-nav-context-inner--page\\s*\\{[\\s\\S]*?background:\\s*transparent;/);
+    assert.match(shellStyles, /has-dashboard-background \\.lenya-workspace-sidebar\\s*\\{[\\s\\S]*?background:\\s*transparent;/);
+    assert.match(shellStyles, /has-dashboard-background \\.lenya-app-content\\.is-dashboard-route\\s*\\{[\\s\\S]*?max-width:\\s*none;[\\s\\S]*?padding:\\s*0;/);
 });
