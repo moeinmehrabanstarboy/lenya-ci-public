@@ -13726,21 +13726,45 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
                 'occurred_at' => now(),
                 'created_at' => now(),
             ]);
-
-            return;
+        } else {
+            // Compatibility for legacy test schemas that still expose the allocation table.
+            DB::table('operations_inventory_movement_traceability')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'product_id' => $productId,
+                'movement_id' => $movementId,
+                'traceability_unit_id' => $traceabilityUnitId,
+                'quantity' => $allocationQuantity,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+            ]);
         }
 
-        // Compatibility for legacy test schemas that still expose the allocation table.
-        DB::table('operations_inventory_movement_traceability')->insert([
-            'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'product_id' => $productId,
-            'movement_id' => $movementId,
-            'traceability_unit_id' => $traceabilityUnitId,
-            'quantity' => $allocationQuantity,
-            'created_by' => $actor->getKey(),
-            'created_at' => now(),
-        ]);
+        // The unit balance is the current stock snapshot; events remain its audit history.
+        $unit = DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('id', $traceabilityUnitId)
+            ->first(['warehouse_id', 'received_quantity', 'remaining_quantity']);
+
+        if ($unit !== null && (int) $unit->warehouse_id === $warehouseId) {
+            $nextRemaining = $isOutbound
+                ? \\App\\Support\\Operations\\Decimal::subtract((string) $unit->remaining_quantity, $allocationQuantity)
+                : \\App\\Support\\Operations\\Decimal::add((string) $unit->remaining_quantity, $allocationQuantity);
+            $nextReceived = $isOutbound
+                ? (string) $unit->received_quantity
+                : \\App\\Support\\Operations\\Decimal::add((string) $unit->received_quantity, $allocationQuantity);
+
+            DB::table('operations_inventory_traceability_units')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $traceabilityUnitId)
+                ->update([
+                    'received_quantity' => $nextReceived,
+                    'remaining_quantity' => $nextRemaining,
+                    'updated_at' => now(),
+                ]);
+        }
     }
 
 
