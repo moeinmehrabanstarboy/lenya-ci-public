@@ -579,16 +579,20 @@ void test(
         assert.doesNotMatch(workspaceSidebarGlassCss, /stroke-opacity/);
         assert.match(
             workspaceSidebarGlassCss,
-            /color-mix\(in srgb, var\(--lenya-color-surface\) 22%, transparent\)/,
+            /color-mix\(in srgb, var\(--lenya-color-surface\) 8%, transparent\)/,
         );
-        assert.match(workspaceSidebarGlassCss, /rgb\(247 249 255 \/ 26%\)/);
+        assert.match(
+            workspaceSidebarGlassCss,
+            /color-mix\\(in srgb, var\\(--lenya-color-surface\\) 10%, transparent\\)/,
+        );
+        assert.match(workspaceSidebarGlassCss, /rgb\(247 249 255 \/ 10%\)/);
         assert.match(
             workspaceSidebarGlassCss,
             /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?inset 0 1px 0 rgb\(255 255 255 \/ 58%\)/,
         );
         assert.match(
             workspaceSidebarGlassCss,
-            /backdrop-filter:\s*blur\(40px\) saturate\(1\.72\)/,
+            /backdrop-filter:\s*blur\(24px\) saturate\(1\.82\)/,
         );
         assert.match(
             workspaceSidebarGlassCss,
