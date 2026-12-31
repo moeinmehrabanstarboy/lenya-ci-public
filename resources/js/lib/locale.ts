@@ -4376,7 +4376,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminBackgrounds.title': 'Dashboard background',
         'adminBackgrounds.description': 'Configure and preview the live dashboard background for all users.',
         'adminBackgrounds.enabled': 'Enable background',
-        'adminBackgrounds.enableHint': 'This setting applies to every user's dashboard background.',
+        'adminBackgrounds.enableHint': 'This setting applies to the dashboards of all users.',
         'adminBackgrounds.preview': 'Live preview',
         'adminBackgrounds.previewBadge': 'Preview',
         'adminBackgrounds.presets': 'Presets',

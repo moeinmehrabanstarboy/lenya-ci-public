@@ -14012,3 +14012,9 @@ NaN
 - Added PHP feature tests and frontend contract tests. Their execution, TypeScript/Vite build and real WAMP visual review remain pending in this remote GitHub editing session.
 - Companion checkpoint: `docs/DASHBOARD-BACKGROUND-ADMIN-CHECKPOINT.md`.
 - Next: inspect exact-commit Actions, fix actual validation/build regressions, then sync local `development` and run the focused PHP/Node tests and production build.
+
+## Background manager CI syntax correction — 2026-12-31
+
+- The first formatter/parser run on implementation commit `f3e5c36298c363e9a6dd8ca6434d4fd15827b4a2` found a syntax error in the English translation: an unescaped apostrophe inside a single-quoted string.
+- Replaced the phrase with equivalent apostrophe-free wording. No runtime logic, authorization or persistence behavior changed.
+- Re-run formatter and test workflows on this follow-up commit before declaring validation complete.
