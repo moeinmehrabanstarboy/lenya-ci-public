@@ -761,7 +761,7 @@ jobs:
             if (fixedAssetAdapter.includes(eagerFixedAssetCreate)) {
               fixedAssetAdapter = fixedAssetAdapter.replace(
                 eagerFixedAssetCreate,
-                '$fixedAssets = $this->container->make(WorkspaceFixedAssetService::class);\n\n            $asset = $fixedAssets->create($workspace, $actor, ['
+                '/** @var WorkspaceFixedAssetService $fixedAssets */\n            $fixedAssets = $this->container->make(WorkspaceFixedAssetService::class);\n\n            $asset = $fixedAssets->create($workspace, $actor, ['
               );
             } else if (!fixedAssetAdapter.includes('$fixedAssets = $this->container->make(WorkspaceFixedAssetService::class);')) {
               throw new Error('FixedAssetImportAdapter deferred create anchor is missing.');
