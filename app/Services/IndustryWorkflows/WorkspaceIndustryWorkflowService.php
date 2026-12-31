@@ -8674,6 +8674,9 @@ final class WorkspaceIndustryWorkflowService
         array $linkedProductsById,
         bool $canViewOperations,
     ): array {
+        $hasTraceabilityBalanceSnapshot = Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
+            && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity');
+
         $traceabilityAllocations = static function () {
             if (Schema::hasTable('operations_inventory_traceability_events')) {
                 return DB::table('operations_inventory_traceability_events as ledger_events')
