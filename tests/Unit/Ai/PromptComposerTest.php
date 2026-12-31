@@ -115,4 +115,28 @@ class PromptComposerTest extends TestCase
         )));
     }
 
+
+    public function test_capability_question_uses_a_compact_summary_of_only_authorized_tool_areas(): void
+    {
+        $definitions = [
+            ['key' => 'workspace.knowledge.search'],
+            ['key' => 'finance.ledger.entries.read'],
+        ];
+
+        $messages = app(PromptComposer::class)->compose(
+            [],
+            'چه کارهایی می‌توانی انجام بدهی؟',
+            [],
+            $definitions,
+        );
+        $system = $messages[0]['content'];
+
+        $this->assertStringContainsString('Current authorized capability areas for this user', $system);
+        $this->assertStringContainsString('جستجو و مدیریت اسناد مجاز', $system);
+        $this->assertStringContainsString('گزارش‌ها و اطلاعات مالی مجاز', $system);
+        $this->assertStringNotContainsString('رستوران و رزرو', $system);
+        $this->assertStringContainsString('FINAL RESPONSE CONTRACT', $system);
+    }
+
+
 }
