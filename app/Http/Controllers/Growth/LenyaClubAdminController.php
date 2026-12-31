@@ -66,6 +66,9 @@ final class LenyaClubAdminController extends Controller
                 'description' => $scenario->description,
                 'question' => $scenario->question,
                 'scenarioData' => $scenario->scenario_data,
+                'steps' => $scenario->steps ?? [],
+                'scenarioVersion' => (int) $scenario->scenario_version,
+                'rulesetVersion' => (int) $scenario->ruleset_version,
                 'options' => $scenario->options,
                 'correctOption' => $scenario->correct_option,
                 'explanation' => $scenario->explanation,
@@ -285,6 +288,7 @@ final class LenyaClubAdminController extends Controller
             'description' => ['required', 'string', 'min:5', 'max:1000'],
             'question' => ['required', 'string', 'min:10', 'max:3000'],
             'scenario_data' => ['required', 'string', 'max:12000', 'json'],
+            'steps' => ['nullable', 'string', 'max:60000', 'json'],
             'options' => ['required', 'string', 'max:8000', 'json'],
             'correct_option' => ['required', 'string', 'min:1', 'max:80'],
             'explanation' => ['required', 'string', 'min:5', 'max:3000'],
@@ -295,13 +299,20 @@ final class LenyaClubAdminController extends Controller
 
         $scenarioData = json_decode($data['scenario_data'], true, 32, JSON_THROW_ON_ERROR);
         $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
+        $steps = filled($data['steps'] ?? null)
+            ? json_decode((string) $data['steps'], true, 32, JSON_THROW_ON_ERROR)
+            : null;
 
         $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
+        $this->validateScenarioSteps($steps);
 
         $scenario = LenyaClubGameScenario::query()->create([
             ...$data,
             'scenario_data' => $scenarioData,
             'options' => $options,
+            'steps' => $steps,
+            'scenario_version' => 1,
+            'ruleset_version' => 1,
         ]);
 
         $this->audit($request, 'club.game_scenario.created', $scenario, [
@@ -329,34 +340,105 @@ final class LenyaClubAdminController extends Controller
 
         $scenarioData = json_decode($data['scenario_data'], true, 32, JSON_THROW_ON_ERROR);
         $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
+        $steps = filled($data['steps'] ?? null)
+            ? json_decode((string) $data['steps'], true, 32, JSON_THROW_ON_ERROR)
+            : null;
+
         $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
+        $this->validateScenarioSteps($steps);
 
-        if ($scenario->attempts()->exists()) {
-            $contentChanged = $scenario->title !== $data['title']
-                || $scenario->description !== $data['description']
-                || $scenario->question !== $data['question']
-                || $scenario->scenario_data !== $scenarioData
-                || $scenario->options !== $options
-                || $scenario->correct_option !== $data['correct_option']
-                || $scenario->explanation !== $data['explanation']
-                || (int) $scenario->xp_reward !== (int) $data['xp_reward'];
+        $contentChanged = $scenario->title !== $data['title']
+            || $scenario->description !== $data['description']
+            || $scenario->question !== $data['question']
+            || $scenario->scenario_data !== $scenarioData
+            || $scenario->options !== $options
+            || $scenario->correct_option !== $data['correct_option']
+            || $scenario->explanation !== $data['explanation']
+            || (int) $scenario->xp_reward !== (int) $data['xp_reward']
+            || $scenario->steps !== $steps;
 
-            if ($contentChanged) {
-                throw ValidationException::withMessages([
-                    'scenario' => 'محتوای سناریویی که اجرا شده است برای حفظ صحت سوابق تغییرناپذیر است؛ سناریوی جدیدی با کلید تازه بسازید.',
-                ]);
-            }
-        }
+        $rulesChanged = $scenario->options !== $options
+            || $scenario->correct_option !== $data['correct_option']
+            || $scenario->explanation !== $data['explanation']
+            || (int) $scenario->xp_reward !== (int) $data['xp_reward']
+            || $scenario->steps !== $steps;
+
+        $previousScenarioVersion = max(1, (int) $scenario->scenario_version);
+        $previousRulesetVersion = max(1, (int) $scenario->ruleset_version);
 
         $scenario->fill([
             ...$data,
             'scenario_data' => $scenarioData,
             'options' => $options,
+            'steps' => $steps,
+            'scenario_version' => $previousScenarioVersion + ($contentChanged ? 1 : 0),
+            'ruleset_version' => $previousRulesetVersion + ($rulesChanged ? 1 : 0),
         ])->save();
 
-        $this->audit($request, 'club.game_scenario.updated', $scenario, $data);
+        $this->audit($request, 'club.game_scenario.updated', $scenario, [
+            ...$data,
+            'previous_scenario_version' => $previousScenarioVersion,
+            'scenario_version' => (int) $scenario->scenario_version,
+            'previous_ruleset_version' => $previousRulesetVersion,
+            'ruleset_version' => (int) $scenario->ruleset_version,
+        ]);
 
         return back()->with('success', 'سناریوی آموزشی به‌روزرسانی شد.');
+    }
+
+    private function validateScenarioSteps(mixed $steps): void
+    {
+        if ($steps === null) {
+            return;
+        }
+
+        if (! is_array($steps) || ! array_is_list($steps) || count($steps) < 2 || count($steps) > 12) {
+            throw ValidationException::withMessages([
+                'steps' => 'سناریوی چندمرحله‌ای باید بین ۲ تا ۱۲ مرحله داشته باشد.',
+            ]);
+        }
+
+        $keys = [];
+        foreach ($steps as $index => $step) {
+            if (! is_array($step)) {
+                throw ValidationException::withMessages(['steps' => 'ساختار هر مرحله باید یک شیء JSON باشد.']);
+            }
+
+            $key = $step['key'] ?? null;
+            $title = $step['title'] ?? null;
+            $question = $step['question'] ?? null;
+            $scenarioData = $step['scenario_data'] ?? [];
+            $options = $step['options'] ?? null;
+            $correctOption = $step['correct_option'] ?? null;
+            $explanation = $step['explanation'] ?? null;
+
+            if (! is_string($key) || preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $key) !== 1
+                || in_array($key, $keys, true)) {
+                throw ValidationException::withMessages([
+                    'steps' => 'کلید مراحل باید معتبر و یکتا باشد.',
+                ]);
+            }
+            if (! is_string($title) || mb_strlen(trim($title)) < 2 || mb_strlen($title) > 160
+                || ! is_string($question) || mb_strlen(trim($question)) < 10 || mb_strlen($question) > 3000
+                || ! is_string($explanation) || mb_strlen(trim($explanation)) < 5 || mb_strlen($explanation) > 3000) {
+                throw ValidationException::withMessages([
+                    'steps' => 'عنوان، پرسش و توضیح آموزشی هر مرحله باید کامل باشند.',
+                ]);
+            }
+            if (! is_array($scenarioData) || ($scenarioData !== [] && array_is_list($scenarioData))) {
+                throw ValidationException::withMessages([
+                    'steps' => 'داده‌های هر مرحله باید یک شیء JSON باشد.',
+                ]);
+            }
+            if (! is_string($correctOption) || $correctOption === '') {
+                throw ValidationException::withMessages([
+                    'steps' => 'کلید پاسخ صحیح هر مرحله الزامی است.',
+                ]);
+            }
+
+            $this->validateScenarioStructure($options, $scenarioData ?: ['step' => $index + 1], $correctOption);
+            $keys[] = $key;
+        }
     }
 
     private function validateScenarioStructure(mixed $options, mixed $scenarioData, string $correctOption): void
