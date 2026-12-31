@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import DashboardMeshGradient, {
+    DEFAULT_DASHBOARD_BACKGROUND,
     type DashboardBackgroundSettings,
 } from '@/components/dashboard/mesh-gradient-background';
 import type { AppVariant } from '@/types';
@@ -20,11 +21,9 @@ type Props = {
 export function AppShell({ children, variant = 'sidebar' }: Props) {
     const page = usePage<AppShellPageProps>();
     const isOpen = page.props.sidebarOpen;
-    const isDashboardPage =
-        page.url.split(/[?#]/, 1)[0].replace(/\/+$/, '') === '/dashboard';
     const dashboardBackground =
-        variant === 'header' && isDashboardPage
-            ? page.props.dashboardBackground
+        variant === 'header'
+            ? (page.props.dashboardBackground ?? DEFAULT_DASHBOARD_BACKGROUND)
             : undefined;
     const showDashboardBackground = dashboardBackground?.enabled === true;
 
@@ -32,7 +31,7 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         return (
             <div
                 className="lenya-app-shell flex min-h-screen w-full flex-col"
-                data-dashboard-background={
+                data-app-background={
                     showDashboardBackground ? 'true' : undefined
                 }
             >
