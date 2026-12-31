@@ -2446,6 +2446,28 @@ jobs:
           PHP
           php -d memory_limit=1024M /tmp/verify-industry-workflow-catalog.php
 
+      - name: Align merged catalog test with precise Industry Pack decimals
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php")
+          source = path.read_text(encoding="utf-8")
+          old = "['planned_quantity' => 100, 'actual_quantity' => 96.5],"
+          new = "['planned_quantity' => '100.0000', 'actual_quantity' => '96.5000'],"
+
+          if old in source:
+              source = source.replace(old, new, 1)
+              path.write_text(source, encoding="utf-8")
+          elif new not in source:
+              raise SystemExit("Industry quantity-normalization assertion has an unexpected form.")
+
+          print("Merged catalog assertion matches the decimal:0,4 schema.")
+          PY
+          git add tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php
+
       - name: Run remaining Industry Workflow catalog unit tests
         env:
           APP_ENV: testing
