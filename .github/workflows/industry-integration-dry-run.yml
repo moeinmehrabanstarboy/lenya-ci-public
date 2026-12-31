@@ -1039,7 +1039,7 @@ jobs:
               "                $reservation->traceability_summary = $labels === [] ? 'بدون رهگیری' : implode('، ', $labels);",
               "            }",
               "        }",
-            ].join('\\n');
+            ].join('\n');
             sharedOperations = mutatePhpMethod(
               sharedOperations,
               'pageData',
@@ -1048,12 +1048,12 @@ jobs:
                 if (!method.includes(manualReservationsAnchor)) {
                   throw new Error('Shared operations pageData purchase-order anchor is missing.');
                 }
-                let updated = method.replace(manualReservationsAnchor, manualReservationsBlock + '\\n\\n' + manualReservationsAnchor);
+                let updated = method.replace(manualReservationsAnchor, manualReservationsBlock + '\n\n' + manualReservationsAnchor);
                 const recordsAnchor = "                'balances' => $balances, 'traceabilityBalances' => $traceabilityBalances,";
                 if (!updated.includes(recordsAnchor)) {
                   throw new Error('Shared operations pageData inventory records anchor is missing.');
                 }
-                updated = updated.replace(recordsAnchor, recordsAnchor + "\\n                'manualReservations' => $manualReservations,");
+                updated = updated.replace(recordsAnchor, recordsAnchor + "\n                'manualReservations' => $manualReservations,");
                 return updated;
               },
               'branch-scoped manual inventory reservation read model'
