@@ -1638,7 +1638,7 @@ class CoreChatApiTest extends TestCase
         $response = $this->post(
             '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
             [
-                'content' => 'سلام',
+                'content' => 'گزارش ماهانه را آماده کن',
                 'client_request_id' => (string) Str::uuid(),
             ],
             ['Accept' => 'text/event-stream'],
