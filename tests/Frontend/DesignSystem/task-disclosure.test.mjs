@@ -62,13 +62,15 @@ void test('form cards support explicit launcher intent when a nested component h
 void test('focused workspace is non-modal and keeps the sidebar and document interactive', () => {
     assert.match(disclosure, /<Dialog modal=\{false\} open=\{open\}/);
     assert.match(disclosure, /showOverlay=\{false\}/);
+    assert.match(disclosure, /dir=\{direction\}/);
     assert.doesNotMatch(disclosure, /overlayClassName=/);
     assert.match(dialog, /showOverlay\?: boolean/);
     assert.match(dialog, /showOverlay \? \([\s\S]*<DialogOverlay/);
-    assert.match(workspacePanelCss, /inset-inline-start: 19rem/);
+    assert.match(workspacePanelCss, /inset-inline-start: 19rem !important/);
     assert.match(workspacePanelCss, /body:has\(\.lenya-workspace-shell\.is-sidebar-collapsed\)/);
     assert.match(workspacePanelCss, /z-index: 40/);
     assert.match(workspacePanelCss, /pointer-events: auto/);
+    assert.match(workspacePanelCss, /inset-inline: 0\.75rem !important/);
     assert.match(workspacePanelCss, /inset-block-end: calc\([\s\S]*safe-area-inset-bottom/);
 });
 

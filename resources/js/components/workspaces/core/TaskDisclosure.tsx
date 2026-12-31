@@ -1,4 +1,5 @@
 import { ArrowRight, ClipboardList } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
 import {
     useEffect,
     useState,
@@ -15,6 +16,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { localeDirection, normalizeLocale } from '@/lib/locale';
 
 import '../../../../css/task-workspace-panel.css';
 
@@ -47,6 +49,8 @@ export default function TaskDisclosure({
 }: TaskDisclosureProps) {
     // A former accordion's defaultOpen value must not open a modal on page load.
     // Only validation recovery is allowed to open the focused workspace automatically.
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const [open, setOpen] = useState(forceOpen);
     const supportingText =
         description ?? 'برای مدیریت این بخش، وارد فضای کاری اختصاصی شوید.';
@@ -116,6 +120,7 @@ export default function TaskDisclosure({
             </div>
 
             <DialogContent
+                dir={direction}
                 forceMount
                 showOverlay={false}
                 className="lenya-task-workspace-panel data-[state=closed]:hidden flex flex-col gap-0 overflow-hidden rounded-[1.75rem] border-border/70 bg-card/90 p-0 shadow-2xl ring-1 ring-white/10 backdrop-blur-2xl duration-200 motion-reduce:animate-none motion-reduce:transition-none"

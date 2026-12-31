@@ -14479,3 +14479,10 @@ NaN
 - Replaced the stylesheet import with the project-standard relative import from the component directory.
 - Made the panel's logical insets explicitly important so they override the shared Dialog's inherited physical `top/left/translate` utility classes regardless of CSS emission order; desktop, collapsed-sidebar, and mobile dock-safe insets now all have deterministic precedence.
 - No changes to the non-modal interaction contract.
+
+
+### RTL portal direction and scroll geometry — 2026-12-31
+
+- Propagated the active Inertia locale direction to the portalled task workspace panel. Logical insets now position the panel correctly in both RTL and LTR regardless of whether the document root inherits direction from the shell.
+- Locked the short-viewport top inset with the same cascade precedence as the normal desktop and mobile rules.
+- Expanded the non-modal interaction contract for explicit panel direction and responsive inset precedence.

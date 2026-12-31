@@ -34,7 +34,7 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
 
 @media (max-height: 640px) and (min-width: 1280px) {
     .lenya-task-workspace-panel {
-        inset-block-start: 5.75rem;
+        inset-block-start: 5.75rem !important;
         inset-block-end: 0.75rem !important;
     }
 }
