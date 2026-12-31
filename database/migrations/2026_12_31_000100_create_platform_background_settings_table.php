@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('platform_background_settings', function (Blueprint $table): void {
-            $table->unsignedBigInteger('id')->primary();
+            $table->id();
             $table->json('configuration');
             $table->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
