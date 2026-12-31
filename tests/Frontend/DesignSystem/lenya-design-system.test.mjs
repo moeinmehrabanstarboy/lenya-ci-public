@@ -768,6 +768,15 @@ void test('shared controls, overlays and portal surfaces use role-specific Liqui
     assert.match(liquidGlassComponents, /max-height:\s*calc\([\s\S]*100dvh/);
     assert.match(liquidGlassComponents, /overscroll-behavior:\s*contain/);
     assert.match(liquidGlassComponents, /safe-area-inset-bottom/);
+    const dialogAndSheetMaterialRule = liquidGlassComponents.match(
+        /\[data-slot='dialog-content'],\s*\[data-slot='sheet-content']\s*\{([^}]*)\}/s,
+    )?.[1];
+    assert.ok(dialogAndSheetMaterialRule, 'Dialog and Sheet glass materials must share a surface rule.');
+    assert.doesNotMatch(
+        dialogAndSheetMaterialRule,
+        /position:\s*relative/,
+        'Liquid Glass must not override the fixed positioning owned by Dialog and Sheet primitives.',
+    );
     assert.match(liquidGlassComponents, /prefers-reduced-motion:\s*reduce/);
     assert.match(liquidGlassComponents, /backdrop-filter:\s*blur\(var\(--lenya-glass-blur-floating\)\)/);
 });
