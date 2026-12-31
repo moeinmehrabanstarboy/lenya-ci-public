@@ -13994,3 +13994,7 @@ NaN
 - Validation: source-level regression tests added; browser rendering still requires verification on the local WAMP environment. Previous exact-code CI confirms package install, Security Audit and Scanner Browser succeeded; dashboard navigation had two unrelated legacy assertion failures.
 - Base HEAD: `ca39280f866488af78d72854f4d30008777d67a0`; only `development` is targeted. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: run the focused mesh test and production build in CI / local WAMP; visually confirm the light and dark dashboard backdrop.
+
+
+- CI-contract alignment: updated the reduced-motion and pixel-budget assertions to match the corrected component behavior (static CSS fallback remains visible while the WebGL shader unmounts for reduced motion / hidden tabs; max pixel count is 1.5M). No application behavior changed in this follow-up.
+- Base for this test-only follow-up: `dc77315e22aa5a6cc084eddcced91546c6c162b2`; main remains unchanged.

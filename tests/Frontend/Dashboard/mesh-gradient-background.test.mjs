@@ -39,8 +39,12 @@ void test('mesh colors follow the active light or dark appearance', () => {
 
 void test('reduced motion and pixel limits are respected by the shader', () => {
     assert.match(component, /prefers-reduced-motion: reduce/);
-    assert.match(component, /speed=\{reducedMotion \? 0 : 0\.16\}/);
-    assert.match(component, /maxPixelCount=\{1_800_000\}/);
+    assert.match(
+        component,
+        /const shouldRenderShader = mounted && !reducedMotion && pageVisible/,
+    );
+    assert.match(component, /maxPixelCount=\{1_500_000\}/);
+    assert.match(component, /document\.visibilityState === 'visible'/);
     assert.match(component, /minPixelRatio=\{1\}/);
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
 });
