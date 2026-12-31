@@ -120,3 +120,25 @@ A local pass is owner-side acceptance only. Release readiness additionally requi
 - Exact-head dependency security audit: success (`52989540428`).
 - Exact-head SQLite/quality (`52989540589`) and MySQL 8.4 (`52989540423`) were still running when this note was updated; no pass is claimed.
 - Before local checks, verify the current feature branch and checkpoint again. Do not switch branches with a dirty worktree, reset the database, or use destructive migration commands.
+
+## 7. Post-merge local acceptance candidate — 2026-12-31
+
+- PR #211 has been merged into development.
+- Merge commit: 021df961579f29c3eaf1c9b566e9632f2dd379ff.
+- Target branch: development; main remains unchanged.
+- Before syncing, confirm the local worktree is clean and on development. Safe PowerShell sequence:
+
+```powershell
+cd C:\wamp64\www\lenya
+git status --short --branch
+git branch --show-current
+git fetch origin
+git pull --ff-only origin development
+git rev-parse HEAD
+php artisan migrate:status
+```
+
+- Do not run migrate:fresh, database reset, rollback, or destructive commands against the existing local database. Take a verified backup before applying any pending forward migrations.
+- CI on the source candidate had successful security and Scanner browser checks, but frontend contracts and MySQL reported failures. Four Club-specific contract checks need follow-up; MySQL's single dashboard-background-speed failure was reproduced on the preceding development baseline. Fresh post-merge CI remains pending review.
+- Owner-side acceptance is still required at 375px, 768px and 1440px, including RTL/LTR, light/dark, keyboard, visible focus, screen reader, reduced motion, loading/empty/error states and no horizontal overflow.
+- Record the local SHA, migration status and actual test results here after running them; do not mark acceptance complete before execution.
