@@ -457,15 +457,15 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame(3, $page['records']['movements']->total());
         $this->assertSame(1, $page['records']['manualReservations']->total());
         $this->assertSame($warehouseA, (int) $page['records']['manualReservations']->items()[0]->warehouse_id);
-        $this->assertSame(1, $page['records']['traceabilityUnits']->total());
-        $this->assertSame(1, $page['records']['traceabilityEvents']->total());
-        $visibleTrace = $page['records']['traceabilityUnits']->items()[0];
-        $visibleEvent = $page['records']['traceabilityEvents']->items()[0];
-        $this->assertSame('LOT-VISIBLE-A', $visibleTrace->lot_number);
-        $this->assertNotSame('LOT-HIDDEN-C', $visibleTrace->lot_number);
-        $this->assertSame('LOT-VISIBLE-A', $visibleEvent->lot_number);
-        $this->assertFalse(isset($visibleEvent->from_warehouse_name));
-        $this->assertFalse(isset($visibleEvent->to_warehouse_name));
+        $this->assertSame(1, $page['records']['traceabilityBalances']->total());
+        $visibleTrace = $page['records']['traceabilityBalances']->items()[0];
+        $this->assertSame('LOT-VISIBLE-A', $visibleTrace->lot_code);
+        $this->assertSame($warehouseA, (int) $visibleTrace->warehouse_id);
+        $this->assertNotSame($warehouseC, (int) $visibleTrace->warehouse_id);
+        $this->assertSame(
+            ['LOT-VISIBLE-A'],
+            $page['records']['traceabilityBalances']->getCollection()->pluck('lot_code')->all(),
+        );
         $this->assertSame(0, $page['records']['accounts']->count());
         $this->assertSame(0, $page['records']['parties']->total());
 
