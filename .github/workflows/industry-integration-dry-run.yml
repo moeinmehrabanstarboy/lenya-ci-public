@@ -6,7 +6,7 @@ on:
       - feature/lenya-industry-pack-platform
 
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 concurrency:
