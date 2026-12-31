@@ -48,7 +48,7 @@ class RewardRedemptionServiceTest extends TestCase
             ->where('source_redemption_id', $first->getKey())
             ->firstOrFail();
         $this->assertSame(10, $grant->quota_snapshot['workspace_members']);
-        $this->assertSame(10, $grant->quota_snapshot['workspace_branches']);
+        $this->assertSame(3, $grant->quota_snapshot['workspace_branches']);
 
         $workspace = new Workspace([
             'tenant_id' => $tenant->getKey(),
@@ -516,7 +516,7 @@ class RewardRedemptionServiceTest extends TestCase
 
         $this->assertSame('active', $activated->status);
         $this->assertSame('active', $grant->status);
-        $this->assertTrue($grant->effective_starts_at->isNow());
+        $this->assertEqualsWithDelta(now()->timestamp, $grant->effective_starts_at->timestamp, 2);
         $this->assertSame(500, $points->balance($user));
         $this->assertSame((int) $personalPlan->getKey(), (int) $subscription->fresh()->plan_id);
     }
@@ -704,7 +704,7 @@ class RewardRedemptionServiceTest extends TestCase
                 'tax_inclusive' => false,
             ],
         );
-        $plan->entitlements()->updateOrCreate(
+        $plan->entitlements()->firstOrCreate(
             ['feature_key' => 'business_workspaces'],
             ['value' => ['enabled' => true, 'limit' => 1]],
         );

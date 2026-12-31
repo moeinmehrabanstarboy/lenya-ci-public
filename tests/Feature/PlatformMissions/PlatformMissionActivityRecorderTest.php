@@ -63,7 +63,7 @@ final class PlatformMissionActivityRecorderTest extends TestCase
     public function test_replaying_a_legacy_guide_completion_preserves_its_original_activity_date(): void
     {
         $user = User::factory()->create(['activity_timezone' => 'Asia/Tehran']);
-        $completedAt = Carbon::parse('2026-12-01 10:00:00', 'Asia/Tehran');
+        $completedAt = Carbon::parse('2026-12-01 06:30:00', 'UTC');
 
         $completionId = DB::table('lenya_club_learning_guide_completions')->insertGetId([
             'user_id' => $user->getKey(),
@@ -88,7 +88,7 @@ final class PlatformMissionActivityRecorderTest extends TestCase
 
         $this->assertNotNull($activity);
         $this->assertSame('2026-12-01', $activity->activity_date);
-        $this->assertSame($completedAt->utc()->timestamp, Carbon::parse($activity->occurred_at, 'UTC')->timestamp);
+        $this->assertSame($completedAt->timestamp, Carbon::parse($activity->occurred_at, 'UTC')->timestamp);
         $this->assertDatabaseMissing('platform_mission_activity_days', [
             'user_id' => $user->getKey(),
             'source_type' => 'guide',
@@ -101,7 +101,7 @@ final class PlatformMissionActivityRecorderTest extends TestCase
     public function test_three_meaningful_calendar_days_complete_the_once_only_mission_without_a_streak(): void
     {
         PlatformMission::query()
-            ->where('event_key', 'club.meaningful_activity')
+            ->whereIn('event_key', ['club.meaningful_activity', 'club.qr.saved'])
             ->update(['status' => PlatformMission::STATUS_DRAFT]);
 
         $user = User::factory()->create();
