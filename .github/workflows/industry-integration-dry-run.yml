@@ -627,7 +627,12 @@ jobs:
               '            return $this->resolvedAdapters[$index];',
               '        }',
               '',
-              '        $adapter = $candidate instanceof \Closure ? $candidate() : $candidate;',
+              '        $adapter = $candidate;',
+              '        $factoryDepth = 0;',
+              '        while ($adapter instanceof \\Closure && $factoryDepth < 4) {',
+              '            $adapter = $adapter();',
+              '            $factoryDepth++;',
+              '        }',
               '        if (! ($adapter instanceof ImportAdapter)) {',
               "            throw new UnexpectedValueException(sprintf('Import adapter factory at index %s returned %s (candidate: %s); expected %s.', (string) $index, get_debug_type($adapter), get_debug_type($candidate), ImportAdapter::class));",
               '        }',
@@ -978,7 +983,7 @@ jobs:
               addAnchor,
               (method) => method.replace(
                 addAnchor,
-                "            if ($member->disabled_at !== null) {\n                throw new AuthorizationException('A disabled account cannot receive active branch membership.');\n            }\n\n" + addAnchor
+                "            if ($member->disabled_at !== null) {\n                throw ValidationException::withMessages(['user_id' => 'A disabled account cannot receive active branch membership.']);\n            }\n\n" + addAnchor
               ),
               'disabled target account validation in add'
             );
@@ -990,7 +995,7 @@ jobs:
               updateAnchor,
               (method) => method.replace(
                 updateAnchor,
-                "            if ($status === 'active' && $member->disabled_at !== null) {\n                throw new AuthorizationException('A disabled account cannot receive active branch membership.');\n            }\n\n" + updateAnchor
+                "            if ($status === 'active' && $member->disabled_at !== null) {\n                throw ValidationException::withMessages(['status' => 'A disabled account cannot receive active branch membership.']);\n            }\n\n" + updateAnchor
               ),
               'disabled target account validation in update'
             );
@@ -1002,7 +1007,7 @@ jobs:
               transferAnchor,
               (method) => method.replace(
                 transferAnchor,
-                "            if ($member->disabled_at !== null) {\n                throw new AuthorizationException('A disabled account cannot receive active branch membership.');\n            }\n\n" + transferAnchor
+                "            if ($member->disabled_at !== null) {\n                throw ValidationException::withMessages(['member' => 'A disabled account cannot receive active branch membership.']);\n            }\n\n" + transferAnchor
               ),
               'disabled target account validation in transfer'
             );
@@ -1029,6 +1034,39 @@ jobs:
           }
 
           mergeProcurementDecisionRetries();
+
+          function mergeFeatureRegressionMethods() {
+            const methodGroups = [
+              {
+                path: 'tests/Feature/Procurement/ProcurementPolicyTest.php',
+                methods: ['test_request_can_be_approved_sourced_converted_received_and_budget_reconciled'],
+              },
+              {
+                path: 'tests/Feature/Operations/SharedOperationsServiceTest.php',
+                methods: ['test_branch_manager_only_reads_and_adjusts_inventory_in_assigned_branches'],
+              },
+              {
+                path: 'tests/Feature/DataExchange/DataExchangeWorkflowTest.php',
+                methods: ['test_branch_scoped_inventory_balance_movement_and_event_exports_preserve_privacy'],
+              },
+            ];
+
+            for (const group of methodGroups) {
+              let target = fs.readFileSync(group.path, 'utf8');
+              const feature = execFileSync('git', ['show', featureRef + ':' + group.path], { encoding: 'utf8' });
+              for (const methodName of group.methods) {
+                const featureSpan = methodSpan(feature, methodName);
+                const replacement = feature.slice(featureSpan.start, featureSpan.end);
+                target = replacePhpMethod(target, methodName, replacement);
+              }
+              fs.writeFileSync(group.path, target);
+              execFileSync('git', ['add', group.path], { stdio: 'inherit' });
+              execFileSync('php', ['-l', group.path], { stdio: 'inherit' });
+              console.log('Merged complete feature regression method(s) into ' + group.path + ': ' + group.methods.join(', '));
+            }
+          }
+
+          mergeFeatureRegressionMethods();
 
           function mergeFeatureWorkflowCatalog() {
             const path = 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php';
