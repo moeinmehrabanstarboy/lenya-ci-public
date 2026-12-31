@@ -1189,6 +1189,10 @@ jobs:
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
         run: |
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            --filter=test_disabled_account_cannot_upload_import_through_service \
+            tests/Feature/DataExchange/DataExchangeWorkflowTest.php
+
           php -d memory_limit=1024M vendor/bin/phpunit \
             tests/Feature/Operations/SharedOperationsServiceTest.php \
             tests/Feature/Procurement/ProcurementPolicyTest.php \
