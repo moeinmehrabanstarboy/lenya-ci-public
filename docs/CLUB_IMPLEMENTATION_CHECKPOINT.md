@@ -111,8 +111,10 @@ Files changed include:
 - Stage 2 — XP/levels/badges: existing implementation is reused; exact-head concurrency/event regression validation remains pending.
 - Stage 3 — missions/campaign: campaign, server events, 3-date activity, guide and backfill are implemented; manual/daily/weekly mission behavior, admin reports and broad acceptance still need review.
 - Stage 4 — Start reward: backend lifecycle and first user flow implemented; exact-head automated verification pending.
-- Stage 5 — shared game engine: not started; versions/snapshots and resumable multi-step attempts remain.
-- Stages 6–8 — financial/inventory content and mission integration: existing content reused and success events connected; validate game pedagogy and scenario-engine changes after Stage 5.
+- Stage 5 — shared game engine: implementation completed on this branch (versioned scenario/ruleset snapshots, resumable multi-step attempts, idempotent/stale submit handling, final-step rewards); exact-head backend/MySQL CI pending.
+- Stage 6 — financial content: cash-reserve decision and card-reader settlement reconciliation scenarios added with 3–4 verified steps each; educational-only amounts and no real payment action.
+- Stage 7 — inventory content: confirmed-inbound reorder and perishable-stock/FEFO scenarios added with 3–4 verified steps each.
+- Stage 8 — mission integration: completed game attempts remain connected to the type-specific and generic mission events; automated acceptance is pending.
 - Stage 9 — Flame/QR/Poster: QR/Poster events connected; Flame mission integration and exact success/test audit pending.
 - Stage 10 — admin: current admin authorization/configuration reused; campaign reporting/management completeness pending.
 - Stage 11 — UI/accessibility: campaign progress and learning-guide UI exist; RTL/LTR, mobile, screen-reader and reduced-motion browser checks pending.
