@@ -1180,6 +1180,7 @@ class ChatGateway
             'tool_preview_failed' => 'ساخت پیش‌نمایش عملیات با خطا روبه‌رو شد.',
             'tool_preview_invalid' => 'خروجی پیش‌نمایش معتبر نیست.',
             'ai_context_invalid' => 'بافت دسترسی گفتگو معتبر نیست؛ دسترسی به Providerهای هوش مصنوعی مسدود شد.',
+            'runtime_request_rejected' => 'مدل محلی درخواست گفتگو را نپذیرفت؛ قالب پیام یا ابزارها با این مدل سازگار نیستند.',
             'runtime_unavailable' => 'هیچ موتور هوش مصنوعی در حال حاضر پاسخ‌گو نیست.',
             'runtime_model_unavailable' => 'مدل انتخاب‌شده در سرویس هوش مصنوعی در دسترس نیست.',
             'runtime_stream_interrupted' => 'ارتباط با موتور محلی هنگام تولید پاسخ قطع شد.',

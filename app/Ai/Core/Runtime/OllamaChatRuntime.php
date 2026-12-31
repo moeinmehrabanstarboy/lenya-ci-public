@@ -5,6 +5,7 @@ namespace App\Ai\Core\Runtime;
 use GuzzleHttp\Psr7\Exception\TimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class OllamaChatRuntime implements LocalModelRuntime
 {
@@ -65,8 +66,27 @@ class OllamaChatRuntime implements LocalModelRuntime
         }
 
         if (! $response->successful()) {
+            $status = $response->status();
+
+            if (in_array($status, [400, 413, 422], true)) {
+                $encodedPayload = json_encode(
+                    $payload,
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+                );
+
+                Log::notice('ai.runtime.request_rejected', [
+                    'http_status' => $status,
+                    'model' => $model,
+                    'message_count' => count($messages),
+                    'tool_count' => count($payload['tools'] ?? []),
+                    'payload_bytes' => is_string($encodedPayload) ? strlen($encodedPayload) : null,
+                ]);
+
+                throw new RuntimeUnavailableException('runtime_request_rejected');
+            }
+
             throw new RuntimeUnavailableException(
-                $response->status() === 404 ? 'runtime_model_unavailable' : 'runtime_unavailable',
+                $status === 404 ? 'runtime_model_unavailable' : 'runtime_unavailable',
             );
         }
 

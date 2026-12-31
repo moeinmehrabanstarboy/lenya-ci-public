@@ -134,41 +134,70 @@ class Orchestrator
 
         while (true) {
             $toolCall = null;
+            $attemptEmittedChunk = false;
 
-            foreach ($this->runtime->stream($messages, ['tools' => $toolsEnabled ? $tools : []]) as $chunk) {
-                if (! $chunk instanceof RuntimeChunk) {
+            try {
+                foreach ($this->runtime->stream($messages, ['tools' => $toolsEnabled ? $tools : []]) as $chunk) {
+                    $attemptEmittedChunk = true;
+
+                    if (! $chunk instanceof RuntimeChunk) {
                     throw new RuntimeUnavailableException('runtime_invalid_chunk');
                 }
 
-                if ($chunk->type === 'text') {
-                    if ($chunk->text !== '') {
-                        yield $chunk;
+                    if ($chunk->type === 'text') {
+                        if ($chunk->text !== '') {
+                            yield $chunk;
+                        }
+
+                        continue;
                     }
+
+                    if ($chunk->type === 'event') {
+                        if (in_array($chunk->eventName, ['citation'], true)) {
+                            yield $chunk;
+                        }
+
+                        continue;
+                    }
+
+                    if ($chunk->type !== 'tool_call') {
+                        throw new RuntimeUnavailableException('runtime_invalid_chunk');
+                    }
+
+                    if (! $toolsEnabled) {
+                        throw new RuntimeUnavailableException('tool_call_budget_exceeded');
+                    }
+
+                    if ($toolCall !== null) {
+                        throw new RuntimeUnavailableException('multiple_tool_calls_not_supported');
+                    }
+
+                    $toolCall = $chunk;
+                }
+            } catch (RuntimeUnavailableException $exception) {
+                if (
+                    ! $attemptEmittedChunk
+                    && $toolsEnabled
+                    && $tools !== []
+                    && $readToolCalls === 0
+                    && $writePreviewCalls === 0
+                    && $exception->stableCode() === 'runtime_request_rejected'
+                ) {
+                    Log::notice('ai.runtime.tools_disabled_for_turn', [
+                        'request_id' => $trustedContext['request_id'] ?? null,
+                        'tool_count' => count($tools),
+                    ]);
+
+                    array_unshift($messages, [
+                        'role' => 'system',
+                        'content' => 'The local model rejected the available tool definitions. Continue this turn without tools. Never claim to have read live Lenya, account, workspace or business data; never invent records or results; never claim to have performed or approved an action. If the request requires live/private data or an operation, say that the tools are temporarily unavailable and ask the user to retry later. For general informational questions, answer normally.',
+                    ]);
+                    $toolsEnabled = false;
 
                     continue;
                 }
 
-                if ($chunk->type === 'event') {
-                    if (in_array($chunk->eventName, ['citation'], true)) {
-                        yield $chunk;
-                    }
-
-                    continue;
-                }
-
-                if ($chunk->type !== 'tool_call') {
-                    throw new RuntimeUnavailableException('runtime_invalid_chunk');
-                }
-
-                if (! $toolsEnabled) {
-                    throw new RuntimeUnavailableException('tool_call_budget_exceeded');
-                }
-
-                if ($toolCall !== null) {
-                    throw new RuntimeUnavailableException('multiple_tool_calls_not_supported');
-                }
-
-                $toolCall = $chunk;
+                throw $exception;
             }
 
             if ($toolCall === null) {
