@@ -14315,3 +14315,16 @@ NaN
 - Composer security fix is included: spomky-labs/cbor-php is locked to patched 3.5.2 (signed upstream tag commit 803cc0592deae69340e0f1834fc60a5b1252ddc0).
 - WAMP owner acceptance and authenticated manual Club browser/accessibility review remain outstanding. Keep release readiness blocked until the four branch-only contract issues are resolved, baseline CI failures are triaged, fresh post-merge CI is reviewed, and local acceptance is recorded.
 - No destructive database command, release, or change to main was performed.
+
+## Sidebar scroll, motion and Liquid Glass navigation refinement — 2026-12-31
+
+- Fixed the desktop workspace sidebar to the viewport with a stable 100dvh height; the document scroll no longer moves the rail or lets the containing content edge pull it partly out of frame near the page bottom.
+- Kept scrolling confined to the navigation list, removed smooth programmatic scrolling from the wheel-scroll surface, retained native overscroll containment, stable scrollbar gutter and bottom safe-area spacing.
+- Synchronized sidebar width and workspace grid transitions to a single 240ms ease-out curve; reduced hover transforms and navigation icon motion to smaller, short transitions. Reduced-motion preferences continue to disable motion.
+- Increased contrast of inactive navigation labels and icons to white while preserving the distinct active/selected color.
+- Redesigned the top navigation with its own SVG distortion filter profile (`0.008 0.008`, blur 2, scale 150, backdrop blur 15px).
+- Redesigned the exact page-context inner surface below the top bar with a separate SVG profile (`0.015 0.015`, blur 2, scale 95, backdrop blur 10px). Both filter definitions are mounted once within the top-navigation component and use unique IDs.
+- Updated frontend contracts for fixed viewport pinning, scroll behavior, reduced-motion timing, readable inactive text/icons, and both navbar distortion profiles.
+- Changed files: `resources/css/app-workspace-sidebar.css`, `resources/css/app-navigation.css`, `resources/js/components/app-top-navigation.tsx`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, and this checkpoint.
+- Active branch: `development`, starting HEAD `72f4f5a7128399b387593a34221ca8d63e6fa0fe`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. The separate `feature/lenya-transparent-liquid-glass-sidebar` branch is divergent and was not merged, rebased or modified.
+- Validation: exact-head CI and local WAMP/browser confirmation pending. Recheck scroll clipping at the bottom of long pages, collapse/expand timing, RTL/LTR, inactive white text contrast, and filter rendering/performance.
