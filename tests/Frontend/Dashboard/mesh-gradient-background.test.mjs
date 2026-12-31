@@ -22,10 +22,16 @@ void test('the Paper mesh shader is mounted only within the dashboard page', () 
         dashboard,
         /className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"[\s\S]*?<DashboardMeshGradient settings=\{dashboardBackground\} \/>/,
     );
-    assert.doesNotMatch(appShell, /DashboardMeshGradient|has-dashboard-background/);
+    assert.doesNotMatch(
+        appShell,
+        /DashboardMeshGradient|has-dashboard-background/,
+    );
     assert.match(component, /import\('@paper-design\/shaders-react'\)/);
     assert.match(component, /aria-hidden="true"/);
-    assert.match(styles, /\.dashboard-mesh-gradient\s*\{[\s\S]*?pointer-events:\s*none;/);
+    assert.match(
+        styles,
+        /\.dashboard-mesh-gradient\s*\{[\s\S]*?pointer-events:\s*none;/,
+    );
 });
 
 void test('mesh colors follow the active light or dark appearance', () => {
