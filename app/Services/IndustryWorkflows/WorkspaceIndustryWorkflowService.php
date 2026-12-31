@@ -8672,7 +8672,7 @@ final class WorkspaceIndustryWorkflowService
         bool $canViewOperations,
     ): array {
         $traceabilityAllocations = static function () {
-            if (! \Illuminate\Support\Facades\Schema::hasTable('operations_inventory_traceability_events')) {
+            if (! Schema::hasTable('operations_inventory_traceability_events')) {
                 return DB::table('operations_inventory_movement_traceability as legacy_allocations')
                     ->select([
                         'legacy_allocations.tenant_id',
@@ -8692,7 +8692,7 @@ final class WorkspaceIndustryWorkflowService
                     'ledger_events.quantity',
                 ]);
 
-            if (! \Illuminate\Support\Facades\Schema::hasTable('operations_inventory_movement_traceability')) {
+            if (! Schema::hasTable('operations_inventory_movement_traceability')) {
                 return $events;
             }
 
