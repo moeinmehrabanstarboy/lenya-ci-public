@@ -1064,11 +1064,11 @@ jobs:
                 ].join('\n            ')
               );
 
-              const rowAdapterCheck = '$this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);';
+              const rowAdapterCheck = '                            $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);';
               if (updated.split(rowAdapterCheck).length - 1 !== 1) {
                 throw new Error('Process per-row adapter check anchor is not unique.');
               }
-              updated = updated.replace(rowAdapterCheck, '$freshActor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);');
+              updated = updated.replace(rowAdapterCheck, '                            $freshActor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);');
 
               const importRowCall = [
                 '$this->operations,',
