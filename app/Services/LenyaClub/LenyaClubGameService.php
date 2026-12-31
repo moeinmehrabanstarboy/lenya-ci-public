@@ -151,7 +151,7 @@ final class LenyaClubGameService
 
     public function submit(User $user, LenyaClubGameAttempt $attempt, string $answerCode): LenyaClubGameAttempt
     {
-        return DB::transaction(function () use ($user, $attempt, $answerCode): LenyaClubGameAttempt {
+        $completed = DB::transaction(function () use ($user, $attempt, $answerCode): LenyaClubGameAttempt {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
 
             if ($lockedUser->disabled_at !== null) {
@@ -216,6 +216,12 @@ final class LenyaClubGameService
 
             return $lockedAttempt->fresh('scenario');
         }, 3);
+
+        if ($completed->status === 'completed' && $completed->is_correct === true) {
+            app(PlatformMissionActivityRecorder::class)->record($user, 'game', (int) $completed->getKey());
+        }
+
+        return $completed;
     }
 
     public function presentAttempt(LenyaClubGameAttempt $attempt): array

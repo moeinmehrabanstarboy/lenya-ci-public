@@ -18,6 +18,10 @@ final class MissionEvaluator
         'auth.email_verified',
         'user.profile_completed',
         'user.personal_workspace_provisioned',
+        'club.qr.saved',
+        'club.poster.saved',
+        'club.game.succeeded',
+        'club.meaningful_activity',
     ];
 
     public function __construct(
@@ -31,7 +35,7 @@ final class MissionEvaluator
             return 0;
         }
 
-        if (! $this->eventSatisfied($user, $eventKey)) {
+        if (! $this->eventSatisfied($user, $eventKey, $sourceId)) {
             return 0;
         }
 
@@ -52,15 +56,53 @@ final class MissionEvaluator
         return $awarded;
     }
 
-    private function eventSatisfied(User $user, string $eventKey): bool
+    private function eventSatisfied(User $user, string $eventKey, ?int $sourceId): bool
     {
         return match ($eventKey) {
             'auth.user_registered' => $user->exists && $user->created_at !== null,
             'auth.email_verified' => $user->email_verified_at !== null,
             'user.profile_completed' => filled($user->name) && $user->email_verified_at !== null,
             'user.personal_workspace_provisioned' => $this->hasOwnedPersonalWorkspace($user),
+            'club.qr.saved' => $this->ownsSource('lenya_club_qr_codes', $user, $sourceId),
+            'club.poster.saved' => $this->ownsSource('lenya_club_posters', $user, $sourceId),
+            'club.game.succeeded' => $this->ownsSuccessfulGame($user, $sourceId),
+            'club.meaningful_activity' => $this->hasThreeMeaningfulDays($user),
             default => false,
         };
+    }
+
+    private function ownsSource(string $table, User $user, ?int $sourceId): bool
+    {
+        return $sourceId !== null
+            && Schema::hasTable($table)
+            && DB::table($table)
+                ->where('id', $sourceId)
+                ->where('user_id', $user->getKey())
+                ->exists();
+    }
+
+    private function ownsSuccessfulGame(User $user, ?int $sourceId): bool
+    {
+        return $sourceId !== null
+            && Schema::hasTable('lenya_club_game_attempts')
+            && DB::table('lenya_club_game_attempts')
+                ->where('id', $sourceId)
+                ->where('user_id', $user->getKey())
+                ->where('status', 'completed')
+                ->where('is_correct', true)
+                ->exists();
+    }
+
+    private function hasThreeMeaningfulDays(User $user): bool
+    {
+        if (! Schema::hasTable('platform_mission_activity_days')) {
+            return false;
+        }
+
+        return DB::table('platform_mission_activity_days')
+            ->where('user_id', $user->getKey())
+            ->distinct()
+            ->count('activity_date') >= 3;
     }
 
     private function hasOwnedPersonalWorkspace(User $user): bool

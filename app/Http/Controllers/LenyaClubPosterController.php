@@ -6,6 +6,7 @@ use App\Models\LenyaClubPoster;
 use App\Models\LenyaClubPosterTemplate;
 use App\Models\User;
 use App\Services\LenyaClub\LenyaClubPosterRenderer;
+use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,7 +74,7 @@ final class LenyaClubPosterController extends Controller
         ]);
     }
 
-    public function store(Request $request, LenyaClubExperienceService $experience): RedirectResponse
+    public function store(Request $request, LenyaClubExperienceService $experience, PlatformMissionActivityRecorder $activities): RedirectResponse
     {
         abort_unless($experience->isEnabled() && $experience->settingBool('poster_enabled', true), 404);
 
@@ -119,6 +120,8 @@ final class LenyaClubPosterController extends Controller
             'canvas_size' => $data['canvas_size'],
             'design_data' => $design,
         ]);
+
+        $activities->record($request->user(), 'poster', (int) $poster->getKey());
 
         return to_route('club.poster.index', ['selected' => $poster->getKey()])
             ->with('success', 'طرح پوستر ذخیره شد.');
