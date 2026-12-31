@@ -624,21 +624,21 @@
     background:
         radial-gradient(
             118% 38% at 0% 0%,
-            rgb(255 255 255 / 14%),
+            rgb(255 255 255 / 8%),
             transparent 68%
         ),
         radial-gradient(
             95% 34% at 100% 100%,
-            color-mix(in srgb, var(--lenya-color-interactive) 3%, transparent),
+            color-mix(in srgb, var(--lenya-color-interactive) 1.5%, transparent),
             transparent 72%
         ),
         linear-gradient(
             145deg,
-            rgb(247 249 255 / 10%),
-            rgb(226 233 255 / 5%) 52%,
-            rgb(245 231 255 / 3%)
+            rgb(247 249 255 / 3%),
+            rgb(226 233 255 / 1.5%) 52%,
+            rgb(245 231 255 / 1%)
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 8%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 3%, transparent);
     box-shadow:
         0 30px 64px -42px
             color-mix(in srgb, var(--lenya-color-content) 48%, transparent),
@@ -646,8 +646,8 @@
         inset 1px 0 0 rgb(255 255 255 / 54%),
         inset -1px 0 0 rgb(255 255 255 / 35%),
         inset 0 -1px 0 rgb(255 255 255 / 42%);
-    -webkit-backdrop-filter: blur(24px) saturate(1.82) contrast(1.05);
-    backdrop-filter: blur(24px) saturate(1.82) contrast(1.05);
+    -webkit-backdrop-filter: blur(8px) saturate(1.55) contrast(1.08);
+    backdrop-filter: blur(8px) saturate(1.55) contrast(1.08);
 }
 
 .lenya-workspace-sidebar::before {
@@ -657,17 +657,38 @@
     border-radius: inherit;
     background-image:
         radial-gradient(
-            ellipse at 82% 14%,
-            rgb(255 255 255 / 18%),
-            transparent 58%
+            ellipse 76% 28% at 0% 12%,
+            transparent 60%,
+            rgb(255 255 255 / 22%) 62%,
+            rgb(255 255 255 / 5%) 65%,
+            transparent 69%
         ),
         radial-gradient(
-            ellipse at 16% 88%,
-            color-mix(in srgb, var(--lenya-color-interactive) 8%, transparent),
-            transparent 66%
+            ellipse 58% 20% at 100% 68%,
+            transparent 58%,
+            rgb(255 255 255 / 16%) 61%,
+            rgb(255 255 255 / 4%) 64%,
+            transparent 68%
+        ),
+        radial-gradient(
+            ellipse 84% 30% at 46% 100%,
+            transparent 60%,
+            color-mix(in srgb, var(--lenya-color-interactive) 12%, transparent) 63%,
+            transparent 69%
+        ),
+        radial-gradient(
+            ellipse at 18% 7%,
+            rgb(255 255 255 / 18%),
+            transparent 34%
+        ),
+        linear-gradient(
+            126deg,
+            transparent 34%,
+            rgb(255 255 255 / 6%) 49%,
+            transparent 60%
         );
     content: '';
-    opacity: 0.42;
+    opacity: 0.58;
     pointer-events: none;
 }
 
@@ -675,20 +696,20 @@
     position: absolute;
     z-index: 0;
     inset: 1px;
-    border: 1px solid rgb(255 255 255 / 48%);
+    border: 1px solid rgb(255 255 255 / 34%);
     border-radius: calc(1.65rem - 1px);
     background: linear-gradient(
         180deg,
-        rgb(255 255 255 / 20%),
-        transparent 18%,
-        transparent 78%,
-        rgb(255 255 255 / 10%)
+        rgb(255 255 255 / 12%),
+        transparent 16%,
+        transparent 82%,
+        rgb(255 255 255 / 5%)
     );
     box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 58%),
-        inset 1px 0 0 rgb(255 255 255 / 18%),
-        inset -1px 0 0 rgb(255 255 255 / 14%),
-        inset 0 -1px 0 rgb(255 255 255 / 22%);
+        inset 0 1px 0 rgb(255 255 255 / 42%),
+        inset 1px 0 0 rgb(255 255 255 / 10%),
+        inset -1px 0 0 rgb(255 255 255 / 8%),
+        inset 0 -1px 0 rgb(255 255 255 / 10%);
     content: '';
     pointer-events: none;
 }
@@ -712,17 +733,17 @@
     background:
         linear-gradient(
             145deg,
-            rgb(255 255 255 / 72%),
-            rgb(255 255 255 / 24%) 68%
+            rgb(255 255 255 / 20%),
+            rgb(255 255 255 / 5%) 68%
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 28%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 6%, transparent);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 92%),
         inset 0 -1px 0 rgb(255 255 255 / 28%),
         0 10px 24px -17px
             color-mix(in srgb, var(--lenya-color-content) 48%, transparent);
-    -webkit-backdrop-filter: blur(26px) saturate(1.7);
-    backdrop-filter: blur(26px) saturate(1.7);
+    -webkit-backdrop-filter: blur(8px) saturate(1.45);
+    backdrop-filter: blur(8px) saturate(1.45);
 }
 
 .lenya-workspace-sidebar-toggle:hover {
@@ -730,10 +751,10 @@
     background:
         linear-gradient(
             145deg,
-            rgb(255 255 255 / 86%),
-            rgb(255 255 255 / 36%) 68%
+            rgb(255 255 255 / 26%),
+            rgb(255 255 255 / 8%) 68%
         ),
-        color-mix(in srgb, var(--lenya-color-interactive-soft) 46%, transparent);
+        color-mix(in srgb, var(--lenya-color-interactive-soft) 7%, transparent);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 100%),
         inset 0 -1px 0 rgb(255 255 255 / 34%),
@@ -748,18 +769,18 @@
     background:
         linear-gradient(
             138deg,
-            rgb(255 255 255 / 56%),
-            rgb(255 255 255 / 18%) 62%,
-            rgb(255 255 255 / 10%)
+            rgb(255 255 255 / 18%),
+            rgb(255 255 255 / 5%) 62%,
+            rgb(255 255 255 / 2%)
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 26%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 6%, transparent);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 86%),
         inset 0 -1px 0 rgb(255 255 255 / 22%),
         0 10px 26px -21px
             color-mix(in srgb, var(--lenya-color-content) 48%, transparent);
-    -webkit-backdrop-filter: blur(28px) saturate(1.65);
-    backdrop-filter: blur(28px) saturate(1.65);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    backdrop-filter: blur(10px) saturate(1.4);
 }
 
 .lenya-workspace-context-mark {
@@ -767,8 +788,8 @@
     border-radius: 0.85rem;
     background: linear-gradient(
         145deg,
-        rgb(255 255 255 / 76%),
-        color-mix(in srgb, var(--lenya-color-interactive-soft) 36%, transparent)
+        rgb(255 255 255 / 22%),
+        color-mix(in srgb, var(--lenya-color-interactive-soft) 6%, transparent)
     );
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 96%),
@@ -781,17 +802,17 @@
     background:
         linear-gradient(
             135deg,
-            rgb(255 255 255 / 54%),
-            rgb(255 255 255 / 15%) 68%
+            rgb(255 255 255 / 18%),
+            rgb(255 255 255 / 4%) 68%
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 24%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 6%, transparent);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 82%),
         inset 0 -1px 0 rgb(255 255 255 / 18%),
         0 8px 20px -17px
             color-mix(in srgb, var(--lenya-color-content) 45%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.55);
-    backdrop-filter: blur(24px) saturate(1.55);
+    -webkit-backdrop-filter: blur(8px) saturate(1.4);
+    backdrop-filter: blur(8px) saturate(1.4);
 }
 
 .lenya-workspace-command-trigger:hover {
@@ -799,10 +820,10 @@
     background:
         linear-gradient(
             135deg,
-            rgb(255 255 255 / 72%),
-            rgb(255 255 255 / 25%) 68%
+            rgb(255 255 255 / 26%),
+            rgb(255 255 255 / 7%) 68%
         ),
-        color-mix(in srgb, var(--lenya-color-interactive-soft) 36%, transparent);
+        color-mix(in srgb, var(--lenya-color-interactive-soft) 8%, transparent);
 }
 
 .lenya-workspace-nav-group + .lenya-workspace-nav-group {
@@ -832,10 +853,10 @@
     background:
         linear-gradient(
             145deg,
-            rgb(255 255 255 / 68%),
-            rgb(255 255 255 / 20%) 72%
+            rgb(255 255 255 / 18%),
+            rgb(255 255 255 / 4%) 72%
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 24%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 5%, transparent);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 88%),
         0 5px 14px -12px
@@ -858,8 +879,8 @@
 .lenya-workspace-nav-item:hover:not(.is-active) {
     border-color: rgb(255 255 255 / 58%);
     background:
-        linear-gradient(135deg, rgb(255 255 255 / 38%), rgb(255 255 255 / 12%)),
-        color-mix(in srgb, var(--lenya-color-surface) 24%, transparent);
+        linear-gradient(135deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 3%)),
+        color-mix(in srgb, var(--lenya-color-surface) 5%, transparent);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 64%),
         0 5px 16px -14px
@@ -874,11 +895,11 @@
     background:
         linear-gradient(
             112deg,
-            rgb(255 255 255 / 96%),
-            rgb(255 255 255 / 76%) 72%,
-            rgb(255 255 255 / 62%)
+            rgb(255 255 255 / 24%),
+            rgb(255 255 255 / 11%) 72%,
+            rgb(255 255 255 / 6%)
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 34%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 8%, transparent);
     color: var(--lenya-color-content);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 100%),
@@ -886,8 +907,8 @@
         0 9px 22px -17px
             color-mix(in srgb, var(--lenya-color-content) 56%, transparent);
     font-weight: 800;
-    -webkit-backdrop-filter: blur(26px) saturate(1.55);
-    backdrop-filter: blur(26px) saturate(1.55);
+    -webkit-backdrop-filter: blur(10px) saturate(1.45);
+    backdrop-filter: blur(10px) saturate(1.45);
 }
 
 .lenya-workspace-nav-item.is-active .lenya-workspace-nav-item-icon,
@@ -905,17 +926,17 @@
     background:
         linear-gradient(
             138deg,
-            rgb(255 255 255 / 48%),
-            rgb(255 255 255 / 15%) 72%
+            rgb(255 255 255 / 16%),
+            rgb(255 255 255 / 4%) 72%
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 24%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 6%, transparent);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 78%),
         inset 0 -1px 0 rgb(255 255 255 / 18%),
         0 10px 24px -21px
             color-mix(in srgb, var(--lenya-color-content) 46%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.55);
-    backdrop-filter: blur(24px) saturate(1.55);
+    -webkit-backdrop-filter: blur(8px) saturate(1.4);
+    backdrop-filter: blur(8px) saturate(1.4);
 }
 
 .dark .lenya-workspace-sidebar,
@@ -928,21 +949,21 @@
     background:
         radial-gradient(
             115% 36% at 0% 0%,
-            rgb(255 255 255 / 6%),
+            rgb(255 255 255 / 4%),
             transparent 70%
         ),
         radial-gradient(
             90% 34% at 100% 100%,
-            color-mix(in srgb, var(--lenya-color-interactive) 3%, transparent),
+            color-mix(in srgb, var(--lenya-color-interactive) 2%, transparent),
             transparent 72%
         ),
         linear-gradient(
             145deg,
-            rgb(28 34 57 / 16%),
-            rgb(22 26 47 / 11%) 55%,
-            rgb(37 25 57 / 9%)
+            rgb(28 34 57 / 9%),
+            rgb(22 26 47 / 6%) 55%,
+            rgb(37 25 57 / 4%)
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 10%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 5%, transparent);
     box-shadow:
         0 30px 64px -42px rgb(0 0 0 / 78%),
         inset 0 1.5px 0 rgb(255 255 255 / 24%),
@@ -983,10 +1004,10 @@
     background:
         linear-gradient(
             138deg,
-            rgb(255 255 255 / 13%),
-            rgb(255 255 255 / 4%) 68%
+            rgb(255 255 255 / 7%),
+            rgb(255 255 255 / 2%) 68%
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 38%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 6%, transparent);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 24%),
         inset 0 -1px 0 rgb(255 255 255 / 6%),
@@ -1003,10 +1024,10 @@
     background:
         linear-gradient(
             145deg,
-            rgb(255 255 255 / 18%),
-            rgb(255 255 255 / 5%) 72%
+            rgb(255 255 255 / 10%),
+            rgb(255 255 255 / 3%) 72%
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 38%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 6%, transparent);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 28%),
         0 8px 18px -15px rgb(0 0 0 / 76%);
@@ -1016,8 +1037,8 @@
 [data-theme='dark'] .lenya-workspace-nav-item:hover:not(.is-active) {
     border-color: rgb(255 255 255 / 20%);
     background:
-        linear-gradient(135deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 4%)),
-        color-mix(in srgb, var(--lenya-color-surface) 34%, transparent);
+        linear-gradient(135deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 2%)),
+        color-mix(in srgb, var(--lenya-color-surface) 6%, transparent);
 }
 
 .dark .lenya-workspace-nav-item.is-active,
@@ -1029,11 +1050,11 @@
     background:
         linear-gradient(
             112deg,
-            rgb(255 255 255 / 22%),
-            rgb(255 255 255 / 10%) 72%,
-            rgb(255 255 255 / 6%)
+            rgb(255 255 255 / 14%),
+            rgb(255 255 255 / 6%) 72%,
+            rgb(255 255 255 / 3%)
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 46%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 9%, transparent);
     color: var(--lenya-color-content);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 38%),
