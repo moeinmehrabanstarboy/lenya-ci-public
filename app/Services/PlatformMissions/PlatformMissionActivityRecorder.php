@@ -3,6 +3,7 @@
 namespace App\Services\PlatformMissions;
 
 use App\Models\User;
+use App\Services\LenyaClub\CompleteLenyaClubLearningGuide;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -30,6 +31,9 @@ final class PlatformMissionActivityRecorder
                     : [],
                 'feedback' => $this->ownedSource('platform_product_feedback', $lockedUser, $sourceId)
                     ? ['club.feedback.submitted']
+                    : [],
+                'guide' => $this->ownsLearningGuide($lockedUser, $sourceId)
+                    ? ['club.learning_guide.completed']
                     : [],
                 'business_profile' => $this->ownedBusinessProfile($lockedUser, $sourceId)
                     ? ['club.business_profile.saved']
@@ -102,6 +106,18 @@ final class PlatformMissionActivityRecorder
     {
         return Schema::hasTable($table)
             && DB::table($table)->where('id', $sourceId)->where('user_id', $user->getKey())->exists();
+    }
+
+    private function ownsLearningGuide(User $user, int $completionId): bool
+    {
+        return $completionId > 0
+            && Schema::hasTable('lenya_club_learning_guide_completions')
+            && DB::table('lenya_club_learning_guide_completions')
+                ->where('id', $completionId)
+                ->where('user_id', $user->getKey())
+                ->where('guide_version', CompleteLenyaClubLearningGuide::VERSION)
+                ->where('correct_answers', 3)
+                ->exists();
     }
 
     private function ownedBusinessProfile(User $user, int $workspaceId): bool

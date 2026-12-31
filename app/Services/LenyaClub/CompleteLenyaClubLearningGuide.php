@@ -3,7 +3,7 @@
 namespace App\Services\LenyaClub;
 
 use App\Models\User;
-use App\Services\PlatformMissions\MissionEvaluator;
+use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -94,9 +94,9 @@ final class CompleteLenyaClubLearningGuide
             ];
         }, 3);
 
-        app(MissionEvaluator::class)->evaluate(
+        app(PlatformMissionActivityRecorder::class)->record(
             $result['user'],
-            'club.learning_guide.completed',
+            'guide',
             $result['id'],
         );
 

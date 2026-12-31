@@ -58,6 +58,11 @@ final class LenyaClubLearningGuideTest extends TestCase
         $this->assertSame(100, app(PointsLedgerService::class)->balance($user));
         $this->assertDatabaseCount('user_mission_progress', 1);
         $this->assertDatabaseCount('user_points_ledger', 1);
+        $this->assertDatabaseHas('platform_mission_activity_days', [
+            'user_id' => $user->getKey(),
+            'source_type' => 'guide',
+        ]);
+        $this->assertDatabaseCount('platform_mission_activity_days', 1);
 
         $this->actingAs($user)
             ->post('/club/guide/complete', $correctAnswers)
@@ -67,6 +72,7 @@ final class LenyaClubLearningGuideTest extends TestCase
         $this->assertDatabaseCount('lenya_club_learning_guide_completions', 1);
         $this->assertDatabaseCount('user_mission_progress', 1);
         $this->assertDatabaseCount('user_points_ledger', 1);
+        $this->assertDatabaseCount('platform_mission_activity_days', 1);
 
         $this->actingAs($user)
             ->get('/club/guide')

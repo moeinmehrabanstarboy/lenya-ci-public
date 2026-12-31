@@ -36,7 +36,8 @@ Client payloads cannot choose event keys, mission points, XP amounts, user IDs o
 - Prize: one 30-day Start grant, redeemable once per user, on the user's Personal Tenant only.
 - Mission tasks: verified email (100), profile (100), interactive guide (100), financial game (150), inventory game (150), selected business profile (100), QR saved (100), poster saved (100), first real module action (100), three meaningful activity dates (150), structured feedback (50), extra successful game scenario (100).
 - Workspace/profile/module-dependent tasks are optional when access is unavailable. The 3-day task is not a daily login streak; a break does not erase prior progress.
-- No registration-only award is seeded. Existing-user backfill is a repeatable command and credits only proven email/profile facts.
+- No registration-only award is seeded. Existing-user backfill is repeatable and credits only source-verified facts: email/profile state, owned Personal Tenant and business Workspace records, saved QR/posters, successful finance/inventory game attempts, server-checked guide completion, structured feedback, and audit-backed allowed module activity.
+- Historical activity days are restored from each source record's original timestamp and the user's activity timezone. Re-running the command does not duplicate mission progress, points, or source-day rows; no synthetic tool or activity events are generated.
 - No purchase, payment capture or auto-renewal is involved in this prize.
 
 ## Reward lifecycle
