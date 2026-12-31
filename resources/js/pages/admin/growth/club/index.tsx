@@ -55,6 +55,17 @@ type GameScenario = {
     description: string;
     question: string;
     scenarioData: Record<string, unknown>;
+    steps: {
+        key: string;
+        title: string;
+        question: string;
+        scenario_data: Record<string, unknown>;
+        options: { key: string; label: string }[];
+        correct_option: string;
+        explanation: string;
+    }[] | null;
+    scenarioVersion: number;
+    rulesetVersion: number;
     options: { key: string; label: string }[];
     correctOption: string;
     explanation: string;
@@ -342,6 +353,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
         description: scenario.description,
         question: scenario.question,
         scenario_data: JSON.stringify(scenario.scenarioData, null, 2),
+        steps: scenario.steps?.length ? JSON.stringify(scenario.steps, null, 2) : '',
         options: JSON.stringify(scenario.options, null, 2),
         correct_option: scenario.correctOption,
         explanation: scenario.explanation,
@@ -366,7 +378,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                             ? 'چالش انبار'
                             : 'هوش مالی'}{' '}
                         · {scenario.key} ·{' '}
-                        {scenario.attemptsCount.toLocaleString('fa-IR')} اجرا
+                        {scenario.attemptsCount.toLocaleString('fa-IR')} اجرا · نسخه {scenario.scenarioVersion} · قواعد {scenario.rulesetVersion}
                     </p>
                 </div>
                 <label className="flex items-center gap-2 text-xs font-semibold">
@@ -382,108 +394,112 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
             </div>
             {hasAttempts && (
                 <p className="rounded-lg bg-amber-500/10 p-3 text-xs leading-6 text-amber-700">
-                    این سناریو اجرا شده است؛ متن، گزینه‌ها و پاسخ برای حفظ اعتبار
-                    تاریخچه قفل‌اند. فقط می‌توان آن را فعال یا غیرفعال کرد و ترتیب
-                    نمایش را تغییر داد.
+                    ویرایش این سناریو نسخه تازه می‌سازد؛ تلاش‌های قبلی همچنان با snapshot محتوا و قواعد همان زمان تفسیر می‌شوند.
                 </p>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     عنوان
                     <input
-                        disabled={hasAttempts}
-                        value={form.data.title}
+                                                value={form.data.title}
                         onChange={(event) =>
                             form.setData('title', event.target.value)
                         }
-                        className="h-11 rounded-lg border bg-background px-3 disabled:opacity-60"
+                        className="h-11 rounded-lg border bg-background px-3"
                     />
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     توضیحات
                     <textarea
-                        disabled={hasAttempts}
-                        rows={2}
+                                                rows={2}
                         value={form.data.description}
                         onChange={(event) =>
                             form.setData('description', event.target.value)
                         }
-                        className="rounded-lg border bg-background p-3 disabled:opacity-60"
+                        className="rounded-lg border bg-background p-3"
                     />
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     صورت مسئله
                     <textarea
-                        disabled={hasAttempts}
-                        rows={3}
+                                                rows={3}
                         value={form.data.question}
                         onChange={(event) =>
                             form.setData('question', event.target.value)
                         }
-                        className="rounded-lg border bg-background p-3 leading-7 disabled:opacity-60"
+                        className="rounded-lg border bg-background p-3 leading-7"
                     />
                 </label>
                 <label className="grid gap-1 text-sm">
                     کلید پاسخ صحیح
                     <input
-                        disabled={hasAttempts}
-                        value={form.data.correct_option}
+                                                value={form.data.correct_option}
                         onChange={(event) =>
                             form.setData('correct_option', event.target.value)
                         }
-                        className="h-11 rounded-lg border bg-background px-3 disabled:opacity-60"
+                        className="h-11 rounded-lg border bg-background px-3"
                     />
                 </label>
                 <label className="grid gap-1 text-sm">
                     پاداش XP
                     <input
-                        disabled={hasAttempts}
-                        type="number"
+                                                type="number"
                         min="0"
                         max="500"
                         value={form.data.xp_reward}
                         onChange={(event) =>
                             form.setData('xp_reward', event.target.value)
                         }
-                        className="h-11 rounded-lg border bg-background px-3 disabled:opacity-60"
+                        className="h-11 rounded-lg border bg-background px-3"
                     />
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     داده‌های تمرینی (JSON)
                     <textarea
-                        disabled={hasAttempts}
-                        rows={4}
+                                                rows={4}
                         dir="ltr"
                         value={form.data.scenario_data}
                         onChange={(event) =>
                             form.setData('scenario_data', event.target.value)
                         }
-                        className="rounded-lg border bg-background p-3 font-mono text-xs disabled:opacity-60"
+                        className="rounded-lg border bg-background p-3 font-mono text-xs"
                     />
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     گزینه‌ها (JSON با کلید و متن)
                     <textarea
-                        disabled={hasAttempts}
-                        rows={5}
+                                                rows={5}
                         dir="ltr"
                         value={form.data.options}
                         onChange={(event) =>
                             form.setData('options', event.target.value)
                         }
-                        className="rounded-lg border bg-background p-3 font-mono text-xs disabled:opacity-60"
+                        className="rounded-lg border bg-background p-3 font-mono text-xs"
                     />
+                </label>
+                <label className="grid gap-1 text-sm sm:col-span-2">
+                    مراحل چندگانه (JSON Array؛ برای سناریوی تک‌مرحله‌ای خالی بماند)
+                    <textarea
+                        rows={7}
+                        dir="ltr"
+                        value={form.data.steps}
+                        onChange={(event) => form.setData('steps', event.target.value)}
+                        className="rounded-lg border bg-background p-3 font-mono text-xs"
+                        placeholder='[{"key":"step-1","title":"مرحله اول","question":"...","scenario_data":{},"options":[{"key":"a","label":"..."},{"key":"b","label":"..."}],"correct_option":"a","explanation":"..."}]'
+                    />
+                    <span className="text-xs leading-6 text-muted-foreground">
+                        هر مرحله باید key، title، question، scenario_data، options، correct_option و explanation داشته باشد. بین ۲ تا ۱۲ مرحله پذیرفته می‌شود.
+                    </span>
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     توضیح آموزشی پاسخ
                     <textarea
-                        disabled={hasAttempts}
-                        rows={3}
+                                                rows={3}
                         value={form.data.explanation}
                         onChange={(event) =>
                             form.setData('explanation', event.target.value)
                         }
-                        className="rounded-lg border bg-background p-3 leading-7 disabled:opacity-60"
+                        className="rounded-lg border bg-background p-3 leading-7"
                     />
                 </label>
                 <label className="grid gap-1 text-sm">
@@ -621,6 +637,7 @@ export default function LenyaClubAdmin({
         question: '',
         scenario_data:
             '{"product":"کالای نمونه","onHand":50,"dailyDemand":10,"leadTimeDays":3}',
+        steps: '',
         options:
             '[{"key":"choice_a","label":"گزینه اول"},{"key":"choice_b","label":"گزینه دوم"},{"key":"choice_c","label":"گزینه سوم"}]',
         correct_option: 'choice_a',
@@ -1347,6 +1364,22 @@ export default function LenyaClubAdmin({
                                         }
                                         className="rounded-lg border bg-background p-3 font-mono text-xs"
                                     />
+                                </label>
+                                <label className="grid gap-1 text-sm sm:col-span-2">
+                                    مراحل چندگانه (JSON Array؛ برای سناریوی تک‌مرحله‌ای خالی بماند)
+                                    <textarea
+                                        rows={7}
+                                        dir="ltr"
+                                        value={newScenario.data.steps}
+                                        onChange={(event) =>
+                                            newScenario.setData('steps', event.target.value)
+                                        }
+                                        className="rounded-lg border bg-background p-3 font-mono text-xs"
+                                        placeholder='[{"key":"step-1","title":"مرحله اول","question":"...","scenario_data":{},"options":[{"key":"a","label":"..."},{"key":"b","label":"..."}],"correct_option":"a","explanation":"..."}]'
+                                    />
+                                    <span className="text-xs leading-6 text-muted-foreground">
+                                        ۲ تا ۱۲ مرحله با پاسخ و توضیح مستقل. ارسال آرایه خالی یا فیلد خالی به معنی سناریوی تک‌مرحله‌ای فعلی است.
+                                    </span>
                                 </label>
                                 <label className="grid gap-1 text-sm">
                                     کلید پاسخ صحیح
