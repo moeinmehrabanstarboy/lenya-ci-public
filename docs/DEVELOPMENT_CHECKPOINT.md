@@ -14173,3 +14173,12 @@ NaN
 - Updated the existing repository tests workflow to run its Liquid Glass formatter and TypeScript checks on this branch, with the correct development base SHA (56f1aad9d1b5781db64852e2523f1854fb11e5bb). The formatter commit job is restricted to the two approved Liquid Glass branches, checks the expected current HEAD, and dispatches exact-head tests, MySQL and security validation after formatting.
 - Next: verify the exact-head formatter output and focused contract; then review SQLite, TypeScript, frontend contracts, production build, MySQL and security results. Browser/WAMP visual review remains required.
 - feature/lenya-transparent-liquid-glass-sidebar remains separate from development. main remains 0339f608ea3055254128e7008210a1311838a14d, untouched. No merge or PR.
+
+
+## Sidebar contract-test alignment — 2026-12-31
+
+- Focused validation on the parent branch head exposed two stale assertions in the existing workspace navigation contract, not an application regression.
+- The actual top navigation source contains 106 locale-aware shortcut factory calls; updated the hard-coded contract count from 105 to 106.
+- Workspace navigation records usage when a pinned shortcut is clicked, while the regular navigation handler only gates branch setup and does not record usage. Replaced the broad “no usage recorder anywhere” assertion with handler-scoped assertions that preserve this distinction.
+- No navigation source or runtime behavior was changed. Only tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs and this checkpoint are updated.
+- Re-run focused contract through the branch Liquid Glass validation pipeline and confirm exact-head tests, TypeScript and build.

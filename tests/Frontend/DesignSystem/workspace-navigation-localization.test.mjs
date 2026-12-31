@@ -300,8 +300,30 @@ void test('pinned, recent and frequently used shortcuts stay permission-aware an
         workspaceNav,
         /\.filter\(\(item\) => !isActive\(item\.href\)\)/,
     );
-    assert.match(workspaceNav, /handleShortcutNavigation/);
-    assert.doesNotMatch(workspaceNav, /recordNavigationShortcutUse/);
+    const regularNavigationStart = workspaceNav.indexOf(
+        'function handleShortcutNavigation',
+    );
+    const pinnedNavigationStart = workspaceNav.indexOf(
+        'function handlePinnedShortcutClick',
+        regularNavigationStart,
+    );
+    const toggleGroupStart = workspaceNav.indexOf(
+        'function toggleGroup',
+        pinnedNavigationStart,
+    );
+    assert.ok(
+        regularNavigationStart >= 0 &&
+            pinnedNavigationStart > regularNavigationStart &&
+            toggleGroupStart > pinnedNavigationStart,
+    );
+    assert.doesNotMatch(
+        workspaceNav.slice(regularNavigationStart, pinnedNavigationStart),
+        /recordNavigationShortcutUse/,
+    );
+    assert.match(
+        workspaceNav.slice(pinnedNavigationStart, toggleGroupStart),
+        /recordNavigationShortcutUse\(item\.href\)/,
+    );
 
     assert.match(service, /NAVIGATION_MAX_PINNED = 12/);
     assert.match(service, /NAVIGATION_MAX_RECENT = 8/);
