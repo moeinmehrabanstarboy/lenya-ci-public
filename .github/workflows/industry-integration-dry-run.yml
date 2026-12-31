@@ -735,6 +735,44 @@ jobs:
               execFileSync('git', ['add', controllerPath], { stdio: 'inherit' });
               execFileSync('php', ['-l', controllerPath], { stdio: 'inherit' });
             }
+            // The current development traceability ledger is movement-based and
+            // deliberately does not expose the legacy unit resolver for untracked
+            // products. A non-tracked SKU must not resolve a traceability service.
+            const sharedOperationsPath = 'app/Services/Operations/SharedOperationsService.php';
+            let sharedOperations = fs.readFileSync(sharedOperationsPath, 'utf8');
+            const legacyReservationCall = [
+              "                $traceabilityAllocations = $this->inventoryTraceability->resolveReservationAllocations(",
+              "                    (int) $tenant->getKey(),",
+              "                    (int) $workspace->getKey(),",
+              "                    (int) $productId,",
+              "                    $warehouseId,",
+              "                    $quantity,",
+              "                    [",
+              "                        'lot_number' => $item['lot_number'],",
+              "                        'serial_numbers' => $item['serial_numbers'],",
+              "                    ],",
+              "                );",
+            ].join('\n');
+            const guardedReservationCall = [
+              "                $traceabilityAllocations = [];",
+              "                if (($product->tracking_mode ?? 'none') !== 'none') {",
+              ...legacyReservationCall.split('\n').map((line) => line.replace(
+                '                $traceabilityAllocations = ',
+                '                    $traceabilityAllocations = '
+              )),
+              "                }",
+            ].join('\n');
+            sharedOperations = mutatePhpMethod(
+              sharedOperations,
+              'reserveManualInventory',
+              legacyReservationCall,
+              (method) => method.replace(legacyReservationCall, guardedReservationCall),
+              'untracked inventory reservation guard'
+            );
+            fs.writeFileSync(sharedOperationsPath, sharedOperations);
+            execFileSync('git', ['add', sharedOperationsPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', sharedOperationsPath], { stdio: 'inherit' });
+
             console.log('Industry service methods replaced: ' + (serviceReplaced.join(', ') || 'none'));
             console.log('Controller exportReport declarations normalized: ' + methodSpans(controllerTarget, 'exportReport').length + ' -> 1');
           }
