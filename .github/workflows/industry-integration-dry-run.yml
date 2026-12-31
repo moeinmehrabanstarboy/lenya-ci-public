@@ -961,6 +961,104 @@ jobs:
               (method) => method.replace(legacyReservationCall, guardedReservationCall),
               'untracked inventory reservation guard'
             );
+
+            const manualReservationsAnchor = "        $purchaseOrdersQuery = DB::table('operations_purchase_orders')";
+            const manualReservationsBlock = [
+              "        $manualReservations = collect();",
+              "        if ($section === 'inventory') {",
+              "            $manualReservationsQuery = DB::table('operations_stock_reservations as reservations')",
+              "                ->where('reservations.tenant_id', $tenant->getKey())",
+              "                ->where('reservations.workspace_id', $workspace->getKey())",
+              "                ->whereNull('reservations.sale_order_id')",
+              "                ->join('operations_products as reservation_products', function ($join): void {",
+              "                    $join->on('reservation_products.id', '=', 'reservations.product_id')",
+              "                        ->on('reservation_products.tenant_id', '=', 'reservations.tenant_id')",
+              "                        ->on('reservation_products.workspace_id', '=', 'reservations.workspace_id');",
+              "                })",
+              "                ->join('operations_warehouses as reservation_warehouses', function ($join): void {",
+              "                    $join->on('reservation_warehouses.id', '=', 'reservations.warehouse_id')",
+              "                        ->on('reservation_warehouses.tenant_id', '=', 'reservations.tenant_id')",
+              "                        ->on('reservation_warehouses.workspace_id', '=', 'reservations.workspace_id');",
+              "                })",
+              "                ->leftJoin('users as reservation_actors', 'reservation_actors.id', '=', 'reservations.created_by')",
+              "                ->when($search !== '', fn ($query) => $query->where(function ($nested) use ($search): void {",
+              "                    $nested->where('reservation_products.name', 'like', \"%{$search}%\")",
+              "                        ->orWhere('reservation_products.sku', 'like', \"%{$search}%\")",
+              "                        ->orWhere('reservations.reference', 'like', \"%{$search}%\");",
+              "                }));",
+              "",
+              "            if ($allowedBranchIds !== null) {",
+              "                $manualReservationsQuery->whereIn('reservations.warehouse_id', $visibleWarehouseIds);",
+              "            }",
+              "",
+              "            $manualReservations = $manualReservationsQuery",
+              "                ->select([",
+              "                    'reservations.id', 'reservations.warehouse_id', 'reservations.product_id',",
+              "                    'reservations.quantity', 'reservations.status', 'reservations.reference',",
+              "                    'reservations.reason', 'reservations.created_at', 'reservations.released_at',",
+              "                    'reservations.consumed_at', 'reservation_products.name as product_name',",
+              "                    'reservation_products.sku', 'reservation_warehouses.name as warehouse_name',",
+              "                    'reservation_warehouses.branch_id', 'reservation_actors.name as actor_name',",
+              "                ])",
+              "                ->orderByDesc('reservations.id')",
+              "                ->paginate(20)",
+              "                ->withQueryString();",
+              "",
+              "            $reservationIds = collect($manualReservations->items())",
+              "                ->pluck('id')->map(static fn ($id): int => (int) $id)->all();",
+              "            $traceabilityLabels = [];",
+              "            if ($reservationIds !== []) {",
+              "                $allocations = DB::table('operations_stock_reservation_traceability_allocations as allocations')",
+              "                    ->join('operations_inventory_traceability_units as trace_units', function ($join): void {",
+              "                        $join->on('trace_units.id', '=', 'allocations.traceability_unit_id')",
+              "                            ->on('trace_units.tenant_id', '=', 'allocations.tenant_id')",
+              "                            ->on('trace_units.workspace_id', '=', 'allocations.workspace_id');",
+              "                    })",
+              "                    ->where('allocations.tenant_id', $tenant->getKey())",
+              "                    ->where('allocations.workspace_id', $workspace->getKey())",
+              "                    ->whereIn('allocations.reservation_id', $reservationIds)",
+              "                    ->orderBy('allocations.reservation_id')->orderBy('allocations.id')",
+              "                    ->get(['allocations.reservation_id', 'allocations.quantity', 'trace_units.kind', 'trace_units.identifier', 'trace_units.lot_code', 'trace_units.expiry_ai']);",
+              "",
+              "                foreach ($allocations as $allocation) {",
+              "                    $reservationId = (int) $allocation->reservation_id;",
+              "                    if ($allocation->kind === 'serial') {",
+              "                        $label = 'سریال '.(string) $allocation->identifier;",
+              "                    } else {",
+              "                        $label = 'بچ '.(string) ($allocation->lot_code ?? $allocation->identifier).' · مقدار '.(string) $allocation->quantity;",
+              "                        if ($allocation->expiry_ai !== null) {",
+              "                            $label .= ' · انقضا '.(string) $allocation->expiry_ai;",
+              "                        }",
+              "                    }",
+              "                    $traceabilityLabels[$reservationId][] = $label;",
+              "                }",
+              "            }",
+              "",
+              "            foreach ($manualReservations->getCollection() as $reservation) {",
+              "                $labels = $traceabilityLabels[(int) $reservation->id] ?? [];",
+              "                $reservation->traceability_summary = $labels === [] ? 'بدون رهگیری' : implode('، ', $labels);",
+              "            }",
+              "        }",
+            ].join('\\n');
+            sharedOperations = mutatePhpMethod(
+              sharedOperations,
+              'pageData',
+              manualReservationsAnchor,
+              (method) => {
+                if (!method.includes(manualReservationsAnchor)) {
+                  throw new Error('Shared operations pageData purchase-order anchor is missing.');
+                }
+                let updated = method.replace(manualReservationsAnchor, manualReservationsBlock + '\\n\\n' + manualReservationsAnchor);
+                const recordsAnchor = "                'balances' => $balances, 'traceabilityBalances' => $traceabilityBalances,";
+                if (!updated.includes(recordsAnchor)) {
+                  throw new Error('Shared operations pageData inventory records anchor is missing.');
+                }
+                updated = updated.replace(recordsAnchor, recordsAnchor + "\\n                'manualReservations' => $manualReservations,");
+                return updated;
+              },
+              'branch-scoped manual inventory reservation read model'
+            );
+
             fs.writeFileSync(sharedOperationsPath, sharedOperations);
             execFileSync('git', ['add', sharedOperationsPath], { stdio: 'inherit' });
             execFileSync('php', ['-l', sharedOperationsPath], { stdio: 'inherit' });
