@@ -1651,8 +1651,8 @@ jobs:
               for (const methodName of group.methods) {
                 const featureSpan = methodSpan(feature, methodName);
                 const featureMethod = feature.slice(featureSpan.start, featureSpan.end).trim();
-                const targetPattern = new RegExp('\\\\bfunction\\\\s*&?\\\\s*' + methodName + '\\\\s*\\\\(');
-                if (targetPattern.test(target)) {
+                const targetHasMethod = target.includes('function ' + methodName + '(');
+                if (targetHasMethod) {
                   target = replacePhpMethod(target, methodName, featureMethod);
                 } else {
                   const classClose = target.lastIndexOf('\\n}');
