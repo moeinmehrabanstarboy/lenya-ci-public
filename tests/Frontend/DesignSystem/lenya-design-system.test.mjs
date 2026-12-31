@@ -85,6 +85,18 @@ const navigationComponent = readFileSync(
     fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
     'utf8',
 );
+const userInfoComponent = readFileSync(
+    fromRoot('../../../resources/js/components/user-info.tsx'),
+    'utf8',
+);
+const financialPayablesPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/financial-payables/index.tsx'),
+    'utf8',
+);
+const payrollPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/payroll/index.tsx'),
+    'utf8',
+);
 const dashboardCss = readFileSync(
     fromRoot('../../../resources/css/dashboard-experience.css'),
     'utf8',
@@ -975,4 +987,30 @@ void test('landing and public pricing use role-specific Liquid Glass materials',
     assert.match(liquidGlassMarketing, /safe-area-inset-left/);
     assert.ok(liquidGlassMarketing.includes('@media (prefers-reduced-motion: reduce)'));
     assert.match(liquidGlassMarketing, /@supports not/);
+});
+
+
+void test('shared navigation and long tables preserve accessible names and keyboard scroll access', () => {
+    assert.match(
+        navigationComponent,
+        /aria-label="LENYA WORKSPACE OS"/,
+        'The compact mobile brand must keep an accessible name when its wordmark is hidden.',
+    );
+    assert.match(
+        userInfoComponent,
+        /<Avatar aria-hidden="true"/,
+        'Decorative avatar initials must not conflict with the labelled user-menu button.',
+    );
+    assert.match(dataExchangePage, /className="font-medium text-foreground"/);
+    assert.match(dataExchangePage, /className="text-left text-sm text-foreground"/);
+    assert.match(
+        financialPayablesPage,
+        /role="region"[\s\S]*?aria-labelledby="payables-aging-title"[\s\S]*?tabIndex=\{0\}/,
+    );
+    assert.match(financialPayablesPage, /id="payables-aging-title"/);
+    assert.match(
+        payrollPage,
+        /role="region"[\s\S]*?aria-labelledby="payroll-employee-list-title"[\s\S]*?tabIndex=\{0\}/,
+    );
+    assert.match(payrollPage, /id="payroll-employee-list-title"/);
 });
