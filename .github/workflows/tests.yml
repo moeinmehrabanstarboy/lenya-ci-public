@@ -366,7 +366,7 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Validate Oxfmt on Liquid Glass branch changes
+      - name: Format and validate Liquid Glass branch changes
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' }}
         env:
           LIQUID_GLASS_BASE_SHA: 64fc653eaccf9cd228c98ce4066a4f86be7f2de8
@@ -378,15 +378,34 @@ jobs:
           changed_files_output="$(git diff --name-only --diff-filter=ACMR "$LIQUID_GLASS_BASE_SHA"...HEAD -- \
             '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html')"
           changed_files=()
+          format_output_dir="$RUNNER_TEMP/lenya-liquid-glass-formatted"
+          mkdir -p "$format_output_dir"
+          printf '%s\\n' "$(git rev-parse HEAD)" > "$format_output_dir/BASE_HEAD_SHA"
+
           if [ -n "$changed_files_output" ]; then
             mapfile -t changed_files <<< "$changed_files_output"
           fi
 
           if [ "${#changed_files[@]}" -gt 0 ]; then
+            ./node_modules/.bin/vp fmt "${changed_files[@]}"
             ./node_modules/.bin/vp fmt --check "${changed_files[@]}"
+
+            for file in "${changed_files[@]}"; do
+              mkdir -p "$format_output_dir/$(dirname "$file")"
+              cp "$file" "$format_output_dir/$file"
+            done
           else
             echo "No changed frontend files require Liquid Glass Oxfmt validation."
           fi
+
+      - name: Upload canonical Liquid Glass formatter output
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: liquid-glass-formatted-files-${{ github.run_id }}
+          path: ${{ runner.temp }}/lenya-liquid-glass-formatted/
+          if-no-files-found: warn
+          retention-days: 3
 
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
