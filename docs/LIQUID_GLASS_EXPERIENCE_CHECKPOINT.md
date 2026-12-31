@@ -292,3 +292,44 @@ Poll exact-HEAD runs `52868184018`, `52868184146`, and `52868184021`; inspect co
 - If Oxfmt succeeds, continue through TypeScript, frontend contracts and production build; if it fails, fix the reported source and rerun.
 - Inspect the UX131 artifact and verify that the 244 repeated user-trigger label violations are gone; fix remaining product issues and rerun.
 - Record final results and the final code SHA in both checkpoints. Keep all work on this branch; do not merge/rebase/cherry-pick/open a PR.
+
+
+## Liquid Glass continuation — 2026-12-31, five-mode acceptance and QA remediation
+
+- **Mission branch:** `feature/lenya-liquid-glass-experience`
+- **Current code/test HEAD:** `1f8934b828c696725301553608dd7dbb85f0edf6`
+- **Mission merge-base:** `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`
+- **Latest observed `development`:** `54cf249b9dc224f629bd1161842a4693dd1ee416`
+- **Latest observed `main`:** `0339f608ea3055254128e7008210a1311838a14d` (untouched).
+- **Divergence:** 122 commits ahead / 40 behind `development`. Current overlapping changed paths against the common base: `docs/DEVELOPMENT_CHECKPOINT.md`, `resources/css/app.css`, `tests/Frontend/SPA/navigation-contract.test.mjs`. No merge, rebase, cherry-pick, PR or main-branch operation was performed.
+
+### Work completed since the previous checkpoint
+- Compact account/avatar trigger now renders a decorative icon without visible initials when the adjacent name is hidden; the accessible trigger retains a single meaningful name. Page-action control foreground contrast was raised in dark mode.
+- Persian workspace-profile search normalization now removes Unicode combining marks via `\p{M}` and strips directional marks/ZWNJ; a regression contract covers those characters.
+- Corrected frontend contract-test issues found by CI: Node test Promises are awaited; workspace-profile href/JSX assertions use literal strings; malformed/over-escaped financial route assertion removed; shared-operations finance permission assertion reads the loaded component; supplier-credit-note test now loads its controller and UI source.
+- Liquid Glass design-system tests now validate dedicated glass materials on floating navigation and mobile Dock surfaces rather than incorrectly banning all gradients/blur; dashboard ambient resize animation is accepted with reduced-motion coverage; dashboard builder assertion escapes were corrected.
+- Active Growth plan status now uses `--lenya-color-success`.
+- UX131 acceptance expanded from two to **five per-page Axe configurations**: desktop RTL/light, desktop LTR/dark, mobile LTR/dark, mobile RTL/light, and tablet RTL/light. The run is expected to collect five Axe summaries for every real page.
+- The workflow's formatter-commit step remains branch-only and guarded by exact event SHA, exact remote HEAD and allowlisted paths. A stale formatter artifact cannot overwrite later branch commits.
+
+### Verified results (do not generalize beyond the listed SHAs)
+- MySQL 8.4 at `cc7cfee4f4100a5e34c470130c2dcd0b4235821e`: **2,423 passed, 3 skipped, 27,956 assertions**; MySQL migrations and rollback/reapply passed.
+- SQLite at the same `cc7cfee` run: full PHPUnit, purchase-receipt integrity, workflow regression and migration rollback/reapply passed. Oxfmt, TypeScript, Static Quality and public OpenAPI lint passed.
+- Frontend contracts at `cc7cfee`: **941/1,005 passed; 64 failed**, so production build and later dependent steps were skipped. The failures include pre-existing contracts against unchanged application/test files and a small number of mission-touched contracts; those touched assertions have since been repaired, but exact-HEAD rerun is still required.
+- Security audit at `1f8934b`, run `52935411643`: **success**.
+- Dashboard/pricing/Workspace Playwright run at `c07aa36b`, run `52934537724`: **success**.
+- Prior UX131 run at `50ed0be` passed 131/131 mounts, with zero browser/runtime errors, zero horizontal overflow, zero route-guard failures and zero Axe violations using the earlier two-scan matrix. It is superseded for the new five-scan matrix by run `52935411677`, currently in progress on `1f8934b`.
+- Current exact-HEAD runs on `1f8934b`: Tests `52935411653` pending; MySQL `52935411689` in progress; UX131 `52935411677` in progress; security `52935411643` success. Do not report pending/in-progress checks as passed.
+- Hosted GitHub Actions are the available execution evidence; local clone/browser/build was not available in this session.
+
+### Current stage and remaining work
+- Stages 1–6 infrastructure/shared styling and broad page-level coverage have been implemented; Stage 7 verification is in progress. **Mission estimate: 85%** (not a sign-off; visual review of the complete page inventory and full performance matrix are incomplete).
+- Remaining: exact-HEAD SQLite/frontend contracts/production build; exact-HEAD MySQL suite and rollback/reapply; completion and inspection of the five-mode 131-page Axe report; remaining desktop/tablet/mobile and light/dark RTL/LTR visual acceptance; review of the full 180-page inventory; GPU/compositing/backdrop-filter and memory/performance profiling.
+- Do not infer completion of the full 180-page visual review from 131 successful React mounts.
+- Do not synchronize the 40-commit divergence or resolve the three overlapping files without explicit authorization. Keep `main` untouched.
+
+### Exact next action
+1. Poll `52935411653`, `52935411677` and `52935411689` for the exact HEAD `1f8934b`.
+2. Inspect all five Axe summaries and fix genuine product/accessibility failures; do not suppress rules or mark incomplete checks as passed.
+3. When frontend contracts pass, confirm the production build and remaining CI jobs; update this checkpoint with the exact final SHA and results.
+4. Finish the 180-page visual and performance review. Keep all work on this mission branch and do not merge/rebase/cherry-pick/open a PR.
