@@ -1,28 +1,13 @@
 /* Responsive, non-modal workspace surface. The app shell stays interactive. */
 .lenya-task-workspace-panel {
     --lenya-task-panel-sidebar-offset: 19rem;
-    --lenya-task-panel-header-offset: 6.5rem;
+    --lenya-task-panel-center-offset: 3.25rem;
 
     position: fixed !important;
-    inset-block-start: calc(
-        var(--lenya-task-panel-header-offset) +
-            (100dvh - var(--lenya-task-panel-header-offset)) / 2
-    ) !important;
+    inset-block-start: calc(50% + var(--lenya-task-panel-center-offset)) !important;
     inset-block-end: auto !important;
-    inset-inline-start: calc(
-        var(--lenya-task-panel-sidebar-offset) +
-            max(
-                1.5rem,
-                calc(
-                    (
-                            100vw -
-                                var(--lenya-task-panel-sidebar-offset) -
-                                64rem
-                        ) / 2
-                )
-            )
-    ) !important;
-    inset-inline-end: auto !important;
+    inset-inline-start: calc(var(--lenya-task-panel-sidebar-offset) + 1.5rem) !important;
+    inset-inline-end: 1.5rem !important;
     z-index: 45 !important;
     width: min(
         64rem,
@@ -34,7 +19,7 @@
     height: min(46rem, calc(100dvh - 8rem)) !important;
     max-height: calc(100dvh - 8rem) !important;
     min-height: 0;
-    margin: 0;
+    margin: 0 auto;
     transform: none !important;
 
     /* Dialog's Tailwind translate utilities are separate from transform.
@@ -79,7 +64,7 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
 
 @media (max-height: 640px) and (min-width: 1280px) {
     .lenya-task-workspace-panel {
-        --lenya-task-panel-header-offset: 5.75rem;
+        --lenya-task-panel-center-offset: 2.875rem;
         height: min(34rem, calc(100dvh - 7rem)) !important;
         max-height: calc(100dvh - 7rem) !important;
     }
