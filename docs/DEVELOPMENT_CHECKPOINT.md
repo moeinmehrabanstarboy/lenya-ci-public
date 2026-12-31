@@ -4514,3 +4514,18 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - The new Operations Feature test `test_inventory_reorder_policies_are_branch_scoped_revisioned_and_idempotent` has been authored but exact-head execution is still required.
 - No local TypeScript, Pint, PHP/PHPUnit/MySQL/WAMP/browser run is claimed.
 - Governance: work remains on `feature/lenya-industry-pack-platform`; do not change `development` or `main`; PR #174 remains open/Draft/unmerged. No merge, rebase or force-push.
+
+
+## Industry Pack integration repair and validation — 2026-12-31
+
+- Owner explicitly authorized fixing the Industry Pack integration failures and merging the branch into `development`, subject to successful exact-head validation. `main` remains protected and must not be changed.
+- Corrected the missing method-closing brace in `tests/Feature/DataExchange/DataExchangeWorkflowTest.php` (commit `406be1dec315aff7b399b2bbe5ec71653dbf8b04`).
+- The integration candidate then exposed schema drift between the Industry branch's legacy inventory traceability model and `development`'s movement-ledger model. Updated the integration workflow to use the current traceability-unit / movement-allocation schema, preserve product lot/expiry policy columns, and skip only superseded legacy table/bridge migrations.
+- Added `WorkspaceIndustryWorkflowService::movementBasedTraceabilityLinks()` for tenant/Workspace/branch-scoped lot and serial projections from immutable inventory movements. The integration candidate calls this method while the feature branch's legacy page projection remains unchanged for its own migration/test environment.
+- Industry Feature fixtures now select the legacy fixture path when the legacy schema is present and the modern identity/movement fixture path when the movement-ledger schema is present. Bakery, Food Retail, After-Sales and Recycling assertions were updated for single immutable lot/serial identities and branch-scoped movement balances.
+- Preserved the disabled-account branch-membership authorization guard when combining feature behavior with the newer `development` service.
+- Candidate run `52991467243`: three-way patch application, method integration, PHP lint, dependency install, finance regression, Industry Pack Unit tests, workflow catalog schema/unit tests and Industry Feature tests all succeeded. The run was cancelled while Operations/Procurement/Data Exchange/Branch tests were running, so no result is claimed for that step.
+- Added MySQL 8.4 service validation to the integration workflow. It runs all candidate migrations, rolls back the two compatibility migrations and reapplies them before frontend validation and the guarded two-parent push.
+- Latest feature head before this checkpoint: `2cf0543cd68a1b2f53d8395d873e9301bda8f3d3`; observed `development`: `2cb51fa33a9f9b8ce92dd30d1e6b4c7e2cbffe6b`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified during this work.
+- PR #174 remains open, Draft and unmerged. No merge or history rewrite has been performed by this checkpoint.
+- No local PHP/PHPUnit/MySQL/WAMP/browser test is claimed. Pending: exact-head CI after the MySQL validation addition, review the full Operations/Procurement/Data Exchange/Branch result, run the MySQL migration rollback/reapply check, finish frontend contracts/build, then allow only the workflow's stale-ref-guarded two-parent push if every required step succeeds.
