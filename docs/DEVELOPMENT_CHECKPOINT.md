@@ -13690,3 +13690,13 @@ NaN
 - Exact-head workflows for test commit `1ea97644031f171b38395ced554571791b555442`: tests `52935302468` pending, MySQL `52935302456` pending, dependency security audit `52935302478` queued. No local PHP/Node/TypeScript/build command has been executed in this connector-only session.
 - Neither `development` nor `main` was changed; no PR, merge, rebase, cherry-pick or release occurred.
 - Next: resolve exact-head CI, then complete the remaining Club permissions, audit, XP/badge/backfill and accessibility acceptance on this feature branch.
+
+## Lenya Club — admin access and audit regression checkpoint (2026-12-31)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; latest test commit `654cf52ed3b783624d97653e244eb6d4e3c00640`.
+- Added coverage: regular users cannot read the Club admin dashboard; disabled allowlisted platform admins cannot read or write Club administration; badge update emits an audit event with the expected subject ID.
+- Prior test commit `1ea97644031f171b38395ced554571791b555442` added scheduled Start grant re-evaluation on base subscription extension and voucher conversion after Personal Tenant plan upgrade, with explicit activation and no second points debit.
+- Source review confirms Club admin routes use the shared platform-admin middleware and throttling; Club settings, levels, badges, poster templates and game scenario mutations are audited.
+- Exact-head Actions for `654cf52ed3b783624d97653e244eb6d4e3c00640`: tests `52935502112` pending, MySQL `52935502105` pending, dependency security audit `52935502195` in progress. No local PHP/Pest, Node, TypeScript or build commands were run in this connector-only environment.
+- Feature branch comparison: 43 ahead, 34 behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
+- Next: resolve exact-head CI, finish XP/mission/backfill concurrency coverage and accessibility acceptance, then record browser/WAMP acceptance separately. No PR/merge/rebase/release.

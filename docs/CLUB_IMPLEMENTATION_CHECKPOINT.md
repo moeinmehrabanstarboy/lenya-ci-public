@@ -341,3 +341,38 @@ Files changed include:
 3. Review admin permission/audit and responsive, RTL/LTR, keyboard and reduced-motion acceptance.
 4. Run final project-defined focused tests, full frontend contracts, type check and build in CI or a local checkout before delivery.
 5. Keep this branch separate; do not merge, rebase or open a PR without explicit authorization.
+
+## 14. Update — 2026-12-31 — Club administrator access and audit regression coverage
+
+### Delivered
+- Test commit: `654cf52ed3b783624d97653e244eb6d4e3c00640` (`test(club-admin): cover disabled admin access and audit`).
+- Expanded `LenyaClubBadgeAdminTest`: a regular authenticated account is denied access to the Club admin dashboard with HTTP 403, not merely denied a write request.
+- Added a disabled-platform-admin case proving a disabled account is rejected for both the Club admin read endpoint and badge creation, with no badge row persisted.
+- Added a regression assertion that badge updates emit `club.badge.updated` with the correct subject ID in `platform_mission_audit_events`.
+- Source review confirmed every Club admin and Platform Mission admin route is nested within the `auth + EnsureGrowthPlatformAdmin + growth-admin throttle` route group. The middleware rejects missing, non-allowlisted and disabled accounts. Club level, settings, badge, poster-template and scenario create/update operations call the audit helper.
+- No production source or migration changed in this milestone.
+
+### Branch and changed files
+- Branch: `feature/lenya-club-complete-experience`.
+- Test commit: `654cf52ed3b783624d97653e244eb6d4e3c00640`.
+- Changed file in this app/test commit: `tests/Feature/LenyaClub/LenyaClubBadgeAdminTest.php`.
+- Test coverage from the preceding test commit `1ea97644031f171b38395ced554571791b555442` remains present for Start-grant rescheduling and voucher conversion after a Personal Tenant upgrade.
+- No new files or migrations; no production source changes in these last two test-only milestones.
+- Branch comparison: 43 commits ahead, 34 behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`. No synchronization or rebase.
+- Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`. Both protected base branches remain untouched. No PR/release/merge.
+
+### Validation at exact app/test HEAD
+- GitHub Actions for `654cf52ed3b783624d97653e244eb6d4e3c00640`:
+  - Tests run `52935502112`: pending.
+  - MySQL operations run `52935502105`: pending.
+  - Dependency security audit run `52935502195`: in progress.
+- Local PHP/Pest, Node, TypeScript and build execution remains unavailable in this connector-only environment.
+- The prior exact-head security audit on `1ea9764...` succeeded, but it is not a substitute for the current HEAD workflow.
+- No test failure is confirmed; all three exact-head checks are still in progress or pending.
+
+### Next
+1. Poll exact-head workflow IDs `52935502112`, `52935502105`, and `52935502195`; inspect logs on any failure.
+2. Continue mission/XP/backfill and reward concurrency review.
+3. Finish accessibility, responsive/RTL/LTR, reduced-motion and keyboard acceptance; record local WAMP/browser acceptance as pending until it is actually run.
+4. Run project-defined final tests/contracts/type check/build before delivery.
+5. Keep the feature branch isolated; no integration is authorized.
