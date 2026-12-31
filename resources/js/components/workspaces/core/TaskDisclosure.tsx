@@ -164,7 +164,7 @@ export default function TaskDisclosure({
                     </DialogClose>
                     <div
                         className={cn(
-                            'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 lg:p-6',
+                            'lenya-task-workspace-panel__content min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 lg:p-6',
                             contentClassName,
                         )}
                     >
