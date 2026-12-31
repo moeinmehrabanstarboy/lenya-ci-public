@@ -5,9 +5,11 @@ namespace Tests\Feature\LenyaClub;
 use App\Models\AiConversation;
 use App\Models\LenyaClubFlameUsage;
 use App\Models\User;
+use App\Services\LenyaClub\LenyaClubFlameLabQuota;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class LenyaClubFlameLabTest extends TestCase
@@ -54,11 +56,12 @@ class LenyaClubFlameLabTest extends TestCase
     {
         $this->get('/club/flame')->assertRedirect();
     }
+
     public function test_replaying_the_same_flame_reservation_does_not_consume_another_daily_request_or_award_rewards(): void
     {
         $user = User::factory()->create();
         $requestKey = (string) Str::uuid();
-        $quota = app(\App\Services\LenyaClub\LenyaClubFlameLabQuota::class);
+        $quota = app(LenyaClubFlameLabQuota::class);
 
         $first = $quota->reserve($user, $requestKey);
         $replay = $quota->reserve($user, $requestKey);
@@ -84,7 +87,7 @@ class LenyaClubFlameLabTest extends TestCase
             app(\App\Services\LenyaClub\LenyaClubFlameLabQuota::class)
                 ->reserve($user, (string) Str::uuid());
             $this->fail('Disabled users must not reserve daily Flame quota.');
-        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+        } catch (AuthorizationException) {
             $this->assertDatabaseCount('lenya_club_flame_usage', 0);
         }
     }
@@ -117,6 +120,4 @@ class LenyaClubFlameLabTest extends TestCase
 
         $this->assertSame(2, LenyaClubFlameUsage::query()->count());
     }
-
-
 }

@@ -4,10 +4,12 @@ namespace Tests\Feature\LenyaClub;
 
 use App\Models\LenyaClubGameScenario;
 use App\Models\User;
-use App\Services\PlatformMissions\PointsLedgerService;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\LenyaClub\LenyaClubGameService;
+use App\Services\PlatformMissions\PointsLedgerService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class LenyaClubGamesTest extends TestCase
@@ -77,6 +79,7 @@ class LenyaClubGamesTest extends TestCase
         $this->assertSame($expectedXp, (int) $completed->xp_awarded);
         $this->assertSame($expectedXp, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
     }
+
     public function test_multi_step_attempt_retries_wrong_answers_and_uses_immutable_scenario_snapshot(): void
     {
         $user = User::factory()->create();
@@ -176,7 +179,7 @@ class LenyaClubGamesTest extends TestCase
         try {
             $games->submit($user, $wrong, 'forged-answer', 0);
             $this->fail('An answer that is not in the snapshotted option set must be rejected.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertSame(0, (int) $wrong->fresh()->current_step_index);
         }
 
@@ -256,9 +259,7 @@ class LenyaClubGamesTest extends TestCase
 
         $user->forceFill(['disabled_at' => now()])->save();
 
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         $games->submit($user, $attempt, (string) $attempt->scenario->correct_option);
     }
-
-
 }

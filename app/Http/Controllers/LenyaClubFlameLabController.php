@@ -141,5 +141,4 @@ final class LenyaClubFlameLabController extends Controller
             ]);
         }, 3);
     }
-
 }

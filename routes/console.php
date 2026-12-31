@@ -1,8 +1,8 @@
 <?php
 
+use App\Jobs\ProcessCommerceChannelOperation;
 use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
 use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
-use App\Jobs\ProcessCommerceChannelOperation;
 use App\Models\User;
 use App\Notifications\HospitalityCheckoutDueNotification;
 use App\Support\Operations\Decimal;
@@ -776,7 +776,6 @@ Schedule::command('intelligence:prune-events')
 Schedule::command('growth:tracking-prune-events')
     ->dailyAt('03:25')
     ->withoutOverlapping(60);
-
 
 Schedule::command('platform-missions:activate-scheduled-reward-grants --limit=200')
     ->everyMinute()

@@ -5,12 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\LenyaClubPoster;
 use App\Models\LenyaClubPosterTemplate;
 use App\Models\User;
+use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\LenyaClub\LenyaClubPosterRenderer;
 use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
-use App\Services\LenyaClub\LenyaClubExperienceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -108,7 +109,7 @@ final class LenyaClubPosterController extends Controller
         ];
 
         if ($this->contrastRatio($data['foreground_color'], $data['background_color']) < 4.5) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'foreground_color' => 'برای خوانایی متن، کنتراست رنگ متن و زمینه باید حداقل ۴٫۵ باشد.',
             ]);
         }

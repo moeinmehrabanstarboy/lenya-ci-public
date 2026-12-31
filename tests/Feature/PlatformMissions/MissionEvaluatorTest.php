@@ -153,6 +153,7 @@ class MissionEvaluatorTest extends TestCase
         $this->assertSame(0, app(MissionEvaluator::class)->evaluate($user, 'auth.user_registered'));
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
     }
+
     public function test_disabled_account_does_not_receive_automatic_event_mission_rewards(): void
     {
         $user = User::factory()->create();
@@ -175,6 +176,4 @@ class MissionEvaluatorTest extends TestCase
         $this->assertDatabaseCount('user_mission_progress', 0);
         $this->assertDatabaseCount('user_points_ledger', 0);
     }
-
-
 }

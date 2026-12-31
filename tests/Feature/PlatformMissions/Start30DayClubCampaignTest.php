@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\PlatformMissions;
 
+use App\Models\Plan;
 use App\Models\PlatformMission;
 use App\Models\PlatformReward;
-use App\Models\Plan;
 use App\Models\User;
 use App\Models\UserPointsLedger;
 use App\Services\PlatformMissions\MissionEvaluator;
@@ -25,16 +25,14 @@ final class Start30DayClubCampaignTest extends TestCase
 
         $this->assertCount(12, $missions);
         $this->assertSame(1300, (int) $missions->sum('points_reward'));
-        $this->assertTrue($missions->every(fn (PlatformMission $mission): bool =>
-            $mission->mission_type === 'event'
+        $this->assertTrue($missions->every(fn (PlatformMission $mission): bool => $mission->mission_type === 'event'
             && $mission->verification_method === 'automatic'
             && $mission->recurrence === 'once'
             && in_array($mission->event_key, MissionEvaluator::EVENT_KEYS, true)
             && data_get($mission->requirements, 'campaign') === 'start-30d-route-v1'
         ));
 
-        $optional = $missions->filter(fn (PlatformMission $mission): bool =>
-            (bool) data_get($mission->requirements, 'optional')
+        $optional = $missions->filter(fn (PlatformMission $mission): bool => (bool) data_get($mission->requirements, 'optional')
         );
         $this->assertGreaterThanOrEqual(4, $optional->count());
 
@@ -86,7 +84,7 @@ final class Start30DayClubCampaignTest extends TestCase
 
     public function test_campaign_does_not_award_registration_points_to_new_accounts(): void
     {
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
 
         $this->assertDatabaseMissing('platform_missions', [
             'code' => 'start-30d-registration',

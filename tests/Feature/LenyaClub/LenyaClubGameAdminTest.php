@@ -2,13 +2,12 @@
 
 namespace Tests\Feature\LenyaClub;
 
-use App\Models\LenyaClubGameAttempt;
 use App\Models\LenyaClubGameScenario;
 use App\Models\PlatformReward;
 use App\Models\User;
+use App\Services\LenyaClub\LenyaClubGameService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class LenyaClubGameAdminTest extends TestCase
@@ -180,7 +179,7 @@ class LenyaClubGameAdminTest extends TestCase
         $scenario->forceFill(['is_active' => true])->save();
 
         $user = User::factory()->create();
-        $attempt = app(\App\Services\LenyaClub\LenyaClubGameService::class)->start($user, 'inventory');
+        $attempt = app(LenyaClubGameService::class)->start($user, 'inventory');
         $previousScenarioVersion = (int) $scenario->scenario_version;
         $previousRulesetVersion = (int) $scenario->ruleset_version;
         $previousTitle = $attempt->scenario_snapshot['title'];

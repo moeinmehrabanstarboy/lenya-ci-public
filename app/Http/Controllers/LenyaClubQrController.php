@@ -7,9 +7,9 @@ use App\Models\User;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Renderer\Color\Rgb;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\Color\Rgb;
 use BaconQrCode\Renderer\RendererStyle\Fill;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
@@ -153,7 +153,7 @@ final class LenyaClubQrController extends Controller
         $background = $this->rgb($code->background_color);
         $fill = Fill::uniformColor($background, $foreground);
         $style = new RendererStyle((int) $code->image_size, 4, null, null, $fill);
-        $renderer = new ImageRenderer($style, new SvgImageBackEnd());
+        $renderer = new ImageRenderer($style, new SvgImageBackEnd);
         $writer = new Writer($renderer);
 
         return $writer->writeString(

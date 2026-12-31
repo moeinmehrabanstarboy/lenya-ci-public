@@ -6,6 +6,7 @@ use App\Models\PlatformMission;
 use App\Models\PlatformMissionAuditEvent;
 use App\Models\User;
 use App\Models\UserMissionProgress;
+use App\Services\LenyaClub\LenyaClubAchievementService;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -309,7 +310,7 @@ final class MissionEvaluator
                 metadata: ['event_key' => $lockedMission->event_key, 'source_id' => $sourceId],
             );
 
-            app(\App\Services\LenyaClub\LenyaClubAchievementService::class)->sync($lockedUser);
+            app(LenyaClubAchievementService::class)->sync($lockedUser);
 
             PlatformMissionAuditEvent::query()->create([
                 'subject_user_id' => $lockedUser->getKey(),

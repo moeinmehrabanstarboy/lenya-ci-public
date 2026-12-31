@@ -5,6 +5,7 @@ namespace App\Services\LenyaClub;
 use App\Models\LenyaClubGameAttempt;
 use App\Models\LenyaClubGameScenario;
 use App\Models\User;
+use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -64,7 +65,7 @@ final class LenyaClubGameService
         $game = self::GAMES[$gameKey] ?? null;
 
         if (! $game || ! $this->isEnabled($gameKey)) {
-            throw new NotFoundHttpException();
+            throw new NotFoundHttpException;
         }
 
         return $game;
@@ -321,7 +322,7 @@ final class LenyaClubGameService
         }, 3);
 
         if ($completed->status === 'completed' && $completed->is_correct === true) {
-            app(\App\Services\PlatformMissions\PlatformMissionActivityRecorder::class)
+            app(PlatformMissionActivityRecorder::class)
                 ->record($user, 'game', (int) $completed->getKey());
         }
 

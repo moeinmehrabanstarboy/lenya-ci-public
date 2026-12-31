@@ -4,10 +4,11 @@ namespace Tests\Feature\PlatformMissions;
 
 use App\Models\PlatformMission;
 use App\Models\User;
+use App\Services\LenyaClub\CompleteLenyaClubLearningGuide;
 use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use App\Services\PlatformMissions\PointsLedgerService;
-use Illuminate\Support\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -67,7 +68,7 @@ final class PlatformMissionActivityRecorderTest extends TestCase
 
         $completionId = DB::table('lenya_club_learning_guide_completions')->insertGetId([
             'user_id' => $user->getKey(),
-            'guide_version' => \App\Services\LenyaClub\CompleteLenyaClubLearningGuide::VERSION,
+            'guide_version' => CompleteLenyaClubLearningGuide::VERSION,
             'correct_answers' => 3,
             'completed_at' => $completedAt,
             'created_at' => $completedAt,
@@ -124,7 +125,7 @@ final class PlatformMissionActivityRecorderTest extends TestCase
             '2026-12-04 10:00:00',
             '2026-12-09 10:00:00',
         ] as $index => $date) {
-            $this->travelTo(\Illuminate\Support\Carbon::parse($date, 'Asia/Tehran'));
+            $this->travelTo(Carbon::parse($date, 'Asia/Tehran'));
             $qrId = DB::table('lenya_club_qr_codes')->insertGetId([
                 'user_id' => $user->getKey(),
                 'title' => 'کد فعالیت '.($index + 1),

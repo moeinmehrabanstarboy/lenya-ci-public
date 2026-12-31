@@ -9,8 +9,8 @@ use App\Models\RewardRedemption;
 use App\Models\Subscription;
 use App\Models\SubscriptionRewardGrant;
 use App\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 

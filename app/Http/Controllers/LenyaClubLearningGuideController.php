@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Services\LenyaClub\CompleteLenyaClubLearningGuide;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 

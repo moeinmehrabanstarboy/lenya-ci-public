@@ -50,7 +50,7 @@ final class LenyaClubGameAttempt extends Model
 
     protected static function booted(): void
     {
-        static::updating(static function (LenyaClubGameAttempt $attempt): void {
+        self::updating(static function (LenyaClubGameAttempt $attempt): void {
             if ($attempt->isDirty([
                 'scenario_version_snapshot',
                 'ruleset_version_snapshot',
