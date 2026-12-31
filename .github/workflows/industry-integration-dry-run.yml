@@ -729,30 +729,47 @@ jobs:
               /\$app->make\(([^)]+::class)\)/g,
               'fn () => (function () use ($app) { fwrite(STDERR, \'[import-factory] begin $1\'.PHP_EOL); $resolved = $app->make($1); fwrite(STDERR, \'[import-factory] resolved $1\'.PHP_EOL); return $resolved; })()'
             );
-            const defaultFixedAssetFactory = "fn () => (function () use ($app) { fwrite(STDERR, '[import-factory] begin FixedAssetImportAdapter::class'.PHP_EOL); $resolved = $app->make(FixedAssetImportAdapter::class); fwrite(STDERR, '[import-factory] resolved FixedAssetImportAdapter::class'.PHP_EOL); return $resolved; })()";
-            const diagnosticFixedAssetFactory = [
-              'fn () => (function () use ($app) {',
-              "    fwrite(STDERR, '[import-factory] fixed-current-tenant-before'.PHP_EOL);",
-              '    $currentTenant = $app->make(\\App\\Support\\Tenancy\\CurrentTenant::class);',
-              "    fwrite(STDERR, '[import-factory] fixed-current-tenant-after'.PHP_EOL);",
-              "    fwrite(STDERR, '[import-factory] fixed-entitlements-before'.PHP_EOL);",
-              '    $entitlements = $app->make(\\App\\Services\\Subscriptions\\EntitlementService::class);',
-              "    fwrite(STDERR, '[import-factory] fixed-entitlements-after'.PHP_EOL);",
-              "    fwrite(STDERR, '[import-factory] fixed-permissions-before'.PHP_EOL);",
-              '    $permissions = $app->make(\\App\\Support\\Workspaces\\WorkspacePermission::class);',
-              "    fwrite(STDERR, '[import-factory] fixed-permissions-after'.PHP_EOL);",
-              '    $authorization = new \\App\\Support\\Financial\\FinancialAccountAuthorization($currentTenant, $entitlements, $permissions);',
-              "    fwrite(STDERR, '[import-factory] fixed-authorization-created'.PHP_EOL);",
-              '    $fixedAssets = new \\App\\Services\\FixedAssets\\WorkspaceFixedAssetService($currentTenant, $authorization);',
-              "    fwrite(STDERR, '[import-factory] fixed-service-created'.PHP_EOL);",
-              '    return new \\App\\Services\\DataExchange\\FixedAssetImportAdapter($currentTenant, $fixedAssets);',
-              '})()',
-            ].join(' ');
-            binding = binding.replace(defaultFixedAssetFactory, diagnosticFixedAssetFactory);
+
             provider = provider.slice(0, bindingStart) + binding + provider.slice(bindingEnd);
             fs.writeFileSync(providerPath, provider);
             execFileSync('git', ['add', providerPath], { stdio: 'inherit' });
             execFileSync('php', ['-l', providerPath], { stdio: 'inherit' });
+            const fixedAssetAdapterPath = 'app/Services/DataExchange/FixedAssetImportAdapter.php';
+            let fixedAssetAdapter = fs.readFileSync(fixedAssetAdapterPath, 'utf8');
+            const containerImport = 'use Illuminate\\Contracts\\Container\\Container;';
+            const serviceImport = 'use App\\Services\\FixedAssets\\WorkspaceFixedAssetService;';
+            if (!fixedAssetAdapter.includes(containerImport)) {
+              if (!fixedAssetAdapter.includes(serviceImport)) {
+                throw new Error('FixedAssetImportAdapter service import anchor is missing.');
+              }
+              fixedAssetAdapter = fixedAssetAdapter.replace(serviceImport, serviceImport + '\\n' + containerImport);
+            }
+            const constructorDependencies = [
+              '        private readonly CurrentTenant $currentTenant,',
+              '        private readonly WorkspaceFixedAssetService $fixedAssets,',
+            ].join('\\n');
+            const deferredConstructorDependencies = [
+              '        private readonly CurrentTenant $currentTenant,',
+              '        private readonly Container $container,',
+            ].join('\\n');
+            if (fixedAssetAdapter.includes(constructorDependencies)) {
+              fixedAssetAdapter = fixedAssetAdapter.replace(constructorDependencies, deferredConstructorDependencies);
+            } else if (!fixedAssetAdapter.includes(deferredConstructorDependencies)) {
+              throw new Error('FixedAssetImportAdapter constructor dependency anchor is not unique.');
+            }
+            const eagerFixedAssetCreate = '$asset = $this->fixedAssets->create($workspace, $actor, [';
+            if (fixedAssetAdapter.includes(eagerFixedAssetCreate)) {
+              fixedAssetAdapter = fixedAssetAdapter.replace(
+                eagerFixedAssetCreate,
+                '$fixedAssets = $this->container->make(WorkspaceFixedAssetService::class);\\n\\n            $asset = $fixedAssets->create($workspace, $actor, ['
+              );
+            } else if (!fixedAssetAdapter.includes('$fixedAssets = $this->container->make(WorkspaceFixedAssetService::class);')) {
+              throw new Error('FixedAssetImportAdapter deferred create anchor is missing.');
+            }
+            fs.writeFileSync(fixedAssetAdapterPath, fixedAssetAdapter);
+            execFileSync('git', ['add', fixedAssetAdapterPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', fixedAssetAdapterPath], { stdio: 'inherit' });
+            console.log('FixedAssetImportAdapter resolves its domain service only when importing.');
             console.log('DataExchange adapters registered lazily: ' + eagerFactories.length);
           }
 
