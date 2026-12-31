@@ -46,8 +46,9 @@ final class PlatformMissionsController extends Controller
                 ->orWhereJsonContains('target_user_ids', $user->getKey()))
             ->with(['progress' => fn ($query) => $query->where('user_id', $user->getKey())])
             ->orderBy('category')
-            ->orderBy('points_reward')
             ->get()
+            ->sortBy(fn (PlatformMission $mission): int => (int) data_get($mission->requirements, 'sort_order', 999))
+            ->values()
             ->map(fn (PlatformMission $mission) => [
                 'id' => $mission->getKey(),
                 'title' => $mission->title,
@@ -62,6 +63,11 @@ final class PlatformMissionsController extends Controller
                 'evidence_retention_days' => (int) $mission->evidence_retention_days,
                 'requirements' => [
                     'instructions' => data_get($mission->requirements, 'instructions'),
+                    'campaign' => data_get($mission->requirements, 'campaign'),
+                    'optional' => (bool) data_get($mission->requirements, 'optional', false),
+                    'campaign_sort_order' => (int) data_get($mission->requirements, 'sort_order', 999),
+                    'campaign_goal_points' => (int) data_get($mission->requirements, 'required_points', 0),
+                    'campaign_max_points' => (int) data_get($mission->requirements, 'maximum_points', 0),
                     'evidence_title' => data_get($mission->requirements, 'evidence_title', 'مدرک انجام مأموریت'),
                     'evidence_hint' => data_get($mission->requirements, 'evidence_hint'),
                     'evidence_types' => data_get($mission->requirements, 'evidence_types', ['image', 'video', 'document', 'text']),

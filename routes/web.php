@@ -131,6 +131,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::patch('/announcements/{announcement}/read', [AnnouncementInboxController::class, 'markRead'])->whereNumber('announcement')->middleware('throttle:60,1')->name('announcements.read');
     Route::patch('/announcements/read-all', [AnnouncementInboxController::class, 'markAllRead'])->middleware('throttle:10,1')->name('announcements.read-all');
 
+    Route::get('/club/missions', [PlatformMissionsController::class, 'index'])
+        ->middleware('throttle:60,1')
+        ->name('club.missions.index');
     Route::get('/missions', [PlatformMissionsController::class, 'index'])->name('missions.index');
     Route::post('/missions/{mission}/submissions', [PlatformMissionsController::class, 'submit'])
         ->whereNumber('mission')
