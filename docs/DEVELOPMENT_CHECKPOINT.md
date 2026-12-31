@@ -14411,3 +14411,14 @@ NaN
 - Changed files: `app/Ai/Core/Runtime/OllamaChatRuntime.php`, `app/Ai/Core/Orchestration/Orchestrator.php`, `tests/Unit/Ai/OllamaChatRuntimeTest.php`, and this checkpoint.
 - Validation: source transformations checked against exact expected blocks; PHPUnit/CI has not yet run at checkpoint authoring. Next: push the branch commit, inspect exact-head CI, then use the now-safe diagnostic fields on one real Flame request if the issue persists and implement the specific upstream/tool-payload correction.
 - `development` and `main` were not modified; no PR or merge was created.
+
+
+### Qwen tool-parser recovery hardening — 2026-12-31
+
+- Follow-up mitigation on `fix/lenya-flame-runtime-diagnostics-2026-12-31`: when Ollama returns an HTTP 5xx response whose structured error explicitly contains `XML syntax error` for a tool-enabled request, retry exactly once with the tool catalog removed.
+- The retry inserts a system-level safety constraint: it must not claim live Lenya access, previews or completed actions; it may answer only from existing conversation/context, and must state when live data/tools are required.
+- A private internal runtime event marks tool access unavailable. Orchestrator switches off tool execution for that turn; any unexpected tool call after fallback fails closed with `tool_call_budget_exceeded`. No action/provider preview can be executed during degraded mode.
+- Other HTTP errors are not retried. A failed fallback remains an explicit runtime failure. Structured logs retain the initial parser error and mark whether fallback was attempted, without logging prompts or tool schemas.
+- Added unit coverage for the one-time text-only retry and a feature-level fail-closed assertion proving a tool call after fallback cannot execute.
+- Enabled the existing full test workflow for `fix/**` branches so the bug-fix branch is validated by the standard test matrix.
+- This is a narrow recovery for the Qwen/Ollama XML tool-parser failure signature, not proof that the user's specific historical request returned that error. The next real Flame request and exact-head CI determine whether further adaptation is needed.

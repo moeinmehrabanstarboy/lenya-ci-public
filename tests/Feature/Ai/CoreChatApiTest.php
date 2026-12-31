@@ -416,6 +416,44 @@ class CoreChatApiTest extends TestCase
         ]);
     }
 
+    public function test_tool_parser_fallback_disables_all_orchestrated_tool_execution(): void
+    {
+        $runtime = new FakeAiRuntime;
+        $runtime->chunks = [
+            RuntimeChunk::event('runtime.tools_unavailable'),
+            RuntimeChunk::toolCall('workspace.create_report', ['period' => 'month']),
+        ];
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'گزارش ماهانه را آماده کن',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: error', $body);
+        $this->assertStringContainsString('tool_call_budget_exceeded', $body);
+        $this->assertStringNotContainsString('event: action.preview_ready', $body);
+        $this->assertDatabaseHas('ai_requests', [
+            'conversation_id' => $conversation->getKey(),
+            'status' => 'failed',
+            'failure_code' => 'tool_call_budget_exceeded',
+        ]);
+    }
+
     public function test_unregistered_model_tool_call_fails_closed(): void
     {
         $runtime = new FakeAiRuntime;

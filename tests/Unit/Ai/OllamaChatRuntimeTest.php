@@ -68,7 +68,7 @@ class OllamaChatRuntimeTest extends TestCase
 
         Http::fake([
             'http://127.0.0.1:11434/api/chat' => Http::response([
-                'error' => 'XML syntax error while parsing a generated tool call',
+                'error' => 'upstream internal server error',
             ], 500),
         ]);
 
@@ -106,6 +106,55 @@ class OllamaChatRuntimeTest extends TestCase
                     && ! str_contains($serialized, 'PRIVATE_PROMPT_MUST_NOT_APPEAR_IN_LOGS')
                     && ! str_contains($serialized, 'workspace.example.read');
             });
+    }
+
+    public function test_qwen_tool_parser_http_error_retries_once_without_tools_and_marks_tools_unavailable(): void
+    {
+        $requestPayloads = [];
+        $requestCount = 0;
+
+        Http::fake(function (Request $request) use (&$requestPayloads, &$requestCount) {
+            $requestPayloads[] = $request->data();
+            $requestCount++;
+
+            if ($requestCount === 1) {
+                return Http::response([
+                    'error' => 'XML syntax error on line 8: malformed generated function call',
+                ], 500);
+            }
+
+            return Http::response(json_encode([
+                'message' => ['content' => 'پاسخ عمومی آماده است'],
+                'done' => true,
+            ], JSON_UNESCAPED_UNICODE)."\n", 200);
+        });
+
+        $chunks = iterator_to_array(app(OllamaChatRuntime::class)->stream([
+            ['role' => 'system', 'content' => 'Be a safe assistant.'],
+            ['role' => 'user', 'content' => 'Say READY.'],
+        ], [
+            'request_id' => 'tool-parser-fallback-test',
+            'tools' => [[
+                'type' => 'function',
+                'function' => [
+                    'name' => 'workspace.example.read',
+                    'parameters' => ['type' => 'object', 'properties' => []],
+                ],
+            ]],
+        ]), false);
+
+        $this->assertSame(2, $requestCount);
+        $this->assertCount(2, $chunks);
+        $this->assertSame('event', $chunks[0]->type);
+        $this->assertSame('runtime.tools_unavailable', $chunks[0]->eventName);
+        $this->assertSame('پاسخ عمومی آماده است', $chunks[1]->text);
+        $this->assertCount(1, $requestPayloads[0]['tools'] ?? []);
+        $this->assertArrayNotHasKey('tools', $requestPayloads[1]);
+        $this->assertStringContainsString(
+            'Tool access is unavailable for this response',
+            $requestPayloads[1]['messages'][1]['content'] ?? '',
+        );
+        $this->assertSame('Be a safe assistant.', $requestPayloads[1]['messages'][0]['content'] ?? '');
     }
 
     public function test_streamed_body_read_timeout_tracks_the_effective_request_timeout(): void

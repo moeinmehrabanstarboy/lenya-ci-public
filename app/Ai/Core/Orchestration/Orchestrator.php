@@ -152,6 +152,12 @@ class Orchestrator
                 }
 
                 if ($chunk->type === 'event') {
+                    if ($chunk->eventName === 'runtime.tools_unavailable') {
+                        $toolsEnabled = false;
+
+                        continue;
+                    }
+
                     if (in_array($chunk->eventName, ['citation'], true)) {
                         yield $chunk;
                     }

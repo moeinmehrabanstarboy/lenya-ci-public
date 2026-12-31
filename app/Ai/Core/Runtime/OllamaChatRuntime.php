@@ -4,6 +4,7 @@ namespace App\Ai\Core\Runtime;
 
 use GuzzleHttp\Psr7\Exception\TimeoutException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -64,18 +65,22 @@ class OllamaChatRuntime implements LocalModelRuntime
             'payload_bytes' => is_string($encodedPayload) ? strlen($encodedPayload) : null,
         ];
 
+        $sendStreamRequest = fn (array $requestPayload): Response => Http::acceptJson()
+            ->connectTimeout((int) config('ai.runtime.connect_timeout', 3))
+            ->timeout($requestTimeout)
+            ->withOptions([
+                'stream' => true,
+                'allow_redirects' => false,
+                // Guzzle's streamed-body idle timeout defaults to 60 seconds.
+                // Align it with the request deadline so slow local model prompt evaluation can finish.
+                'read_timeout' => $requestTimeout,
+            ])
+            ->post($baseUrl.'/api/chat', $requestPayload);
+
+        $toolFallbackUsed = false;
+
         try {
-            $response = Http::acceptJson()
-                ->connectTimeout((int) config('ai.runtime.connect_timeout', 3))
-                ->timeout($requestTimeout)
-                ->withOptions([
-                    'stream' => true,
-                    'allow_redirects' => false,
-                    // Guzzle's streamed-body idle timeout defaults to 60 seconds.
-                    // Align it with the request deadline so slow local model prompt evaluation can finish.
-                    'read_timeout' => $requestTimeout,
-                ])
-                ->post($baseUrl.'/api/chat', $payload);
+            $response = $sendStreamRequest($payload);
         } catch (ConnectionException $exception) {
             Log::warning('ai.runtime.connection_failed', $diagnostics + [
                 'exception' => $exception::class,
@@ -85,15 +90,55 @@ class OllamaChatRuntime implements LocalModelRuntime
             throw new RuntimeUnavailableException('runtime_unavailable');
         }
 
-        if (! $response->successful()) {
-            $remoteError = $response->json('error');
-            $remoteError = is_string($remoteError)
-                ? mb_substr(trim((string) preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $remoteError)), 0, 500, 'UTF-8')
-                : null;
-
-            Log::warning('ai.runtime.http_error', $diagnostics + [
+        // Ollama's Qwen tool-call parser can reject malformed generated XML before
+        // it opens the stream. Retry once without tools so ordinary chat remains
+        // available; Orchestrator is told to keep all tool execution disabled.
+        if ($this->isToolParserFailure($response, $payload)) {
+            $remoteError = $this->safeRemoteError($response);
+            Log::notice('ai.runtime.tool_parser_fallback', $diagnostics + [
                 'http_status' => $response->status(),
                 'remote_error' => $remoteError,
+            ]);
+
+            $fallbackPayload = $payload;
+            unset($fallbackPayload['tools']);
+            $fallbackInstruction = [
+                'role' => 'system',
+                'content' => 'Tool access is unavailable for this response. Do not claim to have accessed live Lenya records, looked up current application data, prepared previews, changed settings, or executed actions. Answer only from the user-provided conversation and supplied context. If the request requires tools or live application data, clearly state that you cannot complete that part now. Never invent records or imply an action was performed.',
+            ];
+            $messages = $fallbackPayload['messages'];
+            $insertAt = isset($messages[0]) && ($messages[0]['role'] ?? null) === 'system' ? 1 : 0;
+            array_splice($messages, $insertAt, 0, [$fallbackInstruction]);
+            $fallbackPayload['messages'] = $messages;
+
+            $fallbackEncodedPayload = json_encode(
+                $fallbackPayload,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+            );
+            $diagnostics = array_merge($diagnostics, [
+                'tool_fallback_attempted' => true,
+                'tool_fallback_reason' => 'ollama_xml_tool_parser_error',
+                'tool_count' => 0,
+                'payload_bytes' => is_string($fallbackEncodedPayload) ? strlen($fallbackEncodedPayload) : null,
+            ]);
+
+            try {
+                $response = $sendStreamRequest($fallbackPayload);
+                $toolFallbackUsed = $response->successful();
+            } catch (ConnectionException $exception) {
+                Log::warning('ai.runtime.fallback_connection_failed', $diagnostics + [
+                    'exception' => $exception::class,
+                    'duration_ms' => (int) round((hrtime(true) - $requestStartedAt) / 1_000_000),
+                ]);
+
+                throw new RuntimeUnavailableException('runtime_unavailable');
+            }
+        }
+
+        if (! $response->successful()) {
+            Log::warning('ai.runtime.http_error', $diagnostics + [
+                'http_status' => $response->status(),
+                'remote_error' => $this->safeRemoteError($response),
                 'response_bytes' => strlen($response->body()),
                 'duration_ms' => (int) round((hrtime(true) - $requestStartedAt) / 1_000_000),
             ]);
@@ -101,6 +146,10 @@ class OllamaChatRuntime implements LocalModelRuntime
             throw new RuntimeUnavailableException(
                 $response->status() === 404 ? 'runtime_model_unavailable' : 'runtime_unavailable',
             );
+        }
+
+        if ($toolFallbackUsed) {
+            yield RuntimeChunk::event('runtime.tools_unavailable');
         }
 
         $body = $response->toPsrResponse()->getBody();
@@ -170,13 +219,44 @@ class OllamaChatRuntime implements LocalModelRuntime
         throw new RuntimeUnavailableException('runtime_stream_interrupted');
     }
 
+    private function isToolParserFailure(Response $response, array $payload): bool
+    {
+        if ($response->status() < 500 || ! is_array($payload['tools'] ?? null) || $payload['tools'] === []) {
+            return false;
+        }
+
+        $error = $response->json('error');
+
+        return is_string($error) && preg_match('/xml syntax error/i', $error) === 1;
+    }
+
+    private function safeRemoteError(Response $response): ?string
+    {
+        $error = $response->json('error');
+
+        if (! is_string($error)) {
+            return null;
+        }
+
+        return mb_substr(
+            trim((string) preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $error)),
+            0,
+            500,
+            'UTF-8',
+        );
+    }
+
     /** @return iterable<RuntimeChunk> */
     private function parsePayload(array $payload, array $diagnostics = []): iterable
     {
         if (isset($payload['error'])) {
-            $remoteError = $payload['error'];
-            $remoteError = is_string($remoteError)
-                ? mb_substr(trim((string) preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $remoteError)), 0, 500, 'UTF-8')
+            $remoteError = is_string($payload['error'])
+                ? mb_substr(
+                    trim((string) preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $payload['error'])),
+                    0,
+                    500,
+                    'UTF-8',
+                )
                 : null;
 
             Log::warning('ai.runtime.generation_error', $diagnostics + [
