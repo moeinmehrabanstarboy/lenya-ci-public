@@ -14430,3 +14430,9 @@ NaN
 - Added message/prompt and tool-schema byte counts (not contents) to diagnostics to distinguish large orchestration payloads from transport failures.
 - Hardened system-message insertion in the text-only parser fallback for unexpected message shapes.
 - Updated the diagnostic unit assertion to verify safe categories, byte counters, and absence of prompt/tool values in logs.
+
+
+### Live model validation configuration — 2026-12-31
+
+- Extended `.github/workflows/ai-live-validation.yml` to run on `fix/**` and use the actual local target model `qwen3.5:4b` (including pull/tag verification), rather than the older Qwen3 instruct model.
+- This workflow runs real Ollama Persian-response and structured-tool-call integration tests. It does not execute any business action; the test tool is only parsed and asserted.
