@@ -1561,54 +1561,6 @@ jobs:
 
           mergeEvolvedIndustryWorkflowMethods();
 
-          function mergeDisabledBranchMembershipGuards() {
-            const path = 'app/Services/Workspaces/ManageBranchMembers.php';
-            let source = fs.readFileSync(path, 'utf8');
-
-            const addAnchor = "            if (! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {";
-            source = mutatePhpMethod(
-              source,
-              'add',
-              addAnchor,
-              (method) => method.replace(
-                addAnchor,
-                "            if ($member->disabled_at !== null) {\n                throw ValidationException::withMessages(['user_id' => 'A disabled account cannot receive active branch membership.']);\n            }\n\n" + addAnchor
-              ),
-              'disabled target account validation in add'
-            );
-
-            const updateAnchor = "            if ($status === 'active'\n                && ($member->disabled_at !== null";
-            source = mutatePhpMethod(
-              source,
-              'update',
-              updateAnchor,
-              (method) => method.replace(
-                updateAnchor,
-                "            if ($status === 'active' && $member->disabled_at !== null) {\n                throw ValidationException::withMessages(['status' => 'A disabled account cannot receive active branch membership.']);\n            }\n\n" + updateAnchor
-              ),
-              'disabled target account validation in update'
-            );
-
-            const transferAnchor = "            if ($member->disabled_at !== null\n                || ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {";
-            source = mutatePhpMethod(
-              source,
-              'transfer',
-              transferAnchor,
-              (method) => method.replace(
-                transferAnchor,
-                "            if ($member->disabled_at !== null) {\n                throw ValidationException::withMessages(['member' => 'A disabled account cannot receive active branch membership.']);\n            }\n\n" + transferAnchor
-              ),
-              'disabled target account validation in transfer'
-            );
-
-            fs.writeFileSync(path, source);
-            execFileSync('git', ['add', path], { stdio: 'inherit' });
-            execFileSync('php', ['-l', path], { stdio: 'inherit' });
-            console.log('Disabled branch-member accounts return field-scoped validation errors in add, reactivate and transfer.');
-          }
-
-          mergeDisabledBranchMembershipGuards();
-
           function mergeProcurementDecisionRetries() {
             const path = 'app/Services/Procurement/WorkspaceProcurementService.php';
             let target = fs.readFileSync(path, 'utf8');
@@ -2032,6 +1984,16 @@ jobs:
             exit 1
           }
           printf '%s\\n' "$lint_output"
+      - name: Preserve current development bootstrap and locale middleware
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          git show "$DEV_SHA:bootstrap/app.php" > bootstrap/app.php
+          php -l bootstrap/app.php
+          git add bootstrap/app.php
+
       - name: Install PHP and frontend dependencies
         run: |
           set -euo pipefail
@@ -2237,6 +2199,7 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
           php artisan migrate --force
+          php artisan test
           php artisan migrate:rollback --step=2 --force
           php artisan migrate --force
 
