@@ -96,7 +96,7 @@ final class MultiActionPreviewOrchestrationTest extends TestCase
         $clientRequestId = (string) Str::uuid();
         $url = '/api/ai/v1/conversations/'.$conversation->getKey().'/messages';
         $payload = [
-            'content' => 'دو عملیات مستقل را آماده کن.',
+            'content' => 'ایجاد یک شعبه و یک تأمین‌کننده جدید را آماده کن.',
             'client_request_id' => $clientRequestId,
         ];
 
