@@ -14452,3 +14452,12 @@ NaN
 - Added a contract assertion for the fixed-height class precedence.
 - The exact-head CI for `b5ce0b831bc375f9c59763808eac9bcf80093401` was newly queued: tests run `53047701236` pending, MySQL run `53047701315` pending, security run `53047701252` in progress. No pass/fail result was available at this note.
 - Continue to treat local browser validation as outstanding. `main` and `development` remain unchanged; no merge or PR.
+
+
+### Contract alignment and JSX syntax correction — 2026-12-31
+
+- Corrected the launcher class merge in `TaskDisclosure.tsx` so caller layout utilities are merged before the enforced fixed-height launcher classes; removed an accidental duplicate comma from the JSX expression.
+- Updated `task-disclosure.test.mjs` to assert the new inline `OrganizationSection` contract instead of the removed card/accordion attributes.
+- No new application behavior beyond the already recorded launcher sizing and inline form-section hierarchy.
+- Latest branch head before this correction: `cc460bdc322de0cce4f056e2cafb227419329d8e`. The `b5ce0b8` workflow set was cancelled/superseded when the branch advanced; it is not a validation result for this final source.
+- Next exact-head CI must validate the corrected JSX and focused frontend contracts. Local build/browser checks remain outstanding.

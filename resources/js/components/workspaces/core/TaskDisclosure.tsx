@@ -64,7 +64,6 @@ export default function TaskDisclosure({
                     className,
                     'group relative h-28 w-full min-w-0 self-start overflow-hidden rounded-2xl border border-border/70 bg-card/85 p-0 text-card-foreground shadow-sm transition-[border-color,box-shadow,transform,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/25 hover:bg-card hover:shadow-lg focus-within:border-primary/35 motion-reduce:transform-none motion-reduce:transition-none',
                     open && 'border-primary/35 shadow-md',
-                    ,
                 )}
             >
                 <div className="flex h-full min-w-0 items-stretch">

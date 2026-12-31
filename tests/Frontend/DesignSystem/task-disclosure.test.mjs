@@ -90,8 +90,9 @@ void test('form errors continue to open the focused workspace and native forms r
     assert.match(financialAccountsPage, /<form[\s\S]*onSubmit=\{submit\}/);
 });
 
-void test('onboarding organization sections stay inside their parent form instead of being portalled into dialogs', () => {
-    assert.match(organizationSection, /disableAutoCollapse/);
-    assert.doesNotMatch(organizationSection, /forceCollapsible/);
-    assert.match(organizationSection, /data-initial-open=\{defaultOpen \? 'true' : undefined\}/);
+void test('onboarding organization sections remain inline inside the parent form', () => {
+    assert.match(organizationSection, /<section/);
+    assert.match(organizationSection, /data-form-section="inline"/);
+    assert.doesNotMatch(organizationSection, /<Card|Dialog|TaskDisclosure|forceCollapsible/);
+    assert.match(organizationSection, /border-b border-border\/60/);
 });
