@@ -13981,3 +13981,16 @@ NaN
 - Combined commit statuses returned no status contexts. No local WAMP build, TypeScript check, or frontend contract run has been executed by the remote editing session.
 - The latest checkpoint update does not change application code. \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\` and is untouched.
 - Local test handoff: pull \`origin/development\` with fast-forward only, run \`npm ci\`, then \`npm run test:frontend:contracts\`, \`npm run types:check\`, and \`npm run build\`. No database migrations or PHP dependencies changed in this task.
+
+
+## Dashboard Mesh Gradient — visible layer correction (2026-12-31)
+
+- User reported that the dashboard background was visually unchanged after syncing the previous Mesh Gradient implementation.
+- Rechecked the actual DOM mount and imported stylesheet. Root cause: the gradient layer was placed at `z-index: -1`, which made the decorative child too easy to be obscured by the dashboard shell and its stacking contexts. The shader fallback also existed only while the lazy shader was pending, so it disappeared after the module resolved even if the canvas did not produce visible output.
+- Corrected the layer to `z-index: 0` inside the isolated dashboard root and placed direct dashboard content at `z-index: 1`; pointer events remain disabled. Increased the light/dark CSS fallback visibility and reduced the all-over wash.
+- The CSS fallback now remains mounted under the shader at all times. Added an error boundary and paused shader mounting for reduced motion / hidden tabs. Reduced motion keeps the static CSS background visible.
+- Added regression assertions for persistent fallback rendering and explicit content/background stacking.
+- Changed files: `resources/css/liquid-glass-dashboard.css`, `resources/js/components/dashboard/mesh-gradient-background.tsx`, `tests/Frontend/Dashboard/mesh-gradient-background.test.mjs`, and this checkpoint.
+- Validation: source-level regression tests added; browser rendering still requires verification on the local WAMP environment. Previous exact-code CI confirms package install, Security Audit and Scanner Browser succeeded; dashboard navigation had two unrelated legacy assertion failures.
+- Base HEAD: `ca39280f866488af78d72854f4d30008777d67a0`; only `development` is targeted. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: run the focused mesh test and production build in CI / local WAMP; visually confirm the light and dark dashboard backdrop.

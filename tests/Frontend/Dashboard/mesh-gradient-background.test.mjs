@@ -63,3 +63,23 @@ void test('the installed shader version is pinned and consistent in the npm lock
         ),
     );
 });
+
+
+void test('the mesh gradient has a visible fallback before and after the shader loads', () => {
+    assert.match(component, /<div className="dashboard-mesh-gradient__fallback" \/>/);
+    assert.match(component, /<Suspense fallback=\{null\}>/);
+    assert.match(component, /ShaderErrorBoundary/);
+});
+
+void test('the mesh layer is above the dashboard canvas but below all dashboard content', () => {
+    assert.match(
+        styles,
+        /\.dashboard-experience > \.dashboard-mesh-gradient\s*\{[\s\S]*?z-index:\s*0;/,
+    );
+    assert.match(
+        styles,
+        /\.dashboard-experience > :not\(\.dashboard-mesh-gradient\)\s*\{[\s\S]*?z-index:\s*1;/,
+    );
+    assert.match(styles, /\.dashboard-mesh-gradient__fallback\s*\{[\s\S]*?radial-gradient/);
+    assert.match(styles, /pointer-events:\s*none/);
+});

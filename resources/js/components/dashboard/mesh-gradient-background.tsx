@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 
 const MeshGradient = lazy(async () => {
     const shaderModule = await import('@paper-design/shaders-react');
@@ -24,10 +24,26 @@ const DARK_COLORS: string[] = [
 
 type DashboardTheme = 'light' | 'dark';
 
+class ShaderErrorBoundary extends Component<
+    { children: ReactNode },
+    { hasError: boolean }
+> {
+    state = { hasError: false };
+
+    static getDerivedStateFromError() {
+        return { hasError: true };
+    }
+
+    render() {
+        return this.state.hasError ? null : this.props.children;
+    }
+}
+
 export default function DashboardMeshGradient() {
     const [mounted, setMounted] = useState(false);
     const [theme, setTheme] = useState<DashboardTheme>('light');
     const [reducedMotion, setReducedMotion] = useState(false);
+    const [pageVisible, setPageVisible] = useState(true);
 
     useEffect(() => {
         const motionPreference = window.matchMedia(
@@ -41,6 +57,7 @@ export default function DashboardMeshGradient() {
                     : 'light',
             );
             setReducedMotion(motionPreference.matches);
+            setPageVisible(document.visibilityState === 'visible');
         };
 
         syncEnvironment();
@@ -51,17 +68,17 @@ export default function DashboardMeshGradient() {
             attributeFilter: ['class'],
         });
         motionPreference.addEventListener('change', syncEnvironment);
+        document.addEventListener('visibilitychange', syncEnvironment);
         setMounted(true);
 
         return () => {
             themeObserver.disconnect();
             motionPreference.removeEventListener('change', syncEnvironment);
+            document.removeEventListener('visibilitychange', syncEnvironment);
         };
     }, []);
 
-    const fallback = (
-        <div className="dashboard-mesh-gradient__fallback" />
-    );
+    const shouldRenderShader = mounted && !reducedMotion && pageVisible;
 
     return (
         <div
@@ -69,28 +86,29 @@ export default function DashboardMeshGradient() {
             data-theme={theme}
             aria-hidden="true"
         >
-            {mounted ? (
-                <Suspense fallback={fallback}>
-                    <MeshGradient
-                        colors={theme === 'dark' ? DARK_COLORS : LIGHT_COLORS}
-                        distortion={0.38}
-                        grainMixer={0.035}
-                        grainOverlay={0.025}
-                        maxPixelCount={1_800_000}
-                        minPixelRatio={1}
-                        scale={1.12}
-                        speed={reducedMotion ? 0 : 0.16}
-                        swirl={0.12}
-                        style={{
-                            display: 'block',
-                            width: '100%',
-                            height: '100%',
-                        }}
-                    />
-                </Suspense>
-            ) : (
-                fallback
-            )}
+            <div className="dashboard-mesh-gradient__fallback" />
+            {shouldRenderShader ? (
+                <ShaderErrorBoundary>
+                    <Suspense fallback={null}>
+                        <MeshGradient
+                            colors={theme === 'dark' ? DARK_COLORS : LIGHT_COLORS}
+                            distortion={0.38}
+                            grainMixer={0.02}
+                            grainOverlay={0.025}
+                            maxPixelCount={1_500_000}
+                            minPixelRatio={1}
+                            scale={1.12}
+                            speed={0.16}
+                            swirl={0.12}
+                            style={{
+                                display: 'block',
+                                width: '100%',
+                                height: '100%',
+                            }}
+                        />
+                    </Suspense>
+                </ShaderErrorBoundary>
+            ) : null}
             <span className="dashboard-mesh-gradient__wash" />
         </div>
     );
