@@ -13630,3 +13630,15 @@ NaN
 - Commits: `9d289f1577dada85885c51ddc96a129ad3f113a1`, `f533b292821c6465e13d8a311258d09dfaf422a8`.
 - Current CI for `f533b292...`: tests run `52868532669` pending (no result); security audit `52868532717` in progress (no result). Local tests/build/migrations not run because no local checkout/runtime is mounted.
 - Full details and remaining milestones: `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md`.
+
+
+## Lenya Club complete experience — campaign and verified guide checkpoint (2026-12-31)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; application HEAD before checkpoint commit: `e12e0090188258090fb25447c273a6fc5908bc4e`; based on `origin/development` `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- Branch comparison: 12 commits ahead, 0 behind. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no changes to `main` or `development`.
+- Added Personal Tenant-only Start grant lifecycle, scheduled/voucher activation, immutable snapshots, expiry, and explicit user voucher activation.
+- Added `start-30d-route-v1` campaign with 12 missions (1300 maximum Platform Mission Points, 1000 redemption goal), server-verified QR/Poster/game/feedback/business-profile/module/day events, interactive guide, Club campaign progress UI and verified email/profile legacy backfill.
+- Added docs `docs/product/lenya-club-complete-experience.md` and detailed checkpoint `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md`.
+- Last implementation commits include `5da5a36daac4e2ef0a272d73bcd304a1ab683779`, `a0d6a5d53caf0f69c620dd63b697cd908e433647`, `e6976b51ed9433f548231428c7a95783112b94f2`, and `e12e0090188258090fb25447c273a6fc5908bc4e`.
+- Exact-head CI at `e12e0090...`: tests run `52870237246` pending; MySQL run `52870237247` in progress; dependency audit `52870237226` in progress. No local test/build/migration was run.
+- Next: poll actual CI conclusions, then implement versioned/resumable multi-step game attempts. Do not merge or publish.
