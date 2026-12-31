@@ -1571,7 +1571,7 @@ jobs:
               addAnchor,
               (method) => method.replace(
                 addAnchor,
-                "            if ($member->disabled_at !== null) {\n                throw new AuthorizationException('A disabled account cannot receive active branch membership.');\n            }\n\n" + addAnchor
+                "            if ($member->disabled_at !== null) {\n                throw ValidationException::withMessages(['user_id' => 'A disabled account cannot receive active branch membership.']);\n            }\n\n" + addAnchor
               ),
               'disabled target account validation in add'
             );
@@ -1583,7 +1583,7 @@ jobs:
               updateAnchor,
               (method) => method.replace(
                 updateAnchor,
-                "            if ($status === 'active' && $member->disabled_at !== null) {\n                throw new AuthorizationException('A disabled account cannot receive active branch membership.');\n            }\n\n" + updateAnchor
+                "            if ($status === 'active' && $member->disabled_at !== null) {\n                throw ValidationException::withMessages(['status' => 'A disabled account cannot receive active branch membership.']);\n            }\n\n" + updateAnchor
               ),
               'disabled target account validation in update'
             );
@@ -1595,7 +1595,7 @@ jobs:
               transferAnchor,
               (method) => method.replace(
                 transferAnchor,
-                "            if ($member->disabled_at !== null) {\n                throw new AuthorizationException('A disabled account cannot receive active branch membership.');\n            }\n\n" + transferAnchor
+                "            if ($member->disabled_at !== null) {\n                throw ValidationException::withMessages(['member' => 'A disabled account cannot receive active branch membership.']);\n            }\n\n" + transferAnchor
               ),
               'disabled target account validation in transfer'
             );
