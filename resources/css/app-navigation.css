@@ -2422,3 +2422,56 @@
         transform: none;
     }
 }
+
+
+/* Fixed dual-navbar shell. The outer header is clear; only the two inner
+   surfaces carry Liquid Glass. A measured spacer preserves document flow. */
+.lenya-app-nav {
+    position: fixed !important;
+    inset-block-start: 0;
+    inset-inline-start: var(--lenya-workspace-sidebar-width, 17.5rem);
+    inset-inline-end: 0;
+    z-index: 40;
+    width: auto;
+    padding-block-start: 0.7rem;
+    border: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+}
+
+.lenya-app-nav::before,
+.lenya-app-nav::after {
+    display: none !important;
+    content: none !important;
+}
+
+.lenya-app-nav-spacer {
+    display: block;
+    width: 100%;
+    min-height: 10rem;
+    pointer-events: none;
+}
+
+.lenya-app-nav > .lenya-app-nav-main {
+    margin: 0 auto;
+}
+
+@media (max-width: 1279px) {
+    .lenya-app-nav {
+        inset-inline-start: 0;
+        padding-block-start: 0.5rem;
+    }
+
+    .lenya-app-nav-spacer {
+        min-height: 9.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-nav-spacer {
+        scroll-behavior: auto;
+    }
+}
