@@ -5,7 +5,8 @@
 **Work branch:** `feature/lenya-assistant-recovery-experience`  
 **Base branch:** `development`  
 **Base SHA:** `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`  
-**Current HEAD before checkpoint update:** `7f5c05f24ebb026680cab2f6818bfb791eae5073`
+**Implementation HEAD:** `7f5c05f24ebb026680cab2f6818bfb791eae5073`  
+**Checkpoint-only commit:** `f0a82c08061afdc8504480072074fa09284a923d`
 
 ## Reported issue
 
@@ -46,14 +47,16 @@ Flame's floating chat returned the generic Persian `runtime_unavailable` message
 
 ## Test and CI status
 
-- Regression tests have been authored; **they have not been run** in this session.
-- No local repository checkout was available. A clone attempt failed because this execution environment could not resolve `github.com`.
-- GitHub Actions workflow-run lookup for the current implementation HEAD returned no runs, and combined commit status returned no status checks. This is not a passing CI result.
+- Regression tests are authored; no local test run was possible because this environment could not resolve `github.com` for a checkout.
+- On implementation HEAD `7f5c05f`, GitHub Actions run `53050419200` (`security-audit`) completed successfully.
+- GitHub Actions run `53050419188` (`tests`) was pending at last check.
+- GitHub Actions run `53050419161` (`operations-mysql`) was in progress at last check.
+- These are not yet complete CI sign-off; fetch the latest run status before claiming test completion.
 - Owner's WAMP browser flow has not yet been re-tested.
 
 ## Remaining
 
-1. Run targeted PHP runtime and core-chat tests, frontend contract tests, formatting, type checking and build.
+1. Re-check the three GitHub Actions runs above and repair any concrete regression on this branch.
 2. On the owner's WAMP browser, send a normal text prompt. Inspect `ai.runtime.http_failed`, `ai.runtime.request_rejected`, `ai.runtime.tools_disabled_for_turn` or `ai.runtime.connection_failed` if the request still fails.
 3. Verify that general chat can answer after a tool-schema rejection, while tool-backed requests honestly report unavailable tools.
 4. Verify text, voice-message and live-voice modes, responsive layout, keyboard focus and retry behavior.
