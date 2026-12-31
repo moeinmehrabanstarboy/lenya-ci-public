@@ -14114,3 +14114,17 @@ NaN
 - No local WAMP/browser visual inspection was available from this GitHub editing session. Visual acceptance across the full viewport, scrolling, light/dark appearance and mobile viewport still needs owner-side verification after syncing `development`.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not modified. No branch merge, PR merge, rebase, or release was performed.
 - Next: collect the exact-head SQLite/frontend/build, MySQL and UX131 outcomes; fix only failures caused by this change; then verify the dashboard visually in the local WAMP environment.
+
+
+## Dashboard mesh — remove dashboard-only main backdrop (2026-12-31)
+
+- Branch: `development`; follow-up commit: `9035b7e61770c53163a3a5046059e83963bba979`, parent `581d6a4bfc7b74ab59fe54d5aadba710c5c09bea`.
+- A final style audit found that the global `.lenya-app-content` rule still paints two radial background images even after the shell-level mesh was mounted. This could leave the constrained main content visually different from the surrounding navigation/sidebar area.
+- Added a dashboard-only override that keeps `.lenya-app-content` transparent and clears only its `background-image`; non-dashboard routes retain their existing ambient surface. The rule applies only when `data-dashboard-background='true'` is set by the exact `/dashboard` route with the background enabled.
+- Added a focused regression assertion for `background-image: none`. Existing checks still cover shell route gating, fixed viewport placement, stacking, reduced-motion behavior, fallback, admin preview isolation, and pinned shader packages.
+- Exact-head formatter workflow `52993065106`: success; no formatter commit was required. Exact-head dependency security audit `52993065093`: success.
+- Exact-head MySQL 8.4 workflow `52993065032`: in progress at the initial migration/container setup stage. Exact-head UX131 workflow `52993065067`: in progress while installing browser dependencies / preparing the 131-page Axe run. Exact-head main tests workflow `52993065078`: pending in the Actions queue with no job results yet. Do not report these as passed.
+- The older full quality run `52992431753` targets the pre-follow-up implementation SHA `6828ad3832fdd0f016633e6feacf37f3f2df08ed`; it was still in its SQLite suite at last inspection and is not evidence for this final commit.
+- Local WAMP visual inspection is not available from this remote GitHub session. Owner-side verification is still required for full viewport, page scrolling, light/dark and mobile layout.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`; it remains untouched. No merge, PR merge, rebase, or release was performed.
+- Next: collect the exact-head SQLite/frontend/build, MySQL 8.4 and UX131 results; fix only regressions attributable to this background change, then verify in local WAMP.
