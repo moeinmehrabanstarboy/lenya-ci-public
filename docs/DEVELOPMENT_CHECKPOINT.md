@@ -13619,3 +13619,14 @@ NaN
 - The prior Club baseline is already integrated in development. Do not recreate its XP ledger, levels, badge catalog, game endpoints, Flame Lab, QR/poster tools, Platform Missions, Points Ledger, reward redemption, or admin surfaces.
 - The dedicated checkpoint records the current audit, confirmed gaps, exact branch/commit state, test evidence, and the next implementation task.
 - This branch is isolated; no PR has been created and no branch has been merged.
+
+
+## Lenya Club complete experience — reward lifecycle update (2026-12-30)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; application head before this checkpoint: `f533b292821c6465e13d8a311258d09dfaf422a8`; base remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- No writes to `main` or `development`; main observed at `0339f608ea3055254128e7008210a1311838a14d`.
+- Implemented Personal Tenant-only reward lifecycle with active/scheduled/voucher statuses, immutable duration/entitlement/quota snapshots, explicit voucher activation, due-grant scheduler and expiry based on effective dates.
+- Added activation endpoint/UI, additive migration `2026_12_30_160000_extend_subscription_reward_grant_lifecycle.php`, and focused regression tests.
+- Commits: `9d289f1577dada85885c51ddc96a129ad3f113a1`, `f533b292821c6465e13d8a311258d09dfaf422a8`.
+- Current CI for `f533b292...`: tests run `52868532669` pending (no result); security audit `52868532717` in progress (no result). Local tests/build/migrations not run because no local checkout/runtime is mounted.
+- Full details and remaining milestones: `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md`.
