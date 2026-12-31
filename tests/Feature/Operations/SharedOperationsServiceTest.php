@@ -28,6 +28,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -408,6 +409,70 @@ class SharedOperationsServiceTest extends TestCase
             ]);
         }
 
+        // The development candidate still exposes the immutable movement-allocation
+        // read model. Seed that legacy bridge only when its schema is present; the
+        // feature schema is event-ledger based and is populated by the service above.
+        if (Schema::hasTable('operations_inventory_movement_traceability')) {
+            foreach ($traceFixtures as $traceFixture) {
+                $movementId = DB::table('operations_inventory_movements')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $traceProduct)
+                    ->where('warehouse_id', $traceFixture['warehouse_id'])
+                    ->where('idempotency_key', $traceFixture['idempotency_key'])
+                    ->value('id');
+
+                $identifierHash = hash('sha256', $traceFixture['lot_code']);
+                $unitId = DB::table('operations_inventory_traceability_units')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('product_id', $traceProduct)
+                    ->where('kind', 'lot')
+                    ->where('identifier_hash', $identifierHash)
+                    ->value('id');
+
+                if ($unitId === null) {
+                    $unitId = DB::table('operations_inventory_traceability_units')->insertGetId([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'product_id' => $traceProduct,
+                        'kind' => 'lot',
+                        'identifier' => $traceFixture['lot_code'],
+                        'identifier_hash' => $identifierHash,
+                        'lot_code' => $traceFixture['lot_code'],
+                        'expiry_ai' => null,
+                        'production_ai' => null,
+                        'packaging_ai' => null,
+                        'best_before_ai' => null,
+                        'sell_by_ai' => null,
+                        'created_by' => $owner->getKey(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                $allocationExists = DB::table('operations_inventory_movement_traceability')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('movement_id', $movementId)
+                    ->where('traceability_unit_id', $unitId)
+                    ->exists();
+
+                if (! $allocationExists) {
+                    DB::table('operations_inventory_movement_traceability')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'product_id' => $traceProduct,
+                        'movement_id' => $movementId,
+                        'traceability_unit_id' => $unitId,
+                        'quantity' => $traceFixture['quantity'],
+                        'created_by' => $owner->getKey(),
+                        'created_at' => now(),
+                    ]);
+                }
+            }
+        }
+
         $manualReservation = app(SharedOperationsService::class)->reserveManualInventory(
             $workspace->getKey(),
             $manager,
@@ -469,15 +534,29 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame(3, $page['records']['movements']->total());
         $this->assertSame(1, $page['records']['manualReservations']->total(), 'The manually created reservation in the assigned branch must appear in the inventory read model.');
         $this->assertSame($warehouseA, (int) $page['records']['manualReservations']->items()[0]->warehouse_id);
-        $this->assertSame(1, $page['records']['traceabilityBalances']->total(), 'Only the traceability balance from the assigned branch may be visible.');
-        $visibleTrace = $page['records']['traceabilityBalances']->items()[0];
-        $this->assertSame('LOT-VISIBLE-A', $visibleTrace->lot_code);
-        $this->assertSame($warehouseA, (int) $visibleTrace->warehouse_id);
-        $this->assertNotSame($warehouseC, (int) $visibleTrace->warehouse_id);
-        $this->assertSame(
-            ['LOT-VISIBLE-A'],
-            $page['records']['traceabilityBalances']->getCollection()->pluck('lot_code')->all(),
-        );
+        if (array_key_exists('traceabilityBalances', $page['records'])) {
+            $traceabilityRows = $page['records']['traceabilityBalances'];
+            $this->assertSame(1, $traceabilityRows->total(), 'Only the traceability balance from the assigned branch may be visible.');
+            $visibleTrace = $traceabilityRows->items()[0];
+            $this->assertSame('LOT-VISIBLE-A', $visibleTrace->lot_code);
+            $this->assertSame($warehouseA, (int) $visibleTrace->warehouse_id);
+            $this->assertNotSame($warehouseC, (int) $visibleTrace->warehouse_id);
+            $this->assertSame(
+                ['LOT-VISIBLE-A'],
+                $traceabilityRows->getCollection()->pluck('lot_code')->all(),
+            );
+        } else {
+            $traceabilityUnits = $page['records']['traceabilityUnits'];
+            $this->assertSame(1, $traceabilityUnits->total(), 'Only the traceability unit from the assigned branch may be visible.');
+            $visibleTrace = $traceabilityUnits->items()[0];
+            $this->assertSame('LOT-VISIBLE-A', $visibleTrace->lot_number);
+            $this->assertSame($warehouseA, (int) $visibleTrace->warehouse_id);
+            $this->assertFalse(
+                $traceabilityUnits->getCollection()->contains(
+                    static fn (object $unit): bool => (int) $unit->warehouse_id === $warehouseC,
+                ),
+            );
+        }
         $this->assertSame(0, $page['records']['accounts']->count());
         $this->assertSame(0, $page['records']['parties']->total());
 
