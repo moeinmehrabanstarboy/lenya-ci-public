@@ -89,7 +89,7 @@ void test('Card forwards explicit launcher metadata to nested form cards', () =>
 });
 
 void test('focused workspace stays mounted across close and open while remaining hidden from layout when closed', () => {
-    assert.match(disclosure, /<DialogContent\s+forceMount/);
+    assert.match(disclosure, /<DialogContent\s+dir=\{direction\}\s+forceMount/);
     assert.match(disclosure, /data-\[state=closed\]:hidden/);
     assert.match(dialog, /forceMount=\{forceMount\}/);
     assert.match(dialog, /overlayClassName\?: string/);
