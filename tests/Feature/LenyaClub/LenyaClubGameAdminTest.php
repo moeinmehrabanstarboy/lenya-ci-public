@@ -259,7 +259,7 @@ class LenyaClubGameAdminTest extends TestCase
             'is_active' => false,
         ]);
         $this->assertSame($preservedSteps, $scenario->fresh()->steps);
-        $this->assertSame($previousTitle, app(\App\Services\LenyaClub\LenyaClubGameService::class)
+        $this->assertSame($previousTitle, app(LenyaClubGameService::class)
             ->presentAttempt($attempt->fresh('scenario'))['scenario']['title']);
     }
 

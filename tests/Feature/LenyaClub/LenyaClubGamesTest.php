@@ -196,7 +196,7 @@ class LenyaClubGamesTest extends TestCase
         try {
             $games->submit($user, $firstStep, 'protect', 0);
             $this->fail('A stale step request with a different answer must be rejected.');
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->assertArrayHasKey('answer', $exception->errors());
         }
         $this->assertSame(1, (int) $firstStep->current_step_index);
