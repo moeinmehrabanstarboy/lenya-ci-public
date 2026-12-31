@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 const read = (path) => readFileSync(resolve(process.cwd(), path), 'utf8');
 const dashboard = read('resources/js/pages/dashboard.tsx');
 const appShell = read('resources/js/components/app-shell.tsx');
+const middleware = read('app/Http/Middleware/HandleInertiaRequests.php');
 const component = read(
     'resources/js/components/dashboard/mesh-gradient-background.tsx',
 );
@@ -43,23 +44,23 @@ void test('the same persisted mesh is shared by every authenticated header-layou
 void test('the viewport layer spans the screen and stays behind the full app shell', () => {
     assert.match(
         styles,
-        /\.lenya-app-shell\[data-dashboard-background='true'\]\s*\{[\s\S]*?isolation:\s*isolate;[\s\S]*?background:\s*transparent;/,
+        /\.lenya-app-shell\[data-app-background='true'\]\s*\{[\s\S]*?isolation:\s*isolate;[\s\S]*?background:\s*transparent;/,
     );
     assert.match(
         styles,
-        /\.lenya-app-shell\[data-dashboard-background='true'\] > \.dashboard-mesh-gradient\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?z-index:\s*0;[\s\S]*?inset:\s*0;/,
+        /\.lenya-app-shell\[data-app-background='true'\] > \.dashboard-mesh-gradient\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?z-index:\s*0;[\s\S]*?inset:\s*0;/,
     );
     assert.match(
         styles,
-        /\.lenya-app-shell\[data-dashboard-background='true'\] \.lenya-workspace-shell\s*\{[\s\S]*?z-index:\s*1;/,
+        /\.lenya-app-shell\[data-app-background='true'\] \.lenya-workspace-shell\s*\{[\s\S]*?z-index:\s*1;/,
     );
     assert.match(
         styles,
-        /\.lenya-app-shell\[data-dashboard-background='true'\] \.lenya-workspace-main\s*\{[\s\S]*?background-color:\s*transparent;/,
+        /\.lenya-app-shell\[data-app-background='true'\] \.lenya-workspace-main\s*\{[\s\S]*?background-color:\s*transparent;/,
     );
     assert.match(
         styles,
-        /\.lenya-app-shell\[data-dashboard-background='true'\] \.lenya-app-content\s*\{[\s\S]*?background-color:\s*transparent;[\s\S]*?background-image:\s*none;/,
+        /\.lenya-app-shell\[data-app-background='true'\] \.lenya-app-content\s*\{[\s\S]*?background-color:\s*transparent;[\s\S]*?background-image:\s*none;/,
     );
     assert.match(
         styles,
