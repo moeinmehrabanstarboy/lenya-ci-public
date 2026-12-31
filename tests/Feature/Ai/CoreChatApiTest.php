@@ -1657,4 +1657,54 @@ class CoreChatApiTest extends TestCase
         ]);
     }
 
+
+    public function test_general_capability_question_does_not_send_unrelated_tool_definitions(): void
+    {
+        $runtime = new class implements LocalModelRuntime {
+            /** @var array<int, int> */
+            public array $toolCounts = [];
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $tools = is_array($options['tools'] ?? null) ? $options['tools'] : [];
+                $this->toolCounts[] = count($tools);
+
+                yield RuntimeChunk::text('می‌توانم درباره امکانات لنیا راهنمایی بدهم و در حوزه‌های مجاز به خواندن گزارش‌ها و آماده‌سازی پیش‌نمایش‌ها کمک کنم.');
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready'];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $toolProvider = new FakeAiToolProvider;
+        $this->app->instance($toolProvider::class, $toolProvider);
+        $this->app->tag($toolProvider::class, 'lenya.ai.tool-providers');
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'چه کارهایی می‌توانی انجام بدهی؟',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: message.completed', $body);
+        $this->assertSame([0], $runtime->toolCounts);
+    }
+
 }
