@@ -391,6 +391,7 @@
 @media (prefers-reduced-motion: reduce) {
     [data-slot='persian-date-calendar-overlay'],
     [data-slot='persian-date-calendar'],
+    [data-slot='persian-date-calendar'] *,
     .personal-finance-calendar-glass *,
     .uac-card * {
         scroll-behavior: auto !important;
