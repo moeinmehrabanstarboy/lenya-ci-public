@@ -14054,3 +14054,13 @@ NaN
 - Dashboard Paper Mesh now mounts in AppShell as a fixed viewport background under the full dashboard chrome; focused mesh contracts were updated for shell-level placement. Browser/WAMP visuals, TypeScript and production build remain unverified.
 - Next: collect exact-head MySQL, SQLite/quality, security and format results; fix verified failures; confirm rollback/reapply, frontend contracts, TS and Vite build; then owner-side WAMP visual acceptance.
 - Latest main observed unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No merge, rebase, PR or release.
+
+
+## Dashboard styling regression recovery — 2026-12-31
+
+- User reported a white/un-styled authenticated page after the full-viewport background integration.
+- Reverted the new AppShell shader mount, global shell transparency overrides, and dashboard-specific main width/padding overrides. Restored the standard AppShell and AppContent rendering, with the shader mounted only inside the dashboard page as before.
+- Updated the focused mesh contract to verify the restored page-scoped behavior and that AppShell no longer imports or mounts the mesh.
+- This is a conservative recovery: full-screen background coverage is temporarily deferred until it can be implemented and validated without affecting the app shell.
+- Tests/build/browser visual verification have not yet completed for this recovery commit; check exact-head CI before further UI work.
+- Last verified branch heads before recovery: `development` `631ef0822410a58575d2638a6c7f8ce359606ddc`, `main` `0339f608ea3055254128e7008210a1311838a14d` (untouched).
