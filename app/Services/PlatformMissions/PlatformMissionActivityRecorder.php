@@ -46,7 +46,12 @@ final class PlatformMissionActivityRecorder
                 return null;
             }
 
-            $this->storeActivityDay($lockedUser, $sourceType, $sourceId);
+            $occurredAt = $this->sourceOccurredAt($lockedUser, $sourceType, $sourceId);
+            if ($occurredAt === null) {
+                return null;
+            }
+
+            $this->storeActivityDay($lockedUser, $sourceType, $sourceId, $occurredAt);
 
             return ['user' => $lockedUser, 'events' => $eventKeys];
         }, 3);
@@ -80,13 +85,24 @@ final class PlatformMissionActivityRecorder
             $activity = DB::table('user_activity_events')
                 ->where('source_audit_event_id', $sourceAuditEventId)
                 ->where('user_id', $lockedUser->getKey())
-                ->first(['event_key']);
+                ->first(['event_key', 'activity_date', 'occurred_at']);
 
             if (! $activity || ! $this->isAllowedModuleActivity((string) $activity->event_key)) {
                 return null;
             }
 
-            $this->storeActivityDay($lockedUser, 'module', $sourceAuditEventId);
+            $occurredAt = $this->parseOccurredAt($activity->occurred_at);
+            if ($occurredAt === null || blank($activity->activity_date)) {
+                return null;
+            }
+
+            $this->storeActivityDay(
+                $lockedUser,
+                'module',
+                $sourceAuditEventId,
+                $occurredAt,
+                (string) $activity->activity_date,
+            );
 
             return $lockedUser;
         }, 3);
@@ -167,25 +183,94 @@ final class PlatformMissionActivityRecorder
         };
     }
 
-    private function storeActivityDay(User $user, string $sourceType, int $sourceId): void
+    private function sourceOccurredAt(User $user, string $sourceType, int $sourceId): ?Carbon
     {
+        if ($sourceId < 1) {
+            return null;
+        }
+
+        $occurredAt = match ($sourceType) {
+            'qr' => Schema::hasTable('lenya_club_qr_codes')
+                ? DB::table('lenya_club_qr_codes')->where('id', $sourceId)->where('user_id', $user->getKey())->value('created_at')
+                : null,
+            'poster' => Schema::hasTable('lenya_club_posters')
+                ? DB::table('lenya_club_posters')->where('id', $sourceId)->where('user_id', $user->getKey())->value('created_at')
+                : null,
+            'feedback' => Schema::hasTable('platform_product_feedback')
+                ? DB::table('platform_product_feedback')->where('id', $sourceId)->where('user_id', $user->getKey())->value('submitted_at')
+                : null,
+            'guide' => Schema::hasTable('lenya_club_learning_guide_completions')
+                ? DB::table('lenya_club_learning_guide_completions')->where('id', $sourceId)->where('user_id', $user->getKey())->value('completed_at')
+                : null,
+            'business_profile' => Schema::hasTable('workspaces')
+                ? DB::table('workspaces')->where('id', $sourceId)->value('created_at')
+                : null,
+            'game' => $this->successfulGameOccurredAt($user, $sourceId),
+            default => null,
+        };
+
+        return $this->parseOccurredAt($occurredAt);
+    }
+
+    private function successfulGameOccurredAt(User $user, int $attemptId): ?string
+    {
+        if (! Schema::hasTable('lenya_club_game_attempts')) {
+            return null;
+        }
+
+        $attempt = DB::table('lenya_club_game_attempts')
+            ->where('id', $attemptId)
+            ->where('user_id', $user->getKey())
+            ->where('status', 'completed')
+            ->where('is_correct', true)
+            ->first(['completed_at', 'started_at']);
+
+        return $attempt?->completed_at ?: $attempt?->started_at;
+    }
+
+    private function parseOccurredAt(mixed $value): ?Carbon
+    {
+        if (! is_string($value) && ! $value instanceof \DateTimeInterface) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value, 'UTC')->utc();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function storeActivityDay(
+        User $user,
+        string $sourceType,
+        int $sourceId,
+        Carbon $occurredAt,
+        ?string $activityDate = null,
+    ): void {
         if (! Schema::hasTable('platform_mission_activity_days')) {
             return;
         }
 
         $timezone = (string) ($user->activity_timezone ?: config('platform_missions.timezone', 'Asia/Tehran'));
         try {
-            $now = Carbon::now($timezone);
+            $date = $activityDate ?: $occurredAt->copy()->setTimezone($timezone)->toDateString();
+            $instant = $occurredAt->copy()->utc();
         } catch (\Throwable) {
-            $now = Carbon::now('Asia/Tehran');
+            try {
+                $date = $activityDate ?: $occurredAt->copy()->setTimezone('Asia/Tehran')->toDateString();
+                $instant = $occurredAt->copy()->utc();
+            } catch (\Throwable) {
+                return;
+            }
         }
 
         DB::table('platform_mission_activity_days')->insertOrIgnore([
             'user_id' => $user->getKey(),
             'source_type' => $sourceType,
             'source_id' => $sourceId,
-            'activity_date' => $now->toDateString(),
-            'occurred_at' => $now->copy()->utc(),
+            'activity_date' => $date,
+            'occurred_at' => $instant,
             'created_at' => now(),
             'updated_at' => now(),
         ]);

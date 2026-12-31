@@ -6,6 +6,7 @@ use App\Models\PlatformMission;
 use App\Models\User;
 use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use App\Services\PlatformMissions\PointsLedgerService;
+use Illuminate\Support\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -52,6 +53,44 @@ final class PlatformMissionActivityRecorderTest extends TestCase
         $this->assertSame(100, app(PointsLedgerService::class)->balance($owner));
         $this->assertDatabaseCount('user_mission_progress', 1);
         $this->assertDatabaseCount('user_points_ledger', 1);
+        $this->assertDatabaseCount('platform_mission_activity_days', 1);
+    }
+
+    public function test_replaying_a_legacy_guide_completion_preserves_its_original_activity_date(): void
+    {
+        $user = User::factory()->create(['activity_timezone' => 'Asia/Tehran']);
+        $completedAt = Carbon::parse('2026-12-01 10:00:00', 'Asia/Tehran');
+
+        $completionId = DB::table('lenya_club_learning_guide_completions')->insertGetId([
+            'user_id' => $user->getKey(),
+            'guide_version' => \App\Services\LenyaClub\CompleteLenyaClubLearningGuide::VERSION,
+            'correct_answers' => 3,
+            'completed_at' => $completedAt,
+            'created_at' => $completedAt,
+            'updated_at' => $completedAt,
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-12-09 12:00:00', 'Asia/Tehran'));
+        $recorder = app(PlatformMissionActivityRecorder::class);
+
+        $this->assertTrue($recorder->record($user, 'guide', $completionId));
+        $this->assertTrue($recorder->record($user, 'guide', $completionId));
+
+        $activity = DB::table('platform_mission_activity_days')
+            ->where('user_id', $user->getKey())
+            ->where('source_type', 'guide')
+            ->where('source_id', $completionId)
+            ->first();
+
+        $this->assertNotNull($activity);
+        $this->assertSame('2026-12-01', $activity->activity_date);
+        $this->assertSame($completedAt->utc()->timestamp, Carbon::parse($activity->occurred_at, 'UTC')->timestamp);
+        $this->assertDatabaseMissing('platform_mission_activity_days', [
+            'user_id' => $user->getKey(),
+            'source_type' => 'guide',
+            'source_id' => $completionId,
+            'activity_date' => '2026-12-09',
+        ]);
         $this->assertDatabaseCount('platform_mission_activity_days', 1);
     }
 
