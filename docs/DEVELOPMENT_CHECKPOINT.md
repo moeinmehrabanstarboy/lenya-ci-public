@@ -13966,3 +13966,18 @@ NaN
 - No local WAMP build or test run was performed in this GitHub editing session. After pulling, run \`npm ci\`, \`npm run test:frontend:contracts\`, \`npm run types:check\`, and \`npm run build\` on the local machine.
 - \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\`; it was not modified.
 - Next: inspect exact-commit CI results, fix only confirmed regressions on \`development\`, and then sync the local WAMP checkout for visual testing.
+
+
+## Dashboard Paper Mesh Gradient — exact-code CI follow-up (2026-12-31)
+
+- Exact code commit remains \`1dc81babe2b0473856c17e112a01ea69997a4c0c\`; checkpoint head before this note: \`98342c7225892c389747a0c7b3db8d8efc9e48d3\`.
+- Dependency installation using the updated lockfile completed successfully in the exact-code pinned-dashboard workflow and the UX131 browser workflow.
+- Exact-code frontend formatting workflow \`52944608361\`: **success**.
+- Exact-code security audit \`52944608420\`: **success**.
+- Growth Agent waiting UX \`52944608469\`: **success**; WAMP AI setup validation \`52944608463\`: **success**.
+- Pinned dashboard navigation workflow \`52944608497\`: **failure**, with two existing contract assertions failing in \`dashboard-localization.test.mjs\` and Feature Discovery async pin/copy busy-state coverage. These are outside this change's modified file set; the production build step was skipped after the contract step failed. Do not describe this workflow as passed.
+- Main tests workflow \`52944608411\`: **in progress** at the full SQLite PHPUnit suite; its frontend dependency install, TypeScript, full frontend contracts and build steps have not yet completed.
+- MySQL \`52944608394\`, scanner browser \`52944608396\`, workspace browser \`52944608384\`, Settings browser \`52944608522\`, UX131 \`52944608604\`, and Growth validation \`52944608414\` were still in progress at last poll.
+- Combined commit statuses returned no status contexts. No local WAMP build, TypeScript check, or frontend contract run has been executed by the remote editing session.
+- The latest checkpoint update does not change application code. \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\` and is untouched.
+- Local test handoff: pull \`origin/development\` with fast-forward only, run \`npm ci\`, then \`npm run test:frontend:contracts\`, \`npm run types:check\`, and \`npm run build\`. No database migrations or PHP dependencies changed in this task.
