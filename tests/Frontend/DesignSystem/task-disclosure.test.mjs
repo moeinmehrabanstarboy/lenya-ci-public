@@ -137,9 +137,8 @@ void test('workspace forms use one scroll surface and compact aligned controls',
 });
 void test('workspace controls use consistent compact dimensions and single-column field rhythm', () => {
     assert.match(taskCard, /lenya-task-workspace-panel__legacy-content/);
-    assert.match(workspacePanelCss, /\.lenya-task-workspace-panel__legacy-content[\s\S]*display: grid/);
-    assert.match(workspacePanelCss, /align-content: start/);
-    assert.match(workspacePanelCss, /gap: 0\.9rem/);
+    assert.match(workspacePanelCss, /\.lenya-task-workspace-panel__legacy-content[\s\S]*min-width: 0/);
+    assert.match(workspacePanelCss, /padding-inline: 0 !important/);
     assert.match(workspacePanelCss, /min-height: 2\.5rem !important/);
     assert.match(workspacePanelCss, /height: 2\.5rem !important/);
     assert.match(workspacePanelCss, /min-height: 5\.25rem !important/);
