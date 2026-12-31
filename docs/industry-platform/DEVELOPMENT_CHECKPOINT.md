@@ -3652,3 +3652,12 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Last observed refs before this repair: feature `db5e56aaccdebb52bd8224ad2a1f7040db3044c1`, development `021df961579f29c3eaf1c9b566e9632f2dd379ff`, main `0339f608ea3055254128e7008210a1311838a14d`. The feature/development histories are still diverged (2,347 ahead / 7,632 behind at that observation). Main remains untouched. No merge, rebase or force-push has occurred.
 - Owner explicitly authorized this integration attempt. The guarded workflow is the only permitted integration route; it validates a candidate against the current development SHA and refuses to push if either tested ref advances.
 - Remaining after this repair: exact-head candidate tests, Operations/MySQL suite, MySQL 8.4 migration rollback/reapply, frontend contracts/build and security audit. WAMP/browser and manufacturer evidence acceptance remain owner-side gates.
+
+
+## Procurement CSV formatting follow-up — 2026-12-31
+
+- Exact-head Industry validation on code commit `6f555e1db764940d4c2e049ec1421f7823b52a6a`: focused Industry SQLite tests passed; static quality failed because the newly touched procurement controller had two fully-qualified CarbonImmutable calls that Pint requires to use an import. MySQL 8.4-focused tests/migration lifecycle remained in progress at observation.
+- Corrected the controller by importing `Carbon\\CarbonImmutable` and using the short class name; preserved the Decimal fixed-scale CSV normalization. Correction commit: `943f78dde82541e4d83d99bf890e316a6fb87946`.
+- The earlier integration dry run on documentation commit `982b1bfdfad99770eb86dfcc87a501c706b0c696` was superseded/cancelled by this correction before its push step. No candidate merge was pushed.
+- Latest observed refs: feature `943f78dde82541e4d83d99bf890e316a6fb87946`, development `72f4f5a7128399b387593a34221ca8d63e6fa0fe`, main `0339f608ea3055254128e7008210a1311838a14d`. Main remains untouched. Revalidate exact head and current development SHA before integration; do not bypass the guarded candidate workflow.
+- Outstanding gates: rerun static format, Operations/Procurement/Data Exchange/Branch tests, full SQLite suite, MySQL 8.4 suite and migration rollback/reapply, Industry validation, frontend contracts/build and Security Audit on the corrected tree. WAMP/browser RTL/accessibility and manufacturer evidence remain owner-side acceptance items.
