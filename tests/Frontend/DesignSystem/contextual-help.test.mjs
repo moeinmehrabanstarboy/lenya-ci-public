@@ -2024,11 +2024,11 @@ void test('every contextual tour step resolves to a real page element', () => {
 void test('announcements inbox exposes dedicated contextual guide targets', () => {
     assert.match(
         announcementInboxPage,
-        /data-lenya-tour-target="announcements-overview"/,
+        /(?:data-lenya-tour-target|dataTourTarget)="announcements-overview"/,
     );
     assert.match(
         announcementInboxPage,
-        /data-lenya-tour-target="announcements-inbox"/,
+        /(?:data-lenya-tour-target|dataTourTarget)="announcements-inbox"/,
     );
     assert.equal(
         (localeMessages.match(/'contextualHelp\.announcements\.title':/g) ?? [])
@@ -3534,8 +3534,6 @@ void test('contextual help resolves Workspace vertical routes to published guide
 });
 
 void test('branch pages expose targets for contextual workspace spotlights', () => {
-    assert.match(
-        branchIndexPage,
     assert.match(branchIndexPage, /dataTourTarget="workspace-overview"/);
     assert.match(branchIndexPage, /data-lenya-tour-target="workspace-actions"/);
     assert.match(
@@ -3545,7 +3543,7 @@ void test('branch pages expose targets for contextual workspace spotlights', () 
 
     assert.match(
         branchMembersPage,
-        /<header[^>]*data-lenya-tour-target="workspace-overview"/,
+        /dataTourTarget="workspace-overview"/,
     );
     assert.match(
         branchMembersPage,
