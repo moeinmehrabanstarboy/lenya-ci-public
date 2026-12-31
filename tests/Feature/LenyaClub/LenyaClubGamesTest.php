@@ -148,10 +148,12 @@ class LenyaClubGamesTest extends TestCase
             $this->assertSame(0, (int) $wrong->fresh()->current_step_index);
         }
 
+        $this->assertSame($attempt->getKey(), $games->activeAttempt($user, 'financial')?->getKey());
+
         $firstStep = $games->submit($user, $wrong, '120');
         $this->assertSame('in_progress', $firstStep->status);
         $this->assertSame(1, (int) $firstStep->current_step_index);
-        $this->assertSame(1, (int) data_get($firstStep->step_feedback, 'stepIndex'));
+        $this->assertSame(0, (int) data_get($firstStep->step_feedback, 'stepIndex'));
         $this->assertSame(0, (int) $firstStep->xp_awarded);
         $this->assertSame(0, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
 

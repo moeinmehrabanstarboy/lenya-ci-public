@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (path) =>
+    readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
+
+void test('game attempts preserve scenario and ruleset snapshots at start', () => {
+    const service = read('app/Services/LenyaClub/LenyaClubGameService.php');
+    const migration = read(
+        'database/migrations/2026_12_30_163000_version_lenya_club_game_attempts.php',
+    );
+    const model = read('app/Models/LenyaClubGameAttempt.php');
+
+    assert.ok(service.includes("'scenario_version_snapshot'"));
+    assert.ok(service.includes("'ruleset_version_snapshot'"));
+    assert.ok(service.includes("'scenario_snapshot' => $snapshot"));
+    assert.ok(service.includes("'scenarioVersion' =>"));
+    assert.ok(service.includes("'rulesetVersion' =>"));
+    assert.ok(model.includes("'scenario_snapshot' => 'array'"));
+    assert.ok(migration.includes('scenario_snapshot'));
+    assert.ok(migration.includes('scenario_version_snapshot'));
+    assert.ok(migration.includes('ruleset_version_snapshot'));
+});
+
+void test('multi-step game attempts retain wrong answers, resume and award only on final success', () => {
+    const service = read('app/Services/LenyaClub/LenyaClubGameService.php');
+    const page = read('resources/js/pages/club/games/attempt.tsx');
+    const model = read('app/Models/LenyaClubGameAttempt.php');
+
+    assert.ok(service.includes("'step_responses' => $responses"));
+    assert.ok(service.includes("'current_step_index' => $nextStepIndex"));
+    assert.ok(service.includes("if (! $isCorrect)"));
+    assert.ok(service.includes("if ($isFinalStep)"));
+    assert.ok(service.includes("->record($user, 'game'"));
+    assert.ok(model.includes("'step_feedback' => 'array'"));
+    assert.ok(page.includes('stepFeedback.correct'));
+    assert.ok(page.includes('می‌توانی همین مرحله را دوباره امتحان کنی'));
+    assert.ok(page.includes('aria-valuenow={'));
+    assert.ok(page.includes('motion-reduce:transition-none'));
+});
+
+void test('admin scenario edits increment versions and expose validated multi-step JSON without changing old attempts', () => {
+    const admin = read(
+        'app/Http/Controllers/Growth/LenyaClubAdminController.php',
+    );
+    const page = read('resources/js/pages/admin/growth/club/index.tsx');
+    const scenarios = read('app/Models/LenyaClubGameScenario.php');
+
+    assert.ok(admin.includes("'scenario_version' => $previousScenarioVersion +"));
+    assert.ok(admin.includes("'ruleset_version' => $previousRulesetVersion +"));
+    assert.ok(admin.includes('private function validateScenarioSteps'));
+    assert.ok(admin.includes("'steps' => ['nullable', 'string', 'max:60000', 'json']"));
+    assert.ok(page.includes('مراحل چندگانه (JSON Array'));
+    assert.ok(page.includes('نسخه {scenario.scenarioVersion}'));
+    assert.ok(!page.includes('disabled={hasAttempts}'));
+    assert.ok(scenarios.includes("'steps' => 'array'"));
+});
