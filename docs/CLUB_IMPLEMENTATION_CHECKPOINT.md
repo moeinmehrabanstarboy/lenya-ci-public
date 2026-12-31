@@ -632,3 +632,39 @@ Files changed include:
 2. Inspect all exact failing job logs and fix confirmed issues only.
 3. Complete manual browser/accessibility checks and reward/mission concurrency review.
 4. Keep the branch isolated; no integration is authorized.
+
+## 21. Update — 2026-12-31 — Disabled-account scheduler queue starvation fix
+
+### Delivered
+- Application/test HEAD: `a575129e5c21cd7579d77682eaabb936184caaa3`.
+- `ActivateScheduledPlatformRewardGrants` now filters out grants whose owner account is disabled in the candidate query, before applying the bounded `--limit`.
+- The service-level check remains as defense in depth. Due grants belonging to disabled users remain scheduled and are eligible again after the account is re-enabled.
+- Added a two-user regression with `--limit=1`: the older disabled user's overdue grant must not occupy the queue slot or starve a later active user's grant; after re-enabling the first user, that grant activates in the next batch.
+- Latest test commit also covers due-grant resumption for a disabled user, expiry auditing/idempotency, scheduled activation idempotency, points remaining unchanged, and Personal Tenant base-plan preservation.
+- Preserved concurrent commit `81bf61b0da9abcdc91e0287196dc14d928c53194`: aligned multi-step game tests, updated active campaign quota assertions and campaign seed state in tests, corrected disabled-admin HTTP expectations, normalized a financial decimal assertion, and repaired the Carbon/AuthorizationException imports. No change from that commit was reverted.
+
+### Exact-head validation for `a575129e5c21cd7579d77682eaabb936184caaa3`
+- Dependency vulnerability audit: run `52942191786`, **success**.
+- MySQL 8.4: run `52942190635`; migrations and PHP dependency installation succeeded; the full Laravel suite is currently running. Rollback/reapply remains pending.
+- Tests/quality: run `52942192139`, pending; no job has started at the last poll.
+- Previous HEAD `0f1323225ff29b9fd110299df5c36af9fa6ba83a`: security audit `52941638883` succeeded; MySQL run `52941638874` completed migrations and latest migration rollback/reapply successfully but was cancelled during the full Laravel suite when the branch advanced; SQLite full PHPUnit suite `52941638896` is still running. These are not exact-head results for `a575129...`.
+- No local PHP, Node, TypeScript or frontend build ran in this connector session.
+
+### Files changed in latest code commit `a575129...`
+- `app/Console/Commands/ActivateScheduledPlatformRewardGrants.php`
+- `tests/Feature/PlatformMissions/RewardRedemptionServiceTest.php`
+
+### Git and governance
+- Working branch: `feature/lenya-club-complete-experience`.
+- Latest code/test SHA: `a575129e5c21cd7579d77682eaabb936184caaa3`.
+- Feature comparison: `71` ahead / `179` behind the read-only `development` branch.
+- Read-only `development`: `85232b00b27f2f0c0ce1d33640f80582ddea91a7`.
+- Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- The branches are diverged; no synchronization/rebase/merge was performed. Neither protected base branch was written. No PR or release.
+
+### Next actions
+1. Obtain exact-head SQLite quality and MySQL full-suite/rollback results for `a575129...`; inspect logs for any failures.
+2. Correct only confirmed failures and rerun workflows on the resulting code HEAD.
+3. Complete remaining reward/backfill boundary coverage, admin audit acceptance and RTL/mobile/keyboard/screen-reader/reduced-motion browser checks.
+4. Record WAMP acceptance only after the user-side executable environment actually runs it.
+5. Keep this branch isolated until separately authorized.

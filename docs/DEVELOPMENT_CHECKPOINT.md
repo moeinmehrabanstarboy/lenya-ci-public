@@ -13771,3 +13771,13 @@ NaN
 - Exact-head Tests run `52941215985` pending; security audit `52941216007` queued; no exact-head MySQL workflow yet. Earlier MySQL run `52941103838` for the prior test commit was cancelled when the branch advanced. No local PHP/Node/TypeScript/build was executed.
 - Feature is `67` ahead / `179` behind read-only `development` `85232b00b27f2f0c0ce1d33640f80582ddea91a7`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was changed. No PR/merge/rebase/cherry-pick/release.
 - Next: resolve exact-head CI and run MySQL 8.4 suite/rollback verification, then finish responsive/accessibility acceptance.
+
+## Lenya Club — reward scheduler queue fairness (2026-12-31)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; latest app/test HEAD `a575129e5c21cd7579d77682eaabb936184caaa3`.
+- Scheduled-grant candidate selection now excludes disabled users before applying `--limit`, preventing overdue disabled grants from repeatedly occupying the bounded scheduler batch. Service-level disabled-account rejection remains in place; the grant can resume after the user is re-enabled.
+- Added two-user, `--limit=1` regression coverage proving an older disabled grant cannot starve an active user's due grant; the disabled user's grant activates later without a second point debit.
+- Preserved adjacent commit `81bf61b...` which aligned the campaign/game/reward test fixtures and fixed Carbon/AuthorizationException imports.
+- Exact-head security audit `52942191786` succeeded. MySQL run `52942190635`: dependencies and migrations succeeded; full Laravel suite in progress, rollback/reapply pending. Tests run `52942192139` pending. Prior HEAD `0f132...` MySQL migrations and rollback/reapply succeeded, but full suite was cancelled when the branch advanced; its SQLite full suite remains in progress. No local test/build executed.
+- Feature is `71` ahead / `179` behind read-only `development` `85232b00b27f2f0c0ce1d33640f80582ddea91a7`; read-only `main` is `0339f608ea3055254128e7008210a1311838a14d`. No branch synchronization or integration occurred.
+- Next: finish exact-head CI, resolve only actual failures, complete manual accessibility/browser acceptance, keep branch isolated.
