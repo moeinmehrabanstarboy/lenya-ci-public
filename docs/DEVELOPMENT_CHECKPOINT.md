@@ -14236,3 +14236,12 @@ NaN
 - No merge, rebase, reset, or branch synchronization was attempted. Keep the styling work isolated until its review and an explicit integration decision.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - Exact source/test validation was dispatched for the water-bubble refinement: tests run 53022205858 pending, MySQL run 53022205816 in progress, security audit run 53022205811 in progress at checkpoint time.
+
+## Simple CSS Glass sidebar refinement — 2026-12-31
+
+- Removed all bubble-shaped elliptical reflections and all sidebar pseudo-element overlays, including dark-mode and accessibility-only pseudo rules.
+- Replaced the outer sidebar shell with the user's supplied CSS Glass values: `rgba(255, 255, 255, 0.17)`, `16px` radius, `0 4px 30px rgba(0, 0, 0, 0.1)` shadow, `blur(0px)`, and a solid white 1px border.
+- Applied the same outer surface treatment in light and dark themes. Navigation items, active state, route behavior, permissions, collapse behavior and mobile navigation remain unchanged.
+- Updated the focused frontend contract to verify the exact requested CSS values and guard against reintroducing sidebar pseudo-element/bubble overlays.
+- Validation: exact-head CI is dispatched after these edits; local WAMP visual confirmation remains outstanding.
+- Active branch: `feature/lenya-transparent-liquid-glass-sidebar`. At the start of this refinement `development` was `72f4f5a7128399b387593a34221ca8d63e6fa0fe`; the feature branch had diverged from development. No rebase, merge, PR or reset was performed. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
