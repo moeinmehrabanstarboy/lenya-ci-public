@@ -76,6 +76,7 @@ final class Start30DayCampaignBackfillTest extends TestCase
         $this->assertSame(70, $points->balance($legacyWorkspaceOwner));
         $this->assertDatabaseCount('user_mission_progress', 3);
         $this->assertDatabaseCount('user_points_ledger', 3);
+    }
 
     public function test_backfill_restores_owned_club_and_product_evidence_with_original_activity_dates(): void
     {
