@@ -1044,10 +1044,15 @@ void it(
                         .analyze();
                     pageRecord.axe.desktop_rtl_light = axeSummary(desktopAxe);
 
-                    await page.evaluate(() => {
-                        document.documentElement.dir = 'ltr';
-                        document.documentElement.lang = 'en';
-                        document.documentElement.classList.add('dark');
+                    await page.evaluate(async () => {
+                        const applyPresentation =
+                            window.__lenyaUx131SetPresentation;
+                        if (typeof applyPresentation !== 'function') {
+                            throw new Error(
+                                'UX131 presentation switcher is unavailable.',
+                            );
+                        }
+                        await applyPresentation('ltr', 'dark');
                     });
                     await page.waitForTimeout(80);
                     pageRecord.viewports.push({
@@ -1075,10 +1080,15 @@ void it(
                         });
                     }
 
-                    await page.evaluate(() => {
-                        document.documentElement.dir = 'ltr';
-                        document.documentElement.lang = 'en';
-                        document.documentElement.classList.add('dark');
+                    await page.evaluate(async () => {
+                        const applyPresentation =
+                            window.__lenyaUx131SetPresentation;
+                        if (typeof applyPresentation !== 'function') {
+                            throw new Error(
+                                'UX131 presentation switcher is unavailable.',
+                            );
+                        }
+                        await applyPresentation('ltr', 'dark');
                     });
                     await page.setViewportSize({
                         width: 390,
@@ -1101,10 +1111,15 @@ void it(
                         .analyze();
                     pageRecord.axe.mobile_ltr_dark = axeSummary(mobileAxe);
 
-                    await page.evaluate(() => {
-                        document.documentElement.dir = 'rtl';
-                        document.documentElement.lang = 'fa';
-                        document.documentElement.classList.remove('dark');
+                    await page.evaluate(async () => {
+                        const applyPresentation =
+                            window.__lenyaUx131SetPresentation;
+                        if (typeof applyPresentation !== 'function') {
+                            throw new Error(
+                                'UX131 presentation switcher is unavailable.',
+                            );
+                        }
+                        await applyPresentation('rtl', 'light');
                     });
                     await page.waitForTimeout(80);
                     pageRecord.viewports.push({
