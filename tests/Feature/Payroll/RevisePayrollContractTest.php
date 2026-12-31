@@ -115,6 +115,7 @@ class RevisePayrollContractTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll cross-branch cost center revision');
         app(CurrentTenant::class)->set($tenant);
+        $effectiveOn = now('UTC')->addDays(2)->toDateString();
 
         $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دوم',
@@ -164,7 +165,7 @@ class RevisePayrollContractTest extends TestCase
                 $owner,
                 (int) $previous->getKey(),
                 [
-                    'effective_on' => '2027-01-01',
+                    'effective_on' => $effectiveOn,
                     'reason' => 'تلاش برای انتقال به مرکز هزینه شعبه دیگر',
                     'contract_number' => 'PAY-COST-REV-FOREIGN',
                     'employment_type' => 'permanent',
