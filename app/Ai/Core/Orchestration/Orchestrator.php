@@ -470,25 +470,11 @@ class Orchestrator
             '/webhook|sms|text message|api token|توکن|وب.?هوک|پیامک|کلید api/iu' => ['integrations.'],
             '/growth|campaign|lead|marketing|کمپین|سرنخ|بازاریابی|رشد کسب.?و.?کار/iu' => ['growth.'],
             '/branch report|branch|شعبه|گزارش شعب/iu' => ['workspace.branch.'],
-            '/supplier|vendor|party|طرف حساب|تأمین.?کننده|مشتری|فروشگاه|انبار|موجودی|کالا|محصول|سفارش خرید|سفارش فروش|فروش کالا/iu' => [
-                'operations.party.',
+            '/supplier|vendor|party|طرف حساب|تأمین.?کننده|مشتری/iu' => ['operations.party.'],
+            '/store|inventory|stock|product|فروشگاه|انبار|موجودی|کالا|محصول|سفارش خرید|سفارش فروش|فروش کالا/iu' => [
                 'operations.',
                 'store.',
                 'workspace.inventory.',
-            ],
-            '/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu' => [
-                'finance.report.',
-                'projects.dashboard.',
-                'projects.period.report.',
-                'projects.progress.report.',
-                'workspace.branch.reports.',
-                'store.reports.',
-                'vertical.report.',
-                'hospitality.reports.',
-                'restaurant.reports.',
-                'gaming.reports.',
-                'manufacturing.dashboard.',
-                'workspace.payroll.finalized.report.',
             ],
             '/hotel|hospitality|room|folio|housekeeping|هتل|اتاق|مهمان|فولیو|خانه.?داری|پذیرش/iu' => ['hospitality.', 'vertical.'],
             '/restaurant|table|menu|modifier|kitchen|رستوران|میز|منو|غذا|آشپزخانه|سفارش رستوران/iu' => ['restaurant.', 'vertical.'],
@@ -510,6 +496,8 @@ class Orchestrator
         ];
 
         $prefixes = [];
+        $hasDomainIntent = false;
+
         if ($requestsWrite) {
             // Form drafts collect missing fields without executing a business operation.
             $prefixes[] = 'forms.';
@@ -518,10 +506,12 @@ class Orchestrator
         foreach ($groups as $pattern => $groupPrefixes) {
             if (preg_match($pattern, $input) === 1) {
                 array_push($prefixes, ...$groupPrefixes);
+                $hasDomainIntent = true;
             }
         }
 
-        if (preg_match('/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu', $input) === 1) {
+        if (! $hasDomainIntent
+            && preg_match('/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu', $input) === 1) {
             $prefixes[] = 'workspace.create_report';
         }
 
