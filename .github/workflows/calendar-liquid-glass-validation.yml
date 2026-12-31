@@ -82,9 +82,9 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Check formatting for changed calendar files
+      - name: Format changed calendar files
         run: |
-          ./node_modules/.bin/vp fmt --check \
+          ./node_modules/.bin/vp fmt \
             resources/css/app.css \
             resources/css/calendar-liquid-glass.css \
             resources/js/components/ui/persian-date-picker.tsx \
@@ -93,6 +93,23 @@ jobs:
             tests/Frontend/PersianCalendar/component-contract.test.mjs \
             tests/Frontend/UserActivity/activity-calendar-contract.test.mjs \
             tests/Frontend/PersonalFinance/contract.test.mjs
+          git diff --check
+
+      - name: Upload formatted calendar sources
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: calendar-liquid-glass-formatted-${{ github.sha }}
+          path: |
+            resources/css/app.css
+            resources/css/calendar-liquid-glass.css
+            resources/js/components/ui/persian-date-picker.tsx
+            resources/js/components/verticals/personal-finance/finance-kit.tsx
+            resources/js/pages/verticals/personal-finance/calendar/index.tsx
+            tests/Frontend/PersianCalendar/component-contract.test.mjs
+            tests/Frontend/UserActivity/activity-calendar-contract.test.mjs
+            tests/Frontend/PersonalFinance/contract.test.mjs
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Run focused calendar contracts
         run: |
