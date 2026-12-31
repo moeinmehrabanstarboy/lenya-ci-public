@@ -2440,6 +2440,7 @@
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     filter: none !important;
+    transition: inset-inline-start 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lenya-app-nav::before,
@@ -2471,7 +2472,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lenya-app-nav-spacer {
-        scroll-behavior: auto;
+    .lenya-app-nav {
+        transition: none !important;
     }
 }
