@@ -8671,51 +8671,15 @@ final class WorkspaceIndustryWorkflowService
         array $linkedProductsById,
         bool $canViewOperations,
     ): array {
-        $traceabilityAllocations = static function () {
-            if (! Schema::hasTable('operations_inventory_traceability_events')) {
-                return DB::table('operations_inventory_movement_traceability as legacy_allocations')
-                    ->select([
-                        'legacy_allocations.tenant_id',
-                        'legacy_allocations.workspace_id',
-                        'legacy_allocations.traceability_unit_id',
-                        'legacy_allocations.movement_id',
-                        'legacy_allocations.quantity',
-                    ]);
-            }
-
-            $events = DB::table('operations_inventory_traceability_events as ledger_events')
-                ->select([
-                    'ledger_events.tenant_id',
-                    'ledger_events.workspace_id',
-                    'ledger_events.traceability_unit_id',
-                    DB::raw('ledger_events.inventory_movement_id as movement_id'),
-                    'ledger_events.quantity',
-                ]);
-
-            if (! Schema::hasTable('operations_inventory_movement_traceability')) {
-                return $events;
-            }
-
-            // Preserve pre-ledger history where no immutable event has yet been recorded.
-            $legacy = DB::table('operations_inventory_movement_traceability as legacy_allocations')
-                ->select([
-                    'legacy_allocations.tenant_id',
-                    'legacy_allocations.workspace_id',
-                    'legacy_allocations.traceability_unit_id',
-                    'legacy_allocations.movement_id',
-                    'legacy_allocations.quantity',
-                ])
-                ->whereNotExists(function ($query): void {
-                    $query->selectRaw('1')
-                        ->from('operations_inventory_traceability_events as existing_events')
-                        ->whereColumn('existing_events.tenant_id', '=', 'legacy_allocations.tenant_id')
-                        ->whereColumn('existing_events.workspace_id', '=', 'legacy_allocations.workspace_id')
-                        ->whereColumn('existing_events.traceability_unit_id', '=', 'legacy_allocations.traceability_unit_id')
-                        ->whereColumn('existing_events.inventory_movement_id', '=', 'legacy_allocations.movement_id');
-                });
-
-            return $events->unionAll($legacy);
-        };
+        $kindColumn = Schema::hasColumn('operations_inventory_traceability_units', 'kind')
+            ? 'kind'
+            : 'tracking_mode';
+        $lotIdentityColumn = Schema::hasColumn('operations_inventory_traceability_units', 'identifier')
+            ? 'identifier'
+            : 'lot_number';
+        $serialIdentityColumn = Schema::hasColumn('operations_inventory_traceability_units', 'identifier')
+            ? 'identifier'
+            : 'serial_number';
 
         $linkedInventoryLotsByItemId = [];
 
@@ -8785,45 +8749,33 @@ final class WorkspaceIndustryWorkflowService
 
             if ($lotPairs !== []) {
                 $traceRecords = DB::table('operations_inventory_traceability_units as trace_units')
-                    ->joinSub($traceabilityAllocations(), 'trace_allocations', function ($join): void {
-                        $join->on('trace_allocations.traceability_unit_id', '=', 'trace_units.id')
-                            ->on('trace_allocations.tenant_id', '=', 'trace_units.tenant_id')
-                            ->on('trace_allocations.workspace_id', '=', 'trace_units.workspace_id');
-                    })
-                    ->join('operations_inventory_movements as trace_movements', function ($join): void {
-                        $join->on('trace_movements.id', '=', 'trace_allocations.movement_id')
-                            ->on('trace_movements.tenant_id', '=', 'trace_allocations.tenant_id')
-                            ->on('trace_movements.workspace_id', '=', 'trace_allocations.workspace_id')
-                            ->on('trace_movements.product_id', '=', 'trace_units.product_id');
-                    })
                     ->join('operations_warehouses as trace_warehouses', function ($join) use ($lockedBranch): void {
-                        $join->on('trace_warehouses.id', '=', 'trace_movements.warehouse_id')
-                            ->on('trace_warehouses.tenant_id', '=', 'trace_movements.tenant_id')
-                            ->on('trace_warehouses.workspace_id', '=', 'trace_movements.workspace_id')
+                        $join->on('trace_warehouses.id', '=', 'trace_units.warehouse_id')
+                            ->on('trace_warehouses.tenant_id', '=', 'trace_units.tenant_id')
+                            ->on('trace_warehouses.workspace_id', '=', 'trace_units.workspace_id')
                             ->where('trace_warehouses.branch_id', $lockedBranch->getKey());
                     })
                     ->where('trace_units.tenant_id', $tenant->getKey())
                     ->where('trace_units.workspace_id', $lockedWorkspace->getKey())
-                    ->where('trace_units.kind', 'lot')
+                    ->where('trace_units.'.$kindColumn, 'lot')
                     ->whereIn(
                         'trace_units.product_id',
                         array_values(array_unique(array_column($lotPairs, 'productId'))),
                     )
-                    ->where(function ($query) use ($lotPairs): void {
+                    ->where(function ($query) use ($lotPairs, $lotIdentityColumn): void {
                         foreach ($lotPairs as $pair) {
-                            $query->orWhere(function ($pairQuery) use ($pair): void {
+                            $query->orWhere(function ($pairQuery) use ($pair, $lotIdentityColumn): void {
                                 $pairQuery->where('trace_units.product_id', $pair['productId'])
-                                    ->whereRaw('LOWER(trace_units.lot_code) = ?', [$pair['normalizedLot']]);
+                                    ->whereRaw('LOWER(TRIM(trace_units.'.$lotIdentityColumn.')) = ?', [$pair['normalizedLot']]);
                             });
                         }
                     })
                     ->get([
                         'trace_units.id as traceability_unit_id',
                         'trace_units.product_id',
-                        'trace_units.lot_code',
-                        'trace_units.expiry_ai',
-                        'trace_allocations.quantity as allocated_quantity',
-                        'trace_movements.quantity as movement_quantity',
+                        'trace_units.'.$lotIdentityColumn.' as lot_code',
+                        'trace_units.expires_on as expiry_date',
+                        'trace_units.remaining_quantity',
                     ]);
 
                 $traceRows = [];
@@ -8844,13 +8796,12 @@ final class WorkspaceIndustryWorkflowService
 
                     if (! isset($traceRows[$pairKey]['units'][$unitId])) {
                         $expiry = null;
-                        $encodedExpiry = $record->expiry_ai;
+                        $encodedExpiry = $record->expiry_date;
 
-                        if (is_string($encodedExpiry) && preg_match('/^\d{6}$/', $encodedExpiry) === 1) {
+                        if (is_string($encodedExpiry) && trim($encodedExpiry) !== '') {
                             try {
-                                $parsedExpiry = CarbonImmutable::createFromFormat('!ymd', $encodedExpiry);
-                                $expiry = $parsedExpiry === false ? null : $parsedExpiry->toDateString();
-                            } catch (\Throwable) {
+                                $expiry = CarbonImmutable::parse($encodedExpiry)->toDateString();
+                            } catch (\\Throwable) {
                                 $expiry = null;
                             }
                         }
@@ -8861,14 +8812,10 @@ final class WorkspaceIndustryWorkflowService
                         ];
                     }
 
-                    $currentQuantity = $traceRows[$pairKey]['units'][$unitId]['quantity'];
-                    $allocationQuantity = (string) $record->allocated_quantity;
-                    $traceRows[$pairKey]['units'][$unitId]['quantity'] = Decimal::compare(
-                        (string) $record->movement_quantity,
+                    $traceRows[$pairKey]['units'][$unitId]['quantity'] = Decimal::add(
+                        (string) $record->remaining_quantity,
                         '0',
-                    ) > 0
-                        ? Decimal::add($currentQuantity, $allocationQuantity)
-                        : Decimal::subtract($currentQuantity, $allocationQuantity);
+                    );
                 }
 
                 $today = CarbonImmutable::today()->toDateString();
@@ -8980,44 +8927,32 @@ final class WorkspaceIndustryWorkflowService
 
             if ($serialPairs !== []) {
                 $serialRecords = DB::table('operations_inventory_traceability_units as trace_units')
-                    ->joinSub($traceabilityAllocations(), 'trace_allocations', function ($join): void {
-                        $join->on('trace_allocations.traceability_unit_id', '=', 'trace_units.id')
-                            ->on('trace_allocations.tenant_id', '=', 'trace_units.tenant_id')
-                            ->on('trace_allocations.workspace_id', '=', 'trace_units.workspace_id');
-                    })
-                    ->join('operations_inventory_movements as trace_movements', function ($join): void {
-                        $join->on('trace_movements.id', '=', 'trace_allocations.movement_id')
-                            ->on('trace_movements.tenant_id', '=', 'trace_allocations.tenant_id')
-                            ->on('trace_movements.workspace_id', '=', 'trace_allocations.workspace_id')
-                            ->on('trace_movements.product_id', '=', 'trace_units.product_id');
-                    })
                     ->join('operations_warehouses as trace_warehouses', function ($join) use ($lockedBranch): void {
-                        $join->on('trace_warehouses.id', '=', 'trace_movements.warehouse_id')
-                            ->on('trace_warehouses.tenant_id', '=', 'trace_movements.tenant_id')
-                            ->on('trace_warehouses.workspace_id', '=', 'trace_movements.workspace_id')
+                        $join->on('trace_warehouses.id', '=', 'trace_units.warehouse_id')
+                            ->on('trace_warehouses.tenant_id', '=', 'trace_units.tenant_id')
+                            ->on('trace_warehouses.workspace_id', '=', 'trace_units.workspace_id')
                             ->where('trace_warehouses.branch_id', $lockedBranch->getKey());
                     })
                     ->where('trace_units.tenant_id', $tenant->getKey())
                     ->where('trace_units.workspace_id', $lockedWorkspace->getKey())
-                    ->where('trace_units.kind', 'serial')
+                    ->where('trace_units.'.$kindColumn, 'serial')
                     ->whereIn(
                         'trace_units.product_id',
                         array_values(array_unique(array_column($serialPairs, 'productId'))),
                     )
-                    ->where(function ($query) use ($serialPairs): void {
+                    ->where(function ($query) use ($serialPairs, $serialIdentityColumn): void {
                         foreach ($serialPairs as $pair) {
-                            $query->orWhere(function ($pairQuery) use ($pair): void {
+                            $query->orWhere(function ($pairQuery) use ($pair, $serialIdentityColumn): void {
                                 $pairQuery->where('trace_units.product_id', $pair['productId'])
-                                    ->whereRaw('LOWER(TRIM(trace_units.identifier)) = ?', [$pair['serialNumber']]);
+                                    ->whereRaw('LOWER(TRIM(trace_units.'.$serialIdentityColumn.')) = ?', [$pair['serialNumber']]);
                             });
                         }
                     })
                     ->get([
                         'trace_units.id as traceability_unit_id',
                         'trace_units.product_id',
-                        'trace_units.identifier',
-                        'trace_allocations.quantity as allocated_quantity',
-                        'trace_movements.quantity as movement_quantity',
+                        'trace_units.'.$serialIdentityColumn.' as identifier',
+                        'trace_units.remaining_quantity',
                     ]);
 
                 $serialTraceByPair = [];
@@ -9037,14 +8972,10 @@ final class WorkspaceIndustryWorkflowService
                         $serialTraceByPair[$pairKey]['units'][$unitId] = '0.0000';
                     }
 
-                    $currentQuantity = $serialTraceByPair[$pairKey]['units'][$unitId];
-                    $allocationQuantity = (string) $record->allocated_quantity;
-                    $serialTraceByPair[$pairKey]['units'][$unitId] = Decimal::compare(
-                        (string) $record->movement_quantity,
+                    $serialTraceByPair[$pairKey]['units'][$unitId] = Decimal::add(
+                        (string) $record->remaining_quantity,
                         '0',
-                    ) > 0
-                        ? Decimal::add($currentQuantity, $allocationQuantity)
-                        : Decimal::subtract($currentQuantity, $allocationQuantity);
+                    );
                 }
 
                 foreach ($serialCandidatesByItem as $itemId => $candidate) {
