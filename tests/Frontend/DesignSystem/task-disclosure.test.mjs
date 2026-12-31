@@ -98,27 +98,40 @@ void test('focused workspace stays mounted across close and open while remaining
     assert.match(dialog, /<DialogOverlay forceMount=\{forceMount\} className=\{overlayClassName\} \/>/);
 });
 
-void test('focused workspace uses a centered surface inside viewport and app-shell safe bounds', () => {
+void test('focused workspace is visually centered on laptop screens without overlapping the sidebar', () => {
     assert.match(disclosure, /className="lenya-task-workspace-panel__viewport/);
     assert.match(disclosure, /className="lenya-task-workspace-panel relative flex/);
-    assert.match(disclosure, /overflow-y-auto overscroll-contain/);
-    assert.match(disclosure, /p-4 sm:p-5 lg:p-6/);
+    assert.match(disclosure, /lenya-task-workspace-panel__content min-h-0 flex-1 overflow-y-auto/);
     assert.match(disclosure, /lenya-task-workspace-panel__close/);
     assert.match(disclosure, /motion-reduce:animate-none/);
     assert.match(disclosure, /motion-reduce:transition-none/);
     assert.match(workspacePanelCss, /place-items: center !important/);
-    assert.match(workspacePanelCss, /\\.lenya-task-workspace-panel__viewport\\[data-state='closed'\\]\\s*\\{\\s*display: none !important;/);
-    assert.match(workspacePanelCss, /padding-inline-start: calc\([\s\S]*17\.5rem/);
+    assert.match(workspacePanelCss, /padding-inline: 1\.25rem !important/);
+    assert.match(workspacePanelCss, /--lenya-task-panel-sidebar-width: 17\.5rem/);
     assert.match(workspacePanelCss, /--lenya-task-panel-sidebar-width: 4\.75rem/);
+    assert.match(workspacePanelCss, /width: min\([\s\S]*56rem[\s\S]*100vw[\s\S]*2\.5rem/);
     assert.match(workspacePanelCss, /width: min\(64rem, 100%\)/);
     assert.match(workspacePanelCss, /height: min\(46rem, 100%\)/);
-    assert.match(workspacePanelCss, /border-radius: 1\.65rem/);
-    assert.match(workspacePanelCss, /backdrop-filter: blur\(28px\) saturate\(155%\)/);
+    assert.match(workspacePanelCss, /border-radius: 1\.5rem/);
+    assert.match(workspacePanelCss, /backdrop-filter: blur\(26px\) saturate\(150%\)/);
     assert.match(workspacePanelCss, /box-shadow:[\s\S]*inset 0 1px 0/);
     assert.match(workspacePanelCss, /padding-block: 6rem/);
     assert.match(workspacePanelCss, /safe-area-inset-bottom/);
     assert.match(workspacePanelCss, /@media \(max-width: 640px\)/);
     assert.match(workspacePanelCss, /prefers-reduced-motion: reduce/);
+});
+void test('workspace forms use one scroll surface and compact aligned controls', () => {
+    assert.match(workspacePanelCss, /\.lenya-task-workspace-panel__content[\s\S]*overflow-y: auto/);
+    assert.match(workspacePanelCss, /scrollbar-gutter: stable/);
+    assert.match(workspacePanelCss, /min-height: 2\.5rem !important/);
+    assert.match(workspacePanelCss, /height: 2\.5rem/);
+    assert.match(workspacePanelCss, /border-radius: 0\.7rem/);
+    assert.match(workspacePanelCss, /font-size: 0\.84rem/);
+    assert.match(workspacePanelCss, /min-height: 5\.25rem !important/);
+    assert.match(workspacePanelCss, /form\[class~='grid'\][\s\S]*row-gap: 0\.9rem/);
+    assert.match(workspacePanelCss, /gap: 0\.4rem/);
+    assert.match(workspacePanelCss, /align-items: start/);
+    assert.match(disclosure, /lenya-task-workspace-panel__content/);
 });
 void test('custom Dialog positioning excludes its default physical centering utilities', () => {
     assert.match(dialog, /customPosition\s*\?\s*"fixed z-50"/);
