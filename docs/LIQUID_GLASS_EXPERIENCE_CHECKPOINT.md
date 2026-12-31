@@ -5,9 +5,9 @@
 - Working branch: `feature/lenya-liquid-glass-experience`
 - Branch base / latest observed `origin/development` at mission start: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`
 - Latest observed `main` at mission start: `0339f608ea3055254128e7008210a1311838a14d` (not modified).
-- Current branch HEAD: `8b5f9a5908541c905c30bc12a12fb759277cd882` (latest test/contract correction for scrollable glass Dialog/Sheet surfaces).
+- Latest product/test HEAD before this checkpoint refresh: `235795aef87ecded2df8064b7bb8d0fffc794754` (Docs browser test retains the search reference through delayed navigation).
 - Latest observed `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
-- Current compare: 66 commits ahead and 6 behind current `development`; original mission base remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`. No synchronization, merge, rebase or cherry-pick was performed.
+- Current compare: 78 commits ahead and 6 behind current `development`; original mission base remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`. No synchronization, merge, rebase or cherry-pick was performed.
 
 ## Mission status
 
@@ -220,6 +220,23 @@ Continue Stage 7 from the current `feature/lenya-liquid-glass-experience` ref wi
 - Local test/build execution remains blocked by DNS resolution when trying to clone GitHub. Hosted GitHub Actions provide the current test evidence; no local Node/PHP/TypeScript/Oxfmt/Vite run is claimed.
 - Full visual acceptance for all 180 React pages, manual desktop/tablet/mobile matrix, LTR matrix, WCAG contrast/screen-reader review beyond Axe smoke, GPU/memory/performance review remain outstanding.
 
+## Latest status — 2026-12-30
+
+- Progress estimate: 80% overall. Stages 1–6 are implemented; Stage 7 validation is in progress and the mission is not complete.
+- Latest code/test HEAD checked: `235795aef87ecded2df8064b7bb8d0fffc794754`.
+- Latest `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; latest `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed. Branch is 78 ahead / 6 behind development; no sync, merge, rebase, cherry-pick or PR.
+- Exact-HEAD security audit `52868184048`: success (Composer and npm audit).
+- Exact-HEAD Docs browser `52868184021`: in progress.
+- Exact-HEAD full tests `52868184018`: pending at last poll.
+- Exact-HEAD MySQL 8.4 `52868184146`: in progress; earlier MySQL run `52866807851` had one visible failed case, `BankReconciliationTest::ignored bank transaction can be restored with complete audit history`, but was cancelled before a completed suite result. Root cause remains unverified and is a validation blocker.
+- Settings browser `52867635581`: success on commit `2deee4693994afab009f7328985331a81bfdb9d3`.
+- Workspace/dashboard/pricing browser `52866938331`: success on commit `7569448081003c7a1000c60186ed54c339a770f4`.
+- UX 131-page acceptance `52867642912`: in progress on older commit `1827fc934a3ea350ed6091061ed1cdb091a5cd90`; result is not yet a current-HEAD pass.
+- Docs browser test fixes since previous checkpoint: `cbf8e5ab352666e849a2a637218c8f0993eb2c3e` stabilizes theme/search/navigation/feedback assertions; `2269a2644cb62a3a4f05db68fa2ea246bdcf3c62` waits for Inertia initialization; `235795aef87ecded2df8064b7bb8d0fffc794754` keeps the search locator through delayed navigation. The previous Docs run exposed a real async-hydration race and a stale locator failure; fresh exact-HEAD run is pending/in progress.
+- The Docs UI feature code was not changed during this remediation; only its browser readiness and test interactions were adjusted. Backend business logic and permissions were not altered.
+- Local test/build/browser execution remains unavailable because the session cannot resolve GitHub for a local clone. Hosted Actions are the only current executable test evidence.
+- Remaining: obtain full exact-HEAD SQLite and MySQL results; complete Docs browser suite; complete current-HEAD UX131 browser acceptance; investigate the one historical MySQL BankReconciliationTest failure; run AI browser validation, full TypeScript/Oxfmt/Vite checks, broader desktop/tablet/mobile, LTR/RTL, accessibility, performance/GPU and memory checks. Full visual review of all 180 React pages has not been completed.
+
 ## Exact next action
 
-Poll exact current-head runs `52866379584`, `52866379705`, `52866379626` and browser reruns `52866370583`, `52866370679`, `52866370546`, `52866191040`, `52866198112`. Inspect any new failed steps and logs, fix only evidence-backed regressions on this feature branch, rerun affected checks and record exact outcomes. Keep `development` and `main` untouched; do not merge/rebase/cherry-pick/open a PR.
+Poll exact-HEAD runs `52868184018`, `52868184146`, and `52868184021`; inspect complete logs for failures. Re-run UX131 against the latest branch HEAD after these checks, then complete AI browser and remaining cross-device/accessibility/performance checks. Investigate the BankReconciliationTest case on the same current revision before declaring backend validation complete. Keep `development` and `main` untouched; do not merge/rebase/cherry-pick/open a PR.
