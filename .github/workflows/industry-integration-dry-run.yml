@@ -996,13 +996,20 @@ jobs:
               updated = updated.replace(contextAnchor, [
                 '        $this->currentTenant->set($tenant);',
                 '        $authorizationCheckStarted = false;',
+                '        $moduleEntitlementDenied = false;',
                 '',
                 '        try {',
               ].join('\n'));
-              updated = updated.replace(
-                assertion,
-                '$actor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);\n            $authorizationCheckStarted = true;',
-              );
+              updated = updated.replace(assertion, [
+                '                try {',
+                '                    app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);',
+                '                } catch (AuthorizationException $exception) {',
+                '                    $moduleEntitlementDenied = true;',
+                '                    throw $exception;',
+                '                }',
+                '                $actor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);',
+                '                $authorizationCheckStarted = true;',
+              ].join('\n'));
 
               const storeCall = '$this->storePreparedRows($tenant, $workspace, $importId,';
               if (updated.split(storeCall).length - 1 !== 2) {
@@ -1059,7 +1066,7 @@ jobs:
                 [
                   'if ($exception instanceof AuthorizationException) {',
                   '                $this->markFailed($importId, $processingToken);',
-                  '                if (! $authorizationCheckStarted) {',
+                  '                if (! $authorizationCheckStarted && ! $moduleEntitlementDenied) {',
                   '                    return;',
                   '                }',
                   '                throw $exception;',
@@ -1081,6 +1088,12 @@ jobs:
                 initialAdapterCheck,
                 [
                   '$adapter = $this->adapters->get((string) $import->resource_key);',
+                  'try {',
+                  '    app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);',
+                  '} catch (AuthorizationException $exception) {',
+                  '    $moduleEntitlementDenied = true;',
+                  '    throw $exception;',
+                  '}',
                   '$actor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);',
                   '$authorizationCheckStarted = true;',
                 ].join('\n            ')
@@ -1096,6 +1109,7 @@ jobs:
               updated = updated.replace(contextAnchor, [
                 '        $this->currentTenant->set($tenant);',
                 '        $authorizationCheckStarted = false;',
+                '        $moduleEntitlementDenied = false;',
                 '',
                 '        try {',
               ].join('\n'));
@@ -1149,7 +1163,7 @@ jobs:
               updated = updated.replace(authorizationCatch, [
                 'if ($exception instanceof AuthorizationException) {',
                 '                $this->markFailed($importId, $processingToken);',
-                '                if (! $authorizationCheckStarted) {',
+                '                if (! $authorizationCheckStarted && ! $moduleEntitlementDenied) {',
                 '                    return;',
                 '                }',
                 '                throw $exception;',
