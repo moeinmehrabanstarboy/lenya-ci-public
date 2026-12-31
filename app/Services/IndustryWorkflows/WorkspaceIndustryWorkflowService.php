@@ -393,7 +393,7 @@ final class WorkspaceIndustryWorkflowService
                                 'released' => 'آزاد شده',
                                 default => $status,
                             },
-                            'quantity' => (string) $reservation->quantity,
+                            'quantity' => Decimal::add((string) $reservation->quantity, '0'),
                             'warehouseId' => (int) $reservation->warehouse_id,
                             'warehouseName' => $reservation->warehouse_name === null
                                 ? null
