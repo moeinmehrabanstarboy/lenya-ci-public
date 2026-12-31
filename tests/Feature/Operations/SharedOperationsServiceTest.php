@@ -385,75 +385,18 @@ class SharedOperationsServiceTest extends TestCase
                 'warehouse_id' => $warehouseA,
                 'idempotency_key' => 'branch-scope-trace-a',
                 'lot_code' => 'LOT-VISIBLE-A',
+                'lot_number' => 'LOT-VISIBLE-A',
                 'quantity' => '2.0000',
             ],
             [
                 'warehouse_id' => $warehouseC,
                 'idempotency_key' => 'branch-scope-trace-c',
                 'lot_code' => 'LOT-HIDDEN-C',
+                'lot_number' => 'LOT-HIDDEN-C',
                 'quantity' => '7.0000',
             ],
         ];
-        $traceMovements = [];
-
-        // Post every opening movement before attaching the first immutable lot
-        // identity: later adjustments for a product with traceability history
-        // must themselves carry traceability data.
-        foreach ($traceFixtures as $traceFixture) {
-            app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
-                'product_id' => $traceProduct,
-                'warehouse_id' => $traceFixture['warehouse_id'],
-                'direction' => 'in',
-                'quantity' => $traceFixture['quantity'],
-                'idempotency_key' => $traceFixture['idempotency_key'],
-            ]);
-
-            $movement = DB::table('operations_inventory_movements')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('product_id', $traceProduct)
-                ->where('warehouse_id', $traceFixture['warehouse_id'])
-                ->where('idempotency_key', $traceFixture['idempotency_key'])
-                ->firstOrFail();
-
-            $traceMovements[] = [
-                ...$traceFixture,
-                'movement_id' => (int) $movement->id,
-            ];
-        }
-
-        foreach ($traceMovements as $traceFixture) {
-            // Development stores traceability as immutable unit identities linked
-            // to the exact posted movement, rather than legacy lot_number inputs.
-            $traceabilityUnitId = (int) DB::table('operations_inventory_traceability_units')->insertGetId([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $traceProduct,
-                'kind' => 'lot',
-                'identifier' => $traceFixture['lot_code'],
-                'identifier_hash' => hash('sha256', $traceFixture['lot_code']),
-                'lot_code' => $traceFixture['lot_code'],
-                'expiry_ai' => null,
-                'production_ai' => null,
-                'packaging_ai' => null,
-                'best_before_ai' => null,
-                'sell_by_ai' => null,
-                'created_by' => $owner->getKey(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            DB::table('operations_inventory_movement_traceability')->insert([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $traceProduct,
-                'movement_id' => $traceFixture['movement_id'],
-                'traceability_unit_id' => $traceabilityUnitId,
-                'quantity' => $traceFixture['quantity'],
-                'created_by' => $owner->getKey(),
-                'created_at' => now(),
-            ]);
-        }
+        // Each opening movement already carries its lot identity in the same service transaction.
 
         $manualReservation = app(SharedOperationsService::class)->reserveManualInventory(
             $workspace->getKey(),
