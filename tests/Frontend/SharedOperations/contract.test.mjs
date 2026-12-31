@@ -166,7 +166,7 @@ void test('shared operations mutations use a single-flight request guard and vis
         content,
         /const allowed =\s*canManage \|\|\s*\(inventoryWrite && canManageInventory\) \|\|\s*cashRegisterWrite/,
     );
-    assert.match(source, /financePolicyWrite && canManageFinancials/);
+    assert.match(content, /financePolicyWrite && canManageFinancials/);
     assert.match(content, /processingRef\.current = true/);
     assert.match(content, /onFinish:/);
     assert.match(content, /setProcessing\(false\)/);
