@@ -100,6 +100,18 @@ final class DataExchangeWorkflowTest extends TestCase
         ];
         foreach ($dependencies as $index => $dependency) {
             fwrite(STDERR, 'DATA_IMPORT_DEP_BEFORE_' . ($index + 1) . ':' . $dependency . "\\n");
+            if ($dependency === 'App\\\\Services\\\\FixedAssets\\\\WorkspaceFixedAssetService') {
+                fwrite(STDERR, "DATA_IMPORT_FIXED_ASSET_CLASS_EXISTS_BEFORE\\n");
+                $classExists = class_exists($dependency);
+                fwrite(STDERR, 'DATA_IMPORT_FIXED_ASSET_CLASS_EXISTS_AFTER:' . ($classExists ? 'yes' : 'no') . "\\n");
+                $reflection = new \\ReflectionClass($dependency);
+                fwrite(STDERR, 'DATA_IMPORT_FIXED_ASSET_REFLECTION_AFTER:' . $reflection->getName() . "\\n");
+                $manual = new \\App\\Services\\FixedAssets\\WorkspaceFixedAssetService(
+                    app(\\App\\Support\\Tenancy\\CurrentTenant::class),
+                    app(\\App\\Support\\Financial\\FinancialAccountAuthorization::class),
+                );
+                fwrite(STDERR, "DATA_IMPORT_FIXED_ASSET_MANUAL_AFTER\\n");
+            }
             app($dependency);
             fwrite(STDERR, 'DATA_IMPORT_DEP_AFTER_' . ($index + 1) . "\\n");
         }
