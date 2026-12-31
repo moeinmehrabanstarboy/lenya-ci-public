@@ -399,18 +399,18 @@ jobs:
 
           for (const path of paths) mergeFile(path);
 
-          // These methods exist on both branches but their feature versions contain
+          // These methods exist on both branches but the feature versions carry
           // the domain scheduling and distribution projection required by this pack.
           function methodSpan(source, methodName) {
-            const declarationPattern = /^[ \\t]*(?:public|protected|private)\\s+(?:(?:static|final|abstract|readonly)\\s+)*function\\s*&?\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(/gm;
+            const declarationPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
             const matches = [...source.matchAll(declarationPattern)].filter((match) => match[1] === methodName);
             if (matches.length !== 1) throw new Error('Expected exactly one method declaration for ' + methodName);
             const current = matches[0];
             const start = declarationStart(source, current.index);
-            const nextPattern = /^[ \\t]*(?:public|protected|private)\\s+(?:(?:static|final|abstract|readonly)\\s+)*function\\s*&?\\s*[A-Za-z_][A-Za-z0-9_]*\\s*\\(/gm;
+            const nextPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*[A-Za-z_][A-Za-z0-9_]*\s*\(/gm;
             nextPattern.lastIndex = current.index + current[0].length;
             const next = nextPattern.exec(source);
-            const classClose = source.lastIndexOf('\\n}');
+            const classClose = source.lastIndexOf('\n}');
             if (classClose < 0) throw new Error('Class closing brace not found while replacing ' + methodName);
             return { start, end: next ? declarationStart(source, next.index) : classClose + 1 };
           }
@@ -426,56 +426,7 @@ jobs:
               const featureMethod = feature.slice(featureSpan.start, featureSpan.end).trim();
               const currentMethod = target.slice(targetSpan.start, targetSpan.end).trim();
               if (currentMethod === featureMethod) continue;
-              target = target.slice(0, targetSpan.start) + featureMethod + '\\n\\n' + target.slice(targetSpan.end);
-              replaced.push(methodName);
-            }
-            if (replaced.length > 0) {
-              fs.writeFileSync(path, target);
-              execFileSync('git', ['add', path], { stdio: 'inherit' });
-              execFileSync('php', ['-l', path], { stdio: 'inherit' });
-            }
-            console.log('Industry workflow evolved methods replaced: ' + (replaced.join(', ') || 'none'));
-          }
-
-          mergeEvolvedIndustryWorkflowMethods();
-
-          function mergeFeatureWorkflowCatalog() {');
-            const pattern = new RegExp(
-              '^[ \\t]*(?:public|protected|private)\\s+(?:(?:static|final|abstract|readonly)\\s+)*function\\s*&?\\s*'
-                + escaped + '\\s*\\(',
-              'gm'
-            );
-            const matches = [...source.matchAll(pattern)];
-            if (matches.length !== 1) {
-              throw new Error('Expected exactly one method declaration for ' + methodName);
-            }
-            const current = matches[0];
-            const start = declarationStart(source, current.index);
-            const nextPattern = new RegExp(
-              '^[ \\t]*(?:public|protected|private)\\s+(?:(?:static|final|abstract|readonly)\\s+)*function\\s*&?\\s*[A-Za-z_][A-Za-z0-9_]*\\s*\\(',
-              'gm'
-            );
-            nextPattern.lastIndex = current.index + current[0].length;
-            const next = nextPattern.exec(source);
-            const classClose = source.lastIndexOf('\\n}');
-            if (classClose < 0) throw new Error('Class closing brace not found while replacing ' + methodName);
-            return { start, end: next ? declarationStart(source, next.index) : classClose + 1 };
-          }
-
-          function mergeEvolvedIndustryWorkflowMethods() {
-            const path = 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php';
-            let target = fs.readFileSync(path, 'utf8');
-            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
-            const replaced = [];
-            for (const methodName of ['assertScheduleAvailability', 'pageData']) {
-              const targetSpan = methodSpan(target, methodName);
-              const featureSpan = methodSpan(feature, methodName);
-              const featureMethod = feature.slice(featureSpan.start, featureSpan.end).trim();
-              const currentMethod = target.slice(targetSpan.start, targetSpan.end).trim();
-              if (currentMethod === featureMethod) continue;
-              target = target.slice(0, targetSpan.start)
-                + featureMethod + '\\n\\n'
-                + target.slice(targetSpan.end);
+              target = target.slice(0, targetSpan.start) + featureMethod + '\n\n' + target.slice(targetSpan.end);
               replaced.push(methodName);
             }
             if (replaced.length > 0) {
