@@ -83,14 +83,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
         fwrite(STDERR, "STAGE-6 pageData complete\n");
-
-
-        $this->actingAs($owner)
+        fwrite(STDERR, "STAGE-7 before create URL\n");
+        $createUrl = route('workspaces.industry-workflows.items.store', [
+            'workspace' => $workspace->getKey(),
+            'branch' => $branch->getKey(),
+        ]);
+        fwrite(STDERR, "STAGE-8 create URL generated\n");
+        fwrite(STDERR, "STAGE-9 before create HTTP request\n");
+        $createResponse = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->post(route('workspaces.industry-workflows.items.store', [
-                'workspace' => $workspace->getKey(),
-                'branch' => $branch->getKey(),
-            ]), $data)
+            ->post($createUrl, $data);
+        fwrite(STDERR, "STAGE-10 create HTTP response: ".$createResponse->getStatusCode()."\n");
+        $createResponse
             ->assertRedirect()
             ->assertSessionHas('status', 'industry-workflow-created')
             ->assertSessionHasNoErrors();
