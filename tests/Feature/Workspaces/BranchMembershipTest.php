@@ -39,8 +39,13 @@ class BranchMembershipTest extends TestCase
                 'employee',
             );
             $this->fail('A disabled account cannot receive an active branch membership.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('user_id', $exception->errors());
+        } catch (AuthorizationException) {
+            $this->assertDatabaseMissing('branch_memberships', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $member->getKey(),
+            ]);
         }
 
         $this->assertDatabaseMissing('branch_memberships', [
