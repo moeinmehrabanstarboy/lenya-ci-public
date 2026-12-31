@@ -1707,4 +1707,89 @@ class CoreChatApiTest extends TestCase
         $this->assertSame([0], $runtime->toolCounts);
     }
 
+
+    public function test_read_only_inventory_request_does_not_send_write_tool_schemas(): void
+    {
+        $runtime = new class implements LocalModelRuntime {
+            /** @var array<int, string> */
+            public array $toolNames = [];
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->toolNames = array_values(array_filter(array_map(
+                    static fn (array $tool): mixed => $tool['function']['name'] ?? null,
+                    $options['tools'] ?? [],
+                ), 'is_string'));
+
+                yield RuntimeChunk::text('وضعیت موجودی بررسی شد.');
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready'];
+            }
+        };
+
+        $provider = new class implements AiToolProvider {
+            public function definitions(array $trustedContext): array
+            {
+                $schema = [
+                    'type' => 'object',
+                    'properties' => [],
+                    'required' => [],
+                    'additionalProperties' => false,
+                ];
+
+                return [
+                    [
+                        'key' => 'workspace.inventory.read',
+                        'description' => 'Read the authorized inventory summary.',
+                        'operation' => 'read',
+                        'requires_approval' => false,
+                        'parameters' => $schema,
+                    ],
+                    [
+                        'key' => 'operations.inventory.adjust.create',
+                        'description' => 'Prepare an inventory adjustment.',
+                        'operation' => 'write',
+                        'requires_approval' => true,
+                        'parameters' => $schema,
+                    ],
+                ];
+            }
+
+            public function preview(string $toolKey, array $arguments, array $trustedContext): array
+            {
+                return [];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $this->app->instance($provider::class, $provider);
+        $this->app->tag($provider::class, 'lenya.ai.tool-providers');
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'موجودی انبار را بررسی کن.',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: message.completed', $body);
+        $this->assertSame(['workspace.inventory.read'], $runtime->toolNames);
+    }
+
 }
