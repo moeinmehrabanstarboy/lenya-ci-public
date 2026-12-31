@@ -642,9 +642,13 @@
     background-color: transparent;
 }
 
-.lenya-app-shell[data-dashboard-background='true'] .lenya-workspace-main,
+.lenya-app-shell[data-dashboard-background='true'] .lenya-workspace-main {
+    background-color: transparent;
+}
+
 .lenya-app-shell[data-dashboard-background='true'] .lenya-app-content {
     background-color: transparent;
+    background-image: none;
 }
 
 .dashboard-mesh-gradient canvas {

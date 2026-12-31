@@ -49,7 +49,11 @@ void test('the viewport layer spans the screen and stays behind the full app she
     );
     assert.match(
         styles,
-        /\.lenya-app-shell\[data-dashboard-background='true'\] \.lenya-workspace-main,[\s\S]*?\.lenya-app-content\s*\{[\s\S]*?background-color:\s*transparent;/,
+        /\.lenya-app-shell\[data-dashboard-background='true'\] \.lenya-workspace-main\s*\{[\s\S]*?background-color:\s*transparent;/,
+    );
+    assert.match(
+        styles,
+        /\.lenya-app-shell\[data-dashboard-background='true'\] \.lenya-app-content\s*\{[\s\S]*?background-color:\s*transparent;[\s\S]*?background-image:\s*none;/,
     );
     assert.match(
         styles,
