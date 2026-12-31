@@ -374,11 +374,9 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                 <div>
                     <p className="font-bold">{scenario.title}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                        {scenario.gameKey === 'inventory'
-                            ? 'چالش انبار'
-                            : 'هوش مالی'}{' '}
-                        · {scenario.key} ·{' '}
-                        {scenario.attemptsCount.toLocaleString('fa-IR')} اجرا · نسخه {scenario.scenarioVersion} · قواعد {scenario.rulesetVersion}
+                        {scenario.gameKey === 'inventory' ? 'چالش انبار' : 'هوش مالی'}{' '}
+                        · {scenario.key} · {scenario.attemptsCount.toLocaleString('fa-IR')} اجرا
+                        · نسخه {scenario.scenarioVersion} · قواعد {scenario.rulesetVersion}
                     </p>
                 </div>
                 <label className="flex items-center gap-2 text-xs font-semibold">
@@ -392,11 +390,14 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                     فعال
                 </label>
             </div>
+
             {hasAttempts && (
                 <p className="rounded-lg bg-amber-500/10 p-3 text-xs leading-6 text-amber-700">
-                    ویرایش این سناریو نسخه تازه می‌سازد؛ تلاش‌های قبلی همچنان با snapshot محتوا و قواعد همان زمان تفسیر می‌شوند.
+                    ویرایش این سناریو نسخه تازه می‌سازد؛ تلاش‌های قبلی همچنان با
+                    snapshot محتوا و قواعد همان زمان تفسیر می‌شوند.
                 </p>
             )}
+
             <div className="grid gap-3 sm:grid-cols-2">
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     عنوان
@@ -420,7 +421,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                     />
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
-                    صورت مسئله
+                    صورت مسئله قدیمی / معرفی سناریو
                     <textarea
                         rows={3}
                         value={form.data.question}
@@ -431,7 +432,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                     />
                 </label>
                 <label className="grid gap-1 text-sm">
-                    کلید پاسخ صحیح
+                    کلید پاسخ صحیح تک‌مرحله‌ای
                     <input
                         value={form.data.correct_option}
                         onChange={(event) =>
@@ -454,7 +455,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                     />
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
-                    داده‌های تمرینی (JSON)
+                    داده‌های تمرینی تک‌مرحله‌ای (JSON)
                     <textarea
                         rows={4}
                         dir="ltr"
@@ -466,7 +467,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                     />
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
-                    گزینه‌ها (JSON با کلید و متن)
+                    گزینه‌های تک‌مرحله‌ای (JSON با کلید و متن)
                     <textarea
                         rows={5}
                         dir="ltr"
@@ -483,16 +484,20 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                         rows={7}
                         dir="ltr"
                         value={form.data.steps}
-                        onChange={(event) => form.setData('steps', event.target.value)}
+                        onChange={(event) =>
+                            form.setData('steps', event.target.value)
+                        }
                         className="rounded-lg border bg-background p-3 font-mono text-xs"
                         placeholder='[{"key":"step-1","title":"مرحله اول","question":"...","scenario_data":{},"options":[{"key":"a","label":"..."},{"key":"b","label":"..."}],"correct_option":"a","explanation":"..."}]'
                     />
                     <span className="text-xs leading-6 text-muted-foreground">
-                        هر مرحله باید key، title، question، scenario_data، options، correct_option و explanation داشته باشد. بین ۲ تا ۱۲ مرحله پذیرفته می‌شود.
+                        هر مرحله باید key، title، question، scenario_data، options،
+                        correct_option و explanation داشته باشد. بین ۲ تا ۱۲ مرحله
+                        پذیرفته می‌شود.
                     </span>
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
-                    توضیح آموزشی پاسخ
+                    توضیح آموزشی پاسخ تک‌مرحله‌ای
                     <textarea
                         rows={3}
                         value={form.data.explanation}
