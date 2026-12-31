@@ -560,6 +560,16 @@ jobs:
             const updated = transform(method);
             return source.slice(0, span.start) + updated + source.slice(span.end);
           }
+ 
+          function insertPhpBlockInMethod(source, methodName, marker, block, label) {
+            return mutatePhpMethod(
+              source,
+              methodName,
+              marker,
+              (method) => method.replace(marker, block + '\n\n' + marker),
+              label
+            );
+          }
 
           function mergeEvolvedIndustryWorkflowMethods() {
             const servicePath = 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php';
