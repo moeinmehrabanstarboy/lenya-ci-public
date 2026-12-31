@@ -14328,3 +14328,11 @@ NaN
 - Changed files: `resources/css/app-workspace-sidebar.css`, `resources/css/app-navigation.css`, `resources/js/components/app-top-navigation.tsx`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, and this checkpoint.
 - Active branch: `development`, starting HEAD `72f4f5a7128399b387593a34221ca8d63e6fa0fe`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. The separate `feature/lenya-transparent-liquid-glass-sidebar` branch is divergent and was not merged, rebased or modified.
 - Validation: exact-head CI and local WAMP/browser confirmation pending. Recheck scroll clipping at the bottom of long pages, collapse/expand timing, RTL/LTR, inactive white text contrast, and filter rendering/performance.
+
+### CI observation — 2026-12-31
+
+- Security audit on checkpoint head `3b961d961b7bde118aff53424d47a262d1067a1c`: success (run 53027428198).
+- Tests run 53027407531 for code head `973488db715ad2622c442272a792abce15cd0891`: pending at last check.
+- MySQL run 53027407634 for the same code head: in progress at the MySQL 8.4 migration step.
+- Frontend formatter run 53027407641: Oxfmt formatted 22 frontend paths and its follow-up format check reported all matched files correct. The workflow then declined to push its one-file formatting commit because development advanced from `973488db7` to `3b961d9` while it was running; no formatter write was pushed.
+- No local WAMP/browser tests were run in this environment. The next owner-side check should use the exact desktop viewport and verify the bottom scroll edge, wheel/touch scrolling, collapse animation, RTL/LTR, white inactive labels, and the two SVG distortion surfaces.
