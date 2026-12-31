@@ -321,6 +321,75 @@ class RewardRedemptionServiceTest extends TestCase
             ->count());
     }
 
+    public function test_disabled_due_grants_do_not_starve_active_users_in_a_bounded_scheduler_batch(): void
+    {
+        [$disabledUser, $disabledTenant, $disabledReward] = $this->fixture();
+        $disabledPoints = app(PointsLedgerService::class);
+        $disabledPoints->credit($disabledUser, 1500, 'اعتبار آزمایشی', 'test:reward:disabled-queue-credit', 'test');
+
+        $disabledSubscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $disabledTenant->getKey())
+            ->firstOrFail();
+        $disabledSubscription->forceFill([
+            'plan_id' => $disabledReward->target_plan_id,
+            'ends_at' => now()->addDay(),
+        ])->save();
+        $disabledRedemption = app(RewardRedemptionService::class)->redeem(
+            $disabledUser,
+            $disabledReward,
+            'test:redemption:disabled-queue',
+        );
+        $disabledGrant = SubscriptionRewardGrant::query()
+            ->where('source_redemption_id', $disabledRedemption->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('scheduled', $disabledGrant->status);
+        $disabledUser->forceFill(['disabled_at' => now()])->save();
+
+        [$activeUser, $activeTenant, $activeReward] = $this->fixture();
+        $activePoints = app(PointsLedgerService::class);
+        $activePoints->credit($activeUser, 1500, 'اعتبار آزمایشی', 'test:reward:active-queue-credit', 'test');
+        $activeSubscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $activeTenant->getKey())
+            ->firstOrFail();
+        $activeSubscription->forceFill([
+            'plan_id' => $activeReward->target_plan_id,
+            'ends_at' => now()->addDay(),
+        ])->save();
+        $activeRedemption = app(RewardRedemptionService::class)->redeem(
+            $activeUser,
+            $activeReward,
+            'test:redemption:active-queue',
+        );
+        $activeGrant = SubscriptionRewardGrant::query()
+            ->where('source_redemption_id', $activeRedemption->getKey())
+            ->firstOrFail();
+
+        $this->travel(2)->days();
+        $this->artisan('platform-missions:activate-scheduled-reward-grants --limit=1')
+            ->assertExitCode(0);
+
+        $this->assertSame('scheduled', $disabledGrant->fresh()->status);
+        $this->assertSame('scheduled', $disabledRedemption->fresh()->status);
+        $this->assertSame('active', $activeGrant->fresh()->status);
+        $this->assertSame('active', $activeRedemption->fresh()->status);
+        $this->assertSame(500, $disabledPoints->balance($disabledUser));
+        $this->assertSame(500, $activePoints->balance($activeUser));
+
+        $disabledUser->forceFill(['disabled_at' => null])->save();
+        $this->artisan('platform-missions:activate-scheduled-reward-grants --limit=1')
+            ->assertExitCode(0);
+
+        $this->assertSame('active', $disabledGrant->fresh()->status);
+        $this->assertSame('active', $disabledRedemption->fresh()->status);
+        $this->assertSame(500, $disabledPoints->balance($disabledUser));
+        $this->assertSame(500, $activePoints->balance($activeUser));
+        $this->assertSame(1, DB::table('platform_mission_audit_events')
+            ->where('event_key', 'reward_grant.activated')
+            ->where('subject_id', $disabledGrant->getKey())
+            ->count());
+    }
+
     public function test_scheduled_start_grant_becomes_voucher_when_personal_plan_is_upgraded_before_activation(): void
     {
         [$user, $tenant, $reward] = $this->fixture();

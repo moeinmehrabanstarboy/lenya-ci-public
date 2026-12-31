@@ -17,6 +17,9 @@ final class ActivateScheduledPlatformRewardGrants extends Command
         $limit = max(1, min(1000, (int) $this->option('limit')));
         $candidateIds = SubscriptionRewardGrant::query()
             ->where('status', 'scheduled')
+            // Skip disabled owners before applying the bounded queue limit, so
+            // overdue grants cannot occupy every scheduler batch indefinitely.
+            ->whereHas('user', fn ($query) => $query->whereNull('disabled_at'))
             ->whereNotNull('effective_starts_at')
             ->where('effective_starts_at', '<=', now())
             ->orderBy('effective_starts_at')
