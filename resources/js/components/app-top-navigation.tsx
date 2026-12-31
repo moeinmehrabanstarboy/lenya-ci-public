@@ -1629,6 +1629,33 @@ export function AppTopNavigation({
 
     const lastObservedNavigationPath = useRef<string | null>(null);
     const lastRecordedNavigationPath = useRef<string | null>(null);
+    const navigationHeaderRef = useRef<HTMLElement>(null);
+    const navigationSpacerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const header = navigationHeaderRef.current;
+        const spacer = navigationSpacerRef.current;
+
+        if (!header || !spacer) return;
+
+        const syncSpacerHeight = () => {
+            spacer.style.height = `${Math.ceil(header.getBoundingClientRect().height)}px`;
+        };
+
+        syncSpacerHeight();
+
+        const resizeObserver =
+            typeof ResizeObserver === 'undefined'
+                ? null
+                : new ResizeObserver(syncSpacerHeight);
+        resizeObserver?.observe(header);
+        window.addEventListener('resize', syncSpacerHeight, { passive: true });
+
+        return () => {
+            resizeObserver?.disconnect();
+            window.removeEventListener('resize', syncSpacerHeight);
+        };
+    }, []);
 
     useEffect(() => {
         if (lastObservedNavigationPath.current !== currentUrl) {
@@ -1935,10 +1962,17 @@ export function AppTopNavigation({
     }
 
     return (
-        <header
-            dir={direction}
-            className="lenya-app-nav sticky top-0 z-40 w-full"
-        >
+        <>
+            <div
+                ref={navigationSpacerRef}
+                className="lenya-app-nav-spacer"
+                aria-hidden="true"
+            />
+            <header
+                ref={navigationHeaderRef}
+                dir={direction}
+                className="lenya-app-nav z-40 w-full"
+            >
             <svg
                 aria-hidden="true"
                 className="lenya-nav-glass-filter-defs"
@@ -2577,6 +2611,7 @@ export function AppTopNavigation({
                 onOpenChange={setBranchGuideOpen}
                 workspace={activeWorkspace}
             />
-        </header>
+            </header>
+        </>
     );
 }
