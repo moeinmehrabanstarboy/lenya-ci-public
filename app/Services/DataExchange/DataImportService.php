@@ -1228,6 +1228,21 @@ final class DataImportService
 
         $this->currentTenant->set($tenant);
 
+        // A queued import may lose its module entitlement after confirmation
+        // but before the worker starts. Finalize it without turning a normal
+        // authorization revocation into a failed queue execution.
+        try {
+            app(DataExchangeModulePolicy::class)->assertImportResource(
+                $workspace,
+                (string) $import->resource_key,
+            );
+        } catch (AuthorizationException) {
+            $this->markFailed($importId, $processingToken);
+            $this->currentTenant->set(null);
+
+            return;
+        }
+
         try {
             $adapter = $this->adapters->get((string) $import->resource_key);
             $options = json_decode((string) $import->options, true) ?: [];
