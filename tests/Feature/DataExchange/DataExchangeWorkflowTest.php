@@ -61,6 +61,8 @@ final class DataExchangeWorkflowTest extends TestCase
             'parties',
             $key,
         );
+    }
+
     public function test_disabled_account_cannot_upload_import_through_service(): void
     {
         [$owner, , $workspace] = $this->business('Disabled Import owner');
