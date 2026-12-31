@@ -188,10 +188,16 @@ class Orchestrator
                         'tool_count' => count($tools),
                     ]);
 
-                    array_unshift($messages, [
-                        'role' => 'system',
-                        'content' => 'The local model rejected the available tool definitions. Continue this turn without tools. Never claim to have read live Lenya, account, workspace or business data; never invent records or results; never claim to have performed or approved an action. If the request requires live/private data or an operation, say that the tools are temporarily unavailable and ask the user to retry later. For general informational questions, answer normally.',
-                    ]);
+                    $fallbackPolicy = 'The local model rejected the available tool definitions. Continue this turn without tools. Never claim to have read live Lenya, account, workspace or business data; never invent records or results; never claim to have performed or approved an action. If the request requires live/private data or an operation, say that the tools are temporarily unavailable and ask the user to retry later. For general informational questions, answer normally.';
+
+                    if (($messages[0]['role'] ?? null) === 'system' && is_string($messages[0]['content'] ?? null)) {
+                        $messages[0]['content'] .= "\n\n".$fallbackPolicy;
+                    } else {
+                        array_unshift($messages, [
+                            'role' => 'system',
+                            'content' => $fallbackPolicy,
+                        ]);
+                    }
                     $toolsEnabled = false;
 
                     continue;

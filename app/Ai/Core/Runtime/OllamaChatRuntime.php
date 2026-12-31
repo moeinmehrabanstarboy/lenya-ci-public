@@ -62,18 +62,31 @@ class OllamaChatRuntime implements LocalModelRuntime
                 ])
                 ->post($this->baseUrl().'/api/chat', $payload);
         } catch (ConnectionException) {
+            Log::notice('ai.runtime.connection_failed', [
+                'model' => $model,
+                'message_count' => count($messages),
+                'tool_count' => count($payload['tools'] ?? []),
+            ]);
+
             throw new RuntimeUnavailableException('runtime_unavailable');
         }
 
         if (! $response->successful()) {
             $status = $response->status();
+            $encodedPayload = json_encode(
+                $payload,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+            );
+
+            Log::notice('ai.runtime.http_failed', [
+                'http_status' => $status,
+                'model' => $model,
+                'message_count' => count($messages),
+                'tool_count' => count($payload['tools'] ?? []),
+                'payload_bytes' => is_string($encodedPayload) ? strlen($encodedPayload) : null,
+            ]);
 
             if (in_array($status, [400, 413, 422], true)) {
-                $encodedPayload = json_encode(
-                    $payload,
-                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
-                );
-
                 Log::notice('ai.runtime.request_rejected', [
                     'http_status' => $status,
                     'model' => $model,
@@ -86,7 +99,11 @@ class OllamaChatRuntime implements LocalModelRuntime
             }
 
             throw new RuntimeUnavailableException(
-                $status === 404 ? 'runtime_model_unavailable' : 'runtime_unavailable',
+                $status === 404
+                    ? 'runtime_model_unavailable'
+                    : (in_array($status, [401, 403], true)
+                        ? 'runtime_authentication_failed'
+                        : 'runtime_unavailable'),
             );
         }
 
