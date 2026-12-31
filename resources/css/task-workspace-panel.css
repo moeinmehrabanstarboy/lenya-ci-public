@@ -1,7 +1,7 @@
 /*
- * The Dialog root is an invisible viewport-sized positioning layer.
- * The visible workspace is a centered child inside the safe area.
- * No Dialog default top/left/translate utilities participate in positioning.
+ * The Dialog layer owns only the viewport safe-area.
+ * The visible workspace is centered against the screen, with enough room
+ * reserved on both sides for the expanded/collapsed navigation rail.
  */
 .lenya-task-workspace-panel__viewport {
     --lenya-task-panel-sidebar-width: 17.5rem;
@@ -10,9 +10,9 @@
     inset: 0 !important;
     z-index: 70 !important;
     display: grid !important;
-    place-items: center !important;
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: minmax(0, 1fr) !important;
+    place-items: center !important;
     gap: 0 !important;
     box-sizing: border-box !important;
     min-width: 0 !important;
@@ -23,10 +23,7 @@
     max-height: none !important;
     margin: 0 !important;
     padding-block: clamp(6.75rem, 9vh, 7.75rem) 1.25rem !important;
-    padding-inline-start: calc(
-        var(--lenya-task-panel-sidebar-width) + 1.25rem
-    ) !important;
-    padding-inline-end: 1.25rem !important;
+    padding-inline: 1.25rem !important;
     overflow: visible !important;
     border: 0 !important;
     border-radius: 0 !important;
@@ -50,7 +47,13 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
     position: relative;
     z-index: 0;
     display: flex;
-    width: min(64rem, 100%);
+    width: min(
+        56rem,
+        calc(
+            100vw - var(--lenya-task-panel-sidebar-width) -
+                var(--lenya-task-panel-sidebar-width) - 2.5rem
+        )
+    );
     height: min(46rem, 100%);
     max-width: 100%;
     max-height: 100%;
@@ -60,15 +63,105 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
     overflow: hidden;
     border: 1px solid
         color-mix(in srgb, var(--border) 78%, transparent);
-    border-radius: 1.65rem;
-    background: color-mix(in srgb, var(--card) 94%, transparent);
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--card) 95%, transparent);
     box-shadow:
-        0 30px 84px -34px rgb(15 23 42 / 0.52),
-        0 12px 32px -22px rgb(15 23 42 / 0.42),
+        0 28px 76px -38px rgb(15 23 42 / 0.48),
+        0 10px 28px -20px rgb(15 23 42 / 0.36),
         inset 0 1px 0 rgb(255 255 255 / 0.42);
-    backdrop-filter: blur(28px) saturate(155%);
-    -webkit-backdrop-filter: blur(28px) saturate(155%);
+    backdrop-filter: blur(26px) saturate(150%);
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
     pointer-events: auto;
+}
+
+.lenya-task-workspace-panel__content {
+    box-sizing: border-box;
+    min-height: 0;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color:
+        color-mix(in srgb, var(--muted-foreground) 34%, transparent)
+        transparent;
+}
+
+/* Compact, aligned controls inside this workspace only. */
+.lenya-task-workspace-panel__content
+    :where(
+        input:not([type='checkbox']):not([type='radio']):not([type='file']),
+        textarea,
+        select,
+        [data-slot='select-trigger']
+    ) {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.5rem !important;
+    height: 2.5rem;
+    padding-block: 0.4rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.7rem;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    box-shadow: none;
+}
+
+.lenya-task-workspace-panel__content [data-slot='select-trigger'] {
+    min-height: 2.5rem !important;
+    height: 2.5rem !important;
+    padding-block: 0.35rem;
+}
+
+.lenya-task-workspace-panel__content textarea {
+    min-height: 5.25rem !important;
+    height: auto;
+    padding-block: 0.65rem;
+    line-height: 1.6;
+}
+
+.lenya-task-workspace-panel__content :where(label, [data-slot='label']) {
+    display: inline-block;
+    margin: 0;
+    color: var(--lenya-color-content);
+    font-size: 0.79rem;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.lenya-task-workspace-panel__content [class~='space-y-2'] {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.lenya-task-workspace-panel__content
+    [class~='space-y-2']
+    > :not(:last-child) {
+    margin-block-start: 0 !important;
+}
+
+.lenya-task-workspace-panel__content form[class~='grid'] {
+    align-items: start;
+    row-gap: 0.9rem;
+    column-gap: 1.1rem;
+}
+
+.lenya-task-workspace-panel__content form[class~='grid']
+    > [class~='space-y-2'] {
+    align-self: start;
+}
+
+.lenya-task-workspace-panel__content form[class~='grid']
+    > [class~='md:col-span-2'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    padding-block-start: 0.35rem;
 }
 
 .lenya-task-workspace-panel__close {
@@ -86,6 +179,10 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
             calc(5.5rem + env(safe-area-inset-bottom) + 0.75rem) !important;
         padding-inline: 1rem !important;
     }
+
+    .lenya-task-workspace-panel {
+        width: min(64rem, 100%);
+    }
 }
 
 @media (max-width: 640px) {
@@ -96,7 +193,12 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
     }
 
     .lenya-task-workspace-panel {
-        border-radius: 1.25rem;
+        border-radius: 1.2rem;
+    }
+
+    .lenya-task-workspace-panel__content form[class~='grid'] {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 0.8rem;
     }
 }
 
