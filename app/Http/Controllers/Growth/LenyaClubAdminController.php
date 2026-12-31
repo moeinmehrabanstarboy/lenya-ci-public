@@ -14,8 +14,11 @@ use App\Models\LenyaClubQrCode;
 use App\Models\LenyaClubUserBadge;
 use App\Models\LenyaClubXpLedger;
 use App\Models\PlatformMission;
+use App\Models\PlatformReward;
+use App\Models\RewardRedemption;
 use App\Models\PlatformMissionAuditEvent;
 use App\Models\UserMissionProgress;
+use App\Models\SubscriptionRewardGrant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -105,6 +108,115 @@ final class LenyaClubAdminController extends Controller
             ->union(DB::table('lenya_club_user_badges')->select('user_id')->where('created_at', '>=', $last30DaysUtc))
             ->union(DB::table('user_mission_progress')->select('user_id')->where('updated_at', '>=', $last30DaysUtc));
 
+        $campaignMissions = PlatformMission::query()
+            ->where('code', 'like', 'start-30d-%')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (PlatformMission $mission): bool => data_get($mission->requirements, 'campaign') === 'start-30d-route-v1')
+            ->values();
+        $campaignMissionIds = $campaignMissions->modelKeys();
+        $campaignProgressByMission = collect();
+        $campaignParticipantCount = 0;
+        $campaignCompletedParticipantCount = 0;
+
+        if ($campaignMissionIds !== []) {
+            $participantSummary = DB::table('user_mission_progress')
+                ->whereIn('platform_mission_id', $campaignMissionIds)
+                ->selectRaw('COUNT(DISTINCT user_id) as participants')
+                ->selectRaw("COUNT(DISTINCT CASE WHEN status = 'completed' THEN user_id END) as completed_participants")
+                ->first();
+
+            $campaignParticipantCount = (int) ($participantSummary?->participants ?? 0);
+            $campaignCompletedParticipantCount = (int) ($participantSummary?->completed_participants ?? 0);
+
+            $campaignProgressByMission = DB::table('user_mission_progress')
+                ->select('platform_mission_id', 'status')
+                ->selectRaw('COUNT(*) as total')
+                ->whereIn('platform_mission_id', $campaignMissionIds)
+                ->groupBy('platform_mission_id', 'status')
+                ->get()
+                ->groupBy('platform_mission_id');
+        }
+
+        $campaignMissionRows = $campaignMissions->map(function (PlatformMission $mission) use ($campaignProgressByMission): array {
+            $counts = ($campaignProgressByMission->get($mission->getKey()) ?? collect())
+                ->keyBy('status')
+                ->map(static fn ($row): int => (int) $row->total);
+
+            $completed = (int) $counts->get('completed', 0);
+
+            return [
+                'id' => (int) $mission->getKey(),
+                'code' => $mission->code,
+                'title' => $mission->title,
+                'pointsReward' => (int) $mission->points_reward,
+                'optional' => (bool) data_get($mission->requirements, 'optional', false),
+                'participants' => (int) ($campaignProgressByMission->get($mission->getKey()) ?? collect())->sum('total'),
+                'completed' => $completed,
+                'submitted' => (int) $counts->get('submitted', 0),
+                'inProgress' => (int) $counts->get('in_progress', 0),
+                'pending' => (int) $counts->get('pending', 0),
+            ];
+        })->values()->all();
+
+        $campaignPointsAwarded = collect($campaignMissionRows)
+            ->sum(static fn (array $mission): int => $mission['completed'] * $mission['pointsReward']);
+
+        $campaignReward = PlatformReward::query()
+            ->where('code', 'start-30d-route-v1')
+            ->first();
+
+        $redemptionCounts = collect();
+        $grantCounts = collect();
+
+        if ($campaignReward) {
+            $redemptionCounts = RewardRedemption::query()
+                ->where('platform_reward_id', $campaignReward->getKey())
+                ->select('status')
+                ->selectRaw('COUNT(*) as total')
+                ->groupBy('status')
+                ->get()
+                ->mapWithKeys(static fn ($row): array => [$row->status => (int) $row->total]);
+
+            $grantCounts = DB::table('subscription_reward_grants as grants')
+                ->join('reward_redemptions as redemptions', 'redemptions.id', '=', 'grants.source_redemption_id')
+                ->where('redemptions.platform_reward_id', $campaignReward->getKey())
+                ->select('grants.status')
+                ->selectRaw('COUNT(*) as total')
+                ->groupBy('grants.status')
+                ->get()
+                ->mapWithKeys(static fn ($row): array => [$row->status => (int) $row->total]);
+        }
+
+        $campaignReport = [
+            'key' => 'start-30d-route-v1',
+            'title' => 'دریافت ۳۰ روز پلن Start',
+            'goalPoints' => 1000,
+            'maxPoints' => (int) $campaignMissions->sum('points_reward'),
+            'missionCount' => $campaignMissions->count(),
+            'participants' => $campaignParticipantCount,
+            'participantsWithCompletedMission' => $campaignCompletedParticipantCount,
+            'pointsAwarded' => (int) $campaignPointsAwarded,
+            'missions' => $campaignMissionRows,
+            'reward' => [
+                'title' => $campaignReward?->title,
+                'pointsCost' => (int) ($campaignReward?->points_cost ?? 1000),
+                'durationDays' => (int) ($campaignReward?->duration_days ?? 30),
+                'redemptions' => [
+                    'active' => (int) $redemptionCounts->get('active', 0),
+                    'scheduled' => (int) $redemptionCounts->get('scheduled', 0),
+                    'voucher' => (int) $redemptionCounts->get('voucher', 0),
+                    'other' => (int) $redemptionCounts->except(['active', 'scheduled', 'voucher'])->sum(),
+                ],
+                'grants' => [
+                    'active' => (int) $grantCounts->get('active', 0),
+                    'scheduled' => (int) $grantCounts->get('scheduled', 0),
+                    'voucher' => (int) $grantCounts->get('voucher', 0),
+                    'other' => (int) $grantCounts->except(['active', 'scheduled', 'voucher'])->sum(),
+                ],
+            ],
+        ];
+
         $recentEvents = PlatformMissionAuditEvent::query()
             ->where('event_key', 'like', 'club.%')
             ->latest('occurred_at')
@@ -124,6 +236,7 @@ final class LenyaClubAdminController extends Controller
             'badges' => $badges,
             'posterTemplates' => $posterTemplates,
             'gameScenarios' => $gameScenarios,
+            'campaign' => $campaignReport,
             'settings' => [
                 'enabled' => $this->setting('enabled', true),
                 'dailyXpCap' => $this->setting('daily_xp_cap', 500),

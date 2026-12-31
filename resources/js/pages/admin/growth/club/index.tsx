@@ -82,12 +82,43 @@ type AuditEvent = {
     subjectId: number | null;
     occurredAt: string | null;
 };
+type CampaignMission = {
+    id: number;
+    code: string;
+    title: string;
+    pointsReward: number;
+    optional: boolean;
+    participants: number;
+    completed: number;
+    submitted: number;
+    inProgress: number;
+    pending: number;
+};
+type CampaignReport = {
+    key: string;
+    title: string;
+    goalPoints: number;
+    maxPoints: number;
+    missionCount: number;
+    participants: number;
+    participantsWithCompletedMission: number;
+    pointsAwarded: number;
+    missions: CampaignMission[];
+    reward: {
+        title: string | null;
+        pointsCost: number;
+        durationDays: number;
+        redemptions: Record<string, number>;
+        grants: Record<string, number>;
+    };
+};
 
 type Props = {
     levels: Level[];
     badges: Badge[];
     posterTemplates: PosterTemplate[];
     gameScenarios: GameScenario[];
+    campaign: CampaignReport;
     settings: {
         enabled: boolean;
         dailyXpCap: number;
@@ -605,6 +636,7 @@ export default function LenyaClubAdmin({
     badges,
     posterTemplates,
     gameScenarios,
+    campaign,
     settings,
     stats,
     recentEvents,
@@ -741,6 +773,103 @@ export default function LenyaClubAdmin({
                         </Card>
                     ))}
                 </section>
+                {campaign.missions.length > 0 && (
+                    <Card>
+                        <CardHeader className="gap-3">
+                            <div>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Trophy className="size-5 text-primary" />
+                                    گزارش مسیر ۳۰ روز پلن Start
+                                </CardTitle>
+                                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                    آمار تجمیعی مشارکت، تکمیل مأموریت‌ها و وضعیت جایزه؛ اطلاعات هویتی کاربران در این گزارش نمایش داده نمی‌شود.
+                                </p>
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                                {[
+                                    { label: 'مشارکت‌کنندگان مسیر', value: campaign.participants },
+                                    { label: 'کاربران دارای مأموریت تکمیل‌شده', value: campaign.participantsWithCompletedMission },
+                                    { label: 'امتیاز توزیع‌شده در مسیر', value: campaign.pointsAwarded },
+                                    { label: 'مأموریت‌های مسیر', value: campaign.missionCount },
+                                ].map((item) => (
+                                    <div key={item.label} className="rounded-xl border bg-muted/20 p-3">
+                                        <p className="text-xs text-muted-foreground">{item.label}</p>
+                                        <p className="mt-1 text-xl font-black tabular-nums">{number(item.value)}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="space-y-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                    <span className="font-semibold">پیشرفت امتیازهای توزیع‌شده نسبت به هدف</span>
+                                    <span className="font-black tabular-nums">
+                                        {number(campaign.pointsAwarded)} / {number(campaign.goalPoints)}
+                                    </span>
+                                </div>
+                                <div
+                                    className="h-2.5 overflow-hidden rounded-full bg-muted"
+                                    role="progressbar"
+                                    aria-label="پیشرفت امتیازهای توزیع‌شده مسیر Start"
+                                    aria-valuemin={0}
+                                    aria-valuemax={campaign.goalPoints}
+                                    aria-valuenow={Math.min(campaign.pointsAwarded, campaign.goalPoints)}
+                                >
+                                    <div
+                                        className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
+                                        style={{ width: Math.min(100, Math.round((campaign.pointsAwarded / Math.max(1, campaign.goalPoints)) * 100)) + '%' }}
+                                    />
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    سقف امتیاز قابل کسب: {number(campaign.maxPoints)} · هدف جایزه: {number(campaign.goalPoints)}
+                                </p>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[680px] text-sm">
+                                    <thead>
+                                        <tr className="border-b text-right text-xs text-muted-foreground">
+                                            <th className="px-3 py-2 font-medium">مأموریت</th>
+                                            <th className="px-3 py-2 font-medium">امتیاز</th>
+                                            <th className="px-3 py-2 font-medium">شرکت‌کنندگان</th>
+                                            <th className="px-3 py-2 font-medium">تکمیل‌شده</th>
+                                            <th className="px-3 py-2 font-medium">در انتظار بررسی</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {campaign.missions.map((mission) => (
+                                            <tr key={mission.id} className="border-b last:border-0">
+                                                <td className="px-3 py-3">
+                                                    <span className="font-semibold">{mission.title}</span>
+                                                    {mission.optional && (
+                                                        <span className="mr-2 rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">اختیاری</span>
+                                                    )}
+                                                </td>
+                                                <td className="px-3 py-3 tabular-nums">{number(mission.pointsReward)}</td>
+                                                <td className="px-3 py-3 tabular-nums">{number(mission.participants)}</td>
+                                                <td className="px-3 py-3 tabular-nums">{number(mission.completed)}</td>
+                                                <td className="px-3 py-3 tabular-nums">{number(mission.submitted)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
+                                <div>
+                                    <p className="font-semibold">جایزه: {campaign.reward.title ?? '۳۰ روز پلن Start'}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {number(campaign.reward.pointsCost)} امتیاز · {number(campaign.reward.durationDays)} روز
+                                    </p>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 text-xs">
+                                    <p>فعال: <strong className="tabular-nums">{number(campaign.reward.redemptions.active)}</strong></p>
+                                    <p>زمان‌بندی‌شده: <strong className="tabular-nums">{number(campaign.reward.redemptions.scheduled)}</strong></p>
+                                    <p>اعتبار آماده فعال‌سازی: <strong className="tabular-nums">{number(campaign.reward.redemptions.voucher)}</strong></p>
+                                    <p>Grantهای فعال: <strong className="tabular-nums">{number(campaign.reward.grants.active)}</strong></p>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">

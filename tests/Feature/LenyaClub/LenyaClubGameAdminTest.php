@@ -32,6 +32,12 @@ class LenyaClubGameAdminTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('admin/growth/club/index')
                 ->has('gameScenarios', 10)
+                ->has('campaign.missions', 12)
+                ->where('campaign.key', 'start-30d-route-v1')
+                ->where('campaign.goalPoints', 1000)
+                ->where('campaign.maxPoints', 1300)
+                ->where('campaign.reward.pointsCost', 1000)
+                ->where('campaign.reward.durationDays', 30)
                 ->where('settings.inventoryGameEnabled', true)
                 ->where('settings.financialGameEnabled', true));
 
