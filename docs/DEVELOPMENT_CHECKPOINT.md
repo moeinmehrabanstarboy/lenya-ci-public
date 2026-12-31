@@ -14443,3 +14443,12 @@ NaN
 - Local Node/typecheck/build/browser execution is still unavailable in this session. No visual browser acceptance is claimed.
 - No routes, payloads, permissions, migrations, database data or external integrations changed. No PR or merge was created; `main` remains untouched.
 - Next: confirm latest CI, then recheck local browser rendering at desktop/mobile widths; the workspace onboarding flow, branch create form and financial-account create form need separate keyboard/focus and validation passes.
+
+
+### Fixed launcher size precedence — 2026-12-31
+
+- Latest source commit before this note: `b5ce0b831bc375f9c59763808eac9bcf80093401`.
+- Launcher base dimensions now take precedence over caller height utilities, so an inherited `h-full` / `min-h-*` class cannot stretch one launcher differently from its siblings. Layout span and width utilities remain caller-controlled.
+- Added a contract assertion for the fixed-height class precedence.
+- The exact-head CI for `b5ce0b831bc375f9c59763808eac9bcf80093401` was newly queued: tests run `53047701236` pending, MySQL run `53047701315` pending, security run `53047701252` in progress. No pass/fail result was available at this note.
+- Continue to treat local browser validation as outstanding. `main` and `development` remain unchanged; no merge or PR.

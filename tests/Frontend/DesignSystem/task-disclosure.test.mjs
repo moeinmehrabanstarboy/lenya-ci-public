@@ -43,6 +43,7 @@ void test('legacy defaultOpen does not open the focused workspace during initial
 
 void test('launcher cards keep consistent dimensions and compact typography', () => {
     assert.match(disclosure, /h-28 w-full min-w-0 self-start/);
+    assert.match(disclosure, /className=\{cn\(\s*className,\s*'group relative h-28/);
     assert.match(disclosure, /flex h-full min-h-0 min-w-0 flex-1/);
     assert.match(disclosure, /line-clamp-2 min-w-0 break-words/);
     assert.match(disclosure, /line-clamp-1 text-xs leading-5/);
