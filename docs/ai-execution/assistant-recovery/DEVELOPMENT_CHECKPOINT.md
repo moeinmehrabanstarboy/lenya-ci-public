@@ -101,3 +101,25 @@
 - Do not copy the old main behavior wholesale: it has fewer product tools and a more restrictive tool catalog, which would discard newer capabilities.
 - Keep the recovery implementation on this feature branch: request-scoped domain guidance, a total prompt budget, request-relevant tool schemas, and compact permission-filtered capability summaries.
 - `main` was read only. No checkout, commit, push, merge, rebase, PR or file change was made to it.
+
+
+## Post-comparison compatibility fixes and CI status
+
+- [x] Keep `flame.express`-style avatar tools only for explicit Flame/avatar requests, not generic capability questions.
+- [x] Preserve the generic `forms.draft.create` tool for write-intent requests so forms can collect missing fields without executing.
+- [x] Keep up to the configured bounded number of generic write tools available when the user explicitly asks for unspecified independent operations; server-side preview/approval is unchanged.
+- [x] Match legacy/test aliases `workspace.finance.*` and `workspace.inventory.*` for finance/inventory read requests, in addition to modern domain namespaces.
+- [x] Prevent generic report keywords from injecting unrelated Store/Payroll/Restaurant/Project instructions into a specific hotel/vertical prompt.
+- [x] Restrict avatar expression tools to requests that mention Flame/Visi/emotional expression.
+
+**CI evidence on the prior implementation HEAD `69b0b422e0da9ac09f1bd46f53455a4b40446c58`:**
+- `security-audit` succeeded.
+- SQLite `tests` failed: 2,465 tests, 1 error and 6 failures. Five identified failures were tied to the new request-scoped prompt/tool filtering (vertical guidance, Flame expression, cross-domain read tools, form draft and multi-action previews). Payroll validation failures were also reported.
+- MySQL suite failed: 2,454 passed, 8 failed, 3 skipped. It repeated the AI-related failures and also reported Payroll cost-center and Platform background settings failures.
+- These results were from a prior head and are not a final result for the latest fixes.
+
+**Latest validation HEAD:** `7f1b82641dca753041bc4226d5fe0355b99753e0`
+- Tests run `53054367757`: pending at last check.
+- Operations-MySQL run `53054367714`: in progress at last check.
+- Security-audit run `53054367690`: in progress at last check.
+- Local and owner's WAMP browser tests have not yet been run on this latest HEAD.
