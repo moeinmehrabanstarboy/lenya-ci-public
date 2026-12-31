@@ -1639,11 +1639,14 @@ jobs:
               const feature = execFileSync('git', ['show', featureRef + ':' + group.path], { encoding: 'utf8' });
               for (const importLine of group.imports ?? []) {
                 if (target.includes(importLine)) continue;
-                const anchor = 'use App\\\\Support\\\\IndustryPacks\\\\IndustryPackManifest;';
-                if (!target.includes(anchor)) {
+                const manifestImportPattern = /^use App\\Support\\IndustryPacks\\IndustryPackManifest;$/m;
+                if (!manifestImportPattern.test(target)) {
                   throw new Error('Required Industry Pack import anchor is missing in ' + group.path);
                 }
-                target = target.replace(anchor, importLine + '\n' + anchor);
+                target = target.replace(
+                  manifestImportPattern,
+                  (line) => importLine + '\n' + line,
+                );
               }
               for (const methodName of group.methods) {
                 const featureSpan = methodSpan(feature, methodName);
