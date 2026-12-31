@@ -1969,6 +1969,44 @@ jobs:
           mergeFeatureOnlyMigrations();
           NODE
 
+      - name: Deduplicate the merged Workspace module middleware import
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const path = 'bootstrap/app.php';
+          let source = fs.readFileSync(path, 'utf8');
+          const matcher = /^[ \t]*use[ \t]+App\\Http\\Middleware\\EnsureWorkspaceModuleAccess(?:[ \t]+as[ \t]+([A-Za-z_][A-Za-z0-9_]*))?[ \t]*;[ \t]*\r?$/gm;
+          const matches = [...source.matchAll(matcher)];
+          const aliases = new Set(matches.map((match) => match[1] ?? 'EnsureWorkspaceModuleAccess'));
+
+          if (aliases.size > 1) {
+            throw new Error('Conflicting aliases for EnsureWorkspaceModuleAccess in bootstrap/app.php.');
+          }
+
+          if (matches.length > 1) {
+            let kept = false;
+            source = source.replace(matcher, (line) => {
+              if (!kept) {
+                kept = true;
+                return line;
+              }
+              return '';
+            });
+            fs.writeFileSync(path, source);
+          }
+
+          const remaining = [...source.matchAll(matcher)];
+          if (remaining.length > 1) {
+            throw new Error('Duplicate EnsureWorkspaceModuleAccess imports remain in bootstrap/app.php.');
+          }
+
+          console.log('Workspace module middleware import is unique (' + remaining.length + ' declaration(s)).');
+          NODE
+          git add bootstrap/app.php
+
       - name: Lint merged industry PHP and expose syntax context
         shell: bash
         run: |
