@@ -57,7 +57,8 @@ jobs:
           grep -vFx '.github/workflows/industry-contract-test-format.yml' /tmp/pr-files-0.txt > /tmp/pr-files-1.txt
           grep -vFx 'app/Services/Operations/InventoryTraceabilityService.php' /tmp/pr-files-1.txt > /tmp/pr-files-2.txt
           grep -vFx 'database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php' /tmp/pr-files-2.txt > /tmp/pr-files-2a.txt
-          grep -vFx 'database/migrations/2026_12_21_110000_bridge_inventory_traceability_identity_columns.php' /tmp/pr-files-2a.txt > /tmp/pr-files-2b.txt
+          grep -vFx 'database/migrations/2026_12_21_100000_create_manual_inventory_reservation_traceability_allocations.php' /tmp/pr-files-2a.txt > /tmp/pr-files-2aa.txt
+          grep -vFx 'database/migrations/2026_12_21_110000_bridge_inventory_traceability_identity_columns.php' /tmp/pr-files-2aa.txt > /tmp/pr-files-2b.txt
           grep -vFx 'database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php' /tmp/pr-files-2b.txt > /tmp/pr-files-3.txt
           grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/index.tsx' /tmp/pr-files-3.txt > /tmp/pr-files-4.txt
           grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/show.tsx' /tmp/pr-files-4.txt > /tmp/pr-files-5.txt
@@ -1136,6 +1137,7 @@ jobs:
             const migrationPrefix = 'database/migrations/';
             const supersededMigrations = new Set([
               'database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php',
+              'database/migrations/2026_12_21_100000_create_manual_inventory_reservation_traceability_allocations.php',
               'database/migrations/2026_12_21_110000_bridge_inventory_traceability_identity_columns.php',
             ]);
             const replacementTraceabilityMigration = 'database/migrations/2026_12_27_120000_create_operations_inventory_traceability.php';
@@ -1177,6 +1179,120 @@ jobs:
               execFileSync('git', ['add', migrationPath], { stdio: 'inherit' });
               execFileSync('php', ['-l', migrationPath], { stdio: 'inherit' });
               added.push(migrationPath);
+            }
+
+            const productPolicyMigrationPath = 'database/migrations/2026_12_31_000080_add_product_traceability_policy_columns.php';
+            if (!fs.existsSync(productPolicyMigrationPath)) {
+              const productPolicyMigration = [
+                '<?php',
+                '',
+                'use Illuminate\\Database\\Migrations\\Migration;',
+                'use Illuminate\\Database\\Schema\\Blueprint;',
+                'use Illuminate\\Support\\Facades\\Schema;',
+                '',
+                'return new class extends Migration',
+                '{',
+                '    public function up(): void',
+                '    {',
+                "        $addTrackingMode = ! Schema::hasColumn('operations_products', 'tracking_mode');",
+                "        $addRequiresExpiryDate = ! Schema::hasColumn('operations_products', 'requires_expiry_date');",
+                '',
+                '        if ($addTrackingMode || $addRequiresExpiryDate) {',
+                "            Schema::table('operations_products', function (Blueprint $table) use (",
+                '                $addTrackingMode,',
+                '                $addRequiresExpiryDate,',
+                '            ): void {',
+                "                if ($addTrackingMode) {",
+                "                    $table->string('tracking_mode', 12)->default('none');",
+                '                }',
+                "                if ($addRequiresExpiryDate) {",
+                "                    $table->boolean('requires_expiry_date')->default(false);",
+                '                }',
+                '            });',
+                '        }',
+                '    }',
+                '',
+                '    public function down(): void',
+                '    {',
+                "        $dropTrackingMode = Schema::hasColumn('operations_products', 'tracking_mode');",
+                "        $dropRequiresExpiryDate = Schema::hasColumn('operations_products', 'requires_expiry_date');",
+                '',
+                '        if ($dropTrackingMode || $dropRequiresExpiryDate) {',
+                "            Schema::table('operations_products', function (Blueprint $table) use (",
+                '                $dropTrackingMode,',
+                '                $dropRequiresExpiryDate,',
+                '            ): void {',
+                '                $columns = [];',
+                '                if ($dropTrackingMode) {',
+                "                    $columns[] = 'tracking_mode';",
+                '                }',
+                '                if ($dropRequiresExpiryDate) {',
+                "                    $columns[] = 'requires_expiry_date';",
+                '                }',
+                '                $table->dropColumn($columns);',
+                '            });',
+                '        }',
+                '    }',
+                '};',
+                '',
+              ].join('\\n');
+              fs.writeFileSync(productPolicyMigrationPath, productPolicyMigration);
+              execFileSync('git', ['add', productPolicyMigrationPath], { stdio: 'inherit' });
+              execFileSync('php', ['-l', productPolicyMigrationPath], { stdio: 'inherit' });
+              added.push(productPolicyMigrationPath);
+            }
+
+            const reservationTraceabilityMigrationPath = 'database/migrations/2026_12_31_000100_create_manual_inventory_reservation_traceability_allocations.php';
+            if (!fs.existsSync(reservationTraceabilityMigrationPath)) {
+              const legacyReservationMigrationPath = 'database/migrations/2026_12_21_100000_create_manual_inventory_reservation_traceability_allocations.php';
+              let reservationMigration = execFileSync(
+                'git',
+                ['show', featureRef + ':' + legacyReservationMigrationPath],
+                { encoding: 'utf8' }
+              );
+              const classAnchor = 'return new class extends Migration\\n{\\n';
+              if (reservationMigration.split(classAnchor).length - 1 !== 1) {
+                throw new Error('Manual reservation traceability migration class anchor is not unique.');
+              }
+              reservationMigration = reservationMigration.replace(
+                classAnchor,
+                classAnchor + "    private const TRACEABILITY_SCOPE_INDEX = 'ops_trace_units_workspace_id_unique';\\n\\n"
+              );
+              const upAnchor = [
+                '        // CREATE TABLE is atomic on the supported databases. If a previous',
+                '        // attempt completed it but failed while creating a trigger, keep the',
+                '        // immutable allocation records and only repair the trigger pair.',
+              ].join('\\n');
+              if (reservationMigration.split(upAnchor).length - 1 !== 1) {
+                throw new Error('Manual reservation traceability migration up anchor is not unique.');
+              }
+              const scopeIndexSetup = [
+                "        if (! Schema::hasIndex('operations_inventory_traceability_units', self::TRACEABILITY_SCOPE_INDEX)) {",
+                "            Schema::table('operations_inventory_traceability_units', function (Blueprint $table): void {",
+                "                $table->unique(['tenant_id', 'workspace_id', 'id'], self::TRACEABILITY_SCOPE_INDEX);",
+                '            });',
+                '        }',
+                '',
+              ].join('\\n');
+              reservationMigration = reservationMigration.replace(upAnchor, scopeIndexSetup + upAnchor);
+
+              const downAnchor = "        Schema::dropIfExists('operations_stock_reservation_traceability_allocations');";
+              if (reservationMigration.split(downAnchor).length - 1 !== 1) {
+                throw new Error('Manual reservation traceability migration down anchor is not unique.');
+              }
+              const dropScopeIndex = [
+                '',
+                "        if (Schema::hasTable('operations_inventory_traceability_units') && Schema::hasIndex('operations_inventory_traceability_units', self::TRACEABILITY_SCOPE_INDEX)) {",
+                "            Schema::table('operations_inventory_traceability_units', function (Blueprint $table): void {",
+                '                $table->dropUnique(self::TRACEABILITY_SCOPE_INDEX);',
+                '            });',
+                '        }',
+              ].join('\\n');
+              reservationMigration = reservationMigration.replace(downAnchor, downAnchor + dropScopeIndex);
+              fs.writeFileSync(reservationTraceabilityMigrationPath, reservationMigration);
+              execFileSync('git', ['add', reservationTraceabilityMigrationPath], { stdio: 'inherit' });
+              execFileSync('php', ['-l', reservationTraceabilityMigrationPath], { stdio: 'inherit' });
+              added.push(reservationTraceabilityMigrationPath);
             }
 
             const expectedMissing = featureMigrations.filter((migrationPath) => !supersededMigrations.has(migrationPath) && !fs.existsSync(migrationPath));
