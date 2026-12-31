@@ -1012,7 +1012,7 @@ jobs:
 
               const earlyAuthorizationReturn = [
                 'if ($exception instanceof AuthorizationException) {',
-                '                throw $exception;',
+                '                return;',
                 '            }',
               ].join('\n');
               if (updated.split(earlyAuthorizationReturn).length - 1 !== 1) {
@@ -1030,7 +1030,7 @@ jobs:
               const authorizationCatch = [
                 'if ($exception instanceof AuthorizationException) {',
                 '                $this->markFailed($importId, $processingToken);',
-                '                throw $exception;',
+                '                return;',
                 '            }',
               ].join('\n');
               if (updated.split(authorizationCatch).length - 1 !== 1) {
@@ -1089,7 +1089,7 @@ jobs:
 
               const earlyAuthorizationReturn = [
                 'if ($exception instanceof AuthorizationException) {',
-                '                throw $exception;',
+                '                return;',
                 '            }',
               ].join('\n');
               if (updated.split(earlyAuthorizationReturn).length - 1 !== 1) {
@@ -1104,7 +1104,7 @@ jobs:
               const authorizationCatch = [
                 'if ($exception instanceof AuthorizationException) {',
                 '                $this->markFailed($importId, $processingToken);',
-                '                throw $exception;',
+                '                return;',
                 '            }',
               ].join('\n');
               if (updated.split(authorizationCatch).length - 1 !== 1) {
