@@ -13783,5 +13783,38 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'created_at' => now(),
             ]);
         }
+        // The operational schema keeps the current balance on the traceability unit;
+        // event rows are its immutable audit history. Keep the test snapshot in sync.
+        if (
+            Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
+            && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity')
+            && Schema::hasColumn('operations_inventory_traceability_units', 'received_quantity')
+        ) {
+            $unit = DB::table('operations_inventory_traceability_units')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $traceabilityUnitId)
+                ->first(['warehouse_id', 'received_quantity', 'remaining_quantity']);
+
+            if ($unit !== null && (int) $unit->warehouse_id === $warehouseId) {
+                $nextRemaining = $isOutbound
+                    ? Decimal::subtract((string) $unit->remaining_quantity, $allocationQuantity)
+                    : Decimal::add((string) $unit->remaining_quantity, $allocationQuantity);
+                $nextReceived = $isOutbound
+                    ? (string) $unit->received_quantity
+                    : Decimal::add((string) $unit->received_quantity, $allocationQuantity);
+
+                DB::table('operations_inventory_traceability_units')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('id', $traceabilityUnitId)
+                    ->update([
+                        'received_quantity' => $nextReceived,
+                        'remaining_quantity' => $nextRemaining,
+                        'updated_at' => now(),
+                    ]);
+            }
+        }
+
     }
 }
