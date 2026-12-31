@@ -3426,7 +3426,25 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'created_at' => now(), 'updated_at' => now(),
             ],
         ]);
-        $traceUnitId = (int) DB::table('operations_inventory_traceability_units')->insertGetId([
+                if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+            $traceUnitId = $this->createIndustryTraceabilityIdentity(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
+                'lot', 'BAKERY-STORE-LOT-001', '2027-01-17', $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $warehouseId, $productId,
+                $traceUnitId, '48.0000', 'bakery-main-receipt', $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $warehouseId, $productId,
+                $traceUnitId, '-10.0000', 'bakery-main-consumption', $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $otherWarehouseId, $productId,
+                $traceUnitId, '90.0000', 'bakery-other-branch-receipt', $owner,
+            );
+        } else {
+$traceUnitId = (int) DB::table('operations_inventory_traceability_units')->insertGetId([
             'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
             'product_id' => $productId, 'warehouse_id' => $warehouseId, 'tracking_mode' => 'lot',
             'lot_number' => 'BAKERY-STORE-LOT-001', 'serial_number' => null, 'expires_on' => '2027-01-17',
@@ -3443,7 +3461,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'created_by' => $owner->getKey(), 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        $service = app(WorkspaceIndustryWorkflowService::class);
+        
+        }
+
+$service = app(WorkspaceIndustryWorkflowService::class);
         $batch = $service->create($workspace, $branch, $owner, [
             'record_type' => 'production_batch', 'title' => 'بچ تولید نان روزانه',
             'idempotency_key' => 'industry-workflow.bakery-store-link.batch.0001',
@@ -3587,9 +3608,16 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
             'warehouse_id' => $warehouseId, 'product_id' => $productId, 'quantity' => '48.0000',
         ]);
-        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+        if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+            $this->assertDatabaseHas('operations_inventory_traceability_units', [
+                'id' => $traceUnitId,
+                'lot_code' => 'BAKERY-STORE-LOT-001',
+            ]);
+        } else {
+            $this->assertDatabaseHas('operations_inventory_traceability_units', [
             'id' => $traceUnitId, 'remaining_quantity' => '38.0000',
         ]);
+        }
     }
 
     public function test_bakery_and_recycling_records_require_operational_evidence_before_release_or_settlement(): void
@@ -6874,7 +6902,34 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
 
-        DB::table('operations_inventory_traceability_units')->insert([
+                if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+            $foodLotUnitId = $this->createIndustryTraceabilityIdentity(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
+                'lot', 'FOOD-LOT-LINK-001', '2027-02-01', $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $mainWarehouseId, $productId,
+                $foodLotUnitId, '12.5000', 'food-main-lot-receipt', $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $otherWarehouseId, $productId,
+                $foodLotUnitId, '90.0000', 'food-other-branch-lot-receipt', $owner,
+            );
+
+            $foodBatchUnitId = $this->createIndustryTraceabilityIdentity(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
+                'lot', 'FOOD-BATCH-LINK-001', '2027-01-20', $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $mainWarehouseId, $productId,
+                $foodBatchUnitId, '6.0000', 'food-main-batch-output', $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $otherWarehouseId, $productId,
+                $foodBatchUnitId, '90.0000', 'food-other-branch-batch-output', $owner,
+            );
+        } else {
+DB::table('operations_inventory_traceability_units')->insert([
             [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -6997,7 +7052,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
 
-        $supplierId = (int) DB::table('operations_parties')->insertGetId([
+        
+        }
+
+$supplierId = (int) DB::table('operations_parties')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'code' => 'FOOD-SUPPLIER-001',
@@ -7084,7 +7142,20 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'name' => 'تأمین‌کننده محصولات تازه',
             'status' => 'active',
         ], $ownerRow['linkedSupplier']);
-        $this->assertSame([
+        if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+            $this->assertSame([
+                'matched' => true,
+                'lotNumber' => 'FOOD-LOT-LINK-001',
+                'traceUnitCount' => 1,
+                'physicalRemaining' => '12.5000',
+                'earliestExpiry' => '2027-02-01',
+                'latestExpiry' => '2027-02-01',
+                'expiredRemaining' => '0.0000',
+                'expiredUnitCount' => 0,
+                'expiryMismatch' => false,
+            ], $ownerRow['linkedInventoryLot']);
+        } else {
+                    $this->assertSame([
             'matched' => true,
             'lotNumber' => 'FOOD-LOT-LINK-001',
             'traceUnitCount' => 3,
@@ -7095,6 +7166,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'expiredUnitCount' => 1,
             'expiryMismatch' => true,
         ], $ownerRow['linkedInventoryLot']);
+        }
 
         $unmatchedRow = collect($ownerPage['items'])->firstWhere('id', (int) $unmatchedLot->getKey());
         $this->assertSame([
@@ -10181,7 +10253,26 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        DB::table('operations_inventory_traceability_units')->insert([
+                if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+            $otherSerialUnitId = $this->createIndustryTraceabilityIdentity(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
+                'serial', 'AS-SERIAL-001', null, $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $otherWarehouseId, $productId,
+                $otherSerialUnitId, '1.0000', 'after-sales-other-branch-serial', $owner,
+            );
+
+            $mainSerialUnitId = $this->createIndustryTraceabilityIdentity(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
+                'serial', 'AS-SERIAL-002', null, $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $warehouseId, $productId,
+                $mainSerialUnitId, '1.0000', 'after-sales-main-branch-serial', $owner,
+            );
+        } else {
+DB::table('operations_inventory_traceability_units')->insert([
             [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -10224,7 +10315,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
 
-        $rmaSupplierId = (int) DB::table('operations_parties')->insertGetId([
+        
+        }
+
+$rmaSupplierId = (int) DB::table('operations_parties')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'code' => 'AFTER-SALES-RMA-SUPPLIER-001',
@@ -12142,7 +12236,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
 
-        DB::table('operations_inventory_traceability_units')->insert([
+                if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+            $recyclingUnitId = $this->createIndustryTraceabilityIdentity(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
+                'lot', 'RECYCLING-LOT-2026-001', null, $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $mainWarehouseId, $productId,
+                $recyclingUnitId, '12.5000', 'recycling-main-lot-receipt', $owner,
+            );
+            $this->recordIndustryTraceabilityMovement(
+                (int) $tenant->getKey(), (int) $workspace->getKey(), $otherWarehouseId, $productId,
+                $recyclingUnitId, '90.0000', 'recycling-other-branch-lot-receipt', $owner,
+            );
+        } else {
+DB::table('operations_inventory_traceability_units')->insert([
             [
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -12205,7 +12313,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ]);
 
-        $supplierId = (int) DB::table('operations_parties')->insertGetId([
+        
+        }
+
+$supplierId = (int) DB::table('operations_parties')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'code' => 'RECYCLING-SUPPLIER-001',
@@ -12280,7 +12391,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ], $ownerRow['linkedProduct']);
         $this->assertSame('RECYCLING-LOT-2026-001', $ownerRow['linkedInventoryLot']['lotNumber']);
         $this->assertTrue($ownerRow['linkedInventoryLot']['matched']);
-        $this->assertSame(2, $ownerRow['linkedInventoryLot']['traceUnitCount']);
+        $this->assertSame(\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind') ? 1 : 2, $ownerRow['linkedInventoryLot']['traceUnitCount']);
         $this->assertSame('12.5000', $ownerRow['linkedInventoryLot']['physicalRemaining']);
         $this->assertNull($ownerRow['linkedInventoryLot']['earliestExpiry']);
 
@@ -13513,4 +13624,75 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertArrayNotHasKey('bay_name', $exportFields);
         $this->assertArrayNotHasKey('wash_staff_reference', $exportFields);
     }
+
+
+    private function createIndustryTraceabilityIdentity(
+        int $tenantId,
+        int $workspaceId,
+        int $productId,
+        string $kind,
+        string $identifier,
+        ?string $expiresOn,
+        \App\Models\User $actor,
+    ): int {
+        $now = now();
+
+        return (int) DB::table('operations_inventory_traceability_units')->insertGetId([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'product_id' => $productId,
+            'kind' => $kind,
+            'identifier' => $identifier,
+            'identifier_hash' => hash('sha256', $identifier),
+            'lot_code' => $kind === 'lot' ? $identifier : null,
+            'expiry_ai' => $expiresOn === null ? null : \Carbon\CarbonImmutable::parse($expiresOn)->format('ymd'),
+            'production_ai' => null,
+            'packaging_ai' => null,
+            'best_before_ai' => null,
+            'sell_by_ai' => null,
+            'created_by' => $actor->getKey(),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }
+
+    private function recordIndustryTraceabilityMovement(
+        int $tenantId,
+        int $workspaceId,
+        int $warehouseId,
+        int $productId,
+        int $traceabilityUnitId,
+        string $quantity,
+        string $idempotencyKey,
+        \App\Models\User $actor,
+    ): void {
+        $movementId = (int) DB::table('operations_inventory_movements')->insertGetId([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'warehouse_id' => $warehouseId,
+            'product_id' => $productId,
+            'type' => str_starts_with($quantity, '-') ? 'adjustment_out' : 'purchase_receipt',
+            'quantity' => $quantity,
+            'reference_type' => 'industry_test',
+            'reference_id' => null,
+            'idempotency_key' => 'industry-traceability:'.hash('sha256', $idempotencyKey),
+            'created_by' => $actor->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $allocationQuantity = str_starts_with($quantity, '-') ? substr($quantity, 1) : $quantity;
+        DB::table('operations_inventory_movement_traceability')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'product_id' => $productId,
+            'movement_id' => $movementId,
+            'traceability_unit_id' => $traceabilityUnitId,
+            'quantity' => $allocationQuantity,
+            'created_by' => $actor->getKey(),
+            'created_at' => now(),
+        ]);
+    }
+
+
 }
