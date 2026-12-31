@@ -22,8 +22,10 @@ use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
 use App\Support\Operations\Decimal;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -3431,40 +3433,87 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         ]);
         if (Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
             $traceUnitId = $this->createIndustryTraceabilityIdentity(
-                (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $productId,
                 $warehouseId,
-                'lot', 'BAKERY-STORE-LOT-001', '2027-01-17', $owner,
+                'lot',
+                'BAKERY-STORE-LOT-001',
+                '2027-01-17',
+                $owner,
             );
             $this->recordIndustryTraceabilityMovement(
-                (int) $tenant->getKey(), (int) $workspace->getKey(), $warehouseId, $productId,
-                $traceUnitId, '48.0000', 'bakery-main-receipt', $owner,
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $warehouseId,
+                $productId,
+                $traceUnitId,
+                '48.0000',
+                'bakery-main-receipt',
+                $owner,
             );
             $this->recordIndustryTraceabilityMovement(
-                (int) $tenant->getKey(), (int) $workspace->getKey(), $warehouseId, $productId,
-                $traceUnitId, '-10.0000', 'bakery-main-consumption', $owner,
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $warehouseId,
+                $productId,
+                $traceUnitId,
+                '-10.0000',
+                'bakery-main-consumption',
+                $owner,
             );
             $this->recordIndustryTraceabilityMovement(
-                (int) $tenant->getKey(), (int) $workspace->getKey(), $otherWarehouseId, $productId,
-                $traceUnitId, '90.0000', 'bakery-other-branch-receipt', $owner,
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $otherWarehouseId,
+                $productId,
+                $traceUnitId,
+                '90.0000',
+                'bakery-other-branch-receipt',
+                $owner,
             );
         } else {
             $traceUnitId = (int) DB::table('operations_inventory_traceability_units')->insertGetId([
-                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId, 'warehouse_id' => $warehouseId, 'tracking_mode' => 'lot',
-                'lot_number' => 'BAKERY-STORE-LOT-001', 'serial_number' => null, 'expires_on' => '2027-01-17',
-                'received_quantity' => '48.0000', 'remaining_quantity' => '38.0000', 'origin_unit_id' => null,
-                'source_type' => 'industry-test', 'source_id' => null, 'source_item_id' => null,
-                'created_by' => $owner->getKey(), 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-            ]);
-            DB::table('operations_inventory_traceability_units')->insert([
-                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId, 'warehouse_id' => $otherWarehouseId, 'tracking_mode' => 'lot',
-                'lot_number' => 'BAKERY-STORE-LOT-001', 'serial_number' => null, 'expires_on' => '2027-01-17',
-                'received_quantity' => '90.0000', 'remaining_quantity' => '90.0000', 'origin_unit_id' => null,
-                'source_type' => 'industry-test', 'source_id' => null, 'source_item_id' => null,
-                'created_by' => $owner->getKey(), 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $warehouseId,
+                'tracking_mode' => 'lot',
+                'lot_number' => 'BAKERY-STORE-LOT-001',
+                'serial_number' => null,
+                'expires_on' => '2027-01-17',
+                'received_quantity' => '48.0000',
+                'remaining_quantity' => '38.0000',
+                'origin_unit_id' => null,
+                'source_type' => 'industry-test',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
 
+            DB::table('operations_inventory_traceability_units')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId,
+                'warehouse_id' => $otherWarehouseId,
+                'tracking_mode' => 'lot',
+                'lot_number' => 'BAKERY-STORE-LOT-001',
+                'serial_number' => null,
+                'expires_on' => '2027-01-17',
+                'received_quantity' => '90.0000',
+                'remaining_quantity' => '90.0000',
+                'origin_unit_id' => null,
+                'source_type' => 'industry-test',
+                'source_id' => null,
+                'source_item_id' => null,
+                'created_by' => $owner->getKey(),
+                'received_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
         }
 
         $service = app(WorkspaceIndustryWorkflowService::class);
