@@ -13,18 +13,24 @@ const styles = read('resources/css/liquid-glass-dashboard.css');
 const packageJson = JSON.parse(read('package.json'));
 const packageLock = JSON.parse(read('package-lock.json'));
 
-void test('the Paper mesh is mounted once at the authenticated shell for the dashboard route', () => {
-    assert.match(appShell, /DashboardMeshGradient/);
-    assert.ok(appShell.includes('page.url.split(/[?#]/, 1)[0]'));
-    assert.ok(appShell.includes("=== '/dashboard'"));
+void test('the same persisted mesh is shared by every authenticated header-layout page', () => {
     assert.match(
-        appShell,
-        /data-dashboard-background=\{[\s\S]*?showDashboardBackground/,
+        middleware,
+        /'dashboardBackground'\s*=>\s*fn \(\)\s*=>\s*\$user !== null\s*\?\s*DashboardBackgroundConfiguration::current\(\)/,
     );
+    assert.match(
+        middleware,
+        /use App\\Support\\Backgrounds\\DashboardBackgroundConfiguration;/,
+    );
+    assert.match(appShell, /DashboardMeshGradient/);
+    assert.match(appShell, /DEFAULT_DASHBOARD_BACKGROUND/);
+    assert.match(appShell, /variant === 'header'/);
+    assert.match(appShell, /data-app-background=/);
     assert.match(
         appShell,
         /<DashboardMeshGradient settings=\{dashboardBackground\} \/>/,
     );
+    assert.doesNotMatch(appShell, /isDashboardPage/);
     assert.doesNotMatch(dashboard, /DashboardMeshGradient/);
     assert.match(
         dashboard,
@@ -65,11 +71,11 @@ void test('the viewport layer spans the screen and stays behind the full app she
     );
 });
 
-void test('mesh colors follow the active light or dark appearance', () => {
-    assert.match(component, /new MutationObserver\(syncEnvironment\)/);
-    assert.match(component, /classList\.contains\('dark'\)/);
-    assert.match(component, /data-theme=\{theme\}/);
-    assert.match(styles, /data-theme='dark'/);
+void test('light and dark mesh styling uses the already-initialized document theme', () => {
+    assert.doesNotMatch(component, /useState<DashboardTheme>/);
+    assert.doesNotMatch(component, /data-theme=\{theme\}/);
+    assert.match(styles, /html\.dark \.dashboard-mesh-gradient__fallback/);
+    assert.match(styles, /html\.dark \.dashboard-mesh-gradient__wash/);
 });
 
 void test('reduced motion and pixel limits are respected by the shader', () => {
@@ -81,6 +87,8 @@ void test('reduced motion and pixel limits are respected by the shader', () => {
     assert.match(component, /maxPixelCount=\{1_500_000\}/);
     assert.match(component, /document\.visibilityState === 'visible'/);
     assert.match(component, /minPixelRatio=\{1\}/);
+    assert.match(styles, /@keyframes lenya-mesh-canvas-reveal/);
+    assert.match(styles, /animation: lenya-mesh-canvas-reveal 1100ms/);
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
 });
 
