@@ -736,6 +736,10 @@ jobs:
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
         run: |
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            --filter=test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely \
+            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
+
           php -d memory_limit=1024M vendor/bin/phpunit \
             tests/Feature/IndustryPacks/IndustryPackInstallationTest.php \
             tests/Feature/IndustryPacks/WorkspaceIndustryPackManagementTest.php
