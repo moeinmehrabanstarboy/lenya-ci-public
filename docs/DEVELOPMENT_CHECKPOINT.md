@@ -4557,3 +4557,30 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - CI then caught a Pint style violation in the touched controller: fully-qualified CarbonImmutable calls. Added the proper import and short-name usage in commit `943f78dde82541e4d83d99bf890e316a6fb87946`.
 - The preceding integration dry run was superseded before its guarded push. No merge has occurred. Re-run all required checks on the corrected head and only integrate through the stale-ref-guarded workflow.
 - Latest refs recorded in the Industry Pack checkpoint: feature `943f78dde82541e4d83d99bf890e316a6fb87946`, development `72f4f5a7128399b387593a34221ca8d63e6fa0fe`, main `0339f608ea3055254128e7008210a1311838a14d`. Main is unchanged.
+
+
+
+## Industry Pack validation and CI safety repair — 2026-12-31 (latest)
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Working branch: `feature/lenya-industry-pack-platform`.
+- Feature HEAD at checkpoint: `2cbc1fa614630834e72d35a0eedd6c325c52f491`.
+- Latest observed `development`: `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- PR #174 remains open, Draft and unmerged.
+- Current compare: 2,418 commits ahead / 7,693 behind; histories are diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. This is a separate integration/review risk and must not be bypassed by a blind merge.
+- Repairs on this feature branch:
+  - Candidate validation now aligns the merged Industry catalog decimal-normalization assertion with its `decimal:0,4` schema (exact four-decimal strings).
+  - Removed the dry-run workflow step that created and pushed a two-parent merge commit to `development`. The replacement only records candidate metadata/tree.
+  - Reduced the dry-run workflow token permission from `contents: write` to `contents: read`.
+  - Added the feature Procurement multi-step approval regression test to the candidate method overlay. The feature contract allows exact same-reason retries idempotently and rejects conflicting replays with a validation error; the old development test expected the obsolete exception type.
+- Relevant repair commits: `3815becbbb386a7fbf7d79f57239a3d871ddc443`, `11272cf3aec908616e48762e907de77548cb6ee2`, `961f3a37e6bafa37e69aeeb1d70ced42a9a9abc5`, `2cbc1fa614630834e72d35a0eedd6c325c52f491`.
+- CI:
+  - Run `53045256654` validates feature HEAD `2cbc1fa614630834e72d35a0eedd6c325c52f491`. At checkpoint time it is in progress at `Run Industry Pack and Workflow feature tests`.
+  - Completed candidate gates on this run: checkout/setup, logical-base candidate patch, three-way application, feature-only method overlay, import deduplication, PHP lint, development bootstrap preservation, Composer/npm dependencies, Finance route regression, Industry Pack Unit, catalog schema verifier, decimal assertion alignment, and Industry Workflow catalog Unit.
+  - Schema verifier reports 23 domains, 39 workflow record types and 342 fields.
+  - Previous exact candidate run `53044792195` completed Industry Pack/Workflow feature tests successfully and its Operations subset reported 93 tests / 933 assertions passing, then failed in the old Development-side Procurement retry assertion. The overlay was updated; the current head must still prove the correction.
+  - MySQL 8.4 migration rollback/reapply, complete Operations/Procurement/Data Exchange/Branch suite, frontend contract checks/build and Security Audit remain unverified on the current head. No claim of full CI success is made.
+- Files changed for this repair: `.github/workflows/industry-integration-dry-run.yml`; this checkpoint and `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`.
+- Next: inspect run `53045256654` to completion; fix any next failing test on this feature branch; require successful MySQL migration lifecycle, Operations/Procurement/Data Exchange/Branch tests, frontend contracts/build and Security Audit; review the large divergent candidate before any merge discussion.
+- No push, merge, rebase or direct update to `development` or `main` was performed. Historical checkpoint text authorizing an earlier integration attempt is superseded for this work: the current request did not authorize a merge, and the validation workflow no longer has a development-write step.
