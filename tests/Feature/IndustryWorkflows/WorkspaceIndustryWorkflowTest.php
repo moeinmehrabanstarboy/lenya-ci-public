@@ -58,11 +58,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
         $service = app(WorkspaceIndustryWorkflowService::class);
+        fwrite(STDERR, "STAGE-1 fixture complete\n");
 
         $entryRoute = app('router')->getRoutes()->getByName('workspaces.industry-workflows.entry');
+        fwrite(STDERR, "STAGE-2 service resolved\n");
         $this->assertNotNull($entryRoute);
         $this->assertSame('workspaces/{workspace}/industry-workflows', $entryRoute->uri());
         $this->assertContains('workspace.module:industry_workflows', $entryRoute->gatherMiddleware());
+        fwrite(STDERR, "STAGE-3 route registration complete\n");
 
         $this->assertSame(
             (int) $branch->getKey(),
@@ -70,15 +73,18 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
 
         $definition = $service->definition($workspace, $branch, $owner);
+        fwrite(STDERR, "STAGE-4 branch authorization complete\n");
         $this->assertSame('auto_service', $definition['key']);
         $this->assertCount(3, $definition['record_types']);
 
         $pageData = $service->pageData($workspace, $branch, $owner);
+        fwrite(STDERR, "STAGE-5 definition complete\n");
         $this->assertSame('auto_service', $pageData['definition']['key']);
         $this->assertTrue($pageData['canManage']);
         $this->assertCount(3, $pageData['definition']['recordTypes']);
 
         $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
+        fwrite(STDERR, "STAGE-6 pageData complete\n");
 
 
         $this->actingAs($owner)
