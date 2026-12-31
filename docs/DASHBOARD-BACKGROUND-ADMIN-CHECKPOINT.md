@@ -65,3 +65,12 @@ A platform-admin-only dashboard background manager for the Paper Mesh Gradient. 
 - Prior MySQL 8.4 run `52948930541` on older HEAD `2e839123...` had 2426 passes, 3 skips and this one failure; the three latest migrations rolled back and reapplied successfully. This is historical evidence, not a pass for the fix.
 - Next: verify exact-head MySQL and SQLite/quality, migration rollback/reapply, frontend contract tests, TypeScript and production build. Owner-side WAMP visual acceptance remains separate.
 - `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase, PR or release.
+
+
+## UI styling recovery — 2026-12-31
+
+- User reported the authenticated interface rendered as an unstyled white page after the full-viewport shell layer change.
+- The unvalidated shell-level shader mount and global chrome transparency overrides were reverted. The known page-scoped dashboard shader placement and standard app-content / Liquid Glass shell styles are restored.
+- The dashboard background is again limited to the dashboard content area while the full-shell version is redesigned; do not claim viewport-wide coverage at this checkpoint.
+- Follow-up validation required: exact-commit TypeScript, frontend contracts, Vite production build and WAMP browser inspection. The previous full-shell CI was still pending and is not acceptance evidence.
+- All changes remain on `development`; `main` is untouched.
