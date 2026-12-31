@@ -13788,3 +13788,14 @@ NaN
 - All feature-only Liquid Glass CSS, AI/Flame presentation, accessibility fixes, tests and mission checkpoints must remain intact.
 - This is a read-only conflict inventory only. No merge simulation was committed, and no synchronization, rebase, cherry-pick, PR creation or merge was performed.
 
+ 
+### Settings visual evidence and latest CI progression — 2026-12-31T09:23:00.895Z
+- Downloaded and inspected artifact `settings-browser-screenshots-52937622222` from the successful Settings browser run on UI source revision `27508b1ce92b538d12eee6c85b5885bb2ea9a2c9`.
+- Representative screenshots reviewed: Settings profile/security, appearance dark theme, Visi avatar picker at 375px / 768px / 1440px, and the centered two-factor setup dialog with softened backdrop.
+- Observed in these samples: the navigation and theme switcher remain legible; the avatar picker collapses to a single column on narrow screens and keeps the selected state visible; the two-factor dialog remains centered and visually separated from the dimmed/blurred page. This is a limited sample review, not sign-off of all 180 React page files.
+- Current exact code/test-head run `52937658677`: full SQLite PHPUnit suite **success**; SQLite purchase-receipt integrity **success**; SQLite workflow regression step is now active. Frontend dependency install, format/Oxfmt, Wayfinder, TypeScript, static checks, frontend contracts and build are still pending.
+- Current MySQL 8.4 run `52937658712`: migrations succeeded; complete Laravel suite still in progress; rollback/reapply has not started.
+- Current UX131 run `52937622247` on UI revision `27508b1ce92b538d12eee6c85b5885bb2ea9a2c9`: browser setup, runtime route inventory, Wayfinder fixture generation, Chromium and Vite setup succeeded; the 131-page/five-mode Axe scan is still in progress. No Axe pass is claimed yet.
+- Security audit `52937658717`, Settings browser `52937622222`, and Workspace/Dashboard/Pricing browser `52937622230`: success.
+- Keep the full visual review, five-mode Axe completion, current-head MySQL suite, TypeScript/contracts/build and the 40-commit development divergence open until verified.
+
