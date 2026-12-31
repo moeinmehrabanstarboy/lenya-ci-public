@@ -13683,3 +13683,18 @@ NaN
 - development remains 0304f2c805c1b399cf6a7bb1fc02e967c5869e9a; main remains 0339f608ea3055254128e7008210a1311838a14d. The feature branch compares 46 ahead / 6 behind. No sync, merge, rebase or cherry-pick.
 - Local test/build/browser execution remains blocked by DNS resolution failure when cloning GitHub. Browser/accessibility/performance checks are not complete.
 - Next: poll exact-HEAD Actions, repair verified failures only, and refresh docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md and this file.
+
+## Liquid Glass Experience — Stage 6 marketing/pricing and Stage 7 browser remediation — 2026-12-30
+
+- Current mission branch HEAD before checkpoint refresh: `8b5f9a5908541c905c30bc12a12fb759277cd882`; original mission base: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`.
+- Stage 6 added `resources/css/liquid-glass-marketing.css`, imported it from `resources/css/app.css`, and updated semantic styling hooks in `resources/js/pages/plans/public.tsx`. Public landing, pricing, comparison and FAQ receive separate glass roles. Marketing/pricing test assertions were added. Commits: `68fa497148ef388380e560bec5029a8b4209b4c8`, `d44814b429c347f8cd386c0ea4635495967ea200`, `c3b0a085b1597d8f5c719b556232f44c6840c8a2`, `ce0dc373e956b36f2a6a654e0d9470ac47c530ad`.
+- Added feature-branch-only Playwright/Axe triggers for UX131, Settings, FAKAP Workspace, Docs and AI browser validation. Workflow commits: `82cf6559196aff268c0204b6bf173639dcad6da4`, `765f3c8596bd2a51e5ac69a3a2a6bfc8ea1dcf4d`, `fe115515ee112adafa677da6c354a08f309499f9`, `184d4c6645174d5ee834ab2006df04e877e2057c`, `6dbfe8933b6341b7d9c246872fd7f92c4146c6d5`, `aafec065ea8216b8762905604d6d72b0892970b2`. Faki/PWA workflows that target other branches were not enabled.
+- Browser failures verified and corrected:
+  - Brand accessible-name/visible text mismatch: `resources/js/components/app-top-navigation.tsx`, commit `d2f04edcc60b3ed0f29dca84cc4977ce1bd5ede7`.
+  - Fakap test locator stale compared to button's real accessible name: `tests/Browser/Fakap/fakap.browser.test.mjs`, commit `78eab9d04fb20b5ae00653a533248e50c41c4fd0`.
+  - AI test read old v1 storage key though app uses v2: `tests/Browser/Assistant4/assistant4.browser.test.mjs`, commit `35a77e559ae791309a03da18dd52471a7c6c5536`.
+  - Docs browser waited for DOMContentLoaded before testing the docs shell: `tests/Browser/Docs/docs.browser.test.mjs`, commit `d3d1bbcca85d29b3cf5653dc3b30f266983d2bef`.
+  - Long modal content was clipped by shared `overflow:hidden`: `resources/css/liquid-glass-components.css` now applies bounded max-height and vertical overflow to shared Dialog/Sheet surfaces. Added a scrollability contract in `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`. Commits `aed8edfd4429da81d861441c56689a0900d80b98`, `8b5f9a5908541c905c30bc12a12fb759277cd882`.
+- Current Actions at checkpoint time: security audit `52866379626` success; tests `52866379584` quality job in progress; MySQL `52866379705` initializing; FAKAP `52866370583` in progress; Settings `52866370679` pending; UX131 `52866370546` in progress; AI `52866191040` in progress; Docs `52866198112` in progress. No unfinished browser or test run is marked passed.
+- Current observed development `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; current main `0339f608ea3055254128e7008210a1311838a14d`; feature branch is 66 ahead / 6 behind development. Neither base changed. No PR or merge.
+- Next: poll these exact runs, inspect evidence-backed failures, repair/rerun on the feature branch only, and refresh both mission checkpoints. Manual all-pages visual acceptance, LTR/RTL matrix, and GPU/performance review remain outstanding.
