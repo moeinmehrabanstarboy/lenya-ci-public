@@ -77,7 +77,7 @@ final class PlatformMissionActivityRecorderTest extends TestCase
             '2026-12-04 10:00:00',
             '2026-12-09 10:00:00',
         ] as $index => $date) {
-            $this->travelTo(now()->parse($date, 'Asia/Tehran'));
+            $this->travelTo(\Illuminate\Support\Carbon::parse($date, 'Asia/Tehran'));
             $qrId = DB::table('lenya_club_qr_codes')->insertGetId([
                 'user_id' => $user->getKey(),
                 'title' => 'کد فعالیت '.($index + 1),
