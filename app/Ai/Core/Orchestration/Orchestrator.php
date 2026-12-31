@@ -522,7 +522,6 @@ class Orchestrator
         $prefixes = array_values(array_unique($prefixes));
         $matchedDefinitions = [];
         $formDefinitions = [];
-        $fallbackWriteDefinitions = [];
 
         foreach ($definitions as $definition) {
             $key = (string) ($definition['key'] ?? '');
@@ -542,16 +541,14 @@ class Orchestrator
                 $formDefinitions[] = $definition;
             } elseif ($matchesPrefix && ($requestsWrite || ! $isWriteDefinition)) {
                 $matchedDefinitions[] = $definition;
-            } elseif ($requestsWrite && $isWriteDefinition) {
-                $fallbackWriteDefinitions[] = $definition;
             }
         }
 
-        // Exact domain matches must not be crowded out by unrelated write schemas.
+        // Never expose unrelated write schemas as a fallback. An unscoped write
+        // request must be clarified instead of giving the model arbitrary actions.
         $selected = array_merge(
             $matchedDefinitions,
             $formDefinitions,
-            $fallbackWriteDefinitions,
         );
 
         $maximum = max(1, min(24, (int) config('ai.runtime.max_tools_per_request', 12)));
