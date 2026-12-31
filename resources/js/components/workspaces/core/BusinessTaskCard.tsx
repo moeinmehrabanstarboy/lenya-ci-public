@@ -140,7 +140,12 @@ function renderDisclosureBody(node: ReactNode): ReactNode {
     const contentProps = propsOf(node);
     if (componentName(node) === 'CardContent') {
         return (
-            <div className={contentProps.className}>
+            <div
+                className={cn(
+                    'min-w-0 lenya-task-workspace-panel__legacy-content',
+                    contentProps.className,
+                )}
+            >
                 {renderDisclosureBody(contentProps.children)}
             </div>
         );
