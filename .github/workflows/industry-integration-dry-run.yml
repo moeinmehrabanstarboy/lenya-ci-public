@@ -832,6 +832,340 @@ jobs:
             console.log('DataExchange adapters registered lazily: ' + eagerFactories.length);
           }
 
+
+          function mergeDataImportModuleGuards() {
+            const policyPath = 'app/Services/DataExchange/DataExchangeModulePolicy.php';
+            const featurePolicy = execFileSync('git', ['show', featureRef + ':' + policyPath], { encoding: 'utf8' });
+            const policy = featurePolicy.replace(/^\s*fwrite\(STDERR,[^\n]*\);\r?\n/gm, '');
+            if (policy.includes('fwrite(STDERR')) {
+              throw new Error('DataExchangeModulePolicy still contains diagnostic output.');
+            }
+            fs.writeFileSync(policyPath, policy);
+            execFileSync('git', ['add', policyPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', policyPath], { stdio: 'inherit' });
+
+            const servicePath = 'app/Services/DataExchange/DataImportService.php';
+            let service = fs.readFileSync(servicePath, 'utf8');
+            const featureService = execFileSync('git', ['show', featureRef + ':' + servicePath], { encoding: 'utf8' });
+
+            function updateMethod(methodName, transform) {
+              const span = methodSpan(service, methodName);
+              const currentMethod = service.slice(span.start, span.end);
+              const updatedMethod = transform(currentMethod);
+              if (typeof updatedMethod !== 'string' || updatedMethod === currentMethod) {
+                throw new Error('Data Import merge did not change expected method: ' + methodName);
+              }
+              service = service.slice(0, span.start) + updatedMethod + service.slice(span.end);
+            }
+
+            const featureGuardSpan = methodSpan(featureService, 'assertImportActorStillAuthorized');
+            const featureGuard = featureService.slice(featureGuardSpan.start, featureGuardSpan.end).trim();
+            if (!service.includes('function assertImportActorStillAuthorized(')) {
+              const classClose = service.lastIndexOf('\n}');
+              if (classClose < 0) throw new Error('DataImportService class closing brace not found.');
+              service = service.slice(0, classClose) + '\n\n' + featureGuard + '\n' + service.slice(classClose);
+            }
+
+            updateMethod('assertAdapterPermission', () => [
+              '    private function assertAdapterPermission(',
+              '        ImportAdapter $adapter,',
+              '        Tenant $tenant,',
+              '        Workspace $workspace,',
+              '        User $actor,',
+              '    ): User {',
+              '        $freshActor = $this->assertImportActorStillAuthorized(',
+              '            $tenant,',
+              '            $workspace,',
+              '            $actor,',
+              '            $adapter->key(),',
+              '        );',
+              '',
+              '        if ($adapter instanceof PermissionAwareImportAdapter) {',
+              '            $role = $this->roleFor($tenant, $workspace, $freshActor, DB::transactionLevel() > 0);',
+              '',
+              '            if ($role === null || ! $this->canUseAdapter(',
+              '                $adapter,',
+              '                $role,',
+              '                (int) $workspace->getKey(),',
+              '            )) {',
+              "                throw new AuthorizationException('برای ورود این منبع، مجوز مدیریت مالی Workspace لازم است.');",
+              '            }',
+              '        }',
+              '',
+              '        return $freshActor;',
+              '    }',
+            ].join('\n'));
+
+            updateMethod('filteredResourceCatalog', (method) => {
+              const marker = [
+                '            fn (array $resource, string $key): bool => $this->canUseAdapter(',
+                '                $this->adapters->get($key),',
+                '                $role,',
+                '                (int) $workspace->getKey(),',
+                '            ),',
+              ].join('\n');
+              if (method.split(marker).length - 1 !== 1) {
+                throw new Error('Import resource catalog role filter anchor is not unique.');
+              }
+              return method.replace(
+                marker,
+                [
+                  '            fn (array $resource, string $key): bool => $this->canUseAdapter(',
+                  '                $this->adapters->get($key),',
+                  '                $role,',
+                  '                (int) $workspace->getKey(),',
+                  '            ) && app(DataExchangeModulePolicy::class)->canImportResource($workspace, $key),',
+                ].join('\n')
+              );
+            });
+
+            updateMethod('unavailableAdapterKeys', (method) => {
+              const marker = [
+                '            if (! $this->canUseAdapter(',
+                '                $this->adapters->get($key),',
+                '                $role,',
+                '                (int) $workspace->getKey(),',
+                '            )) {',
+              ].join('\n');
+              if (method.split(marker).length - 1 !== 1) {
+                throw new Error('Unavailable Import resource filter anchor is not unique.');
+              }
+              return method.replace(
+                marker,
+                [
+                  '            if (! $this->canUseAdapter(',
+                  '                $this->adapters->get($key),',
+                  '                $role,',
+                  '                (int) $workspace->getKey(),',
+                  '            ) || ! app(DataExchangeModulePolicy::class)->canImportResource($workspace, $key)) {',
+                ].join('\n')
+              );
+            });
+
+            updateMethod('storePreparedRows', (method) => {
+              const signature = [
+                '        Workspace $workspace,',
+                '        int $importId,',
+              ].join('\n');
+              const signatureReplacement = [
+                '        Workspace $workspace,',
+                '        User $actor,',
+                '        int $importId,',
+              ].join('\n');
+              if (method.split(signature).length - 1 !== 1) {
+                throw new Error('Prepared-row signature anchor is not unique.');
+              }
+              let updated = method.replace(signature, signatureReplacement);
+              const useClause = 'use ($tenant, $workspace, $importId, $processingToken, $batch)';
+              if (updated.split(useClause).length - 1 !== 1) {
+                throw new Error('Prepared-row transaction capture anchor is not unique.');
+              }
+              updated = updated.replace(
+                useClause,
+                'use ($tenant, $workspace, $actor, $importId, $processingToken, $batch)'
+              );
+              const upsert = "            DB::table('data_import_rows')->upsert(";
+              if (updated.split(upsert).length - 1 !== 1) {
+                throw new Error('Prepared-row upsert anchor is not unique.');
+              }
+              updated = updated.replace(
+                upsert,
+                [
+                  '            $this->assertImportActorStillAuthorized(',
+                  '                $tenant,',
+                  '                $workspace,',
+                  '                $actor,',
+                  '                (string) $lockedImport->resource_key,',
+                  '            );',
+                  '',
+                  upsert,
+                ].join('\n')
+              );
+              return updated;
+            });
+
+            updateMethod('prepare', (method) => {
+              const assertion = '$this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);';
+              if (method.split(assertion).length - 1 !== 1) {
+                throw new Error('Prepare actor authorization anchor is not unique.');
+              }
+              let updated = method.replace(assertion, '$actor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);');
+
+              const storeCall = '$this->storePreparedRows($tenant, $workspace, $importId,';
+              if (updated.split(storeCall).length - 1 !== 2) {
+                throw new Error('Expected both prepared-row batch writes to be present.');
+              }
+              updated = updated.replaceAll(storeCall, '$this->storePreparedRows($tenant, $workspace, $actor, $importId,');
+
+              const finishUpdate = "                $updated = DB::table('data_imports')";
+              if (updated.split(finishUpdate).length - 1 !== 1) {
+                throw new Error('Prepare completion transaction anchor is not unique.');
+              }
+              updated = updated.replace(
+                finishUpdate,
+                [
+                  '                $this->assertImportActorStillAuthorized(',
+                  '                    $tenant,',
+                  '                    $workspace,',
+                  '                    $actor,',
+                  '                    (string) $lockedImport->resource_key,',
+                  '                );',
+                  '',
+                  finishUpdate,
+                ].join('\n')
+              );
+
+              const earlyAuthorizationReturn = [
+                'if ($exception instanceof AuthorizationException) {',
+                '                return;',
+                '            }',
+              ].join('\n');
+              if (updated.split(earlyAuthorizationReturn).length - 1 !== 1) {
+                throw new Error('Prepare initial authorization failure handler is not unique.');
+              }
+              updated = updated.replace(
+                earlyAuthorizationReturn,
+                [
+                  'if ($exception instanceof AuthorizationException) {',
+                  '                throw $exception;',
+                  '            }',
+                ].join('\n')
+              );
+
+              const authorizationCatch = [
+                'if ($exception instanceof AuthorizationException) {',
+                '                $this->markFailed($importId, $processingToken);',
+                '                return;',
+                '            }',
+              ].join('\n');
+              if (updated.split(authorizationCatch).length - 1 !== 1) {
+                throw new Error('Prepare authorization failure finalizer is not unique.');
+              }
+              updated = updated.replace(
+                authorizationCatch,
+                [
+                  'if ($exception instanceof AuthorizationException) {',
+                  '                $this->markFailed($importId, $processingToken);',
+                  '                throw $exception;',
+                  '            }',
+                ].join('\n')
+              );
+              return updated;
+            });
+
+            updateMethod('process', (method) => {
+              const initialAdapterCheck = [
+                '$adapter = $this->adapters->get((string) $import->resource_key);',
+                '$this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);',
+              ].join('\n            ');
+              if (method.split(initialAdapterCheck).length - 1 !== 1) {
+                throw new Error('Process initial adapter check anchor is not unique.');
+              }
+              let updated = method.replace(
+                initialAdapterCheck,
+                [
+                  '$adapter = $this->adapters->get((string) $import->resource_key);',
+                  '$actor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);',
+                ].join('\n            ')
+              );
+
+              const rowAdapterCheck = '$this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);';
+              if (updated.split(rowAdapterCheck).length - 1 !== 1) {
+                throw new Error('Process per-row adapter check anchor is not unique.');
+              }
+              updated = updated.replace(rowAdapterCheck, '$freshActor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);');
+
+              const importRowCall = [
+                '$this->operations,',
+                '(int) $workspace->getKey(),',
+                '$actor,',
+                '$mapped,',
+              ].join('\n                                ');
+              if (updated.split(importRowCall).length - 1 !== 1) {
+                throw new Error('Process importRow actor anchor is not unique.');
+              }
+              updated = updated.replace(importRowCall, [
+                '$this->operations,',
+                '(int) $workspace->getKey(),',
+                '$freshActor,',
+                '$mapped,',
+              ].join('\n                                '));
+
+              const earlyAuthorizationReturn = [
+                'if ($exception instanceof AuthorizationException) {',
+                '                return;',
+                '            }',
+              ].join('\n');
+              if (updated.split(earlyAuthorizationReturn).length - 1 !== 1) {
+                throw new Error('Process initial authorization failure handler is not unique.');
+              }
+              updated = updated.replace(earlyAuthorizationReturn, [
+                'if ($exception instanceof AuthorizationException) {',
+                '                throw $exception;',
+                '            }',
+              ].join('\n'));
+
+              const authorizationCatch = [
+                'if ($exception instanceof AuthorizationException) {',
+                '                $this->markFailed($importId, $processingToken);',
+                '                return;',
+                '            }',
+              ].join('\n');
+              if (updated.split(authorizationCatch).length - 1 !== 1) {
+                throw new Error('Process authorization failure finalizer is not unique.');
+              }
+              updated = updated.replace(authorizationCatch, [
+                'if ($exception instanceof AuthorizationException) {',
+                '                $this->markFailed($importId, $processingToken);',
+                '                throw $exception;',
+                '            }',
+              ].join('\n'));
+              return updated;
+            });
+
+            updateMethod('processGroupedImportRows', (method) => {
+              const adapterCheck = '$this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);';
+              if (method.split(adapterCheck).length - 1 !== 1) {
+                throw new Error('Grouped Import actor authorization anchor is not unique.');
+              }
+              let updated = method.replace(adapterCheck, '$freshActor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);');
+
+              const importGroupCall = [
+                '$this->operations,',
+                '(int) $workspace->getKey(),',
+                '$actor,',
+                '$mappedRows,',
+              ].join('\n                        ');
+              if (updated.split(importGroupCall).length - 1 !== 1) {
+                throw new Error('Grouped Import actor handoff anchor is not unique.');
+              }
+              updated = updated.replace(importGroupCall, [
+                '$this->operations,',
+                '(int) $workspace->getKey(),',
+                '$freshActor,',
+                '$mappedRows,',
+              ].join('\n                        '));
+              return updated;
+            });
+
+            fs.writeFileSync(servicePath, service);
+            execFileSync('git', ['add', servicePath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', servicePath], { stdio: 'inherit' });
+
+            const testPath = 'tests/Feature/DataExchange/DataExchangeWorkflowTest.php';
+            let testSource = fs.readFileSync(testPath, 'utf8');
+            testSource = testSource.replace(
+              /^\s*\$traceStage = static function \(string \$stage\): void \{\r?\n\s*fwrite\(STDERR, '\[data-exchange-stage\] '\.\$stage\.PHP_EOL\);\r?\n\s*\};\r?\n/gm,
+              ''
+            );
+            testSource = testSource.replace(/^\s*\$traceStage\('[^']*'\);\r?\n/gm, '');
+            fs.writeFileSync(testPath, testSource);
+            execFileSync('git', ['add', testPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', testPath], { stdio: 'inherit' });
+
+            console.log('Merged the Industry module policy into Data Exchange while preserving development grouped imports and role filters.');
+          }
+
           function mergeEvolvedIndustryWorkflowMethods() {
             const servicePath = 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php';
             let serviceTarget = fs.readFileSync(servicePath, 'utf8');
@@ -1170,6 +1504,7 @@ jobs:
             execFileSync('php', ['-l', sharedOperationsPath], { stdio: 'inherit' });
 
             mergeDataExchangeImportsLazily();
+            mergeDataImportModuleGuards();
             console.log('Industry service methods replaced: ' + (serviceReplaced.join(', ') || 'none'));
             console.log('Controller exportReport declarations normalized: ' + methodSpans(controllerTarget, 'exportReport').length + ' -> 1');
           }
