@@ -502,3 +502,26 @@ Files changed include:
 - This distinction preserves non-consecutive meaningful-activity days and pause-friendly mission progress without promising permanent points.
 - No migration or production service change in this milestone.
 
+
+
+## 17. Update — 2026-12-31 — Correct campaign points-expiry messaging and verify ledger policy
+
+- Confirmed `MissionEvaluator::completeEventMission` applies `$mission->points_expire_days ?? config('platform_missions.points_expire_days', 365)`. A null mission field does not mean permanent credit; it uses the platform-wide policy (365 days by default, configurable through `PLATFORM_POINTS_EXPIRE_DAYS`).
+- Kept the global expiry policy unchanged. No permanent campaign-specific points and no ledger rewrite were introduced.
+- Updated the campaign UI to clarify that the route itself has no deadline or daily-login requirement, while each earned points lot still has the global expiry date displayed in the wallet.
+- Added a frontend contract and backend feature test proving the seeded `start-30d-email` mission (null expiry override) writes the expected 365-day expiry to `user_points_ledger`.
+- Commit `2127d832f66b8f4d7293d5e5b172ae45906847ed` — campaign expiry copy and frontend contract.
+- Commit `b1fec3a432bf94372e228fdd02da649a3102b183` — backend ledger expiry regression test.
+
+### Current validation at implementation/test HEAD `b1fec3a432bf94372e228fdd02da649a3102b183`
+- Dependency security audit: run `52937292152`, success.
+- MySQL operations: run `52937292208`, in progress. Container/PHP setup and dependency installation succeeded; MySQL migrations were running at last poll; full Laravel suite and rollback/reapply remain pending.
+- Tests workflow: run `52937292164`, pending (quality job not yet started).
+- No local PHP/Pest, Node, TypeScript or production build command was run in this connector-only environment.
+- Comparison to `development`: 53 commits ahead, 34 behind. `development` remains `54cf249b9dc224f629bd1161842a4693dd1ee416`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No merge, rebase, PR or release.
+- Detailed current product contract: `docs/product/lenya-club-complete-experience.md`.
+
+### Next actions
+1. Poll exact-head test/MySQL workflows and inspect any failing job logs.
+2. Continue accessibility and browser/WAMP acceptance; do not mark those as passed without execution.
+3. Keep the feature branch isolated; no integration is authorized.

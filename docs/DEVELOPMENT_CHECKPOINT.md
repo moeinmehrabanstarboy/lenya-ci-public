@@ -13731,3 +13731,13 @@ NaN
 - Exact-head Actions for `1121a63...`: tests `52936681735` pending; MySQL operations `52936681848` pending; security audit `52936681555` queued. No local PHP/Node/TypeScript/build executed.
 - Feature comparison: `50` ahead / `34` behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`. Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`. Both remain untouched; no PR/merge/rebase/cherry-pick/release.
 - Next: verify exact-head CI, inspect concurrent mission/backfill and reward expiry paths, then finish manual responsive and accessibility acceptance in an executable browser environment.
+
+
+## Lenya Club — campaign points-expiry contract checkpoint (2026-12-31)
+
+- Feature branch `feature/lenya-club-complete-experience` implementation/test HEAD: `b1fec3a432bf94372e228fdd02da649a3102b183`.
+- Clarified that no route deadline or daily login requirement does not mean permanent Platform Mission Points. `MissionEvaluator` falls back from null mission expiry to `PLATFORM_POINTS_EXPIRE_DAYS` (365 days by default), and the wallet displays each expiry date.
+- UI copy, frontend contract and backend ledger expiry regression test committed as `2127d832f66b8f4d7293d5e5b172ae45906847ed` and `b1fec3a432bf94372e228fdd02da649a3102b183`.
+- Exact-head CI: security audit `52937292152` success; MySQL operations `52937292208` in progress (migrations running, full Laravel tests/rollback pending); tests `52937292164` pending.
+- No local test/build execution. See `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md` for detailed branch history and next steps.
+- `development` and `main` remain unchanged; no PR/merge/rebase or release.
