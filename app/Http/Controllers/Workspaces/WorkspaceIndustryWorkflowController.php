@@ -24,9 +24,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
         Workspace $workspace,
         WorkspaceIndustryWorkflowService $service,
     ): RedirectResponse {
-        fwrite(STDERR, "CONTROLLER-TRACE-1 workspaceEntry entered\n");
         $branchId = $service->workspaceEntryBranchId((int) $workspace->getKey(), $request->user());
-        fwrite(STDERR, "CONTROLLER-TRACE-2 service call completed\n");
 
         abort_unless($branchId !== null, 404);
 
