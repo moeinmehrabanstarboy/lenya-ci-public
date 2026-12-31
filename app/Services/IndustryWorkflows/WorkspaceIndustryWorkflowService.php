@@ -405,6 +405,9 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
+        $hasTraceabilityBalanceSnapshot = Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
+            && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity');
+
         $linkedInventoryLotsByItemId = [];
         if (in_array($definition['key'], ['food_retail', 'recycling', 'bakery_grains'], true) && $canViewOperations) {
             $lotCandidatesByItem = [];
@@ -8807,7 +8810,7 @@ final class WorkspaceIndustryWorkflowService
                             });
                         }
                     })
-                    ->get([
+                    ->get(array_merge([
                         'trace_units.id as traceability_unit_id',
                         'trace_units.product_id',
                         'trace_units.lot_code',
@@ -8815,7 +8818,9 @@ final class WorkspaceIndustryWorkflowService
                         'trace_allocations.quantity as allocated_quantity',
                         'trace_allocations.event_type',
                         'trace_movements.quantity as movement_quantity',
-                    ]);
+                    ], $hasTraceabilityBalanceSnapshot ? [
+                        'trace_units.remaining_quantity as snapshot_remaining',
+                    ] : []));
 
                 $traceRows = [];
 
@@ -8854,12 +8859,14 @@ final class WorkspaceIndustryWorkflowService
 
                     $currentQuantity = $traceRows[$pairKey]['units'][$unitId]['quantity'];
                     $allocationQuantity = (string) $record->allocated_quantity;
-                    $traceRows[$pairKey]['units'][$unitId]['quantity'] = $isInboundTraceabilityEvent(
-                        $record->event_type === null ? null : (string) $record->event_type,
-                        (string) $record->movement_quantity,
-                    )
-                        ? Decimal::add($currentQuantity, $allocationQuantity)
-                        : Decimal::subtract($currentQuantity, $allocationQuantity);
+                    $traceRows[$pairKey]['units'][$unitId]['quantity'] = $hasTraceabilityBalanceSnapshot
+                        ? Decimal::add((string) $record->snapshot_remaining, '0')
+                        : ($isInboundTraceabilityEvent(
+                            $record->event_type === null ? null : (string) $record->event_type,
+                            (string) $record->movement_quantity,
+                        )
+                            ? Decimal::add($currentQuantity, $allocationQuantity)
+                            : Decimal::subtract($currentQuantity, $allocationQuantity));
                 }
 
                 $today = CarbonImmutable::today()->toDateString();
@@ -9003,14 +9010,16 @@ final class WorkspaceIndustryWorkflowService
                             });
                         }
                     })
-                    ->get([
+                    ->get(array_merge([
                         'trace_units.id as traceability_unit_id',
                         'trace_units.product_id',
                         'trace_units.identifier',
                         'trace_allocations.quantity as allocated_quantity',
                         'trace_allocations.event_type',
                         'trace_movements.quantity as movement_quantity',
-                    ]);
+                    ], $hasTraceabilityBalanceSnapshot ? [
+                        'trace_units.remaining_quantity as snapshot_remaining',
+                    ] : []));
 
                 $serialTraceByPair = [];
 
@@ -9031,12 +9040,14 @@ final class WorkspaceIndustryWorkflowService
 
                     $currentQuantity = $serialTraceByPair[$pairKey]['units'][$unitId];
                     $allocationQuantity = (string) $record->allocated_quantity;
-                    $serialTraceByPair[$pairKey]['units'][$unitId] = $isInboundTraceabilityEvent(
-                        $record->event_type === null ? null : (string) $record->event_type,
-                        (string) $record->movement_quantity,
-                    )
-                        ? Decimal::add($currentQuantity, $allocationQuantity)
-                        : Decimal::subtract($currentQuantity, $allocationQuantity);
+                    $serialTraceByPair[$pairKey]['units'][$unitId] = $hasTraceabilityBalanceSnapshot
+                        ? Decimal::add((string) $record->snapshot_remaining, '0')
+                        : ($isInboundTraceabilityEvent(
+                            $record->event_type === null ? null : (string) $record->event_type,
+                            (string) $record->movement_quantity,
+                        )
+                            ? Decimal::add($currentQuantity, $allocationQuantity)
+                            : Decimal::subtract($currentQuantity, $allocationQuantity));
                 }
 
                 foreach ($serialCandidatesByItem as $itemId => $candidate) {
