@@ -91,8 +91,7 @@ type CampaignMission = {
     participants: number;
     completed: number;
     submitted: number;
-    inProgress: number;
-    pending: number;
+    available: number;
 };
 type CampaignReport = {
     key: string;

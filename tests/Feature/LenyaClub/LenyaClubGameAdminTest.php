@@ -4,6 +4,7 @@ namespace Tests\Feature\LenyaClub;
 
 use App\Models\LenyaClubGameAttempt;
 use App\Models\LenyaClubGameScenario;
+use App\Models\PlatformReward;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,52 @@ class LenyaClubGameAdminTest extends TestCase
     {
         $admin = $this->platformAdmin();
 
+        $participant = User::factory()->create();
+        $pendingParticipant = User::factory()->create();
+        $campaignMissionIds = DB::table('platform_missions')
+            ->whereIn('code', ['start-30d-email', 'start-30d-profile'])
+            ->pluck('id', 'code');
+
+        DB::table('user_mission_progress')->insert([
+            [
+                'user_id' => $participant->getKey(),
+                'platform_mission_id' => $campaignMissionIds['start-30d-email'],
+                'period_key' => 'once',
+                'progress_value' => 1,
+                'target_value' => 1,
+                'status' => 'completed',
+                'completed_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'user_id' => $pendingParticipant->getKey(),
+                'platform_mission_id' => $campaignMissionIds['start-30d-profile'],
+                'period_key' => 'once',
+                'progress_value' => 0,
+                'target_value' => 1,
+                'status' => 'submitted',
+                'submitted_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $campaignReward = PlatformReward::query()
+            ->where('code', 'start-30d-route-v1')
+            ->firstOrFail();
+        DB::table('reward_redemptions')->insert([
+            'user_id' => $participant->getKey(),
+            'platform_reward_id' => $campaignReward->getKey(),
+            'points_cost_snapshot' => 1000,
+            'idempotency_key' => 'club-campaign-admin-report-0001',
+            'status' => 'active',
+            'starts_at' => now(),
+            'ends_at' => now()->addDays(30),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $this->actingAs($admin)
             ->get('/admin/growth/club')
             ->assertOk()
@@ -38,6 +85,13 @@ class LenyaClubGameAdminTest extends TestCase
                 ->where('campaign.maxPoints', 1300)
                 ->where('campaign.reward.pointsCost', 1000)
                 ->where('campaign.reward.durationDays', 30)
+                ->where('campaign.participants', 2)
+                ->where('campaign.participantsWithCompletedMission', 1)
+                ->where('campaign.pointsAwarded', 100)
+                ->where('campaign.reward.redemptions.active', 1)
+                ->where('campaign.missions.0.participants', 1)
+                ->where('campaign.missions.0.completed', 1)
+                ->where('campaign.missions.1.submitted', 1)
                 ->where('settings.inventoryGameEnabled', true)
                 ->where('settings.financialGameEnabled', true));
 

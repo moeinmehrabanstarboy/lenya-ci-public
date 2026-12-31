@@ -18,7 +18,6 @@ use App\Models\PlatformReward;
 use App\Models\RewardRedemption;
 use App\Models\PlatformMissionAuditEvent;
 use App\Models\UserMissionProgress;
-use App\Models\SubscriptionRewardGrant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -130,20 +129,19 @@ final class LenyaClubAdminController extends Controller
             $campaignCompletedParticipantCount = (int) ($participantSummary?->completed_participants ?? 0);
 
             $campaignProgressByMission = DB::table('user_mission_progress')
-                ->select('platform_mission_id', 'status')
-                ->selectRaw('COUNT(*) as total')
+                ->select('platform_mission_id')
+                ->selectRaw('COUNT(DISTINCT user_id) as participants')
+                ->selectRaw("COUNT(DISTINCT CASE WHEN status = 'completed' THEN user_id END) as completed")
+                ->selectRaw("COUNT(DISTINCT CASE WHEN status = 'submitted' THEN user_id END) as submitted")
+                ->selectRaw("COUNT(DISTINCT CASE WHEN status = 'available' THEN user_id END) as available")
                 ->whereIn('platform_mission_id', $campaignMissionIds)
-                ->groupBy('platform_mission_id', 'status')
+                ->groupBy('platform_mission_id')
                 ->get()
-                ->groupBy('platform_mission_id');
+                ->keyBy('platform_mission_id');
         }
 
         $campaignMissionRows = $campaignMissions->map(function (PlatformMission $mission) use ($campaignProgressByMission): array {
-            $counts = ($campaignProgressByMission->get($mission->getKey()) ?? collect())
-                ->keyBy('status')
-                ->map(static fn ($row): int => (int) $row->total);
-
-            $completed = (int) $counts->get('completed', 0);
+            $counts = $campaignProgressByMission->get($mission->getKey());
 
             return [
                 'id' => (int) $mission->getKey(),
@@ -151,11 +149,10 @@ final class LenyaClubAdminController extends Controller
                 'title' => $mission->title,
                 'pointsReward' => (int) $mission->points_reward,
                 'optional' => (bool) data_get($mission->requirements, 'optional', false),
-                'participants' => (int) ($campaignProgressByMission->get($mission->getKey()) ?? collect())->sum('total'),
-                'completed' => $completed,
-                'submitted' => (int) $counts->get('submitted', 0),
-                'inProgress' => (int) $counts->get('in_progress', 0),
-                'pending' => (int) $counts->get('pending', 0),
+                'participants' => (int) ($counts?->participants ?? 0),
+                'completed' => (int) ($counts?->completed ?? 0),
+                'submitted' => (int) ($counts?->submitted ?? 0),
+                'available' => (int) ($counts?->available ?? 0),
             ];
         })->values()->all();
 
