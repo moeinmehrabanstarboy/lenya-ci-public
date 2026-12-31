@@ -1650,8 +1650,17 @@ jobs:
               }
               for (const methodName of group.methods) {
                 const featureSpan = methodSpan(feature, methodName);
-                const replacement = feature.slice(featureSpan.start, featureSpan.end);
-                target = replacePhpMethod(target, methodName, replacement);
+                const featureMethod = feature.slice(featureSpan.start, featureSpan.end).trim();
+                const targetPattern = new RegExp('\\\\bfunction\\\\s*&?\\\\s*' + methodName + '\\\\s*\\\\(');
+                if (targetPattern.test(target)) {
+                  target = replacePhpMethod(target, methodName, featureMethod);
+                } else {
+                  const classClose = target.lastIndexOf('\\n}');
+                  if (classClose < 0) {
+                    throw new Error('Class closing brace not found while adding ' + group.path + '::' + methodName);
+                  }
+                  target = target.slice(0, classClose + 1) + '\\n\\n' + featureMethod + '\\n' + target.slice(classClose + 1);
+                }
               }
               fs.writeFileSync(group.path, target);
               execFileSync('git', ['add', group.path], { stdio: 'inherit' });
