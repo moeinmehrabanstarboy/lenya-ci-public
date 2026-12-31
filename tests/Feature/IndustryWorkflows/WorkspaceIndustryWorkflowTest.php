@@ -59,6 +59,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         fwrite(STDERR, "WFDBG 01 fixture complete\n");
 
 
+        fwrite(STDERR, "WFDBG 01a before entry request\n");
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.industry-workflows.entry', $workspace))
@@ -67,6 +68,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'branch' => $branch->getKey(),
             ]));
 
+        fwrite(STDERR, "WFDBG 01b entry request completed\n");
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.industry-workflows.show', [
