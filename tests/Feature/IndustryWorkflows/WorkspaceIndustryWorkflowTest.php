@@ -13739,7 +13739,5 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
                 'created_at' => now(),
             ]);
         }
-
-
     }
 }
