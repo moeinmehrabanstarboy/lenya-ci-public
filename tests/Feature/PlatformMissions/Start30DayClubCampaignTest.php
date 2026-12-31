@@ -5,9 +5,11 @@ namespace Tests\Feature\PlatformMissions;
 use App\Models\PlatformMission;
 use App\Models\PlatformReward;
 use App\Models\Plan;
+use App\Models\User;
 use App\Models\UserPointsLedger;
 use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 final class Start30DayClubCampaignTest extends TestCase
@@ -45,6 +47,41 @@ final class Start30DayClubCampaignTest extends TestCase
         $this->assertSame(1, (int) $reward->max_per_user);
         $this->assertSame('active', $reward->status);
         $this->assertDatabaseCount('user_points_ledger', 0);
+    }
+
+    public function test_campaign_points_with_null_mission_expiry_follow_the_global_expiry_policy(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-31 10:00:00', 'Asia/Tehran'));
+        config([
+            'platform_missions.points_expire_days' => 365,
+            'platform_missions.timezone' => 'Asia/Tehran',
+        ]);
+
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $mission = PlatformMission::query()
+            ->where('code', 'start-30d-email')
+            ->firstOrFail();
+
+        $this->assertNull($mission->points_expire_days);
+        $this->assertSame(
+            1,
+            app(MissionEvaluator::class)->evaluate(
+                $user,
+                'auth.email_verified',
+                (int) $user->getKey(),
+            ),
+        );
+
+        $entry = UserPointsLedger::query()
+            ->where('user_id', $user->getKey())
+            ->where('source_type', 'platform_mission')
+            ->where('source_id', $mission->getKey())
+            ->firstOrFail();
+
+        $expectedExpiry = Carbon::now('Asia/Tehran')->addDays(365)->utc();
+
+        $this->assertSame(100, (int) $entry->points_delta);
+        $this->assertSame($expectedExpiry->timestamp, $entry->expires_at?->timestamp);
     }
 
     public function test_campaign_does_not_award_registration_points_to_new_accounts(): void
