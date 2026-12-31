@@ -14218,3 +14218,14 @@ NaN
 - No navigation markup, links, permission logic, responsive behavior, or dashboard background was changed.
 - Updated the frontend contract to assert the lower-opacity glass surface. Exact-head CI and local WAMP visual confirmation remain pending.
 - Active branch: `feature/lenya-transparent-liquid-glass-sidebar`; base `development`: `56f1aad9d1b5781db64852e2523f1854fb11e5bb`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR or merge was created.
+
+## Water-bubble transparency refinement — 2026-12-31
+
+- Tuned the entire sidebar closer to the supplied clear-glass reference: shell tint is 3% in light mode and 5% in dark mode, with minimal color cast.
+- Reduced backdrop blur to 8px and kept mild saturation/contrast so the underlying workspace remains clearly recognizable.
+- Added broad elliptical caustic reflections and curved edge glints to evoke a clear water bubble; no SVG wave-line texture or repeated stripes are present.
+- Reduced opacity on context, search, toggle, navigation hover/active and footer surfaces so nested panels do not undermine rail transparency. Active navigation remains distinguishable.
+- Updated the focused frontend contract for lower opacity, reduced blur and bubble-reflection shapes.
+- Changed files: `resources/css/app-workspace-sidebar-glass.css`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, and this checkpoint.
+- Exact-head validation for this refinement is pending. At the previous checked head `417b8854400532c9056d7a520a27c4df54775221`, full SQLite PHPUnit and migration rollback/reapply passed; frontend contract checks, the full MySQL suite and dependency audit failed and require separate review. Local WAMP visual verification remains necessary.
+- Active branch: `feature/lenya-transparent-liquid-glass-sidebar`; base `development`: `56f1aad9d1b5781db64852e2523f1854fb11e5bb`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR or merge was created.
