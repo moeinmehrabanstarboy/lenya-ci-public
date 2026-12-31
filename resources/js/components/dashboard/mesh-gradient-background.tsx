@@ -44,8 +44,6 @@ export const DEFAULT_DASHBOARD_BACKGROUND: DashboardBackgroundSettings = {
     rotation: 0,
 };
 
-type DashboardTheme = 'light' | 'dark';
-
 class ShaderErrorBoundary extends Component<
     { children: ReactNode },
     { hasError: boolean }
@@ -67,7 +65,6 @@ export default function DashboardMeshGradient({
     settings?: DashboardBackgroundSettings;
 }) {
     const [mounted, setMounted] = useState(false);
-    const [theme, setTheme] = useState<DashboardTheme>('light');
     const [reducedMotion, setReducedMotion] = useState(false);
     const [pageVisible, setPageVisible] = useState(true);
 
@@ -77,28 +74,17 @@ export default function DashboardMeshGradient({
         );
 
         const syncEnvironment = () => {
-            setTheme(
-                document.documentElement.classList.contains('dark')
-                    ? 'dark'
-                    : 'light',
-            );
             setReducedMotion(motionPreference.matches);
             setPageVisible(document.visibilityState === 'visible');
         };
 
         syncEnvironment();
 
-        const themeObserver = new MutationObserver(syncEnvironment);
-        themeObserver.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ['class'],
-        });
         motionPreference.addEventListener('change', syncEnvironment);
         document.addEventListener('visibilitychange', syncEnvironment);
         setMounted(true);
 
         return () => {
-            themeObserver.disconnect();
             motionPreference.removeEventListener('change', syncEnvironment);
             document.removeEventListener('visibilitychange', syncEnvironment);
         };
@@ -117,7 +103,7 @@ export default function DashboardMeshGradient({
     } as CSSProperties;
 
     return (
-        <div className="dashboard-mesh-gradient" data-theme={theme} aria-hidden="true" style={meshStyle}>
+        <div className="dashboard-mesh-gradient" aria-hidden="true" style={meshStyle}>
             <div className="dashboard-mesh-gradient__fallback" />
             {shouldRenderShader ? (
                 <ShaderErrorBoundary>
