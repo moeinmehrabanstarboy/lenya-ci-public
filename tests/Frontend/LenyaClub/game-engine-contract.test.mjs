@@ -51,7 +51,21 @@ void test('stale step requests are rejected or safely replayed using the submitt
     assert.ok(controller.includes("'step_index' => ['required', 'integer', 'min:0', 'max:11']"));
     assert.ok(controller.includes("$data['answer_code'], (int) $data['step_index']"));
     assert.ok(page.includes('step_index: attempt.currentStepIndex'));
+    assert.ok(page.includes("onSuccess: () => form.reset('answer_code')"));
     assert.ok(page.includes('form.transform((data) => ({'));
+});
+
+void test('scenario creation starts without a previous scenario and updates preserve omitted step definitions', () => {
+    const admin = read('app/Http/Controllers/Growth/LenyaClubAdminController.php');
+    const storeStart = admin.indexOf('public function storeGameScenario');
+    const updateStart = admin.indexOf('public function updateGameScenario');
+    const validatorStart = admin.indexOf('private function validateScenarioSteps');
+    const store = admin.slice(storeStart, updateStart);
+    const update = admin.slice(updateStart, validatorStart);
+
+    assert.ok(store.includes("$steps = filled($data['steps'] ?? null)"));
+    assert.ok(!store.includes('$scenario->steps'));
+    assert.ok(update.includes(": $scenario->steps;"));
 });
 
 void test('admin scenario edits increment versions and expose validated multi-step JSON without changing old attempts', () => {

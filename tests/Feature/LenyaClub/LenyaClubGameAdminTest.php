@@ -163,7 +163,8 @@ class LenyaClubGameAdminTest extends TestCase
         $payload['description'] = $scenario->description;
         $payload['question'] = $scenario->question;
         $payload['scenario_data'] = json_encode($scenario->scenario_data, JSON_THROW_ON_ERROR);
-        $payload['steps'] = json_encode($scenario->steps, JSON_THROW_ON_ERROR);
+        $preservedSteps = $scenario->steps;
+        unset($payload['steps']);
         $payload['options'] = json_encode($scenario->options, JSON_THROW_ON_ERROR);
         $payload['correct_option'] = $scenario->correct_option;
         $payload['explanation'] = $scenario->explanation;
@@ -178,6 +179,7 @@ class LenyaClubGameAdminTest extends TestCase
             'id' => $scenario->getKey(),
             'is_active' => false,
         ]);
+        $this->assertSame($preservedSteps, $scenario->fresh()->steps);
         $this->assertSame($previousTitle, app(\App\Services\LenyaClub\LenyaClubGameService::class)
             ->presentAttempt($attempt->fresh('scenario'))['scenario']['title']);
     }
