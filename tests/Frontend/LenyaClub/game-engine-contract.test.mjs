@@ -40,6 +40,20 @@ void test('multi-step game attempts retain wrong answers, resume and award only 
     assert.ok(page.includes('motion-reduce:transition-none'));
 });
 
+void test('stale step requests are rejected or safely replayed using the submitted step index', () => {
+    const service = read('app/Services/LenyaClub/LenyaClubGameService.php');
+    const controller = read('app/Http/Controllers/LenyaClubGamesController.php');
+    const page = read('resources/js/pages/club/games/attempt.tsx');
+
+    assert.ok(service.includes('?int $expectedStepIndex = null'));
+    assert.ok(service.includes('$expectedStepIndex !== $stepIndex'));
+    assert.ok(service.includes('$wasAlreadyRecorded'));
+    assert.ok(controller.includes("'step_index' => ['required', 'integer', 'min:0', 'max:11']"));
+    assert.ok(controller.includes("$data['answer_code'], (int) $data['step_index']"));
+    assert.ok(page.includes('step_index: attempt.currentStepIndex'));
+    assert.ok(page.includes('form.transform((data) => ({'));
+});
+
 void test('admin scenario edits increment versions and expose validated multi-step JSON without changing old attempts', () => {
     const admin = read(
         'app/Http/Controllers/Growth/LenyaClubAdminController.php',

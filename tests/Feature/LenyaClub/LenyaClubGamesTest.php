@@ -146,11 +146,17 @@ class LenyaClubGamesTest extends TestCase
         $this->assertSame(0, (int) $wrong->xp_awarded);
         $this->assertSame(1, count($wrong->step_responses));
         $this->assertFalse((bool) data_get($wrong->step_feedback, 'correct'));
+
+        $duplicateWrong = $games->submit($user, $wrong, '160', 0);
+        $this->assertSame($wrong->getKey(), $duplicateWrong->getKey());
+        $this->assertSame(0, (int) $duplicateWrong->current_step_index);
+        $this->assertCount(1, $duplicateWrong->step_responses);
+
         $this->assertSame(0, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
 
         try {
-            $games->submit($user, $wrong, 'forged-answer');
+            $games->submit($user, $wrong, 'forged-answer', 0);
             $this->fail('An answer that is not in the snapshotted option set must be rejected.');
         } catch (\Illuminate\Validation\ValidationException) {
             $this->assertSame(0, (int) $wrong->fresh()->current_step_index);
