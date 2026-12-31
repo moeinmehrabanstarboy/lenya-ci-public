@@ -113,6 +113,7 @@ class PromptComposerTest extends TestCase
 
         $contents = array_map(static fn (array $message): string => $message['content'], $messages);
         $this->assertSame('current request must remain intact', $messages[array_key_last($messages)]['content']);
+        $this->assertLessThanOrEqual(3500, mb_strlen($messages[0]['content'], 'UTF-8'));
         $this->assertLessThanOrEqual(6000, array_sum(array_map(
             static fn (string $content): int => mb_strlen($content, 'UTF-8'),
             $contents,
