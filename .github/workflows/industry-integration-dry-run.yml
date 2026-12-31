@@ -1719,6 +1719,65 @@ jobs:
 
           mergeFeatureRegressionMethods();
 
+          function mergeDisabledBranchAccountGuards() {
+            const path = 'app/Services/Workspaces/ManageBranchMembers.php';
+            let target = fs.readFileSync(path, 'utf8');
+
+            function insertBefore(methodName, anchor, addition, label) {
+              const span = methodSpan(target, methodName);
+              let method = target.slice(span.start, span.end);
+              if (method.includes(addition.trim())) return;
+              if (method.split(anchor).length !== 2) {
+                throw new Error('Expected unique branch account guard anchor in ' + methodName + ': ' + label);
+              }
+              method = method.replace(anchor, addition + anchor);
+              target = target.slice(0, span.start) + method + target.slice(span.end);
+            }
+
+            insertBefore(
+              'add',
+              '            if (! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {',
+              '            $this->assertMemberAccountIsActive($member);\\n\\n',
+              'add account guard'
+            );
+
+            insertBefore(
+              'update',
+              '            $nextRole = $role ?? (string) $membership->role;',
+              '            if ($status === \'active\') {\\n                $this->assertMemberAccountIsActive($member);\\n            }\\n\\n',
+              'update/reactivation account guard'
+            );
+
+            insertBefore(
+              'transfer',
+              '            if ($member->disabled_at !== null\\n                || ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {',
+              '            $this->assertMemberAccountIsActive($member);\\n\\n',
+              'transfer account guard'
+            );
+
+            const helperName = 'private function assertMemberAccountIsActive(';
+            if (! target.includes(helperName)) {
+              const classClose = target.lastIndexOf('\\n}');
+              if (classClose < 0) throw new Error('ManageBranchMembers class closing brace not found.');
+              const helper = [
+                '    private function assertMemberAccountIsActive(User $member): void',
+                '    {',
+                '        if ($member->disabled_at !== null) {',
+                '            throw new AuthorizationException(\'A disabled account cannot receive active branch membership.\');',
+                '        }',
+                '    }',
+              ].join('\\n');
+              target = target.slice(0, classClose) + '\\n\\n' + helper + '\\n' + target.slice(classClose);
+            }
+
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Preserved disabled-account authorization guards for branch add, reactivate and transfer.');
+          }
+
+          mergeDisabledBranchAccountGuards();
+
           function mergeFeatureContributionCatalog() {
             const path = 'app/Support/IndustryPacks/IndustryPackContributionCatalog.php';
             let target = fs.readFileSync(path, 'utf8');
