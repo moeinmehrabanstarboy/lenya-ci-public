@@ -727,7 +727,7 @@ jobs:
             }
             binding = binding.replace(
               /\$app->make\(([^)]+::class)\)/g,
-              'fn () => $app->make($1)'
+              'fn () => (function () use ($app) { fwrite(STDERR, \'[import-factory] begin $1\'.PHP_EOL); $resolved = $app->make($1); fwrite(STDERR, \'[import-factory] resolved $1\'.PHP_EOL); return $resolved; })()'
             );
             provider = provider.slice(0, bindingStart) + binding + provider.slice(bindingEnd);
             fs.writeFileSync(providerPath, provider);
