@@ -14199,3 +14199,13 @@ NaN
 - Updated the assertion to 106 and verified that the old assertion no longer remains in the file.
 - This is test-only; no runtime navigation or styling changes.
 - Exact-head focused validation is required before local handoff. Existing security audit on the styling head passed; full SQLite and MySQL suites were still running at the time of this note.
+
+## Sidebar transparency refinement — 2026-12-31
+
+- Removed the inline SVG vertical wave-line texture from `resources/css/app-workspace-sidebar-glass.css`; the sidebar keeps only very soft, diffuse radial reflections and its thin inset glass edge.
+- Reduced the main sidebar shell opacity in both light and dark themes so the page/dashboard background is more visible through the entire rail. Individual navigation and context surfaces remain separately styled for legibility.
+- Kept the existing navigation component, destinations, permission checks, collapse behavior, scrolling, RTL/LTR behavior, and mobile breakpoints unchanged.
+- Updated the frontend contract to require the transparent shell treatment and reject any reintroduction of the SVG wave-line texture.
+- Changed files: `resources/css/app-workspace-sidebar-glass.css`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, and this checkpoint.
+- Validation: exact-head CI for this refinement is pending. Local WAMP visual verification is still required for light/dark, expanded/collapsed, RTL/LTR, and scrolling.
+- Active branch remains `feature/lenya-transparent-liquid-glass-sidebar`; base is `development` at `56f1aad9d1b5781db64852e2523f1854fb11e5bb`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR or merge was created.
