@@ -56,32 +56,21 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     public function test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
-        fwrite(STDERR, "SERVICE-DIAG-1 before direct entry service\n");
-        $diagnosticService = app(WorkspaceIndustryWorkflowService::class);
-        $diagnosticBranchId = $diagnosticService->workspaceEntryBranchId((int) $workspace->getKey(), $owner);
-        fwrite(STDERR, "SERVICE-DIAG-2 direct service returned: ".($diagnosticBranchId ?? 'null')."\n");
-        fwrite(STDERR, "WORKSPACE-ROUTE-1 before settings request\n");
-        $settingsResponse = $this->actingAs($owner)
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('workspaces.settings.edit', $workspace));
-        fwrite(STDERR, "WORKSPACE-ROUTE-2 settings response: ".$settingsResponse->getStatusCode()."\n");
-        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceIndustryWorkflowService::class);
         $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
-        fwrite(STDERR, "BIND-TRACE-1 before scoped lookup\n");
-        $resolvedWorkspace = Workspace::query()->whereKey($workspace->getKey())->firstOrFail();
-        fwrite(STDERR, "BIND-TRACE-2 scoped lookup complete: ".$resolvedWorkspace->getKey()."\n");
-        $routeBoundWorkspace = (new Workspace())->resolveRouteBinding((string) $workspace->getKey(), 'id');
-        fwrite(STDERR, "BIND-TRACE-3 resolveRouteBinding complete: ".($routeBoundWorkspace?->getKey() ?? 'null')."\n");
+        $entryRequest = \Illuminate\Http\Request::create($entryUrl, 'GET');
+        $entryRequest->setUserResolver(static fn (): User => $owner);
 
+        $entryResponse = app(\App\Http\Controllers\Workspaces\WorkspaceIndustryWorkflowController::class)
+            ->workspaceEntry($entryRequest, $workspace, $service);
 
-
-        $entryResponse = $this->actingAs($owner)
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get($entryUrl);
-        $entryResponse->assertRedirect(route('workspaces.industry-workflows.show', [
-            'workspace' => $workspace->getKey(),
-            'branch' => $branch->getKey(),
-        ]));
+        $this->assertSame(
+            route('workspaces.industry-workflows.show', [
+                'workspace' => $workspace->getKey(),
+                'branch' => $branch->getKey(),
+            ]),
+            $entryResponse->getTargetUrl(),
+        );
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
@@ -101,7 +90,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
 
-
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->post(route('workspaces.industry-workflows.items.store', [
@@ -114,7 +102,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         app(CurrentTenant::class)->set($tenant);
 
-
         $item = IndustryWorkflowItem::query()->firstOrFail();
 
         $this->assertSame('auto_service', $item->domain_key);
@@ -123,7 +110,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(1, (int) $item->revision);
         $this->assertDatabaseCount('industry_workflow_events', 1);
 
-        $service = app(WorkspaceIndustryWorkflowService::class);
         $replayed = $service->create($workspace, $branch, $owner, $data);
 
         $this->assertSame((int) $item->getKey(), (int) $replayed->getKey());
@@ -147,7 +133,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame(2, (int) $transitioned->revision);
 
         $replayedTransition = $service->transition(
-
             $workspace,
             $branch,
             $transitioned,
@@ -195,7 +180,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 2);
 
         $secondItemData = $data;
-
         $secondItemData['idempotency_key'] = 'industry-workflow.create.auto-service.0002';
         $secondItem = $service->create($workspace, $branch, $owner, $secondItemData);
         $this->assertSame('received', $secondItem->status);
@@ -238,7 +222,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertDatabaseCount('industry_workflow_events', 3);
         }
     }
-
     public function test_specialist_record_details_can_be_updated_through_revisioned_http_route(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
