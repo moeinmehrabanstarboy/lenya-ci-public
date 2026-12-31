@@ -515,24 +515,22 @@ final class DataExchangeWorkflowTest extends TestCase
             'plan_id' => $restrictedPlan->getKey(),
         ]);
 
-        try {
-            $imports->process($importId);
-            $this->fail('A confirmed Import must stop when its required module entitlement is removed.');
-        } catch (AuthorizationException) {
-            $this->assertDatabaseHas('data_imports', [
-                'id' => $importId,
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspaceId,
-                'resource_key' => 'parties',
-                'status' => 'failed',
-            ]);
-            $this->assertDatabaseMissing('operations_parties', [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspaceId,
-                'name' => 'Ada Customer',
-            ]);
-        }
+        $imports->process($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'resource_key' => 'parties',
+            'status' => 'failed',
+        ]);
+        $this->assertDatabaseMissing('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'Ada Customer',
+        ]);
     }
+
 
     public function test_preparation_stops_before_next_batch_when_owner_account_is_disabled_mid_job(): void
     {
