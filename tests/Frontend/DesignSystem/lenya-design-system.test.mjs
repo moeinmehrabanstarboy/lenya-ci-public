@@ -1096,10 +1096,9 @@ void test('navigation, identity triggers and long tables preserve accessible nam
             )
             .includes('color: var(--lenya-color-content);'),
     );
-    assert.ok(
-        navigationComponent.includes(
-            '<UserInfo user={auth.user} showName={false} />',
-        ),
+    assert.match(
+        navigationComponent,
+        /<UserInfo\s+user=\{auth\.user\}\s+showName=\{false\}\s*\/>/,
     );
 
     assert.ok(
