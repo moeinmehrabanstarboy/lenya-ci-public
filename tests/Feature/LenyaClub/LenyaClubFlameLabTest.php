@@ -57,12 +57,13 @@ class LenyaClubFlameLabTest extends TestCase
         $user = User::factory()->create();
         $user->forceFill(['disabled_at' => now()])->save();
 
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
-
-        app(\App\Services\LenyaClub\LenyaClubFlameLabQuota::class)
-            ->reserve($user, (string) Str::uuid());
-
-        $this->assertDatabaseCount('lenya_club_flame_usage', 0);
+        try {
+            app(\App\Services\LenyaClub\LenyaClubFlameLabQuota::class)
+                ->reserve($user, (string) Str::uuid());
+            $this->fail('Disabled users must not reserve daily Flame quota.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertDatabaseCount('lenya_club_flame_usage', 0);
+        }
     }
 
     public function test_private_flame_quota_is_server_enforced_and_scoped_to_the_user(): void
