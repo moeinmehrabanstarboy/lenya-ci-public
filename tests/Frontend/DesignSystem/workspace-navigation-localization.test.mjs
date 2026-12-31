@@ -544,3 +544,54 @@ void test(
         );
     },
 );
+
+
+void test(
+    'workspace sidebar applies the reference-driven wave texture and polished glass treatment',
+    () => {
+        assert.match(
+            workspaceSidebarGlassCss,
+            /\.lenya-workspace-sidebar::before\s*\{/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /data:image\/svg\+xml[\s\S]*?stroke-opacity/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?inset 0 1px 0 rgb\(255 255 255 \/ 58%\)/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /backdrop-filter:\s*blur\(40px\) saturate\(1\.72\)/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /\.lenya-workspace-nav-group \+ \.lenya-workspace-nav-group\s*\{[\s\S]*?border-top:/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /\.lenya-workspace-nav-item\.is-active[\s\S]*?rgb\(255 255 255 \/ 96%\)/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /\.lenya-workspace-sidebar > \*\s*\{[\s\S]*?z-index:\s*1/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /\.dark \.lenya-workspace-sidebar::before/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /prefers-reduced-transparency:\s*reduce/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /prefers-contrast:\s*more/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /@supports not \(backdrop-filter:\s*blur\(1px\)\)/,
+        );
+    },
+);

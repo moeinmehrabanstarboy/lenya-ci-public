@@ -14149,3 +14149,17 @@ NaN
 - The security audit workflow `52995182691` passed. MySQL 8.4 workflow `52995182690` remained in progress at the last poll.
 - Corrected the reported CSS and test-file formatting on the feature branch. This does not change application behavior or visual design.
 - Exact-head formatting and full test rerun are required before claiming validation complete. No PR or merge; main remains untouched.
+
+
+## Sidebar reference implementation — wave texture and polished glass (2026-12-31)
+
+- Active branch: feature/lenya-transparent-liquid-glass-sidebar; parent HEAD: a69a34a41faa193e5559d9a31b71e9fa33c53c0f.
+- Used the two user-supplied references as distinct design inputs: the first for the translucent lavender/ice-blue rail, flowing vertical relief, section rhythm and bright selected row; the second for stronger transparency, layered specular edge highlights, internal glow, blur, reflective gloss and soft shadows.
+- Enhanced resources/css/app-workspace-sidebar-glass.css only: added a decorative inline-SVG wave relief layer, independent inner specular border layer, softer and more transparent glass material, polished toggle/workspace/search surfaces, fine section dividers, and a high-contrast white active destination surface.
+- Added matching dark-theme materials and retained reduced-transparency, high-contrast, reduced-motion and no-backdrop-filter fallbacks. Decorative layers do not intercept pointer events and stay behind the navigation content.
+- Existing navigation markup and behavior are unchanged: workspace/permission-aware groups, links, pinned/recent destinations, announcements, admin-only links, search, workspace switcher, branch setup dialog, collapse mode, RTL, and responsive navigation remain owned by the existing component.
+- Changed files in this tranche: resources/css/app-workspace-sidebar-glass.css, tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs, and this checkpoint.
+- Added a focused source-contract test for the SVG wave layer, specular surface, active-row treatment, content stacking, dark theme and accessibility fallbacks.
+- Validation status: source/test updates are committed below; remote CI must validate Oxfmt, frontend contracts, TypeScript and build on the resulting commit. No local browser/WAMP preview is available in this session; the final visual check still requires the user's local app.
+- development remains the base branch and was not changed. main remains 0339f608ea3055254128e7008210a1311838a14d, untouched. No PR or merge was created.
+- Next: inspect exact-head CI, correct any formatter or test regressions, and hand off the branch for local light/dark, RTL/LTR, expanded/collapsed and scrolling review.

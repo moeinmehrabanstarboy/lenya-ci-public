@@ -676,3 +676,514 @@
         animation-duration: 0.01ms !important;
     }
 }
+
+
+/* Reference-driven glass finish: flowing relief, polished edges and a clear active row. */
+.lenya-workspace-sidebar {
+    position: sticky;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-border) 72%, transparent);
+    border-radius: 1.65rem;
+    background:
+        radial-gradient(
+            118% 38% at 0% 0%,
+            rgb(255 255 255 / 62%),
+            transparent 68%
+        ),
+        radial-gradient(
+            95% 34% at 100% 100%,
+            color-mix(in srgb, var(--lenya-color-interactive) 11%, transparent),
+            transparent 72%
+        ),
+        linear-gradient(
+            145deg,
+            rgb(247 249 255 / 62%),
+            rgb(226 233 255 / 34%) 52%,
+            rgb(245 231 255 / 28%)
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 42%, transparent);
+    box-shadow:
+        0 30px 64px -42px
+            color-mix(in srgb, var(--lenya-color-content) 48%, transparent),
+        inset 0 1.5px 0 rgb(255 255 255 / 88%),
+        inset 1px 0 0 rgb(255 255 255 / 54%),
+        inset -1px 0 0 rgb(255 255 255 / 35%),
+        inset 0 -1px 0 rgb(255 255 255 / 42%);
+    -webkit-backdrop-filter: blur(40px) saturate(1.72) contrast(1.03);
+    backdrop-filter: blur(40px) saturate(1.72) contrast(1.03);
+}
+
+.lenya-workspace-sidebar::before {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    border-radius: inherit;
+    background-image:
+        linear-gradient(
+            112deg,
+            transparent 7%,
+            rgb(255 255 255 / 28%) 18%,
+            transparent 34%,
+            transparent 74%,
+            rgb(255 255 255 / 18%) 88%,
+            transparent
+        ),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 680' fill='none'%3E%3Cg stroke='%23ffffff' stroke-opacity='.78' stroke-width='1.2'%3E%3Cpath d='M4 -24 C34 24 -12 66 16 118 S-12 214 18 270 S-10 372 17 426 S-12 530 14 704'/%3E%3Cpath d='M27 -24 C57 24 11 66 39 118 S11 214 41 270 S13 372 40 426 S11 530 37 704'/%3E%3Cpath d='M50 -24 C80 24 34 66 62 118 S34 214 64 270 S36 372 63 426 S34 530 60 704'/%3E%3Cpath d='M73 -24 C103 24 57 66 85 118 S57 214 87 270 S59 372 86 426 S57 530 83 704'/%3E%3Cpath d='M96 -24 C126 24 80 66 108 118 S80 214 110 270 S82 372 109 426 S80 530 106 704'/%3E%3Cpath d='M119 -24 C149 24 103 66 131 118 S103 214 133 270 S105 372 132 426 S103 530 129 704'/%3E%3Cpath d='M142 -24 C172 24 126 66 154 118 S126 214 156 270 S128 372 155 426 S126 530 152 704'/%3E%3Cpath d='M165 -24 C195 24 149 66 177 118 S149 214 179 270 S151 372 178 426 S149 530 175 704'/%3E%3Cpath d='M188 -24 C218 24 172 66 200 118 S172 214 202 270 S174 372 201 426 S172 530 198 704'/%3E%3Cpath d='M211 -24 C241 24 195 66 223 118 S195 214 225 270 S197 372 224 426 S195 530 221 704'/%3E%3Cpath d='M234 -24 C264 24 218 66 246 118 S218 214 248 270 S220 372 247 426 S218 530 244 704'/%3E%3C/g%3E%3Cg stroke='%23aabaff' stroke-opacity='.4' stroke-width='1.1'%3E%3Cpath d='M15 -24 C43 26 -6 72 22 124 S-4 220 24 278 S-2 380 22 438 S0 540 22 704'/%3E%3Cpath d='M61 -24 C89 26 40 72 68 124 S42 220 70 278 S44 380 68 438 S46 540 68 704'/%3E%3Cpath d='M107 -24 C135 26 86 72 114 124 S88 220 116 278 S90 380 114 438 S92 540 114 704'/%3E%3Cpath d='M153 -24 C181 26 132 72 160 124 S134 220 162 278 S136 380 160 438 S138 540 160 704'/%3E%3Cpath d='M199 -24 C227 26 178 72 206 124 S180 220 208 278 S182 380 206 438 S184 540 206 704'/%3E%3Cpath d='M245 -24 C273 26 224 72 252 124 S226 220 254 278 S228 380 252 438 S230 540 252 704'/%3E%3C/g%3E%3C/svg%3E"),
+        radial-gradient(
+            ellipse at 82% 18%,
+            rgb(255 255 255 / 34%),
+            transparent 58%
+        );
+    background-position:
+        center,
+        center top,
+        center;
+    background-repeat: no-repeat, repeat-y, no-repeat;
+    background-size:
+        100% 100%,
+        100% 680px,
+        100% 100%;
+    content: '';
+    opacity: 0.58;
+    pointer-events: none;
+}
+
+.lenya-workspace-sidebar::after {
+    position: absolute;
+    z-index: 0;
+    inset: 1px;
+    border: 1px solid rgb(255 255 255 / 48%);
+    border-radius: calc(1.65rem - 1px);
+    background: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 20%),
+        transparent 18%,
+        transparent 78%,
+        rgb(255 255 255 / 10%)
+    );
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 58%),
+        inset 1px 0 0 rgb(255 255 255 / 18%),
+        inset -1px 0 0 rgb(255 255 255 / 14%),
+        inset 0 -1px 0 rgb(255 255 255 / 22%);
+    content: '';
+    pointer-events: none;
+}
+
+.lenya-workspace-sidebar > * {
+    position: relative;
+    z-index: 1;
+}
+
+.lenya-workspace-sidebar-brand {
+    min-height: 4.4rem;
+    border-bottom: 1px solid
+        color-mix(in srgb, var(--lenya-color-border) 52%, transparent);
+    padding: 0.75rem 0.8rem 0.65rem;
+}
+
+.lenya-workspace-sidebar-toggle {
+    min-height: 2.9rem;
+    border: 1px solid rgb(255 255 255 / 72%);
+    border-radius: 1rem;
+    background:
+        linear-gradient(
+            145deg,
+            rgb(255 255 255 / 72%),
+            rgb(255 255 255 / 24%) 68%
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 28%, transparent);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 92%),
+        inset 0 -1px 0 rgb(255 255 255 / 28%),
+        0 10px 24px -17px
+            color-mix(in srgb, var(--lenya-color-content) 48%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7);
+    backdrop-filter: blur(26px) saturate(1.7);
+}
+
+.lenya-workspace-sidebar-toggle:hover {
+    border-color: rgb(255 255 255 / 92%);
+    background:
+        linear-gradient(
+            145deg,
+            rgb(255 255 255 / 86%),
+            rgb(255 255 255 / 36%) 68%
+        ),
+        color-mix(in srgb, var(--lenya-color-interactive-soft) 46%, transparent);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 100%),
+        inset 0 -1px 0 rgb(255 255 255 / 34%),
+        0 12px 26px -16px
+            color-mix(in srgb, var(--lenya-color-interactive) 35%, transparent);
+}
+
+.lenya-workspace-context {
+    margin: 0.75rem 0.7rem 0.7rem;
+    border-color: rgb(255 255 255 / 66%);
+    border-radius: 1.25rem;
+    background:
+        linear-gradient(
+            138deg,
+            rgb(255 255 255 / 56%),
+            rgb(255 255 255 / 18%) 62%,
+            rgb(255 255 255 / 10%)
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 26%, transparent);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 86%),
+        inset 0 -1px 0 rgb(255 255 255 / 22%),
+        0 10px 26px -21px
+            color-mix(in srgb, var(--lenya-color-content) 48%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(1.65);
+    backdrop-filter: blur(28px) saturate(1.65);
+}
+
+.lenya-workspace-context-mark {
+    border: 1px solid rgb(255 255 255 / 66%);
+    border-radius: 0.85rem;
+    background:
+        linear-gradient(
+            145deg,
+            rgb(255 255 255 / 76%),
+            color-mix(in srgb, var(--lenya-color-interactive-soft) 36%, transparent)
+        );
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 96%),
+        0 5px 14px -11px
+            color-mix(in srgb, var(--lenya-color-content) 52%, transparent);
+}
+
+.lenya-workspace-command-trigger {
+    border-color: rgb(255 255 255 / 62%);
+    background:
+        linear-gradient(
+            135deg,
+            rgb(255 255 255 / 54%),
+            rgb(255 255 255 / 15%) 68%
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 24%, transparent);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 82%),
+        inset 0 -1px 0 rgb(255 255 255 / 18%),
+        0 8px 20px -17px
+            color-mix(in srgb, var(--lenya-color-content) 45%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.55);
+    backdrop-filter: blur(24px) saturate(1.55);
+}
+
+.lenya-workspace-command-trigger:hover {
+    border-color: rgb(255 255 255 / 90%);
+    background:
+        linear-gradient(
+            135deg,
+            rgb(255 255 255 / 72%),
+            rgb(255 255 255 / 25%) 68%
+        ),
+        color-mix(in srgb, var(--lenya-color-interactive-soft) 36%, transparent);
+}
+
+.lenya-workspace-nav-group + .lenya-workspace-nav-group {
+    margin-block-start: 0.28rem;
+    border-top: 1px solid
+        color-mix(in srgb, var(--lenya-color-border) 46%, transparent);
+    padding-block-start: 0.58rem;
+}
+
+.lenya-workspace-nav-group-trigger {
+    min-height: 2.72rem;
+    border-radius: 0.88rem;
+    padding-inline: 0.62rem;
+}
+
+.lenya-workspace-nav-group-label strong {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.61rem;
+    font-weight: 800;
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+}
+
+.lenya-workspace-nav-group-icon {
+    border: 1px solid rgb(255 255 255 / 70%);
+    border-radius: 0.76rem;
+    background:
+        linear-gradient(
+            145deg,
+            rgb(255 255 255 / 68%),
+            rgb(255 255 255 / 20%) 72%
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 24%, transparent);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 88%),
+        0 5px 14px -12px
+            color-mix(in srgb, var(--lenya-color-content) 44%, transparent);
+}
+
+.lenya-workspace-nav-item {
+    min-height: 2.92rem;
+    border: 1px solid transparent;
+    border-radius: 0.82rem;
+    padding-inline: 0.72rem;
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        color 180ms ease,
+        box-shadow 180ms ease,
+        transform 180ms ease;
+}
+
+.lenya-workspace-nav-item:hover:not(.is-active) {
+    border-color: rgb(255 255 255 / 58%);
+    background:
+        linear-gradient(
+            135deg,
+            rgb(255 255 255 / 38%),
+            rgb(255 255 255 / 12%)
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 24%, transparent);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 64%),
+        0 5px 16px -14px
+            color-mix(in srgb, var(--lenya-color-content) 42%, transparent);
+}
+
+.lenya-workspace-nav-item.is-active,
+.lenya-workspace-nav-item[aria-current='page'] {
+    border-color: rgb(255 255 255 / 92%);
+    border-inline-start: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 58%, white);
+    background:
+        linear-gradient(
+            112deg,
+            rgb(255 255 255 / 96%),
+            rgb(255 255 255 / 76%) 72%,
+            rgb(255 255 255 / 62%)
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 34%, transparent);
+    color: var(--lenya-color-content);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 100%),
+        inset 0 -1px 0 rgb(255 255 255 / 52%),
+        0 9px 22px -17px
+            color-mix(in srgb, var(--lenya-color-content) 56%, transparent);
+    font-weight: 800;
+    -webkit-backdrop-filter: blur(26px) saturate(1.55);
+    backdrop-filter: blur(26px) saturate(1.55);
+}
+
+.lenya-workspace-nav-item.is-active .lenya-workspace-nav-item-icon,
+.lenya-workspace-nav-item[aria-current='page'] .lenya-workspace-nav-item-icon {
+    color: color-mix(
+        in srgb,
+        var(--lenya-color-content-secondary) 82%,
+        var(--lenya-color-interactive)
+    );
+}
+
+.lenya-workspace-sidebar-footer {
+    border-color: rgb(255 255 255 / 58%);
+    border-radius: 1.2rem;
+    background:
+        linear-gradient(
+            138deg,
+            rgb(255 255 255 / 48%),
+            rgb(255 255 255 / 15%) 72%
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 24%, transparent);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 78%),
+        inset 0 -1px 0 rgb(255 255 255 / 18%),
+        0 10px 24px -21px
+            color-mix(in srgb, var(--lenya-color-content) 46%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.55);
+    backdrop-filter: blur(24px) saturate(1.55);
+}
+
+.dark .lenya-workspace-sidebar,
+[data-theme='dark'] .lenya-workspace-sidebar {
+    border-color: color-mix(in srgb, var(--lenya-color-border) 78%, transparent);
+    background:
+        radial-gradient(
+            115% 36% at 0% 0%,
+            rgb(255 255 255 / 15%),
+            transparent 70%
+        ),
+        radial-gradient(
+            90% 34% at 100% 100%,
+            color-mix(in srgb, var(--lenya-color-interactive) 13%, transparent),
+            transparent 72%
+        ),
+        linear-gradient(
+            145deg,
+            rgb(28 34 57 / 70%),
+            rgb(22 26 47 / 54%) 55%,
+            rgb(37 25 57 / 52%)
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 46%, transparent);
+    box-shadow:
+        0 30px 64px -42px rgb(0 0 0 / 78%),
+        inset 0 1.5px 0 rgb(255 255 255 / 24%),
+        inset 1px 0 0 rgb(255 255 255 / 16%),
+        inset -1px 0 0 rgb(255 255 255 / 12%),
+        inset 0 -1px 0 rgb(255 255 255 / 14%);
+}
+
+.dark .lenya-workspace-sidebar::before,
+[data-theme='dark'] .lenya-workspace-sidebar::before {
+    opacity: 0.28;
+}
+
+.dark .lenya-workspace-sidebar::after,
+[data-theme='dark'] .lenya-workspace-sidebar::after {
+    border-color: rgb(255 255 255 / 18%);
+    background: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 10%),
+        transparent 20%,
+        transparent 78%,
+        rgb(255 255 255 / 5%)
+    );
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 22%),
+        inset 1px 0 0 rgb(255 255 255 / 8%),
+        inset -1px 0 0 rgb(255 255 255 / 6%),
+        inset 0 -1px 0 rgb(255 255 255 / 8%);
+}
+
+.dark .lenya-workspace-context,
+[data-theme='dark'] .lenya-workspace-context,
+.dark .lenya-workspace-command-trigger,
+[data-theme='dark'] .lenya-workspace-command-trigger,
+.dark .lenya-workspace-sidebar-footer,
+[data-theme='dark'] .lenya-workspace-sidebar-footer {
+    border-color: rgb(255 255 255 / 22%);
+    background:
+        linear-gradient(
+            138deg,
+            rgb(255 255 255 / 13%),
+            rgb(255 255 255 / 4%) 68%
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 38%, transparent);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 24%),
+        inset 0 -1px 0 rgb(255 255 255 / 6%),
+        0 10px 26px -21px rgb(0 0 0 / 72%);
+}
+
+.dark .lenya-workspace-sidebar-toggle,
+[data-theme='dark'] .lenya-workspace-sidebar-toggle,
+.dark .lenya-workspace-context-mark,
+[data-theme='dark'] .lenya-workspace-context-mark,
+.dark .lenya-workspace-nav-group-icon,
+[data-theme='dark'] .lenya-workspace-nav-group-icon {
+    border-color: rgb(255 255 255 / 28%);
+    background:
+        linear-gradient(
+            145deg,
+            rgb(255 255 255 / 18%),
+            rgb(255 255 255 / 5%) 72%
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 38%, transparent);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 28%),
+        0 8px 18px -15px rgb(0 0 0 / 76%);
+}
+
+.dark .lenya-workspace-nav-item:hover:not(.is-active),
+[data-theme='dark'] .lenya-workspace-nav-item:hover:not(.is-active) {
+    border-color: rgb(255 255 255 / 20%);
+    background:
+        linear-gradient(
+            135deg,
+            rgb(255 255 255 / 12%),
+            rgb(255 255 255 / 4%)
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 34%, transparent);
+}
+
+.dark .lenya-workspace-nav-item.is-active,
+.dark .lenya-workspace-nav-item[aria-current='page'],
+[data-theme='dark'] .lenya-workspace-nav-item.is-active,
+[data-theme='dark'] .lenya-workspace-nav-item[aria-current='page'] {
+    border-color: rgb(255 255 255 / 44%);
+    border-inline-start-color: var(--lenya-color-interactive);
+    background:
+        linear-gradient(
+            112deg,
+            rgb(255 255 255 / 22%),
+            rgb(255 255 255 / 10%) 72%,
+            rgb(255 255 255 / 6%)
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 46%, transparent);
+    color: var(--lenya-color-content);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 38%),
+        inset 0 -1px 0 rgb(255 255 255 / 8%),
+        0 9px 22px -17px rgb(0 0 0 / 74%);
+}
+
+.dark .lenya-workspace-nav-group + .lenya-workspace-nav-group,
+[data-theme='dark'] .lenya-workspace-nav-group + .lenya-workspace-nav-group {
+    border-top-color: rgb(255 255 255 / 12%);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .lenya-workspace-sidebar::before {
+        opacity: 0.12;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .lenya-workspace-sidebar {
+        border-color: var(--lenya-color-border);
+        background: var(--lenya-color-surface);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .lenya-workspace-sidebar::before {
+        opacity: 0.06;
+    }
+
+    .lenya-workspace-sidebar::after {
+        opacity: 0.55;
+    }
+
+    .lenya-workspace-context,
+    .lenya-workspace-command-trigger,
+    .lenya-workspace-sidebar-footer,
+    .lenya-workspace-nav-item.is-active,
+    .lenya-workspace-nav-item[aria-current='page'] {
+        border-color: var(--lenya-color-border);
+        background: var(--lenya-color-surface-secondary);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+@media (prefers-contrast: more) {
+    .lenya-workspace-sidebar {
+        border-color: var(--lenya-color-border);
+    }
+
+    .lenya-workspace-sidebar::before {
+        opacity: 0.24;
+    }
+
+    .lenya-workspace-nav-item.is-active,
+    .lenya-workspace-nav-item[aria-current='page'] {
+        border-color: var(--lenya-color-content);
+        color: var(--lenya-color-content);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-workspace-sidebar::before,
+    .lenya-workspace-sidebar::after {
+        transition: none;
+        animation: none;
+    }
+}
