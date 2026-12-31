@@ -123,9 +123,9 @@ export default function TaskDisclosure({
                 dir={direction}
                 forceMount
                 showOverlay={false}
-                className="lenya-task-workspace-panel data-[state=closed]:hidden flex flex-col gap-0 overflow-hidden rounded-[1.75rem] border-border/70 bg-card/90 p-0 shadow-2xl ring-1 ring-white/10 backdrop-blur-2xl duration-200 motion-reduce:animate-none motion-reduce:transition-none"
+                className="lenya-task-workspace-panel data-[state=closed]:hidden flex min-h-0 flex-col gap-0 overflow-hidden rounded-[1.5rem] border-border/70 bg-card/95 p-0 shadow-2xl ring-1 ring-border/60 backdrop-blur-2xl duration-200 motion-reduce:animate-none motion-reduce:transition-none"
             >
-                <div className="shrink-0 border-b border-border/60 bg-gradient-to-br from-background/95 via-card/90 to-primary/[0.04] px-5 py-5 pe-16 sm:px-7 sm:py-6">
+                <div className="shrink-0 border-b border-border/60 bg-gradient-to-br from-background/95 via-card/90 to-primary/[0.04] px-4 py-4 pe-14 sm:px-6 sm:py-5">
                     <div className="flex min-w-0 items-start gap-4">
                         <span
                             aria-hidden="true"
@@ -152,7 +152,7 @@ export default function TaskDisclosure({
                 </div>
                 <div
                     className={cn(
-                        'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-7',
+                        'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 lg:p-6',
                         contentClassName,
                     )}
                 >
