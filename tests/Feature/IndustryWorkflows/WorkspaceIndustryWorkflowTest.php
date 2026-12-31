@@ -58,24 +58,17 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
         $service = app(WorkspaceIndustryWorkflowService::class);
-        fwrite(STDERR, "STAGE-1 fixture complete\n");
 
         $entryRoute = app('router')->getRoutes()->getByName('workspaces.industry-workflows.entry');
-        fwrite(STDERR, "STAGE-2A route lookup complete\n");
-        fwrite(STDERR, "STAGE-2 service resolved\n");
         $this->assertNotNull($entryRoute);
-        fwrite(STDERR, "STAGE-2B route not null\n");
         $this->assertSame('workspaces/{workspace}/industry-workflows', $entryRoute->uri());
-        fwrite(STDERR, "STAGE-2C route uri asserted\n");
-        $this->assertContains('workspace.module:industry_workflows', $entryRoute->gatherMiddleware());
-        fwrite(STDERR, "STAGE-2D route middleware asserted\n");
+        $this->assertContains('workspace.module:industry_workflows', $entryRoute->getAction('middleware') ?? []);
         fwrite(STDERR, "STAGE-3 route registration complete\n");
 
         $this->assertSame(
             (int) $branch->getKey(),
             $service->workspaceEntryBranchId((int) $workspace->getKey(), $owner),
         );
-        fwrite(STDERR, "STAGE-2E branch scope asserted\n");
 
         $definition = $service->definition($workspace, $branch, $owner);
         fwrite(STDERR, "STAGE-4 branch authorization complete\n");
