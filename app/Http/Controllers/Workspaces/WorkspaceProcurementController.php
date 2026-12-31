@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Services\Procurement\WorkspaceProcurementService;
 use App\Support\Operations\Decimal;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -141,8 +142,8 @@ final class WorkspaceProcurementController extends Controller
         }
 
         if ($hasFrom && $hasTo) {
-            $fromDate = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $filters['from']);
-            $toDate = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $filters['to']);
+            $fromDate = CarbonImmutable::createFromFormat('!Y-m-d', $filters['from']);
+            $toDate = CarbonImmutable::createFromFormat('!Y-m-d', $filters['to']);
             if (! $fromDate || ! $toDate || $fromDate->diffInDays($toDate) > 366) {
                 throw ValidationException::withMessages([
                     'to' => 'بازه گزارش بازرسی حداکثر ۳۶۶ روز است.',
