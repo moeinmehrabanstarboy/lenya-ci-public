@@ -9073,5 +9073,4 @@ final class WorkspaceIndustryWorkflowService
 
         return [$linkedInventoryLotsByItemId, $linkedInventorySerialByItemId];
     }
-
 }
