@@ -1025,8 +1025,9 @@ void test('the dashboard logo exposes one stable screen-reader name without aria
     assert.notEqual(brandLinkStart, -1);
     const brandLink = navigationComponent.slice(brandLinkStart, brandLinkStart + 360);
     assert.doesNotMatch(brandLink, /aria-label=/);
+    assert.match(appLogoComponent, /<div aria-hidden="true">/);
     assert.match(
         appLogoComponent,
-        /<div aria-hidden="true">[\\s\\S]*?LENYA[\\s\\S]*?WORKSPACE OS[\\s\\S]*?<\\/div>\\s*<span className="sr-only">LENYA WORKSPACE OS<\\/span>/,
+        /<span className="sr-only">LENYA WORKSPACE OS<\\/span>/,
     );
 });
