@@ -133,6 +133,15 @@ void test('admin mission management remains behind the platform admin middleware
     assert.ok(controller.includes('mission.evidence_downloaded'));
 });
 
+void test('Start Club campaign explains that the route has no deadline but points keep platform expiry policy', () => {
+    const page = read('resources/js/pages/missions/index.tsx');
+    const config = read('config/platform_missions.php');
+
+    assert.ok(page.includes('این مسیر ضرب‌الاجل یا ورود روزانه اجباری ندارد'));
+    assert.ok(page.includes('تاریخ هر امتیاز در کیف امتیاز دیده می‌شود'));
+    assert.ok(config.includes("'points_expire_days' => (int) env('PLATFORM_POINTS_EXPIRE_DAYS', 365)"));
+});
+
 void test('user portal exposes wallet, mission history, rewards and locale-aware dates', () => {
     const page = read('resources/js/pages/missions/index.tsx');
     const controller = read(

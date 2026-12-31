@@ -63,3 +63,10 @@ Client payloads cannot choose event keys, mission points, XP amounts, user IDs o
 - Flame Lab's current reserve endpoint stores only a per-user daily quota reservation. The same request UUID is idempotent; disabled users are rejected.
 - A reservation, selected prompt or ordinary text chat is not a verified successful AI result. None of these events awards Club XP, Platform Mission Points or meaningful-activity mission progress.
 - A future Flame reward must be tied to a durable server-owned completed-result record and a trusted completion event. The browser cannot submit a reward or mark an AI request as completed.
+
+
+## Campaign timing and points validity
+
+- The Start 30-day reward route has no completion deadline and does not require daily login or consecutive activity days.
+- Platform Mission Points awarded by campaign missions still follow the platform-wide points-expiry policy (`PLATFORM_POINTS_EXPIRE_DAYS`, 365 days by default). The individual expiry date is shown in the user's points wallet.
+- Campaign completion progress is not reset when the user takes a break; however, an earned points lot can expire under the global policy before redemption. The interface must not imply that points themselves are permanent.

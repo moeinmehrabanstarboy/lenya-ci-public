@@ -491,3 +491,14 @@ Files changed include:
 3. Complete UI keyboard, screen-reader, RTL/LTR, mobile and reduced-motion review; browser/WAMP acceptance remains an environment-side task until run.
 4. Run the complete project-defined acceptance suite/build before delivery.
 5. Keep all changes on this branch, with no merge or PR without explicit authorization.
+
+
+## 16. Update — 2026-12-31 — Clarify campaign duration versus points expiry
+
+- Verified `MissionEvaluator::completeEventMission`: a mission's `points_expire_days = null` falls back to `config('platform_missions.points_expire_days')`; the platform default is 365 days, configurable via `PLATFORM_POINTS_EXPIRE_DAYS`.
+- Kept the existing global expiry policy; no campaign-only permanent points or ledger rewrite was introduced.
+- Corrected the Start campaign UI copy: the route itself has no completion deadline and does not require daily login, but each earned points lot retains the global expiry policy and its exact date is shown in the wallet.
+- Updated the product contract and added a frontend assertion covering the wording and configured default.
+- This distinction preserves non-consecutive meaningful-activity days and pause-friendly mission progress without promising permanent points.
+- No migration or production service change in this milestone.
+
