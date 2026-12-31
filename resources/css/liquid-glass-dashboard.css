@@ -655,6 +655,7 @@
     display: block;
     width: 100% !important;
     height: 100% !important;
+    --dashboard-mesh-canvas-opacity: 0.72;
     opacity: 0;
     animation: lenya-mesh-canvas-reveal 1100ms
         cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -666,7 +667,7 @@
     }
 
     to {
-        opacity: 0.72;
+        opacity: var(--dashboard-mesh-canvas-opacity, 0.72);
     }
 }
 
@@ -778,6 +779,7 @@ html.dark .dashboard-mesh-gradient__wash {
 
 @media (max-width: 48rem) {
     .dashboard-mesh-gradient canvas {
+        --dashboard-mesh-canvas-opacity: 0.62;
         animation-duration: 1250ms;
     }
 
