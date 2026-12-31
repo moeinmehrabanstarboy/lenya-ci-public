@@ -13609,3 +13609,13 @@ NaN
 - Local Windows/WAMP frontend contract execution, TypeScript validation, production build, and manual desktop/mobile browser review remain outstanding in this connector session.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 - Next: refresh exact-HEAD tests/MySQL and browser acceptance, then complete local WAMP visual acceptance for `/club`, `/club/games/financial`, and the other Club routes.
+
+
+## Lenya Club complete experience — feature branch start (2026-12-30)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`, created from `origin/development` at `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- Main was observed read-only at `0339f608ea3055254128e7008210a1311838a14d`; it was not modified.
+- Club implementation checkpoint: `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md`.
+- The prior Club baseline is already integrated in development. Do not recreate its XP ledger, levels, badge catalog, game endpoints, Flame Lab, QR/poster tools, Platform Missions, Points Ledger, reward redemption, or admin surfaces.
+- The dedicated checkpoint records the current audit, confirmed gaps, exact branch/commit state, test evidence, and the next implementation task.
+- This branch is isolated; no PR has been created and no branch has been merged.
