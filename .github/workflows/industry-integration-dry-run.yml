@@ -1737,27 +1737,27 @@ jobs:
             insertBefore(
               'add',
               '            if (! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {',
-              '            $this->assertMemberAccountIsActive($member);\\n\\n',
+              '            $this->assertMemberAccountIsActive($member);\n\n',
               'add account guard'
             );
 
             insertBefore(
               'update',
               '            $nextRole = $role ?? (string) $membership->role;',
-              '            if ($status === \'active\') {\\n                $this->assertMemberAccountIsActive($member);\\n            }\\n\\n',
+              '            if ($status === \'active\') {\n                $this->assertMemberAccountIsActive($member);\n            }\n\n',
               'update/reactivation account guard'
             );
 
             insertBefore(
               'transfer',
-              '            if ($member->disabled_at !== null\\n                || ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {',
-              '            $this->assertMemberAccountIsActive($member);\\n\\n',
+              '            if ($member->disabled_at !== null\n                || ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {',
+              '            $this->assertMemberAccountIsActive($member);\n\n',
               'transfer account guard'
             );
 
             const helperName = 'private function assertMemberAccountIsActive(';
             if (! target.includes(helperName)) {
-              const classClose = target.lastIndexOf('\\n}');
+              const classClose = target.lastIndexOf('\n}');
               if (classClose < 0) throw new Error('ManageBranchMembers class closing brace not found.');
               const helper = [
                 '    private function assertMemberAccountIsActive(User $member): void',
@@ -1766,8 +1766,8 @@ jobs:
                 '            throw new AuthorizationException(\'A disabled account cannot receive active branch membership.\');',
                 '        }',
                 '    }',
-              ].join('\\n');
-              target = target.slice(0, classClose) + '\\n\\n' + helper + '\\n' + target.slice(classClose);
+              ].join('\n');
+              target = target.slice(0, classClose) + '\n\n' + helper + '\n' + target.slice(classClose);
             }
 
             fs.writeFileSync(path, target);
