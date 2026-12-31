@@ -744,7 +744,7 @@ jobs:
             tests/Feature/IndustryPacks/IndustryPackInstallationTest.php \
             tests/Feature/IndustryPacks/WorkspaceIndustryPackManagementTest.php
 
-          php -d memory_limit=1024M vendor/bin/phpunit \
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
             tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
 
       - name: Run Operations, Procurement, Data Exchange and Branch tests
