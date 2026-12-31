@@ -8,12 +8,13 @@ use App\Models\RewardRedemption;
 use App\Models\Subscription;
 use App\Models\SubscriptionRewardGrant;
 use App\Models\Tenant;
-use App\Models\Workspace;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\PlatformMissions\PointsLedgerService;
 use App\Services\PlatformMissions\RewardRedemptionService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -668,7 +669,6 @@ class RewardRedemptionServiceTest extends TestCase
     /**
      * @return array{User, Tenant, PlatformReward}
      */
-
     public function test_disabled_account_cannot_redeem_platform_rewards_or_spend_points(): void
     {
         [$user, , $reward] = $this->fixture();
@@ -676,7 +676,7 @@ class RewardRedemptionServiceTest extends TestCase
         $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:disabled-reward:credit', 'test');
         $user->forceFill(['disabled_at' => now()])->save();
 
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         app(RewardRedemptionService::class)->redeem($user, $reward, 'test:disabled-reward:redeem');
     }
 
