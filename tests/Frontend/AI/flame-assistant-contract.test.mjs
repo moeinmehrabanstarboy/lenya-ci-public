@@ -339,3 +339,15 @@ void test('failed or interrupted streams rotate idempotency identity unless the 
         /controller\.signal\.aborted[\s\S]*?requestId: newId\(\)/,
     );
 });
+
+
+void test('floating assistant exposes actionable recovery and polished quick-start prompts', () => {
+    assert.match(chat, /assistant-floating-error/);
+    assert.match(chat, /data-ai-error-state="true"/);
+    assert.match(chat, /onClick=\{\(\) => void chat\.retry\(\)\}/);
+    assert.match(chat, /assistant-floating-suggestions/);
+    assert.match(chat, /handleSend\(suggestion\)/);
+    assert.match(panelStyles, /assistant-floating-error__retry/);
+    assert.match(panelStyles, /assistant-floating-suggestion/);
+    assert.match(panelStyles, /prefers-reduced-motion:\s*reduce/);
+});
