@@ -60,21 +60,23 @@ void test('form cards support explicit launcher intent when a nested component h
     assert.match(financialSection, /forceCollapsible/);
 });
 
-void test('focused workspace is non-modal and keeps the sidebar and document interactive', () => {
+void test('focused workspace is non-modal and keeps the application shell interactive', () => {
     assert.match(disclosure, /<Dialog modal=\{false\} open=\{open\}/);
     assert.match(disclosure, /showOverlay=\{false\}/);
+    assert.match(disclosure, /customPosition/);
+    assert.match(disclosure, /hideCloseButton/);
+    assert.match(disclosure, /<DialogClose/);
     assert.match(disclosure, /dir=\{direction\}/);
-    assert.doesNotMatch(disclosure, /overlayClassName=/);
     assert.match(dialog, /showOverlay\?: boolean/);
     assert.match(dialog, /showOverlay \? \([\s\S]*<DialogOverlay/);
-    assert.match(workspacePanelCss, /inset-inline-start: calc\(var\(--lenya-task-panel-sidebar-offset\) \+ 1\.5rem\) !important/);
-    assert.match(workspacePanelCss, /body:has\(\.lenya-workspace-shell\.is-sidebar-collapsed\)/);
-    assert.match(workspacePanelCss, /inset-inline-end: 1\.5rem !important/);
-    assert.match(workspacePanelCss, /margin: 0 auto/);
-    assert.match(workspacePanelCss, /z-index: 45/);
+    assert.match(dialog, /customPosition\?: boolean/);
+    assert.match(dialog, /hideCloseButton\?: boolean/);
+    assert.match(dialog, /customPosition\s*\?\s*"fixed z-50"/);
+    assert.match(workspacePanelCss, /position: fixed !important/);
+    assert.match(workspacePanelCss, /inset: 0 !important/);
+    assert.match(workspacePanelCss, /pointer-events: none !important/);
     assert.match(workspacePanelCss, /pointer-events: auto/);
-    assert.match(workspacePanelCss, /inset-inline: 0\.75rem !important/);
-    assert.match(workspacePanelCss, /inset-block-end: calc\([\s\S]*safe-area-inset-bottom/);
+    assert.match(workspacePanelCss, /z-index: 70 !important/);
 });
 
 void test('Card forwards explicit launcher metadata to nested form cards', () => {
@@ -96,24 +98,31 @@ void test('focused workspace stays mounted across close and open while remaining
     assert.match(dialog, /<DialogOverlay forceMount=\{forceMount\} className=\{overlayClassName\} \/>/);
 });
 
-void test('focused task workspace is centered in the available app area and scales to the viewport', () => {
-    assert.match(disclosure, /showOverlay=\{false\}/);
-    assert.match(disclosure, /dir=\{direction\}/);
+void test('focused workspace uses a centered surface inside viewport and app-shell safe bounds', () => {
+    assert.match(disclosure, /className="lenya-task-workspace-panel__viewport/);
+    assert.match(disclosure, /className="lenya-task-workspace-panel relative flex/);
     assert.match(disclosure, /overflow-y-auto overscroll-contain/);
-    assert.match(disclosure, /rounded-\[1\.5rem\]/);
     assert.match(disclosure, /p-4 sm:p-5 lg:p-6/);
+    assert.match(disclosure, /lenya-task-workspace-panel__close/);
     assert.match(disclosure, /motion-reduce:animate-none/);
     assert.match(disclosure, /motion-reduce:transition-none/);
-    assert.match(workspacePanelCss, /--lenya-task-panel-sidebar-offset: 19rem/);
-    assert.match(workspacePanelCss, /--lenya-task-panel-center-offset: 3\.25rem/);
-    assert.match(workspacePanelCss, /width: min\([\s\S]*64rem/);
-    assert.match(workspacePanelCss, /height: min\(46rem, calc\(100dvh - 8rem\)\)/);
-    assert.match(workspacePanelCss, /translate: 0 -50% !important/);
-    assert.match(workspacePanelCss, /translate: 0 0 !important/);
-    assert.match(workspacePanelCss, /body:has\(\.lenya-workspace-shell\.is-sidebar-collapsed\)/);
-    assert.match(workspacePanelCss, /inset-block-end: calc\([\s\S]*safe-area-inset-bottom/);
+    assert.match(workspacePanelCss, /place-items: center !important/);
+    assert.match(workspacePanelCss, /padding-inline-start: calc\([\s\S]*17\.5rem/);
+    assert.match(workspacePanelCss, /--lenya-task-panel-sidebar-width: 4\.75rem/);
+    assert.match(workspacePanelCss, /width: min\(64rem, 100%\)/);
+    assert.match(workspacePanelCss, /height: min\(46rem, 100%\)/);
+    assert.match(workspacePanelCss, /border-radius: 1\.65rem/);
+    assert.match(workspacePanelCss, /backdrop-filter: blur\(28px\) saturate\(155%\)/);
+    assert.match(workspacePanelCss, /box-shadow:[\s\S]*inset 0 1px 0/);
+    assert.match(workspacePanelCss, /padding-block: 5\.75rem/);
+    assert.match(workspacePanelCss, /safe-area-inset-bottom/);
     assert.match(workspacePanelCss, /@media \(max-width: 640px\)/);
-    assert.match(workspacePanelCss, /z-index: 45/);
+    assert.match(workspacePanelCss, /prefers-reduced-motion: reduce/);
+});
+void test('custom Dialog positioning excludes its default physical centering utilities', () => {
+    assert.match(dialog, /customPosition\s*\?\s*"fixed z-50"/);
+    assert.match(dialog, /fixed top-\[50%\] left-\[50%\][\s\S]*translate-x-\[-50%\]/);
+    assert.match(dialog, /!hideCloseButton/);
 });
 
 void test('form errors continue to open the focused workspace and native forms retain their existing source contract', () => {
