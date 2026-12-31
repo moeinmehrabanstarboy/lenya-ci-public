@@ -14436,3 +14436,8 @@ NaN
 
 - Extended `.github/workflows/ai-live-validation.yml` to run on `fix/**` and use the actual local target model `qwen3.5:4b` (including pull/tag verification), rather than the older Qwen3 instruct model.
 - This workflow runs real Ollama Persian-response and structured-tool-call integration tests. It does not execute any business action; the test tool is only parsed and asserted.
+
+
+### Security audit workflow coverage — 2026-12-31
+
+- Enabled the existing dependency/security audit workflow for `fix/**` branches so this branch receives the same dependency and static security checks as feature work.

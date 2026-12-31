@@ -8,6 +8,7 @@ on:
       - main
       - development
       - 'feature/**'
+      - 'fix/**'
       - feature/faki-dynamic-react-interface
       - assistant-3-customer-data-integrations
       - assistant-1-compliance-operations
