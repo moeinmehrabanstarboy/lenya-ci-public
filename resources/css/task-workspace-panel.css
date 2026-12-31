@@ -1,41 +1,87 @@
-/* Non-modal task workspace: keep the persistent shell interactive and the document scrollable. */
+/* Responsive, non-modal workspace surface. The app shell stays interactive. */
 .lenya-task-workspace-panel {
+    --lenya-task-panel-sidebar-offset: 19rem;
+    --lenya-task-panel-header-offset: 6.5rem;
+
     position: fixed !important;
-    inset-block-start: 6.5rem !important;
-    inset-block-end: 1rem !important;
-    inset-inline-start: 19rem !important;
-    inset-inline-end: 1rem !important;
-    z-index: 40 !important;
-    width: auto !important;
-    max-width: none !important;
-    height: auto !important;
-    max-height: none !important;
+    inset-block-start: calc(
+        var(--lenya-task-panel-header-offset) +
+            (100dvh - var(--lenya-task-panel-header-offset)) / 2
+    ) !important;
+    inset-block-end: auto !important;
+    inset-inline-start: calc(
+        var(--lenya-task-panel-sidebar-offset) +
+            max(
+                1.5rem,
+                calc(
+                    (
+                            100vw -
+                                var(--lenya-task-panel-sidebar-offset) -
+                                64rem
+                        ) / 2
+                )
+            )
+    ) !important;
+    inset-inline-end: auto !important;
+    z-index: 45 !important;
+    width: min(
+        64rem,
+        calc(100vw - var(--lenya-task-panel-sidebar-offset) - 3rem)
+    ) !important;
+    max-width: calc(
+        100vw - var(--lenya-task-panel-sidebar-offset) - 3rem
+    ) !important;
+    height: min(46rem, calc(100dvh - 8rem)) !important;
+    max-height: calc(100dvh - 8rem) !important;
     min-height: 0;
     margin: 0;
     transform: none !important;
+
+    /* Dialog's Tailwind translate utilities are separate from transform.
+       Reset the horizontal -50% or the panel can shift outside the viewport. */
+    translate: 0 -50% !important;
     pointer-events: auto;
 }
 
 body:has(.lenya-workspace-shell.is-sidebar-collapsed)
     .lenya-task-workspace-panel {
-    inset-inline-start: 6rem !important;
+    --lenya-task-panel-sidebar-offset: 6rem;
 }
 
 @media (max-width: 1279px) {
     .lenya-task-workspace-panel {
+        --lenya-task-panel-sidebar-offset: 0px;
         inset-block-start: 5.75rem !important;
         inset-block-end: calc(
             5.5rem + env(safe-area-inset-bottom) + 0.75rem
         ) !important;
         inset-inline: 0.75rem !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: none !important;
+        transform: none !important;
+        translate: 0 0 !important;
         border-radius: 1.5rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .lenya-task-workspace-panel {
+        inset-block-start: 5.25rem !important;
+        inset-block-end: calc(
+            5.25rem + env(safe-area-inset-bottom) + 0.5rem
+        ) !important;
+        inset-inline: 0.5rem !important;
+        border-radius: 1.25rem;
     }
 }
 
 @media (max-height: 640px) and (min-width: 1280px) {
     .lenya-task-workspace-panel {
-        inset-block-start: 5.75rem !important;
-        inset-block-end: 0.75rem !important;
+        --lenya-task-panel-header-offset: 5.75rem;
+        height: min(34rem, calc(100dvh - 7rem)) !important;
+        max-height: calc(100dvh - 7rem) !important;
     }
 }
 
