@@ -4540,3 +4540,12 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Exact-head Dry Run `53003789400` was queued for commit `d6885923def086ffc3e79efce4a8162114941fc3`; a subsequent checkpoint commit may trigger a newer run. No passing result is claimed until the newest run completes. MySQL 8.4 migration/rollback/reapply, isolated Operations/Procurement/Data Exchange/Branch tests, frontend contracts/build and Security Audit remain required gates.
 - No direct push/merge/rebase/force-push to `development` or `main` occurred during this checkpoint update. The workflow's final non-force push to `development` is allowed only after candidate checks pass and verified remote feature/development SHAs still match the tested values.
 - Next: inspect the newest run after this checkpoint commit, correct any remaining failure on this feature branch, and allow the guarded workflow to merge only once validation is green. Owner-side WAMP, browser RTL/responsive/keyboard/accessibility and manufacturer evidence checks remain outside CI and are still outstanding.
+
+
+## Industry Pack integration repair — 2026-12-31
+
+- Owner authorized repair and merge of `feature/lenya-industry-pack-platform` into `development`; `main` must remain unchanged.
+- Fixed the PHPUnit class-scope brace error in `DataExchangeWorkflowTest.php` (already recorded in the Industry Pack checkpoint).
+- Latest CI failure found an SQLite decimal-scale mismatch in receipt-inspection CSV. Export now uses the exact Decimal helper to keep received/discrepancy quantities at four decimal places. Added regression coverage for `1.0000` and `0.2500`.
+- Repair commits: `6f555e1db764940d4c2e049ec1421f7823b52a6a`, `01b44055e95aef1f46607fd32cd88f5f3fb86917`. Exact-head CI pending; merge not yet performed.
+- Latest comparison before the repair was 2,347 commits ahead / 7,632 behind development. Integration must proceed only through the reviewed, stale-ref-guarded candidate workflow. No rebase, force-push or direct unvalidated update is permitted.
