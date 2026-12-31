@@ -395,3 +395,13 @@ Poll exact-HEAD runs `52868184018`, `52868184146`, and `52868184021`; inspect co
 - Security audit `52937658717`, Settings browser `52937622222`, and Workspace/Dashboard/Pricing browser `52937622230`: success.
 - Keep the full visual review, five-mode Axe completion, current-head MySQL suite, TypeScript/contracts/build and the 40-commit development divergence open until verified.
 
+ 
+### UX131 direction/locale harness correction — 2026-12-31T09:25:34.033Z
+- Code review found a test-validity issue in the five-mode browser suite: the prior LTR/Dark transitions changed `document.documentElement.dir/lang` only, while the Inertia fixture props remained fixed at `locale: 'fa'` and `direction: 'rtl'`. That meant the app shell could continue to render RTL despite the LTR label in the report. The earlier five-mode run is superseded for full LTR acceptance; no LTR pass is claimed from it.
+- Updated `tests/Browser/UX131/harness.ts`: fixture locale/direction now follow the requested URL mode; the harness exposes `__lenyaUx131SetPresentation(direction, theme)`, updates the document theme/direction and remounts the Inertia App with matching initial page props.
+- Updated `tests/Browser/UX131/ux131.browser.test.mjs`: the desktop LTR/dark, mobile LTR/dark and mobile RTL/light transitions now call that remount helper rather than mutating only the document element. Five Axe scans per page and the zero-violation assertion remain required.
+- Commits: `45c99da1450e5b28977459ebcdc180aff442039d` (fixture/harness) and `e56754c251be8e4590ce7df970cf0854aa99fd8f` (browser test transitions).
+- New exact-head Actions for code/test SHA `e56754c251be8e4590ce7df970cf0854aa99fd8f`: tests run `52939301512` pending; UX131 run `52939301505` pending; MySQL 8.4 run `52939301567` pending; security audit `52939301504` queued. Do not count these as passes until completed.
+- Previous Actions from code/test SHA `9bea1d4c0c3b6f370e6deaaf80ff76a6c291af59` are superseded by this exact-head rerun. At the last completed poll, SQLite PHPUnit + receipt integrity + workflow regression + migration rollback/reapply passed; Oxfmt/format + Wayfinder generation passed; TypeScript was in progress. Previous MySQL suite and UX131 results were still in progress. Earlier Settings and Workspace/Dashboard/Pricing browser suites, plus the security audit, passed at their UI source revisions.
+- Next: inspect the new exact-head run logs and the new UX131 artifact. Verify that the fixture's reported LTR modes are genuinely rendered with `locale: 'en'` and `direction: 'ltr'`; inspect five Axe summaries for all 131 pages and address any real violations. Complete TypeScript, static checks, frontend contracts, production build and MySQL suite/rollback.
+
