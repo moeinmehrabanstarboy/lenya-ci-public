@@ -60,6 +60,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $diagnosticService = app(WorkspaceIndustryWorkflowService::class);
         $diagnosticBranchId = $diagnosticService->workspaceEntryBranchId((int) $workspace->getKey(), $owner);
         fwrite(STDERR, "SERVICE-DIAG-2 direct service returned: ".($diagnosticBranchId ?? 'null')."\n");
+        fwrite(STDERR, "WORKSPACE-ROUTE-1 before settings request\n");
+        $settingsResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.settings.edit', $workspace));
+        fwrite(STDERR, "WORKSPACE-ROUTE-2 settings response: ".$settingsResponse->getStatusCode()."\n");
         $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
         fwrite(STDERR, "BIND-TRACE-1 before scoped lookup\n");
         $resolvedWorkspace = Workspace::query()->whereKey($workspace->getKey())->firstOrFail();
