@@ -107,6 +107,7 @@ void test('focused workspace uses a centered surface inside viewport and app-she
     assert.match(disclosure, /motion-reduce:animate-none/);
     assert.match(disclosure, /motion-reduce:transition-none/);
     assert.match(workspacePanelCss, /place-items: center !important/);
+    assert.match(workspacePanelCss, /\\.lenya-task-workspace-panel__viewport\\[data-state='closed'\\]\\s*\\{\\s*display: none !important;/);
     assert.match(workspacePanelCss, /padding-inline-start: calc\([\s\S]*17\.5rem/);
     assert.match(workspacePanelCss, /--lenya-task-panel-sidebar-width: 4\.75rem/);
     assert.match(workspacePanelCss, /width: min\(64rem, 100%\)/);
