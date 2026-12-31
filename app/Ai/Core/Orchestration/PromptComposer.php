@@ -9,7 +9,7 @@ class PromptComposer
      * @param  array<string, mixed>  $context
      * @return array<int, array{role: string, content: string}>
      */
-    public function compose(array $history, string $input, array $context = []): array
+    public function compose(array $history, string $input, array $context = [], array $availableToolDefinitions = []): array
     {
         $instructions = [
             'You are Lenya AI, a helpful Persian-first assistant inside the Lenya application.',
@@ -102,7 +102,12 @@ class PromptComposer
                 $maxPromptChars - mb_strlen($input, 'UTF-8') - 1024,
             ),
         );
-        $systemInstructions = $this->selectInstructions($instructions, $input, $maxSystemPromptChars);
+        $systemInstructions = $this->selectInstructions(
+            $instructions,
+            $input,
+            $maxSystemPromptChars,
+            $availableToolDefinitions,
+        );
         $system = implode("\n", $systemInstructions);
 
 
@@ -193,7 +198,12 @@ class PromptComposer
      * @param  array<int, string>  $instructions
      * @return array<int, string>
      */
-    private function selectInstructions(array $instructions, string $input, int $maximumChars): array
+    private function selectInstructions(
+        array $instructions,
+        string $input,
+        int $maximumChars,
+        array $availableToolDefinitions = [],
+    ): array
     {
         $always = [
             0, 1, 2, 3, 4, 14, 15, 37, 38, 39, 48, 49, 50, 51, 68, 77,
@@ -271,9 +281,81 @@ class PromptComposer
             $currentChars = $candidateChars;
         }
 
+        $capabilitySummary = $this->capabilitySummary($availableToolDefinitions);
+        $isCapabilityQuestion = preg_match(
+            '/what can you do|what are your capabilities|how can you help|چه کارهایی می‌توانی|چه کاری می‌توانی|چه کمکی می‌توانی|قابلیت‌های دستیار|توانایی‌های دستیار/iu',
+            $input,
+        ) === 1;
+
+        if ($isCapabilityQuestion && $capabilitySummary !== '') {
+            $capabilityInstruction = 'Current authorized capability areas for this user: '.$capabilitySummary.'. This is a compact permission-filtered summary, not a promise that every action is executable. Never claim a live read or business change unless the relevant tool is available for the current turn; write operations still require their separate preview and explicit approval.';
+
+            if ($currentChars + mb_strlen($capabilityInstruction, 'UTF-8') + $finalChars <= $maximumChars) {
+                $result[] = $capabilityInstruction;
+            }
+        }
+
         array_push($result, ...$finalInstructions);
 
         return $result;
+    }
+
+    /**
+     * Build a short, permission-filtered domain summary without sending tool schemas.
+     *
+     * @param  array<int, array<string, mixed>>  $definitions
+     */
+    private function capabilitySummary(array $definitions): string
+    {
+        $areas = [
+            'workspace.knowledge.' => 'جستجو و مدیریت اسناد مجاز',
+            'workspace.payroll.' => 'گزارش‌های مجاز حقوق و دستمزد',
+            'workspace.branch.' => 'گزارش و اطلاعات مجاز شعب',
+            'workspace.invitations.' => 'وضعیت دعوت اعضا',
+            'workspace.ownership.' => 'وضعیت انتقال مالکیت',
+            'workspace.settings.' => 'تنظیمات فضای کاری',
+            'workspace.organization.' => 'اطلاعات سازمان',
+            'subscription.' => 'وضعیت اشتراک و طرح‌ها',
+            'finance.' => 'گزارش‌ها و اطلاعات مالی مجاز',
+            'personal.finance.' => 'مدیریت مالی شخصی و برنامه‌ریزی',
+            'personal.profile.' => 'اطلاعات پایه پروفایل شخصی',
+            'store.' => 'فروشگاه، سفارش‌ها و موجودی',
+            'operations.' => 'عملیات و انبار',
+            'hospitality.' => 'هتل و مهمان‌داری',
+            'restaurant.' => 'رستوران و رزرو',
+            'gaming.' => 'مرکز بازی و ایستگاه‌ها',
+            'projects.' => 'پروژه‌ها و گزارش پیشرفت',
+            'manufacturing.' => 'تولید و ظرفیت',
+            'growth.' => 'رشد و کمپین‌ها',
+            'integrations.' => 'وضعیت یکپارچه‌سازی‌ها',
+            'data.exchange.' => 'وضعیت ورود و خروج داده',
+            'loyalty.' => 'باشگاه مشتریان و وفاداری',
+            'workflow.' => 'گردش‌کارهای چندمرحله‌ای مجاز',
+            'forms.' => 'فرم‌ها و پیش‌نویس‌ها',
+            'navigation.' => 'صفحه‌های مجاز برای دسترسی',
+            'vertical.' => 'گزارش‌ها و رکوردهای حوزه‌ای',
+        ];
+
+        $available = [];
+        foreach ($definitions as $definition) {
+            $key = $definition['key'] ?? null;
+            if (! is_string($key)) {
+                continue;
+            }
+
+            foreach ($areas as $prefix => $label) {
+                if (str_starts_with($key, $prefix)) {
+                    $available[$label] = true;
+                }
+            }
+
+            if (str_starts_with($key, 'workspace.members.')
+                || str_starts_with($key, 'workspace.audit.')) {
+                $available['اعضا و رویدادهای مجاز فضای کاری'] = true;
+            }
+        }
+
+        return implode('، ', array_keys($available));
     }
 
 }
