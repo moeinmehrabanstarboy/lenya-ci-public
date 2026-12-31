@@ -405,9 +405,6 @@ final class WorkspaceIndustryWorkflowService
             }
         }
 
-        $hasTraceabilityBalanceSnapshot = Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
-            && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity');
-
         $linkedInventoryLotsByItemId = [];
         if (in_array($definition['key'], ['food_retail', 'recycling', 'bakery_grains'], true) && $canViewOperations) {
             $lotCandidatesByItem = [];
@@ -8674,9 +8671,6 @@ final class WorkspaceIndustryWorkflowService
         array $linkedProductsById,
         bool $canViewOperations,
     ): array {
-        $hasTraceabilityBalanceSnapshot = Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
-            && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity');
-
         $traceabilityAllocations = static function () {
             if (Schema::hasTable('operations_inventory_traceability_events')) {
                 return DB::table('operations_inventory_traceability_events as ledger_events')
@@ -8821,7 +8815,8 @@ final class WorkspaceIndustryWorkflowService
                         'trace_allocations.quantity as allocated_quantity',
                         'trace_allocations.event_type',
                         'trace_movements.quantity as movement_quantity',
-                    ], $hasTraceabilityBalanceSnapshot ? [
+                    ], (Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
+                        && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity')) ? [
                         'trace_units.remaining_quantity as snapshot_remaining',
                     ] : []));
 
@@ -8862,7 +8857,8 @@ final class WorkspaceIndustryWorkflowService
 
                     $currentQuantity = $traceRows[$pairKey]['units'][$unitId]['quantity'];
                     $allocationQuantity = (string) $record->allocated_quantity;
-                    $traceRows[$pairKey]['units'][$unitId]['quantity'] = $hasTraceabilityBalanceSnapshot
+                    $traceRows[$pairKey]['units'][$unitId]['quantity'] = (Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
+                        && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity'))
                         ? Decimal::add((string) $record->snapshot_remaining, '0')
                         : ($isInboundTraceabilityEvent(
                             $record->event_type === null ? null : (string) $record->event_type,
@@ -9020,7 +9016,8 @@ final class WorkspaceIndustryWorkflowService
                         'trace_allocations.quantity as allocated_quantity',
                         'trace_allocations.event_type',
                         'trace_movements.quantity as movement_quantity',
-                    ], $hasTraceabilityBalanceSnapshot ? [
+                    ], (Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
+                        && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity')) ? [
                         'trace_units.remaining_quantity as snapshot_remaining',
                     ] : []));
 
@@ -9043,7 +9040,8 @@ final class WorkspaceIndustryWorkflowService
 
                     $currentQuantity = $serialTraceByPair[$pairKey]['units'][$unitId];
                     $allocationQuantity = (string) $record->allocated_quantity;
-                    $serialTraceByPair[$pairKey]['units'][$unitId] = $hasTraceabilityBalanceSnapshot
+                    $serialTraceByPair[$pairKey]['units'][$unitId] = (Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')
+                        && Schema::hasColumn('operations_inventory_traceability_units', 'remaining_quantity'))
                         ? Decimal::add((string) $record->snapshot_remaining, '0')
                         : ($isInboundTraceabilityEvent(
                             $record->event_type === null ? null : (string) $record->event_type,
