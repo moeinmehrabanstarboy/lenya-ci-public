@@ -113,7 +113,7 @@ class PromptComposer
         $inputChars = mb_strlen($input, 'UTF-8');
         $historyBudget = max(
             0,
-            $maxPromptChars - mb_strlen($system, 'UTF-8') - $inputChars - 1024,
+            (int) floor(($maxPromptChars - mb_strlen($system, 'UTF-8') - $inputChars - 1024) * 0.5),
         );
         $maxHistoryChars = min(
             max(0, (int) config('ai.max_history_chars', 24000)),
@@ -164,7 +164,7 @@ class PromptComposer
             $usedPromptChars = mb_strlen($system, 'UTF-8')
                 + $historyChars
                 + mb_strlen($input, 'UTF-8')
-                + ($selectedHistory !== [] ? count($selectedHistory) : 0);
+                + count($messages);
             $remainingContextChars = max(0, $maxPromptChars - $usedPromptChars - mb_strlen($contextPrefix, 'UTF-8'));
             $contextLimit = min(
                 max(0, (int) config('ai.max_context_chars', 16000)),
@@ -196,7 +196,7 @@ class PromptComposer
     private function selectInstructions(array $instructions, string $input, int $maximumChars): array
     {
         $always = [
-            0, 1, 2, 3, 4, 14, 15, 37, 38, 39, 48, 49, 50, 51, 68, 77, 78, 79,
+            0, 1, 2, 3, 4, 14, 15, 37, 38, 39, 48, 49, 50, 51, 68, 77,
         ];
 
         $topics = [
@@ -254,17 +254,24 @@ class PromptComposer
 
         $result = array_values($core);
         $currentChars = mb_strlen(implode("\n", $result), 'UTF-8');
+        $finalInstructions = [
+            $instructions[78],
+            $instructions[79],
+        ];
+        $finalChars = mb_strlen(implode("\n", $finalInstructions), 'UTF-8');
 
         foreach ($optional as $instruction) {
             $candidateChars = $currentChars + 1 + mb_strlen($instruction, 'UTF-8');
 
-            if ($candidateChars > $maximumChars) {
+            if ($candidateChars + $finalChars > $maximumChars) {
                 continue;
             }
 
             $result[] = $instruction;
             $currentChars = $candidateChars;
         }
+
+        array_push($result, ...$finalInstructions);
 
         return $result;
     }
