@@ -105,7 +105,7 @@ final class PlatformMissionsAdminController extends Controller
             'category' => ['required', 'string', 'max:60'],
             'mission_type' => ['required', Rule::in(['manual', 'event'])],
             'verification_method' => ['required', Rule::in(['manual', 'automatic'])],
-            'event_key' => ['nullable', Rule::in(['auth.user_registered', 'auth.email_verified', 'user.profile_completed', 'user.personal_workspace_provisioned'])],
+            'event_key' => ['nullable', Rule::in(MissionEvaluator::EVENT_KEYS)],
             'points_reward' => ['required', 'integer', 'min:1', 'max:100000000'],
             'xp_reward' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
             'recurrence' => ['required', Rule::in(['once', 'daily', 'weekly', 'monthly'])],

@@ -10,65 +10,193 @@ use Illuminate\Support\Facades\Schema;
 final class PlatformMissionActivityRecorder
 {
     /**
-     * Only persisted, user-owned resources can be counted as meaningful activity.
-     * The caller cannot provide an event key or a points amount.
+     * Record only a durable resource already owned by the authenticated user.
+     * Event keys and award amounts are server-owned, never accepted from HTTP.
      */
     public function record(User $user, string $sourceType, int $sourceId): bool
     {
-        $source = match ($sourceType) {
-            'qr' => ['table' => 'lenya_club_qr_codes', 'event' => 'club.qr.saved'],
-            'poster' => ['table' => 'lenya_club_posters', 'event' => 'club.poster.saved'],
-            'game' => ['table' => 'lenya_club_game_attempts', 'event' => 'club.game.succeeded'],
-            default => null,
-        };
-
-        if ($source === null || $sourceId < 1 || ! Schema::hasTable($source['table'])
-            || ! Schema::hasTable('platform_mission_activity_days')) {
-            return false;
-        }
-
-        $lockedUser = DB::transaction(function () use ($user, $sourceType, $sourceId, $source): ?User {
+        $recorded = DB::transaction(function () use ($user, $sourceType, $sourceId): ?array {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->first();
-            if (! $lockedUser || $lockedUser->disabled_at !== null) {
+            if (! $lockedUser || $lockedUser->disabled_at !== null || $sourceId < 1) {
                 return null;
             }
 
-            $resource = DB::table($source['table'])
-                ->where('id', $sourceId)
-                ->where('user_id', $lockedUser->getKey());
+            $eventKeys = match ($sourceType) {
+                'qr' => $this->ownedSource('lenya_club_qr_codes', $lockedUser, $sourceId)
+                    ? ['club.qr.saved']
+                    : [],
+                'poster' => $this->ownedSource('lenya_club_posters', $lockedUser, $sourceId)
+                    ? ['club.poster.saved']
+                    : [],
+                'feedback' => $this->ownedSource('platform_product_feedback', $lockedUser, $sourceId)
+                    ? ['club.feedback.submitted']
+                    : [],
+                'business_profile' => $this->ownedBusinessProfile($lockedUser, $sourceId)
+                    ? ['club.business_profile.saved']
+                    : [],
+                'game' => $this->successfulGameEvents($lockedUser, $sourceId),
+                default => [],
+            };
 
-            if ($sourceType === 'game') {
-                $resource->where('status', 'completed')->where('is_correct', true);
-            }
-
-            if (! $resource->exists()) {
+            if ($eventKeys === []) {
                 return null;
             }
 
-            $timezone = config('platform_missions.timezone', 'Asia/Tehran');
-            $now = Carbon::now($timezone);
+            $this->storeActivityDay($lockedUser, $sourceType, $sourceId);
 
-            DB::table('platform_mission_activity_days')->insertOrIgnore([
-                'user_id' => $lockedUser->getKey(),
-                'source_type' => $sourceType,
-                'source_id' => $sourceId,
-                'activity_date' => $now->toDateString(),
-                'occurred_at' => $now->copy()->utc(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            return $lockedUser;
+            return ['user' => $lockedUser, 'events' => $eventKeys];
         }, 3);
 
-        if (! $lockedUser) {
+        if ($recorded === null) {
             return false;
         }
 
         $evaluator = app(MissionEvaluator::class);
-        $evaluator->evaluate($lockedUser, $source['event'], $sourceId);
-        $evaluator->evaluate($lockedUser, 'club.meaningful_activity');
+        foreach ($recorded['events'] as $eventKey) {
+            $evaluator->evaluate($recorded['user'], $eventKey, $sourceId);
+        }
+        $evaluator->evaluate($recorded['user'], 'club.meaningful_activity');
 
         return true;
+    }
+
+    /**
+     * Only activity already persisted by the audit/user-activity pipeline can
+     * satisfy the first real module-use event.
+     */
+    public function recordModuleActivity(User $user, int $sourceAuditEventId): bool
+    {
+        $recorded = DB::transaction(function () use ($user, $sourceAuditEventId): ?User {
+            $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->first();
+            if (! $lockedUser || $lockedUser->disabled_at !== null || $sourceAuditEventId < 1
+                || ! Schema::hasTable('user_activity_events')) {
+                return null;
+            }
+
+            $activity = DB::table('user_activity_events')
+                ->where('source_audit_event_id', $sourceAuditEventId)
+                ->where('user_id', $lockedUser->getKey())
+                ->first(['event_key']);
+
+            if (! $activity || ! $this->isAllowedModuleActivity((string) $activity->event_key)) {
+                return null;
+            }
+
+            $this->storeActivityDay($lockedUser, 'module', $sourceAuditEventId);
+
+            return $lockedUser;
+        }, 3);
+
+        if (! $recorded) {
+            return false;
+        }
+
+        $evaluator = app(MissionEvaluator::class);
+        $evaluator->evaluate($recorded, 'club.first_module_activity', $sourceAuditEventId);
+        $evaluator->evaluate($recorded, 'club.meaningful_activity');
+
+        return true;
+    }
+
+    private function ownedSource(string $table, User $user, int $sourceId): bool
+    {
+        return Schema::hasTable($table)
+            && DB::table($table)->where('id', $sourceId)->where('user_id', $user->getKey())->exists();
+    }
+
+    private function ownedBusinessProfile(User $user, int $workspaceId): bool
+    {
+        if (! Schema::hasTable('workspaces') || ! Schema::hasTable('workspace_user')) {
+            return false;
+        }
+
+        return DB::table('workspaces')
+            ->join('workspace_user', function ($join): void {
+                $join->on('workspace_user.workspace_id', '=', 'workspaces.id')
+                    ->on('workspace_user.tenant_id', '=', 'workspaces.tenant_id');
+            })
+            ->where('workspaces.id', $workspaceId)
+            ->where('workspaces.type', 'business')
+            ->whereNotNull('workspaces.workspace_profile')
+            ->where('workspace_user.user_id', $user->getKey())
+            ->where('workspace_user.role', 'owner')
+            ->where('workspace_user.status', 'active')
+            ->exists();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function successfulGameEvents(User $user, int $attemptId): array
+    {
+        if (! Schema::hasTable('lenya_club_game_attempts')) {
+            return [];
+        }
+
+        $attempt = DB::table('lenya_club_game_attempts')
+            ->where('id', $attemptId)
+            ->where('user_id', $user->getKey())
+            ->where('status', 'completed')
+            ->where('is_correct', true)
+            ->first(['game_key']);
+
+        if (! $attempt) {
+            return [];
+        }
+
+        return match ($attempt->game_key) {
+            'financial' => ['club.game.succeeded', 'club.game.financial_succeeded'],
+            'inventory' => ['club.game.succeeded', 'club.game.inventory_succeeded'],
+            default => [],
+        };
+    }
+
+    private function storeActivityDay(User $user, string $sourceType, int $sourceId): void
+    {
+        if (! Schema::hasTable('platform_mission_activity_days')) {
+            return;
+        }
+
+        $timezone = (string) ($user->activity_timezone ?: config('platform_missions.timezone', 'Asia/Tehran'));
+        try {
+            $now = Carbon::now($timezone);
+        } catch (\Throwable) {
+            $now = Carbon::now('Asia/Tehran');
+        }
+
+        DB::table('platform_mission_activity_days')->insertOrIgnore([
+            'user_id' => $user->getKey(),
+            'source_type' => $sourceType,
+            'source_id' => $sourceId,
+            'activity_date' => $now->toDateString(),
+            'occurred_at' => $now->copy()->utc(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function isAllowedModuleActivity(string $eventKey): bool
+    {
+        foreach ([
+            'financial.',
+            'inventory.',
+            'store.',
+            'purchasing.',
+            'restaurant.',
+            'gaming.',
+            'manufacturing.',
+            'payroll.',
+            'projects.',
+            'hospitality.',
+            'procurement.',
+            'rental.',
+            'fixed_asset.',
+        ] as $prefix) {
+            if (str_starts_with($eventKey, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

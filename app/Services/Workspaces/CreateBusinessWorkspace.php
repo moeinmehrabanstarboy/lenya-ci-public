@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
+use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\OrganizationBusinessType;
@@ -176,6 +177,12 @@ class CreateBusinessWorkspace
                 workspaceId: (int) $workspace->getKey(),
                 module: 'workspace',
                 properties: ['feature_key' => 'workspace.business.create'],
+            );
+
+            app(PlatformMissionActivityRecorder::class)->record(
+                $owner,
+                'business_profile',
+                (int) $workspace->getKey(),
             );
 
             return $workspace->load([

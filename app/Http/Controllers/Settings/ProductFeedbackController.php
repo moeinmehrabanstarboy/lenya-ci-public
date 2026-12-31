@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
+use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Http\RedirectResponse;
@@ -68,7 +69,7 @@ final class ProductFeedbackController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, PlatformMissionActivityRecorder $activities): RedirectResponse
     {
         $validated = $request->validate([
             'rating' => ['required', 'integer', 'between:1,5'],
@@ -99,7 +100,7 @@ final class ProductFeedbackController extends Controller
 
         $submittedAt = now();
 
-        DB::table('platform_product_feedback')->insert([
+        $feedbackId = DB::table('platform_product_feedback')->insertGetId([
             'user_id' => (int) $request->user()->getAuthIdentifier(),
             'tenant_id' => $tenant === null ? null : (int) $tenant->getKey(),
             'workspace_id' => $workspace === null ? null : (int) $workspace->getKey(),
@@ -112,6 +113,8 @@ final class ProductFeedbackController extends Controller
             'created_at' => $submittedAt,
             'updated_at' => $submittedAt,
         ]);
+
+        $activities->record($request->user(), 'feedback', (int) $feedbackId);
 
         if ($validated['category'] === 'support') {
             app(RecordPlatformIntelligenceEvent::class)->record(
