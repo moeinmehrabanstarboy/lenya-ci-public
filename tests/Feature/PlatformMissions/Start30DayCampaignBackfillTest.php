@@ -269,7 +269,7 @@ final class Start30DayCampaignBackfillTest extends TestCase
         ]);
         $this->assertDatabaseHas('user_mission_progress', [
             'user_id' => $user->getKey(),
-            'platform_mission_id' => DB::table('platform_missions')->where('code', 'start-30d-first-module-activity')->value('id'),
+            'platform_mission_id' => DB::table('platform_missions')->where('code', 'start-30d-module')->value('id'),
             'status' => 'completed',
         ]);
         $this->assertDatabaseHas('platform_mission_activity_days', [
@@ -325,6 +325,5 @@ final class Start30DayCampaignBackfillTest extends TestCase
                 ->distinct()
                 ->count('activity_date'),
         );
-    }
     }
 }

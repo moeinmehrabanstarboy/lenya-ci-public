@@ -55,7 +55,7 @@ Client payloads cannot choose event keys, mission points, XP amounts, user IDs o
 - Club games now support versioned scenario/ruleset snapshots and resumable 2–12-step attempts. Wrong answers retain history without advancing; identical duplicate submissions are idempotent; stale answers for a different step are rejected; XP and mission completion happen only after the final correct step.
 - Four multi-step financial/inventory learning scenarios are seeded: cash-reserve planning, card-reader settlement reconciliation, reorder calculation with confirmed inbound stock, and perishable-stock/FEFO handling. These are isolated educational simulations and never create real transactions.
 - Scenario administration validates each step and creates new scenario/ruleset versions while active attempts continue using their immutable snapshots. Exact-head backend/MySQL CI remains pending.
-- Historical QR/poster/game activity is not silently fabricated or credited by the legacy-account backfill. Only persisted current tool completions create new activity-day records.
+- Historical QR/poster/game, guide, business-profile, feedback and audit-backed module activity is credited only from persisted user-owned records. The repeatable legacy backfill restores each verified source's original activity date in the user's timezone; no synthetic events are created.
 - Run focused PlatformMissions/LenyaClub tests, \`npm run types:check\`, \`npm run test:frontend:contracts\`, and \`npm run build\` on a local clone/CI before merge consideration.
 
 
