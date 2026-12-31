@@ -569,16 +569,19 @@ void test(
 
 
 void test(
-    'workspace sidebar applies the reference-driven wave texture and polished glass treatment',
+    'workspace sidebar uses a softer transparent glass surface without wave lines',
     () => {
         assert.match(
             workspaceSidebarGlassCss,
-            /\.lenya-workspace-sidebar::before\s*\{/,
+            /\.lenya-workspace-sidebar::before\s*\{[\s\S]*?radial-gradient/,
         );
+        assert.equal(workspaceSidebarGlassCss.includes('data:image/svg+xml'), false);
+        assert.doesNotMatch(workspaceSidebarGlassCss, /stroke-opacity/);
         assert.match(
             workspaceSidebarGlassCss,
-            /data:image\/svg\+xml[\s\S]*?stroke-opacity/,
+            /color-mix\(in srgb, var\(--lenya-color-surface\) 22%, transparent\)/,
         );
+        assert.match(workspaceSidebarGlassCss, /rgb\(247 249 255 \/ 26%\)/);
         assert.match(
             workspaceSidebarGlassCss,
             /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?inset 0 1px 0 rgb\(255 255 255 \/ 58%\)/,
