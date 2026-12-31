@@ -569,22 +569,29 @@ void test('workspace sidebar uses a softer transparent glass surface without wav
         false,
     );
     assert.doesNotMatch(workspaceSidebarGlassCss, /stroke-opacity/);
+
+    assert.match(workspaceSidebarGlassCss, /ellipse 76% 28% at 0% 12%/);
+    assert.match(workspaceSidebarGlassCss, /ellipse 58% 20% at 100% 68%/);
     assert.match(
         workspaceSidebarGlassCss,
-        /color-mix\(in srgb, var\(--lenya-color-surface\) 8%, transparent\)/,
+        /color-mix\(in srgb, var\(--lenya-color-surface\) 6%, transparent\)/,
     );
     assert.match(
         workspaceSidebarGlassCss,
-        /color-mix\(in srgb, var\(--lenya-color-surface\) 10%, transparent\)/,
+        /color-mix\(in srgb, var\(--lenya-color-surface\) 3%, transparent\)/,
     );
-    assert.match(workspaceSidebarGlassCss, /rgb\(247 249 255 \/ 10%\)/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /color-mix\(in srgb, var\(--lenya-color-surface\) 5%, transparent\)/,
+    );
+    assert.match(workspaceSidebarGlassCss, /rgb\(247 249 255 \/ 3%\)/);
     assert.match(
         workspaceSidebarGlassCss,
         /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?inset 0 1px 0 rgb\(255 255 255 \/ 58%\)/,
     );
     assert.match(
         workspaceSidebarGlassCss,
-        /backdrop-filter:\s*blur\(24px\) saturate\(1\.82\)/,
+        /backdrop-filter:\s*blur\(8px\) saturate\(1\.55\)/,
     );
     assert.match(
         workspaceSidebarGlassCss,
