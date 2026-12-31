@@ -108,11 +108,14 @@ final class DataExchangeModulePolicy
 
     public function canExportResource(Workspace $workspace, string $resourceKey, string $permission): bool
     {
+        fwrite(STDERR, '[export-policy] start '.$resourceKey.PHP_EOL);
         try {
             $this->assertExportResource($workspace, $resourceKey, $permission);
+            fwrite(STDERR, '[export-policy] allowed '.$resourceKey.PHP_EOL);
 
             return true;
         } catch (AuthorizationException) {
+            fwrite(STDERR, '[export-policy] denied '.$resourceKey.PHP_EOL);
             return false;
         }
     }
