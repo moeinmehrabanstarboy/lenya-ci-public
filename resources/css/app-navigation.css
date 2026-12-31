@@ -2162,8 +2162,6 @@
     }
 }
 
-
-
 /* Distortion Liquid Glass — primary top navigation. */
 .lenya-app-nav {
     isolation: isolate;
@@ -2305,7 +2303,6 @@
         animation: none !important;
     }
 }
-
 
 /* Floating Liquid Glass navigation: inset spacing, quiet edges and restrained motion. */
 .lenya-app-nav {

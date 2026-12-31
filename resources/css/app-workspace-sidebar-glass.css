@@ -97,7 +97,8 @@
 }
 
 .lenya-workspace-context-state {
-    border: 1px solid color-mix(in srgb, var(--lenya-color-success) 35%, transparent);
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-success) 35%, transparent);
     background: color-mix(in srgb, var(--lenya-color-success) 12%, transparent);
 }
 
@@ -411,7 +412,6 @@
         animation-duration: 0.01ms !important;
     }
 }
-
 
 @supports not (backdrop-filter: blur(1px)) {
     .lenya-workspace-sidebar::after {

@@ -2097,8 +2097,14 @@ export function AppTopNavigation({
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    aria-label={translate(locale, 'navigation.accountMenu')}
-                                    title={translate(locale, 'navigation.accountMenu')}
+                                    aria-label={translate(
+                                        locale,
+                                        'navigation.accountMenu',
+                                    )}
+                                    title={translate(
+                                        locale,
+                                        'navigation.accountMenu',
+                                    )}
                                     className="lenya-nav-user lenya-nav-user--labelled size-11 shrink-0"
                                 >
                                     <UserInfo
@@ -2106,7 +2112,10 @@ export function AppTopNavigation({
                                         showName={false}
                                     />
                                     <span className="lenya-nav-user-label">
-                                        {translate(locale, 'navigation.accountMenu')}
+                                        {translate(
+                                            locale,
+                                            'navigation.accountMenu',
+                                        )}
                                     </span>
                                 </Button>
                             </DropdownMenuTrigger>
