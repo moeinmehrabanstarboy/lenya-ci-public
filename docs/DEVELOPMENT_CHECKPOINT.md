@@ -14141,3 +14141,11 @@ NaN
 - Validation: source-level contract added; local Node tests, formatting, TypeScript, Vite build, and browser/WAMP visual checks have not yet run in this remote editing session. CI must be inspected on the feature commit; no green result is claimed until the relevant workflow completes.
 - Status: implementation in progress; no PR created and no merge performed. `main` was not modified.
 - Next: run the focused frontend contract and changed-file formatter in CI, inspect exact-head quality/security/browser checks, and correct any regressions attributable to this sidebar layer before handing the branch over for local visual review.
+
+### Sidebar formatting CI correction — 2026-12-31
+
+- Initial exact-head test workflow `52995182704` failed in `Run static quality checks` only because Oxfmt reported format issues in `resources/css/app-workspace-sidebar-glass.css` and `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`.
+- PHP Pint and VP lint passed (no warnings/lint errors across 452 files); the workflow had already passed the migration rollback/re-apply stage before the frontend format gate stopped the quality job.
+- The security audit workflow `52995182691` passed. MySQL 8.4 workflow `52995182690` remained in progress at the last poll.
+- Corrected the reported CSS and test-file formatting on the feature branch. This does not change application behavior or visual design.
+- Exact-head formatting and full test rerun are required before claiming validation complete. No PR or merge; main remains untouched.

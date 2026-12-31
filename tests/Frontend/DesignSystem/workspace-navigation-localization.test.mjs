@@ -506,20 +506,41 @@ void test('command center clear-search action meets the 44px touch target', () =
 });
 
 
-void test('workspace navigation uses a transparent Liquid Glass surface while preserving its existing capabilities', () => {
-    assert.match(workspaceNav, /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/);
-    assert.match(workspaceNav, /navigationPreferences\.pinned/);
-    assert.match(workspaceNav, /navigationPreferences\.recent/);
-    assert.match(workspaceNav, /availableWorkspaces\.map/);
-    assert.match(workspaceNav, /PLATFORM_ADMIN_LINKS\.map/);
-    assert.match(workspaceNav, /WorkspaceBranchSetupDialog/);
-    assert.match(workspaceNav, /onOpenCommandCenter/);
+void test(
+    'workspace navigation uses a transparent Liquid Glass surface while preserving its existing capabilities',
+    () => {
+        assert.match(
+            workspaceNav,
+            /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,
+        );
+        assert.match(workspaceNav, /navigationPreferences\.pinned/);
+        assert.match(workspaceNav, /navigationPreferences\.recent/);
+        assert.match(workspaceNav, /availableWorkspaces\.map/);
+        assert.match(workspaceNav, /PLATFORM_ADMIN_LINKS\.map/);
+        assert.match(workspaceNav, /WorkspaceBranchSetupDialog/);
+        assert.match(workspaceNav, /onOpenCommandCenter/);
 
-    assert.match(workspaceSidebarGlassCss, /backdrop-filter:\s*blur\(34px\) saturate\(1\.6\)/);
-    assert.match(workspaceSidebarGlassCss, /color-mix\([\s\S]*?transparent/);
-    assert.match(workspaceSidebarGlassCss, /\.lenya-workspace-nav-item\.is-active/);
-    assert.match(workspaceSidebarGlassCss, /scrollbar-width:\s*none/);
-    assert.match(workspaceSidebarGlassCss, /prefers-reduced-transparency:\s*reduce/);
-    assert.match(workspaceSidebarGlassCss, /prefers-contrast:\s*more/);
-    assert.match(workspaceSidebarGlassCss, /prefers-reduced-motion:\s*reduce/);
-});
+        assert.match(
+            workspaceSidebarGlassCss,
+            /backdrop-filter:\s*blur\(34px\) saturate\(1\.6\)/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /color-mix\([\s\S]*?transparent/,
+        );
+        assert.match(
+            workspaceSidebarGlassCss,
+            /\.lenya-workspace-nav-item\.is-active/,
+        );
+        assert.match(workspaceSidebarGlassCss, /scrollbar-width:\s*none/);
+        assert.match(
+            workspaceSidebarGlassCss,
+            /prefers-reduced-transparency:\s*reduce/,
+        );
+        assert.match(workspaceSidebarGlassCss, /prefers-contrast:\s*more/);
+        assert.match(
+            workspaceSidebarGlassCss,
+            /prefers-reduced-motion:\s*reduce/,
+        );
+    },
+);
