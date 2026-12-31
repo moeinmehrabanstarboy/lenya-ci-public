@@ -3,7 +3,7 @@
 **Updated:** 2026-12-31  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `feature/lenya-assistant-recovery-experience`  
-**Current implementation HEAD before checkpoint update:** `1efad9e6c25f82e09628a28f33e6e7472fee852f`  
+**Current implementation HEAD before checkpoint update:** `b7be48e374eeb428d71fd62bd00bab779724cbf5`  
 **Base branch:** `development`  
 **Base SHA:** `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`  
 **Current development HEAD:** `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`
@@ -182,3 +182,18 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - Operations-MySQL run `53055803112`: in progress; container initialization had started.
 - Security-audit run `53055803059`: in progress.
 - Earlier runs were cancelled when a newer commit was pushed; they are not final results.
+
+
+### System-prompt budget enforcement
+
+- [x] Reduced the always-on instruction set to the minimal global safety/privacy/approval contract.
+- [x] Made broad product-area and multi-domain guidance optional; add it only for a matching request.
+- [x] Keep record-scope and vertical privacy guidance with the corresponding domain instructions.
+- [x] Added a regression assertion that a configured 3,500-character system-prompt ceiling is respected while the total message ceiling remains 6,000 characters and the current user input is preserved.
+- [x] Source-level size check for the test case: critical instructions + final contract are approximately 2,785 characters, below the 3,500-character cap.
+
+**Latest implementation HEAD:** `b7be48e374eeb428d71fd62bd00bab779724cbf5`.
+- Tests run `53056140631`: pending at last check.
+- Operations-MySQL run `53056140634`: queued at last check.
+- Security-audit run `53056140607`: in progress at last check.
+- Live Ollama/WAMP verification remains pending; no local pass is claimed.
