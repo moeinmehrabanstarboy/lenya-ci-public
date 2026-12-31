@@ -571,6 +571,135 @@ jobs:
             );
           }
 
+          function replacePhpMethod(source, methodName, replacement) {
+            const span = methodSpan(source, methodName);
+            return source.slice(0, span.start) + replacement + '\n\n' + source.slice(span.end);
+          }
+
+          function mergeDataExchangeImportsLazily() {
+            const registryPath = 'app/Services/DataExchange/ImportAdapterRegistry.php';
+            let registry = fs.readFileSync(registryPath, 'utf8');
+            const classMarker = 'final class ImportAdapterRegistry\n{\n';
+            if (registry.split(classMarker).length - 1 !== 1) {
+              throw new Error('ImportAdapterRegistry class declaration is not unique.');
+            }
+            registry = registry.replace(
+              classMarker,
+              classMarker + [
+                '    /** @var array<int|string, ImportAdapter> */',
+                '    private array $resolvedAdapters = [];',
+                '',
+              ].join('\n')
+            );
+
+            const constructorAnchor = [
+              '    public function __construct(private readonly iterable $adapters) {}',
+              '',
+            ].join('\n');
+            if (registry.split(constructorAnchor).length - 1 !== 1) {
+              throw new Error('ImportAdapterRegistry constructor anchor is not unique.');
+            }
+            const resolver = [
+              '    private function resolveAdapter(int|string $index, mixed $candidate): ImportAdapter',
+              '    {',
+              '        if (array_key_exists($index, $this->resolvedAdapters)) {',
+              '            return $this->resolvedAdapters[$index];',
+              '        }',
+              '',
+              '        $adapter = $candidate instanceof \Closure ? $candidate() : $candidate;',
+              '        if (! ($adapter instanceof ImportAdapter)) {',
+              "            throw new \UnexpectedValueException('Import adapter factory returned an invalid adapter.');",
+              '        }',
+              '',
+              '        return $this->resolvedAdapters[$index] = $adapter;',
+              '    }',
+              '',
+            ].join('\n');
+            registry = registry.replace(constructorAnchor, constructorAnchor + resolver);
+
+            const getMethod = [
+              '    public function get(string $key): ImportAdapter',
+              '    {',
+              '        foreach ($this->adapters as $index => $candidate) {',
+              '            $adapter = $this->resolveAdapter($index, $candidate);',
+              '            if ($adapter->key() === $key) {',
+              '                return $adapter;',
+              '            }',
+              '        }',
+              '',
+              '        throw ValidationException::withMessages([',
+              "            'resource_key' => 'نوع اطلاعات برای ورود پشتیبانی نمی‌شود.',",
+              '        ]);',
+              '    }',
+            ].join('\n');
+            registry = replacePhpMethod(registry, 'get', getMethod);
+
+            const catalogMethod = [
+              '    /**',
+              '     * @return array<string, array{label:string,fields:array<string,string>,required:array<int,string>}>',
+              '     */',
+              '    public function catalog(): array',
+              '    {',
+              '        $catalog = [];',
+              '        foreach ($this->adapters as $index => $candidate) {',
+              '            $adapter = $this->resolveAdapter($index, $candidate);',
+              '            $catalog[$adapter->key()] = [',
+              "                'label' => match ($adapter->key()) {",
+              "                    'parties' => 'مشتریان و تأمین‌کنندگان',",
+              "                    'financial_categories' => 'دسته‌های مالی درآمد و هزینه',",
+              "                    'financial_accounts' => 'حساب‌های مالی',",
+              "                    'financial_budgets' => 'بودجه‌های مالی و دوره اعتبار',",
+              "                    'financial_exchange_rates' => 'سوابق نرخ ارز و نسخه‌ها',",
+              "                    'cost_centers' => 'مراکز هزینه',",
+              "                    'fixed_assets' => 'دفتر دارایی‌های ثابت',",
+              "                    'financial_balance_items' => 'مانده‌های افتتاحیه دارایی و بدهی',",
+              "                    'products' => 'کالاها و خدمات',",
+              "                    'loyalty_members' => 'اعضای باشگاه مشتریان',",
+              "                    'sales_order_drafts' => 'پیش‌نویس سفارش‌های فروش',",
+              "                    'purchase_order_drafts' => 'پیش‌نویس سفارش‌های خرید',",
+              "                    'warehouses' => 'انبارها و محدوده شعبه',",
+              "                    'price_lists' => 'فهرست قیمت و اقلام آن',",
+              '                    default => $adapter->key(),',
+              '                },',
+              "                'fields' => $adapter->fields(),",
+              "                'required' => $adapter->requiredFields(),",
+              '            ];',
+              '        }',
+              '',
+              '        return $catalog;',
+              '    }',
+            ].join('\n');
+            registry = replacePhpMethod(registry, 'catalog', catalogMethod);
+            fs.writeFileSync(registryPath, registry);
+            execFileSync('git', ['add', registryPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', registryPath], { stdio: 'inherit' });
+
+            const providerPath = 'app/Providers/AppServiceProvider.php';
+            let provider = fs.readFileSync(providerPath, 'utf8');
+            const bindingStart = provider.indexOf('        $this->app->singleton(\n            ImportAdapterRegistry::class,');
+            const bindingEnd = provider.indexOf(
+              '        $this->app->singleton(\n            ExportAdapterRegistry::class,',
+              bindingStart
+            );
+            if (bindingStart < 0 || bindingEnd <= bindingStart) {
+              throw new Error('ImportAdapterRegistry provider binding could not be isolated.');
+            }
+            let binding = provider.slice(bindingStart, bindingEnd);
+            const eagerFactories = [...binding.matchAll(/\$app->make\(([^)]+::class)\)/g)];
+            if (eagerFactories.length !== 14) {
+              throw new Error('Expected 14 import adapter bindings; found ' + eagerFactories.length);
+            }
+            binding = binding.replace(
+              /\$app->make\(([^)]+::class)\)/g,
+              'fn () => $app->make($1)'
+            );
+            provider = provider.slice(0, bindingStart) + binding + provider.slice(bindingEnd);
+            fs.writeFileSync(providerPath, provider);
+            execFileSync('git', ['add', providerPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', providerPath], { stdio: 'inherit' });
+            console.log('DataExchange adapters registered lazily: ' + eagerFactories.length);
+          }
+
           function mergeEvolvedIndustryWorkflowMethods() {
             const servicePath = 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php';
             let serviceTarget = fs.readFileSync(servicePath, 'utf8');
@@ -773,6 +902,7 @@ jobs:
             execFileSync('git', ['add', sharedOperationsPath], { stdio: 'inherit' });
             execFileSync('php', ['-l', sharedOperationsPath], { stdio: 'inherit' });
 
+            mergeDataExchangeImportsLazily();
             console.log('Industry service methods replaced: ' + (serviceReplaced.join(', ') || 'none'));
             console.log('Controller exportReport declarations normalized: ' + methodSpans(controllerTarget, 'exportReport').length + ' -> 1');
           }
