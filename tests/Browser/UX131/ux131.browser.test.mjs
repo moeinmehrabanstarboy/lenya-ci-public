@@ -1043,6 +1043,28 @@ void it(
                         ])
                         .analyze();
                     pageRecord.axe.desktop_rtl_light = axeSummary(desktopAxe);
+
+                    await page.evaluate(() => {
+                        document.documentElement.dir = 'ltr';
+                        document.documentElement.lang = 'en';
+                        document.documentElement.classList.add('dark');
+                    });
+                    await page.waitForTimeout(80);
+                    pageRecord.viewports.push({
+                        name: 'desktop-ltr-dark',
+                        ...(await collectViewportState()),
+                    });
+                    const desktopLtrDarkAxe = await new AxeBuilder({ page })
+                        .withTags([
+                            'wcag2a',
+                            'wcag2aa',
+                            'wcag21a',
+                            'wcag21aa',
+                            'wcag22aa',
+                        ])
+                        .analyze();
+                    pageRecord.axe.desktop_ltr_dark = axeSummary(desktopLtrDarkAxe);
+
                     pageRecord.keyboard = await collectKeyboardEvidence();
 
                     if (pageRecord.keyboard.issues.length > 0) {
@@ -1084,6 +1106,22 @@ void it(
                         document.documentElement.lang = 'fa';
                         document.documentElement.classList.remove('dark');
                     });
+                    await page.waitForTimeout(80);
+                    pageRecord.viewports.push({
+                        name: 'mobile-rtl-light',
+                        ...(await collectViewportState()),
+                    });
+                    const mobileRtlLightAxe = await new AxeBuilder({ page })
+                        .withTags([
+                            'wcag2a',
+                            'wcag2aa',
+                            'wcag21a',
+                            'wcag21aa',
+                            'wcag22aa',
+                        ])
+                        .analyze();
+                    pageRecord.axe.mobile_rtl_light = axeSummary(mobileRtlLightAxe);
+
                     await page.setViewportSize({
                         width: 768,
                         height: 1024,
@@ -1093,6 +1131,16 @@ void it(
                         name: 'tablet-rtl-light',
                         ...(await collectViewportState()),
                     });
+                    const tabletRtlLightAxe = await new AxeBuilder({ page })
+                        .withTags([
+                            'wcag2a',
+                            'wcag2aa',
+                            'wcag21a',
+                            'wcag21aa',
+                            'wcag22aa',
+                        ])
+                        .analyze();
+                    pageRecord.axe.tablet_rtl_light = axeSummary(tabletRtlLightAxe);
 
                     if (pagePath === 'resources/js/pages/dashboard.tsx') {
                         pageRecord.activity_calendar_keyboard =
@@ -1266,10 +1314,10 @@ void it(
             );
             assert.equal(
                 report.pages.filter(
-                    (item) => Object.keys(item.axe).length === 2,
+                    (item) => Object.keys(item.axe).length === 5,
                 ).length,
                 131,
-                'Every page must complete desktop and mobile WCAG 2.2 AA Axe scans.',
+                'Every page must complete five RTL/LTR, light/dark, desktop/mobile/tablet WCAG 2.2 AA Axe scans.',
             );
         }
 
