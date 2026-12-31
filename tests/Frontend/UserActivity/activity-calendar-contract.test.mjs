@@ -353,3 +353,16 @@ void test('activity calendar keyboard movement respects locale weeks and date bo
     );
     assert.equal(move('Escape'), null);
 });
+
+
+void test('dashboard activity calendar shares the Liquid Glass calendar surface', () => {
+    const component = read('resources/js/components/UserActivityCalendar.tsx');
+    const glass = read('resources/css/calendar-liquid-glass.css');
+
+    assert.match(component, /className="uac-card"/);
+    assert.match(glass, /\.uac-card\s*\{/);
+    assert.match(glass, /\.uac-stat\s*\{/);
+    assert.match(glass, /\.uac-range-picker/);
+    assert.match(glass, /\.uac-day\[data-selected='true'\]/);
+    assert.match(glass, /prefers-reduced-motion:\s*reduce/);
+});
