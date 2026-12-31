@@ -59,6 +59,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         fwrite(STDERR, "WFDBG 00 before health request\n");
         $healthResponse = $this->get('/up');
         fwrite(STDERR, "WFDBG 00 after health request: ".$healthResponse->getStatusCode()."\n");
+        fwrite(STDERR, "WFDBG 00a before docs request\n");
+        $docsResponse = $this->get('/docs');
+        fwrite(STDERR, "WFDBG 00b docs response: ".$docsResponse->getStatusCode()."\n");
         $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
         fwrite(STDERR, "WFDBG 01a entry URL resolved: ".$entryUrl."\n");
 
