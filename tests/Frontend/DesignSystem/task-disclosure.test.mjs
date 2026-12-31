@@ -19,6 +19,7 @@ const financialAccountsPage = read(
     'resources/js/pages/workspaces/financial-accounts/index.tsx',
 );
 const dialog = read('resources/js/components/ui/dialog.tsx');
+const cardPrimitive = read('resources/js/components/ui/card.tsx');
 const workspacePanelCss = read('resources/css/task-workspace-panel.css');
 const organizationSection = read(
     'resources/js/components/workspaces/core/OrganizationSection.tsx',
@@ -72,6 +73,17 @@ void test('focused workspace is non-modal and keeps the sidebar and document int
     assert.match(workspacePanelCss, /pointer-events: auto/);
     assert.match(workspacePanelCss, /inset-inline: 0\.75rem !important/);
     assert.match(workspacePanelCss, /inset-block-end: calc\([\s\S]*safe-area-inset-bottom/);
+});
+
+void test('Card forwards explicit launcher metadata to nested form cards', () => {
+    assert.match(cardPrimitive, /taskTitle\?: React\.ReactNode/);
+    assert.match(cardPrimitive, /taskDescription\?: React\.ReactNode/);
+    assert.match(cardPrimitive, /icon\?: React\.ReactNode/);
+    assert.match(cardPrimitive, /meta\?: React\.ReactNode/);
+    assert.match(cardPrimitive, /taskTitle=\{taskTitle\}/);
+    assert.match(cardPrimitive, /taskDescription=\{taskDescription\}/);
+    assert.match(cardPrimitive, /icon=\{icon\}/);
+    assert.match(cardPrimitive, /meta=\{meta\}/);
 });
 
 void test('focused workspace stays mounted across close and open while remaining hidden from layout when closed', () => {

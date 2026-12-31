@@ -14486,3 +14486,10 @@ NaN
 - Propagated the active Inertia locale direction to the portalled task workspace panel. Logical insets now position the panel correctly in both RTL and LTR regardless of whether the document root inherits direction from the shell.
 - Locked the short-viewport top inset with the same cascade precedence as the normal desktop and mobile rules.
 - Expanded the non-modal interaction contract for explicit panel direction and responsive inset precedence.
+
+
+### Explicit launcher metadata forwarded by shared Card — 2026-12-31
+
+- Extended the shared `Card` primitive to accept and forward `taskTitle`, `taskDescription`, `icon` and `meta` to `BusinessTaskCard`.
+- This closes the opt-in path for forms hosted in child components which React.Children traversal cannot inspect. Such cards can now opt into launcher behavior without making unrelated informational cards clickable.
+- Added a contract test for all four forwarded props.
