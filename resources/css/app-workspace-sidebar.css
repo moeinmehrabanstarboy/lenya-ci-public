@@ -1659,7 +1659,6 @@
 .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-group-label,
 .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-item-label {
     position: absolute;
-    visibility: hidden;
     opacity: 0;
     transform: translate3d(0.4rem, 0, 0);
     pointer-events: none;
