@@ -138,6 +138,13 @@ export default function LenyaClub({
                                                 <ArrowLeft className="size-4" />
                                             </Link>
                                             <Link
+                                                href="/club/guide"
+                                                className="inline-flex h-11 items-center gap-2 rounded-xl border bg-background/80 px-4 text-sm font-semibold transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            >
+                                                راهنمای تعاملی
+                                                <Sparkles className="size-4" />
+                                            </Link>
+                                            <Link
                                                 href="/settings/avatar"
                                                 className="inline-flex h-11 items-center gap-2 rounded-xl border bg-background/80 px-4 text-sm font-semibold transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             >

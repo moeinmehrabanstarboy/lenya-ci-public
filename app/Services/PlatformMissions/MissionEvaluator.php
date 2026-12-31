@@ -22,6 +22,7 @@ final class MissionEvaluator
         'club.poster.saved',
         'club.game.succeeded',
         'club.meaningful_activity',
+        'club.learning_guide.completed',
         'club.business_profile.saved',
         'club.first_module_activity',
         'club.feedback.submitted',
@@ -70,8 +71,9 @@ final class MissionEvaluator
             'user.personal_workspace_provisioned' => $this->hasOwnedPersonalWorkspace($user),
             'club.qr.saved' => $this->ownsSource('lenya_club_qr_codes', $user, $sourceId),
             'club.poster.saved' => $this->ownsSource('lenya_club_posters', $user, $sourceId),
-            'club.game.succeeded' => $this->ownsSuccessfulGame($user, $sourceId),
+            'club.game.succeeded' => $this->ownsSuccessfulGame($user, $sourceId) && $this->hasThreeSuccessfulGameAttempts($user),
             'club.meaningful_activity' => $this->hasThreeMeaningfulDays($user),
+            'club.learning_guide.completed' => $this->hasLearningGuideCompletion($user, $sourceId),
             'club.business_profile.saved' => $sourceId !== null && $this->ownsBusinessProfile($user, $sourceId),
             'club.first_module_activity' => $sourceId !== null && $this->ownsMeaningfulModuleActivity($user, $sourceId),
             'club.feedback.submitted' => $this->ownsSource('platform_product_feedback', $user, $sourceId),
@@ -102,6 +104,29 @@ final class MissionEvaluator
                 ->where('is_correct', true)
                 ->when($gameKey !== null, fn ($query) => $query->where('game_key', $gameKey))
                 ->exists();
+    }
+
+    private function hasLearningGuideCompletion(User $user, ?int $completionId): bool
+    {
+        return $completionId !== null
+            && Schema::hasTable('lenya_club_learning_guide_completions')
+            && DB::table('lenya_club_learning_guide_completions')
+                ->where('id', $completionId)
+                ->where('user_id', $user->getKey())
+                ->where('guide_version', 'club-finance-inventory-v1')
+                ->where('correct_answers', 3)
+                ->exists();
+    }
+
+    private function hasThreeSuccessfulGameAttempts(User $user): bool
+    {
+        return Schema::hasTable('lenya_club_game_attempts')
+            && DB::table('lenya_club_game_attempts')
+                ->where('user_id', $user->getKey())
+                ->where('status', 'completed')
+                ->where('is_correct', true)
+                ->distinct()
+                ->count('id') >= 3;
     }
 
     private function ownsBusinessProfile(User $user, int $workspaceId): bool

@@ -6,6 +6,7 @@ use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LenyaClubController;
+use App\Http\Controllers\LenyaClubLearningGuideController;
 use App\Http\Controllers\LenyaClubFlameLabController;
 use App\Http\Controllers\LenyaClubGamesController;
 use App\Http\Controllers\LenyaClubPosterController;
@@ -90,6 +91,12 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->name('workspaces.index');
 
     Route::get('/club', LenyaClubController::class)->middleware('throttle:60,1')->name('club.index');
+    Route::get('/club/guide', [LenyaClubLearningGuideController::class, 'index'])
+        ->middleware('throttle:60,1')
+        ->name('club.guide.index');
+    Route::post('/club/guide/complete', [LenyaClubLearningGuideController::class, 'complete'])
+        ->middleware('throttle:5,1')
+        ->name('club.guide.complete');
     Route::get('/club/flame', LenyaClubFlameLabController::class)->middleware('throttle:30,1')->name('club.flame.index');
     Route::post('/club/flame/reserve', [LenyaClubFlameLabController::class, 'reserve'])->middleware('throttle:30,1')->name('club.flame.reserve');
     Route::get('/club/qr', [LenyaClubQrController::class, 'index'])->middleware('throttle:60,1')->name('club.qr.index');
