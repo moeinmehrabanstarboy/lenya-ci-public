@@ -674,9 +674,7 @@ void test('recent navigation preferences record successful rendered routes acros
 
 void test('workspace profile contains brand and industry management instead of sidebar shortcuts', () => {
     assert.match(workspaceProfilePage, /id="workspace-profile-management"/);
-    assert.ok(
-        workspaceProfilePage.includes('title={<>پروفایل فضای کاری</>}'),
-    );
+    assert.ok(workspaceProfilePage.includes('title={<>پروفایل فضای کاری</>}'));
     assert.ok(
         workspaceProfilePage.includes(
             'href={`/workspaces/${workspace.id}/branding`}',
