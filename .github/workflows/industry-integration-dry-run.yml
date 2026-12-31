@@ -769,6 +769,65 @@ jobs:
             fs.writeFileSync(fixedAssetAdapterPath, fixedAssetAdapter);
             execFileSync('git', ['add', fixedAssetAdapterPath], { stdio: 'inherit' });
             execFileSync('php', ['-l', fixedAssetAdapterPath], { stdio: 'inherit' });
+
+            const importServicePath = 'app/Services/DataExchange/DataImportService.php';
+            let importService = fs.readFileSync(importServicePath, 'utf8');
+            const adapterFilterBefore = [
+              '            fn (array $resource, string $key): bool => $this->canUseAdapter(',
+              '                $this->adapters->get($key),',
+              '                $role,',
+              '                (int) $workspace->getKey(),',
+              '            ),',
+            ].join('\n');
+            const adapterFilterAfter = [
+              '            fn (array $resource, string $key): bool => $this->canUseAdapter(',
+              '                $this->adapters->get($key),',
+              '                $role,',
+              '                (int) $workspace->getKey(),',
+              '            ) && app(DataExchangeModulePolicy::class)->canImportResource($workspace, $key),',
+            ].join('\n');
+            if (importService.includes(adapterFilterBefore)) {
+              importService = importService.replace(adapterFilterBefore, adapterFilterAfter);
+            } else if (!importService.includes(adapterFilterAfter)) {
+              throw new Error('DataImportService filteredResourceCatalog module-policy anchor is missing.');
+            }
+            const unavailableCheckBefore = [
+              '            if (! $this->canUseAdapter(',
+              '                $this->adapters->get($key),',
+              '                $role,',
+              '                (int) $workspace->getKey(),',
+              '            )) {',
+            ].join('\n');
+            const unavailableCheckAfter = [
+              '            if (! $this->canUseAdapter(',
+              '                $this->adapters->get($key),',
+              '                $role,',
+              '                (int) $workspace->getKey(),',
+              '            ) || ! app(DataExchangeModulePolicy::class)->canImportResource($workspace, $key)) {',
+            ].join('\n');
+            if (importService.includes(unavailableCheckBefore)) {
+              importService = importService.replace(unavailableCheckBefore, unavailableCheckAfter);
+            } else if (!importService.includes(unavailableCheckAfter)) {
+              throw new Error('DataImportService unavailableAdapterKeys module-policy anchor is missing.');
+            }
+            const permissionGuardBefore = [
+              '    ): void {',
+              '        if (! ($adapter instanceof PermissionAwareImportAdapter)) {',
+            ].join('\n');
+            const permissionGuardAfter = [
+              '    ): void {',
+              '        app(DataExchangeModulePolicy::class)->assertImportResource($workspace, $adapter->key());',
+              '        if (! ($adapter instanceof PermissionAwareImportAdapter)) {',
+            ].join('\n');
+            if (importService.includes(permissionGuardBefore)) {
+              importService = importService.replace(permissionGuardBefore, permissionGuardAfter);
+            } else if (!importService.includes(permissionGuardAfter)) {
+              throw new Error('DataImportService assertAdapterPermission module-policy anchor is missing.');
+            }
+            fs.writeFileSync(importServicePath, importService);
+            execFileSync('git', ['add', importServicePath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', importServicePath], { stdio: 'inherit' });
+            console.log('DataImportService applies module policy to catalog, existing imports and writes.');
             console.log('FixedAssetImportAdapter resolves its domain service only when importing.');
             console.log('DataExchange adapters registered lazily: ' + eagerFactories.length);
           }
