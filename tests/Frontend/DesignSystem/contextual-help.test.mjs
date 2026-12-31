@@ -1766,9 +1766,13 @@ void test('contextual guides provide an accessible short tour and remain manuall
     assert.match(guide, /href="\/docs"/);
     assert.match(
         guide,
-        /lenya-contextual-help-trigger fixed bottom-24 right-4/,
+        /lenya-contextual-help-trigger fixed left-4 right-auto bottom-24/,
     );
-    assert.doesNotMatch(guide, /left-4/);
+    assert.doesNotMatch(guide, /right-4/);
+    assert.match(
+        guide,
+        /<span className="sr-only">\{commonText\('button'\)\}<\/span>/,
+    );
     assert.match(guide, /dismissalInFlight\.current/);
 });
 
