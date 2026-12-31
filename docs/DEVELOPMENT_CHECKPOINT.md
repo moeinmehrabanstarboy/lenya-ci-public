@@ -13711,3 +13711,15 @@ NaN
 - Local clone/tests/build/browser remain unavailable due GitHub DNS resolution failure in this session. Hosted CI only; do not claim unrun checks succeeded.
 - Mission estimate: 80%; Stages 1–6 implemented, Stage 7 validation incomplete. Remaining: exact-HEAD suite outcomes, current-HEAD UX131, AI browser, LTR/RTL and device matrix, full accessibility, visual review of all 180 React pages, GPU/performance/memory.
 - Next: poll exact-HEAD Actions, investigate BankReconciliationTest, complete Docs/UX131/AI acceptance, and update `docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md` with verified results.
+
+## Liquid Glass experience continuation — 2026-12-31
+
+- Mission branch: `feature/lenya-liquid-glass-experience`; last code commit before this note: `2f46a780ad41878b589a94547243e9e9784275b4`.
+- Mission base: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; latest observed development `54cf249b9dc224f629bd1161842a4693dd1ee416`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch divergence: 98 ahead / 40 behind development. Both `resources/css/app.css` and this checkpoint file were modified on both sides since the common base. Do not merge/rebase/cherry-pick or claim merge-ready until explicitly authorized synchronization and conflict review.
+- Latest mission fixes: marketing/pricing glass hooks; screen-reader-only app logo name; avatar-only compact UserInfo trigger; accessible keyboard-scrollable long tables; Data Exchange semantic foreground text; MySQL bank-account locks in ignore/restore. See `docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md` for full paths and exact evidence.
+- Verified: SQLite full suite 2,426 tests / 28,390 assertions / 37 skipped plus receipt/workflow/migration checks passed on `66b0a4ee`; overall workflow then stopped at malformed Oxfmt test Regex, fixed by `7c64c751`. Formatter SHA marker workflow corrected in `2f46a780`.
+- Security audit passed on `7c64c751`; Workspace browser passed on `0be3ea14`; AI browser passed on `35a77e55`; Docs and Settings browser runs passed on earlier SHAs recorded in the mission checkpoint. UX131 on `0be3ea14` and MySQL 8.4 on `7c64c751` remained in progress at the latest poll; exact-HEAD SQLite/Frontend pipeline on `2f46a780` was queued.
+- The 131-page browser inventory had previously shown 131/131 mounted, zero runtime errors, zero horizontal overflow, zero route-guard failures, but 244 repeated Axe label-content-name violations from the compact user trigger. The avatar-only trigger fix is included in `0be3ea14`; recheck its in-progress UX131 run before closure.
+- Remaining: current-head Oxfmt, TypeScript, contracts, production build, MySQL suite and rollback/reapply, 131-page Axe rerun, remaining device/theme review, full 180-page visual review, GPU/performance/memory review. No local execution was available; hosted Actions only.
+- Continue on the mission branch; do not change `main`, and do not perform any integration operation without explicit permission.
