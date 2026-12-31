@@ -525,3 +525,51 @@ Files changed include:
 1. Poll exact-head test/MySQL workflows and inspect any failing job logs.
 2. Continue accessibility and browser/WAMP acceptance; do not mark those as passed without execution.
 3. Keep the feature branch isolated; no integration is authorized.
+
+## 18. Update — 2026-12-31 — Source-verified legacy activity backfill, guide recording and Flame isolation
+
+### Delivered on the dedicated feature branch
+- Latest application HEAD at checkpoint: `80f4598c2553909a59615f020c5cfad85f2fea4b`.
+- `BackfillStart30DayClubCampaign` now recovers existing persisted evidence for QR saves, poster saves, structured feedback, owned business workspaces, successful completed financial/inventory game attempts, the versioned learning guide, and audit-backed module activity.
+- Historical `platform_mission_activity_days` rows use the original source timestamp and the user's activity timezone; module activity reuses the persisted activity date. Invalid timestamps are skipped rather than replaced with the current day.
+- The three-day milestone is evaluated after historical days have been restored. Mission-level awards are evaluated once per user/source type, and the unique activity source key plus the mission evaluator keep reruns idempotent.
+- Guide completion now passes through `PlatformMissionActivityRecorder`, which revalidates ownership, version and all three correct answers; new and backfilled guide activity uses the guide's actual `completed_at`.
+- Added a full legacy evidence fixture spanning the 12 Start campaign tasks, with checks for the 1300-point maximum, source ownership, original activity dates, three-day history and no duplicate rows on rerun.
+- Added explicit guide recorder coverage proving that replaying an old guide completion records its original day rather than the day the Backfill runs.
+- Fixed the test parse error found by the MySQL workflow at commit `1d5bed7...` in commit `70ca2dc44f456cc66fe945832dbae2075b39dae4`; the failed run was caused by a missing method-closing brace, not by migrations.
+- Hardened live activity recording to use persisted source timestamps in commit `87cba2cbf5a675029d9a73a410d62b2a6d4d8dfa`.
+- Preserved the concurrent Flame Lab improvement: a stable, per-user, private, tenantless/workspaceless conversation is now created and bound to the Flame assistant UI. The global web middleware already enforces active-account access; quota reservations remain separately server-enforced and idempotent.
+- Clarified that the route has no completion deadline or daily-login streak, while points still follow the global expiry policy (365 days by default). Added UI/backend contract coverage for the exact expiry date.
+
+### Relevant commit chain
+- `1cc876e8dde01d9b54d1dab76d1310591ccc35c6` — add verified historical evidence backfill.
+- `11fad001fd35fa97fefa0c21df58a5e3ce97583c` — guide recorder integration and full historical evidence fixture.
+- `6741a8842f23b6e8e28792390e52b69e3f40a144` — align the module mission fixture key and product contract wording.
+- `1d5bed7f6838a9d98fec7d98fc948f32f5037410` — evaluate one-time missions once per user after restoring sources.
+- `70ca2dc44f456cc66fe945832dbae2075b39dae4` — fix the missing test method brace found by CI.
+- `87cba2cbf5a675029d9a73a410d62b2a6d4d8dfa` — preserve historical source timestamps in live activity recording and add a date regression test.
+- `80f4598c2553909a59615f020c5cfad85f2fea4b` — bind Flame Lab to the dedicated private conversation.
+- Earlier adjacent safeguards remain: disabled accounts cannot receive or spend Platform Mission Points; admin positive/negative adjustments are blocked before idempotent replay and leave no ledger/audit side effects.
+
+### Validation at exact HEAD `80f4598c2553909a59615f020c5cfad85f2fea4b`
+- Dependency security audit: run `52940183596`, **success**.
+- MySQL 8.4 workflow: run `52940183581`, in progress at checkpoint capture; PHP setup/dependency install completed and migration execution was in progress. Full Laravel tests and rollback/reapply were not yet reported.
+- Tests/quality workflow: run `52940183693`, pending at checkpoint capture.
+- Earlier MySQL run for `1d5bed7...` failed at PHPUnit load because of the test syntax error; that exact issue was corrected in `70ca2dc...`. The older failed run is not evidence about current HEAD.
+- No local PHP/Pest, Node, TypeScript or production build was run in this connector session.
+- Static UI review found RTL layout, semantic fieldsets/labels, focus styles, progress ARIA and reduced-motion rules on the Club guide/game/dashboard flows. Full browser/screen-reader/mobile acceptance remains outstanding.
+
+### Git governance and current comparison
+- Working branch: `feature/lenya-club-complete-experience`.
+- Feature HEAD: `80f4598c2553909a59615f020c5cfad85f2fea4b`; feature is `61` commits ahead / `34` behind read-only `development`.
+- Read-only `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416`.
+- Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Neither protected base branch was modified. No rebase, merge, cherry-pick, PR or release occurred.
+
+### Next actions
+1. Poll exact-HEAD test and MySQL workflows; inspect the exact failed test/log rather than relying on earlier-head output.
+2. Fix only confirmed failures and rerun CI at the resulting HEAD.
+3. Complete source-verified backfill boundary tests (other-user sources, disabled users, invalid/missing timestamps, resumed batches) and review reward activation/expiry concurrency.
+4. Finish accessible browser acceptance at 375/768/1440px, RTL/LTR, keyboard, screen reader and reduced-motion; record actual owner-side WAMP acceptance separately.
+5. Run the final full PHPUnit/MySQL/SQLite suites, frontend contracts, type check and production build before any delivery decision.
+6. Keep the branch isolated; no merge or PR without explicit permission.

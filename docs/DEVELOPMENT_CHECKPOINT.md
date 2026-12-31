@@ -13741,3 +13741,14 @@ NaN
 - Exact-head CI: security audit `52937292152` success; MySQL operations `52937292208` in progress (migrations running, full Laravel tests/rollback pending); tests `52937292164` pending.
 - No local test/build execution. See `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md` for detailed branch history and next steps.
 - `development` and `main` remain unchanged; no PR/merge/rebase or release.
+
+## Lenya Club — source-verified backfill and guide activity checkpoint (2026-12-31)
+
+- Work remains on `feature/lenya-club-complete-experience`; latest observed HEAD `80f4598c2553909a59615f020c5cfad85f2fea4b`.
+- Legacy Backfill now restores only persisted, user-owned QR, Poster, product feedback, verified business workspace, successful game attempt, current-version guide and audit-backed module evidence. Activity-day rows preserve original source timestamp and user timezone; module evidence reuses the original activity date. No synthetic events or current-day substitutions for corrupt timestamps.
+- Guide completion is recorded through the ownership/version/answer-checking activity recorder; replay tests assert the original completed date.
+- Regression coverage spans all 12 Start milestones and the 1300-point maximum and proves idempotent reruns, unique source/day records and historical-date preservation. The earlier missing test brace was corrected in commit `70ca2dc...`.
+- Activity recorder source-date handling is hardened in `87cba2c...`. The concurrent Flame Lab work binds a stable private conversation scoped only to its owner in `80f4598...`.
+- Exact-head CI `80f4598...`: security audit `52940183596` succeeded; MySQL `52940183581` was running migrations after successful PHP setup/dependency install; tests `52940183693` pending. Do not mark the full test suite or frontend build passed.
+- Feature comparison: `61` ahead / `34` behind read-only `development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was modified. No merge/rebase/cherry-pick/PR/release.
+- Next: resolve exact-head CI, add remaining boundary tests for legacy backfill and reward lifecycle, then complete browser/accessibility acceptance.
