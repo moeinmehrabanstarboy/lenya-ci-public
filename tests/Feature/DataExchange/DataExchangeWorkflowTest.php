@@ -186,20 +186,17 @@ final class DataExchangeWorkflowTest extends TestCase
         );
         $owner->forceFill(['disabled_at' => now()])->save();
 
-        try {
-            $imports->prepare($importId);
-            $this->fail('A queued import must not process after its owner account is disabled.');
-        } catch (AuthorizationException) {
-            $this->assertDatabaseHas('data_imports', [
-                'id' => $importId,
-                'status' => 'failed',
-            ]);
-            $this->assertDatabaseMissing('data_import_rows', [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspaceId,
-                'import_id' => $importId,
-            ]);
-        }
+        $imports->prepare($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'failed',
+        ]);
+        $this->assertDatabaseMissing('data_import_rows', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'import_id' => $importId,
+        ]);
     }
 
     public function test_import_processing_is_rejected_when_its_owner_account_is_disabled(): void
@@ -229,20 +226,17 @@ final class DataExchangeWorkflowTest extends TestCase
 
         $owner->forceFill(['disabled_at' => now()])->save();
 
-        try {
-            $imports->process($importId);
-            $this->fail('A queued import must not write records after its owner account is disabled.');
-        } catch (AuthorizationException) {
-            $this->assertDatabaseHas('data_imports', [
-                'id' => $importId,
-                'status' => 'failed',
-            ]);
-            $this->assertDatabaseMissing('operations_parties', [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspaceId,
-                'name' => 'Ada Customer',
-            ]);
-        }
+        $imports->process($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'failed',
+        ]);
+        $this->assertDatabaseMissing('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'Ada Customer',
+        ]);
     }
 
     public function test_data_exchange_resources_respect_module_entitlements(): void
