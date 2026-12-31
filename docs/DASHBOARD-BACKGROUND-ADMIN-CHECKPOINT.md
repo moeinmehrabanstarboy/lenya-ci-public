@@ -55,3 +55,13 @@ A platform-admin-only dashboard background manager for the Paper Mesh Gradient. 
 - Security audit `52979186840`: success.
 - No successful result is yet recorded for the frontend contract suite, TypeScript validation, Vite build, or real-browser/WAMP visual inspection.
 - Last branch verification before this note: `development` `a4d5b229ee46d087f151a0c080a7f76e870072b3`; `main` `0339f608ea3055254128e7008210a1311838a14d` (untouched).
+
+
+## MySQL 8.4 persistence fix — 2026-12-31
+
+- Root cause: the migration declared `id` as an unsigned primary key without auto-increment. MySQL rejected the dashboard settings Eloquent insert with error 1364 (field `id` has no default value).
+- Fixed in commit `7b648e19f24db9f804326a40654901970a386639`: the migration now uses Laravel's auto-incrementing `$table->id()`. The existing singleton controller behavior continues to target row ID 1, and direct Eloquent create now receives an ID on MySQL.
+- Regression coverage already exists in `PlatformBackgroundSettingsTest::test_dashboard_receives_saved_global_background_configuration`, which creates the setting through Eloquent; run it in MySQL 8.4 as part of the exact-head suite.
+- Prior MySQL 8.4 run `52948930541` on older HEAD `2e839123...` had 2426 passes, 3 skips and this one failure; the three latest migrations rolled back and reapplied successfully. This is historical evidence, not a pass for the fix.
+- Next: verify exact-head MySQL and SQLite/quality, migration rollback/reapply, frontend contract tests, TypeScript and production build. Owner-side WAMP visual acceptance remains separate.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase, PR or release.
