@@ -1767,6 +1767,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'status' => 'partially_paid',
         ]);
 
+        fwrite(STDERR, "INDUSTRY_DIAG_RUN_TRANSITION_BEFORE\n");
         $planned = $service->transition(
             $workspace,
             $branch,
@@ -1776,6 +1777,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             1,
             'industry-workflow.distribution-store-permission.run-planned.0001',
         );
+        fwrite(STDERR, "INDUSTRY_DIAG_RUN_TRANSITION_AFTER\n");
 
         $authorizedWorkflowCsv = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
