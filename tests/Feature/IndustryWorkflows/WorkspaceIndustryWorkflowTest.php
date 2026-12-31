@@ -57,6 +57,12 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
         $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
+        fwrite(STDERR, "BIND-TRACE-1 before scoped lookup\n");
+        $resolvedWorkspace = Workspace::query()->whereKey($workspace->getKey())->firstOrFail();
+        fwrite(STDERR, "BIND-TRACE-2 scoped lookup complete: ".$resolvedWorkspace->getKey()."\n");
+        $routeBoundWorkspace = (new Workspace())->resolveRouteBinding((string) $workspace->getKey(), 'id');
+        fwrite(STDERR, "BIND-TRACE-3 resolveRouteBinding complete: ".($routeBoundWorkspace?->getKey() ?? 'null')."\n");
+
 
 
         $entryResponse = $this->actingAs($owner)
