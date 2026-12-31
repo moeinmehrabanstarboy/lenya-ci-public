@@ -1457,3 +1457,176 @@
         transform: none !important;
     }
 }
+
+
+
+/* Desktop sidebar performance and viewport pinning. Keep the rail independent
+   from the document's content height; only its navigation list is scrollable. */
+@media (min-width: 1280px) {
+    .lenya-workspace-shell {
+        min-height: 100dvh;
+        grid-template-columns: 17.5rem minmax(0, 1fr);
+        transition:
+            grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lenya-workspace-shell.is-sidebar-collapsed {
+        grid-template-columns: 4.75rem minmax(0, 1fr);
+    }
+
+    .lenya-workspace-main {
+        grid-column: 2;
+        min-width: 0;
+    }
+
+    .lenya-workspace-sidebar {
+        position: fixed;
+        inset-block: 0;
+        inset-inline-start: 0;
+        z-index: 35;
+        width: 17.5rem;
+        height: 100dvh;
+        max-height: 100dvh;
+        min-height: 0;
+        align-self: auto;
+        overflow: hidden;
+        overscroll-behavior: none;
+        transition:
+            width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-sidebar {
+        width: 4.75rem;
+    }
+
+    .lenya-workspace-sidebar-brand,
+    .lenya-workspace-context,
+    .lenya-workspace-sidebar-footer {
+        flex: 0 0 auto;
+    }
+
+    .lenya-workspace-sidebar-nav {
+        min-height: 0;
+        max-height: 100%;
+        flex: 1 1 auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        scroll-behavior: auto !important;
+        scroll-padding-block: 0.75rem;
+        scrollbar-gutter: stable;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        padding-block-end: max(1.25rem, env(safe-area-inset-bottom));
+    }
+
+    .lenya-workspace-sidebar-footer {
+        margin-block-start: auto;
+    }
+}
+
+/* Keep navigation motion on composited properties and avoid animated wheel scroll. */
+.lenya-workspace-nav-group-trigger,
+.lenya-workspace-nav-group summary {
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lenya-workspace-nav-group-icon,
+.lenya-workspace-nav-group-chevron,
+.lenya-workspace-nav-item-icon {
+    transition:
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 160ms ease,
+        background-color 160ms ease;
+}
+
+.lenya-workspace-nav-group-trigger:hover .lenya-workspace-nav-group-icon {
+    transform: rotate(-3deg) scale(1.03);
+}
+
+.lenya-workspace-nav-item {
+    transition:
+        color 160ms ease,
+        background-color 160ms ease,
+        border-color 160ms ease,
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lenya-workspace-nav-item:hover {
+    transform: translateX(-1.5px);
+}
+
+.lenya-workspace-nav-item:hover .lenya-workspace-nav-item-icon {
+    transform: scale(1.04);
+}
+
+/* Inactive items stay bright and readable on the translucent rail. */
+.lenya-workspace-nav-group-trigger:not([data-active='true']),
+.lenya-workspace-nav-group summary,
+.lenya-workspace-nav-group-label strong,
+.lenya-workspace-nav-group-label small,
+.lenya-workspace-nav-group-chevron,
+.lenya-workspace-nav-group-count,
+.lenya-workspace-nav-item:not(.is-active):not([aria-current='page']),
+.lenya-workspace-nav-item:not(.is-active):not([aria-current='page'])
+    .lenya-workspace-nav-item-icon,
+.lenya-workspace-admin-nav-item:not(.is-active),
+.lenya-workspace-admin-nav-item:not(.is-active) svg,
+.lenya-workspace-access-item:not([data-active='true']),
+.lenya-workspace-access-item:not([data-active='true']) svg,
+.lenya-workspace-context-copy small,
+.lenya-workspace-nav-overview > span,
+.lenya-workspace-nav-overview > small,
+.lenya-workspace-footer-copy strong,
+.lenya-workspace-footer-copy small,
+.lenya-workspace-footer-caption {
+    color: rgba(255, 255, 255, 0.96);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.lenya-workspace-nav-group-icon,
+.lenya-workspace-nav-item:not(.is-active):not([aria-current='page']) svg,
+.lenya-workspace-footer-icon {
+    color: rgba(255, 255, 255, 0.96);
+}
+
+.lenya-workspace-nav-item.is-active,
+.lenya-workspace-nav-item[aria-current='page'],
+.lenya-workspace-nav-group.is-current .lenya-workspace-nav-group-trigger,
+.lenya-workspace-admin-nav-item.is-active,
+.lenya-workspace-access-item[data-active='true'] {
+    text-shadow: none;
+}
+
+@media (max-width: 1279px) {
+    .lenya-workspace-shell,
+    .lenya-workspace-shell.is-sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+        transition: none;
+    }
+
+    .lenya-workspace-main {
+        grid-column: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-workspace-shell,
+    .lenya-workspace-sidebar,
+    .lenya-workspace-sidebar *,
+    .lenya-workspace-sidebar *::before,
+    .lenya-workspace-sidebar *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    .lenya-workspace-nav-item:hover,
+    .lenya-workspace-nav-group-trigger:hover .lenya-workspace-nav-group-icon {
+        transform: none !important;
+    }
+}
