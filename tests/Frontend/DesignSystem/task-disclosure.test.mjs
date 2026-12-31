@@ -114,7 +114,7 @@ void test('focused workspace uses a centered surface inside viewport and app-she
     assert.match(workspacePanelCss, /border-radius: 1\.65rem/);
     assert.match(workspacePanelCss, /backdrop-filter: blur\(28px\) saturate\(155%\)/);
     assert.match(workspacePanelCss, /box-shadow:[\s\S]*inset 0 1px 0/);
-    assert.match(workspacePanelCss, /padding-block: 5\.75rem/);
+    assert.match(workspacePanelCss, /padding-block: 6rem/);
     assert.match(workspacePanelCss, /safe-area-inset-bottom/);
     assert.match(workspacePanelCss, /@media \(max-width: 640px\)/);
     assert.match(workspacePanelCss, /prefers-reduced-motion: reduce/);
