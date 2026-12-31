@@ -68,8 +68,15 @@ class BranchMembershipTest extends TestCase
         try {
             $manager->update($branch, $owner, $member, 'branch_manager', 'active');
             $this->fail('A disabled account cannot receive an active branch membership.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('status', $exception->errors());
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('branch_memberships', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'employee',
+                'status' => 'inactive',
+            ]);
         }
 
         $this->assertDatabaseHas('branch_memberships', [
