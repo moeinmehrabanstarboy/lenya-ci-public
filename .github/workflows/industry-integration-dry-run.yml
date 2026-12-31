@@ -57,7 +57,8 @@ jobs:
           grep -vFx '.github/workflows/industry-contract-test-format.yml' /tmp/pr-files-0.txt > /tmp/pr-files-1.txt
           grep -vFx 'app/Services/Operations/InventoryTraceabilityService.php' /tmp/pr-files-1.txt > /tmp/pr-files-2.txt
           grep -vFx 'database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php' /tmp/pr-files-2.txt > /tmp/pr-files-2a.txt
-          grep -vFx 'database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php' /tmp/pr-files-2a.txt > /tmp/pr-files-3.txt
+          grep -vFx 'database/migrations/2026_12_21_110000_bridge_inventory_traceability_identity_columns.php' /tmp/pr-files-2a.txt > /tmp/pr-files-2b.txt
+          grep -vFx 'database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php' /tmp/pr-files-2b.txt > /tmp/pr-files-3.txt
           grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/index.tsx' /tmp/pr-files-3.txt > /tmp/pr-files-4.txt
           grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/show.tsx' /tmp/pr-files-4.txt > /tmp/pr-files-5.txt
           grep -vFx 'resources/js/pages/workspaces/rental/contract-print.tsx' /tmp/pr-files-5.txt > /tmp/pr-files-final.txt
@@ -212,6 +213,7 @@ jobs:
             'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
             'app/Services/Procurement/WorkspaceProcurementService.php',
             'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php',
+            'app/Services/Workspaces/ManageBranchMembers.php',
           ];
 
           function declarationStart(source, offset) {
@@ -909,6 +911,57 @@ jobs:
 
           mergeEvolvedIndustryWorkflowMethods();
 
+          function mergeDisabledBranchMembershipGuards() {
+            const path = 'app/Services/Workspaces/ManageBranchMembers.php';
+            let source = fs.readFileSync(path, 'utf8');
+            if (!methodBlocks(source, path).has('assertMemberAccountIsActive')) {
+              throw new Error('Disabled-account guard helper was not imported from the feature branch.');
+            }
+
+            const addAnchor = "            if (! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {";
+            source = mutatePhpMethod(
+              source,
+              'add',
+              addAnchor,
+              (method) => method.replace(
+                addAnchor,
+                "            $this->assertMemberAccountIsActive($member);\n\n" + addAnchor
+              ),
+              'disabled target account guard in add'
+            );
+
+            const updateAnchor = "            if ($status === 'active'\n                && ($member->disabled_at !== null";
+            source = mutatePhpMethod(
+              source,
+              'update',
+              updateAnchor,
+              (method) => method.replace(
+                updateAnchor,
+                "            if ($status === 'active') {\n                $this->assertMemberAccountIsActive($member);\n            }\n\n" + updateAnchor
+              ),
+              'disabled target account guard in update'
+            );
+
+            const transferAnchor = "            if ($member->disabled_at !== null\n                || ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {";
+            source = mutatePhpMethod(
+              source,
+              'transfer',
+              transferAnchor,
+              (method) => method.replace(
+                transferAnchor,
+                "            $this->assertMemberAccountIsActive($member);\n\n" + transferAnchor
+              ),
+              'disabled target account guard in transfer'
+            );
+
+            fs.writeFileSync(path, source);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Disabled branch-member accounts now fail authorization consistently in add, reactivate and transfer.');
+          }
+
+          mergeDisabledBranchMembershipGuards();
+
           function mergeFeatureWorkflowCatalog() {
             const path = 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php';
             const target = fs.readFileSync(path, 'utf8');
@@ -1081,6 +1134,14 @@ jobs:
 
           function mergeFeatureOnlyMigrations() {
             const migrationPrefix = 'database/migrations/';
+            const supersededMigrations = new Set([
+              'database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php',
+              'database/migrations/2026_12_21_110000_bridge_inventory_traceability_identity_columns.php',
+            ]);
+            const replacementTraceabilityMigration = 'database/migrations/2026_12_27_120000_create_operations_inventory_traceability.php';
+            if (!fs.existsSync(replacementTraceabilityMigration)) {
+              throw new Error('The newer development traceability schema is missing; refusing to skip legacy migrations.');
+            }
             const featureMigrations = execFileSync(
               'git',
               ['ls-tree', '-r', '--name-only', featureRef, '--', migrationPrefix],
@@ -1092,6 +1153,15 @@ jobs:
 
             const added = [];
             for (const migrationPath of featureMigrations) {
+              // These feature migrations create an older unit schema that is
+              // superseded by development's 2026_12_27 traceability schema.
+              // Importing them first would cause the newer create migration to
+              // skip the table, leaving required lot_code/GS1 columns absent.
+              if (supersededMigrations.has(migrationPath)) {
+                console.log('Skipped superseded traceability migration: ' + migrationPath);
+                continue;
+              }
+
               // Preserve every migration already present in development; only add
               // independently named feature migrations to the candidate tree.
               if (fs.existsSync(migrationPath)) {
@@ -1109,7 +1179,7 @@ jobs:
               added.push(migrationPath);
             }
 
-            const expectedMissing = featureMigrations.filter((migrationPath) => !fs.existsSync(migrationPath));
+            const expectedMissing = featureMigrations.filter((migrationPath) => !supersededMigrations.has(migrationPath) && !fs.existsSync(migrationPath));
             if (expectedMissing.length > 0) {
               throw new Error('Feature-only migrations were not added: ' + expectedMissing.join(', '));
             }
