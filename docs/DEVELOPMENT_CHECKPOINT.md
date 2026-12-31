@@ -13609,3 +13609,15 @@ NaN
 - Local Windows/WAMP frontend contract execution, TypeScript validation, production build, and manual desktop/mobile browser review remain outstanding in this connector session.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 - Next: refresh exact-HEAD tests/MySQL and browser acceptance, then complete local WAMP visual acceptance for `/club`, `/club/games/financial`, and the other Club routes.
+
+
+## Owner-assigned Liquid Glass calendar redesign — kickoff (2026-12-30)
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Work branch: `feature/lenya-calendar-liquid-glass`, created from verified `development` HEAD `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- The repository already has one shared Persian date/date-time picker used by form controls. It opens a body-level centered modal by default; preserve its existing selection, validation, keyboard and focus semantics while upgrading the glass surface and backdrop.
+- Also in scope: the dashboard activity heatmap and the personal-finance month calendar, treated as calendar surfaces rather than converted into date-entry dialogs.
+- Governance registration and task-specific branch assignment are being recorded before visual implementation. No application code or runtime behavior has changed in this kickoff step.
+- Validation at kickoff: source/tree and existing frontend contract review only; tests, TypeScript, production build and browser review have not been executed in this connector session.
+- Next: implement isolated visual styles, update focused contracts and workstream checkpoint, then inspect exact-head CI where available.
