@@ -28,10 +28,8 @@ final class EnsureWorkspaceModuleAccess
 
     public function handle(Request $request, Closure $next, string $requiredModules): Response
     {
-        fwrite(STDERR, "MODULE 01 entered modules={$requiredModules}\n");
         $user = $request->user();
         $tenant = $this->currentTenant->require();
-        fwrite(STDERR, "MODULE 02 tenant resolved\n");
 
         abort_unless($user !== null, 401);
 
@@ -49,7 +47,6 @@ final class EnsureWorkspaceModuleAccess
             throw new AuthorizationException('An active Tenant membership is required to access Workspace modules.');
         }
 
-        fwrite(STDERR, "MODULE 03 tenant membership ok\n");
         $workspaceParameter = $request->route('workspace');
         $branchParameter = $request->route('branch');
 
@@ -87,7 +84,6 @@ final class EnsureWorkspaceModuleAccess
             throw new AuthorizationException('A Workspace or Branch route parameter is required.');
         }
 
-        fwrite(STDERR, "MODULE 04 workspace resolved\n");
         if ($workspace->isArchived()) {
             abort(404);
         }
@@ -103,13 +99,11 @@ final class EnsureWorkspaceModuleAccess
             throw new AuthorizationException('An active Workspace membership is required.');
         }
 
-        fwrite(STDERR, "MODULE 05 workspace membership ok\n");
         // Shared finance controllers retain their established Personal Workspace
         // fallback (unavailable-page and validation responses). Business finance
         // entitlements apply only to Business Workspaces; Personal Finance has
         // its own entitlement middleware and must not be re-routed through packs.
         if ($workspace->isPersonal() && $requiredModules === 'finance') {
-            fwrite(STDERR, "MODULE 07 before next\n");
         return $next($request);
         }
 
@@ -126,7 +120,6 @@ final class EnsureWorkspaceModuleAccess
             throw new AuthorizationException('At least one Workspace module is required.');
         }
 
-        fwrite(STDERR, "MODULE 06 business workspace modules valid\n");
         if (count($modules) > 1) {
             $this->profileAccess->assertSupportsAnyModule($workspace, $modules);
         } else {

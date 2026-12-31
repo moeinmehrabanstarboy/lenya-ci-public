@@ -11,7 +11,6 @@ class SetCurrentTenant
 {
     public function handle(Request $request, Closure $next): Response
     {
-        fwrite(STDERR, "TENANT 01 middleware entered\n");
         $user = $request->user();
         $currentTenant = app(CurrentTenant::class);
 
@@ -22,7 +21,6 @@ class SetCurrentTenant
         try {
             // Platform administration is global and must not require a selected tenant.
             if ($request->is('admin', 'admin/*', 'solutions/*', 'growth/leads', 'growth/events', 'growth/experiments/*')) {
-                fwrite(STDERR, "TENANT 03 before next\n");
             return $next($request);
             }
 
@@ -54,7 +52,6 @@ class SetCurrentTenant
                 return $next($request);
             }
 
-            fwrite(STDERR, "TENANT 02 selected tenant\n");
             $request->session()->put('current_tenant_id', $tenant->id);
             $currentTenant->set($tenant);
 
@@ -62,7 +59,6 @@ class SetCurrentTenant
         } finally {
             // Inertia sharing and all downstream request work have completed.
             // Clear state before the worker can begin handling another request.
-            fwrite(STDERR, "TENANT 04 finally clear\n");
             $currentTenant->set(null);
         }
     }

@@ -56,10 +56,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     public function test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('dashboard'));
         $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
-        app(CurrentTenant::class)->set($tenant);
 
 
         $entryResponse = $this->actingAs($owner)
