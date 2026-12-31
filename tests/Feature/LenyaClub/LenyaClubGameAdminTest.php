@@ -46,6 +46,32 @@ class LenyaClubGameAdminTest extends TestCase
             'options' => '[{"key":"reorder","label":"اکنون سفارش بده"},{"key":"wait","label":"صبر کن"}]',
             'correct_option' => 'reorder',
             'explanation' => 'نقطه سفارش باید از داده تقاضا و زمان تأمین محاسبه شود.',
+            'steps' => json_encode([
+                [
+                    'key' => 'calculate-point',
+                    'title' => 'محاسبه نقطه سفارش',
+                    'question' => 'نقطه سفارش را از روی داده‌های تمرین محاسبه کن.',
+                    'scenario_data' => ['dailyDemand' => 8, 'leadTimeDays' => 4],
+                    'options' => [
+                        ['key' => '32', 'label' => '۳۲'],
+                        ['key' => '12', 'label' => '۱۲'],
+                    ],
+                    'correct_option' => '32',
+                    'explanation' => '۸ ضربدر ۴ برابر ۳۲ است.',
+                ],
+                [
+                    'key' => 'choose-action',
+                    'title' => 'انتخاب اقدام',
+                    'question' => 'پس از رسیدن به نقطه سفارش چه تصمیمی می‌گیری؟',
+                    'scenario_data' => ['reorderPoint' => 32],
+                    'options' => [
+                        ['key' => 'reorder', 'label' => 'سفارش بده'],
+                        ['key' => 'wait', 'label' => 'صبر کن'],
+                    ],
+                    'correct_option' => 'reorder',
+                    'explanation' => 'در نقطه سفارش، سفارش باید ثبت شود.',
+                ],
+            ], JSON_THROW_ON_ERROR),
             'xp_reward' => 40,
             'sort_order' => 50,
             'is_active' => true,
@@ -57,47 +83,91 @@ class LenyaClubGameAdminTest extends TestCase
             'correct_option' => 'reorder',
             'xp_reward' => 40,
         ]);
+        $this->assertDatabaseHas('lenya_club_game_scenarios', [
+            'scenario_key' => 'inventory-admin-created',
+            'scenario_version' => 1,
+            'ruleset_version' => 1,
+        ]);
     }
 
-    public function test_used_scenario_content_is_immutable_but_can_be_deactivated(): void
+    public function test_used_scenario_can_be_edited_as_a_new_version_without_changing_existing_attempt_snapshot(): void
     {
         $admin = $this->platformAdmin();
         $scenario = LenyaClubGameScenario::query()->where('game_key', 'inventory')->firstOrFail();
-        $user = User::factory()->create();
+        DB::table('lenya_club_game_scenarios')
+            ->where('game_key', 'inventory')
+            ->update(['is_active' => false]);
+        $scenario->forceFill(['is_active' => true])->save();
 
-        LenyaClubGameAttempt::query()->create([
-            'user_id' => $user->getKey(),
-            'scenario_id' => $scenario->getKey(),
-            'game_key' => 'inventory',
-            'period_key' => now()->format('o-W'),
-            'attempt_key' => (string) Str::uuid(),
-            'status' => 'completed',
-            'answer_code' => $scenario->correct_option,
-            'is_correct' => true,
-            'score' => 100,
-            'xp_awarded' => 20,
-            'started_at' => now()->subMinute(),
-            'completed_at' => now(),
-        ]);
+        $user = User::factory()->create();
+        $attempt = app(\App\Services\LenyaClub\LenyaClubGameService::class)->start($user, 'inventory');
+        $previousScenarioVersion = (int) $scenario->scenario_version;
+        $previousRulesetVersion = (int) $scenario->ruleset_version;
+        $previousTitle = $attempt->scenario_snapshot['title'];
+        $previousQuestion = $attempt->scenario_snapshot['steps'][0]['question'];
 
         $payload = [
-            'title' => $scenario->title.' (ویرایش)',
+            'title' => $scenario->title.' نسخه دوم',
             'description' => $scenario->description,
-            'question' => $scenario->question,
+            'question' => $scenario->question.' نسخه دوم',
             'scenario_data' => json_encode($scenario->scenario_data, JSON_THROW_ON_ERROR),
             'options' => json_encode($scenario->options, JSON_THROW_ON_ERROR),
+            'steps' => json_encode([
+                [
+                    'key' => 'new-step-one',
+                    'title' => 'نسخه دوم',
+                    'question' => 'پرسش نسخه دوم برای این سناریو چیست؟',
+                    'scenario_data' => ['version' => 2],
+                    'options' => [
+                        ['key' => 'new-a', 'label' => 'گزینه اول'],
+                        ['key' => 'new-b', 'label' => 'گزینه دوم'],
+                    ],
+                    'correct_option' => 'new-a',
+                    'explanation' => 'این پاسخ نسخه دوم است.',
+                ],
+                [
+                    'key' => 'new-step-two',
+                    'title' => 'مرحله دوم نسخه دوم',
+                    'question' => 'برای ادامه سناریو کدام گزینه درست است؟',
+                    'scenario_data' => ['version' => 2],
+                    'options' => [
+                        ['key' => 'new-c', 'label' => 'گزینه سوم'],
+                        ['key' => 'new-d', 'label' => 'گزینه چهارم'],
+                    ],
+                    'correct_option' => 'new-c',
+                    'explanation' => 'توضیح مرحله دوم.',
+                ],
+            ], JSON_THROW_ON_ERROR),
             'correct_option' => $scenario->correct_option,
             'explanation' => $scenario->explanation,
-            'xp_reward' => (int) $scenario->xp_reward,
+            'xp_reward' => (int) $scenario->xp_reward + 5,
             'sort_order' => (int) $scenario->sort_order,
             'is_active' => true,
         ];
 
         $this->actingAs($admin)
             ->patch('/admin/growth/club/game-scenarios/'.$scenario->getKey(), $payload)
-            ->assertSessionHasErrors('scenario');
+            ->assertRedirect();
+
+        $scenario->refresh();
+        $attempt->refresh();
+
+        $this->assertSame($previousScenarioVersion + 1, (int) $scenario->scenario_version);
+        $this->assertSame($previousRulesetVersion + 1, (int) $scenario->ruleset_version);
+        $this->assertSame($previousTitle, $attempt->scenario_snapshot['title']);
+        $this->assertSame($previousQuestion, $attempt->scenario_snapshot['steps'][0]['question']);
+        $this->assertSame($previousScenarioVersion, (int) $attempt->scenario_version_snapshot);
+        $this->assertSame($previousRulesetVersion, (int) $attempt->ruleset_version_snapshot);
 
         $payload['title'] = $scenario->title;
+        $payload['description'] = $scenario->description;
+        $payload['question'] = $scenario->question;
+        $payload['scenario_data'] = json_encode($scenario->scenario_data, JSON_THROW_ON_ERROR);
+        $payload['steps'] = json_encode($scenario->steps, JSON_THROW_ON_ERROR);
+        $payload['options'] = json_encode($scenario->options, JSON_THROW_ON_ERROR);
+        $payload['correct_option'] = $scenario->correct_option;
+        $payload['explanation'] = $scenario->explanation;
+        $payload['xp_reward'] = (int) $scenario->xp_reward;
         $payload['is_active'] = false;
 
         $this->actingAs($admin)
@@ -108,6 +178,8 @@ class LenyaClubGameAdminTest extends TestCase
             'id' => $scenario->getKey(),
             'is_active' => false,
         ]);
+        $this->assertSame($previousTitle, app(\App\Services\LenyaClub\LenyaClubGameService::class)
+            ->presentAttempt($attempt->fresh('scenario'))['scenario']['title']);
     }
 
     public function test_disabled_game_is_removed_from_the_user_catalog_and_cannot_be_opened(): void

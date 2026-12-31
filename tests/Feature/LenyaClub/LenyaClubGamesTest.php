@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\LenyaClub;
 
+use App\Models\LenyaClubGameScenario;
 use App\Models\User;
+use App\Services\PlatformMissions\PointsLedgerService;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\LenyaClub\LenyaClubGameService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -38,13 +40,140 @@ class LenyaClubGamesTest extends TestCase
         $wrongOption = collect($attempt->scenario->options)
             ->first(fn (array $option): bool => $option['key'] !== $attempt->scenario->correct_option)['key'];
 
-        $completed = $games->submit($user, $attempt, $wrongOption);
+        $first = $games->submit($user, $attempt, $wrongOption);
 
-        $this->assertFalse((bool) $completed->is_correct);
-        $this->assertSame(0, (int) $completed->xp_awarded);
+        $this->assertSame('in_progress', $first->status);
+        $this->assertNull($first->is_correct);
+        $this->assertSame(0, (int) $first->xp_awarded);
+        $this->assertSame(0, (int) $first->current_step_index);
+        $this->assertFalse((bool) data_get($first->step_feedback, 'correct'));
         $this->assertSame(0, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
         $this->assertDatabaseCount('lenya_club_xp_ledger', 0);
+
+        $completed = $games->submit($user, $first, (string) $attempt->scenario->correct_option);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertTrue((bool) $completed->is_correct);
+        $this->assertSame(35, (int) $completed->xp_awarded);
+        $this->assertSame(35, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
     }
+    public function test_multi_step_attempt_retries_wrong_answers_and_uses_immutable_scenario_snapshot(): void
+    {
+        $user = User::factory()->create();
+        LenyaClubGameScenario::query()->where('game_key', 'financial')->update(['is_active' => false]);
+
+        $scenario = LenyaClubGameScenario::query()->create([
+            'game_key' => 'financial',
+            'scenario_key' => 'financial-multi-step-test',
+            'difficulty' => 'medium',
+            'title' => 'مدیریت جریان نقدی چندمرحله‌ای',
+            'description' => 'یک تمرین دو مرحله‌ای برای تصمیم مالی.',
+            'question' => 'مرحله اول را بررسی کن.',
+            'scenario_data' => ['openingCash' => 100, 'cashIn' => 40, 'cashOut' => 20],
+            'options' => [
+                ['key' => 'wait', 'label' => 'صبر کن'],
+                ['key' => 'calculate', 'label' => 'محاسبه کن'],
+            ],
+            'correct_option' => 'calculate',
+            'explanation' => 'محاسبه ورودی و خروجی وجه نقد لازم است.',
+            'steps' => [
+                [
+                    'key' => 'cash-balance',
+                    'title' => 'محاسبه مانده نقد',
+                    'question' => 'مانده نقد پس از دریافت ۴۰ و پرداخت ۲۰ چقدر است؟',
+                    'scenario_data' => ['openingCash' => 100, 'cashIn' => 40, 'cashOut' => 20],
+                    'options' => [
+                        ['key' => '120', 'label' => '۱۲۰'],
+                        ['key' => '160', 'label' => '۱۶۰'],
+                    ],
+                    'correct_option' => '120',
+                    'explanation' => '۱۰۰ + ۴۰ − ۲۰ برابر ۱۲۰ است.',
+                ],
+                [
+                    'key' => 'reserve',
+                    'title' => 'حفظ نقدینگی',
+                    'question' => 'کدام تصمیم برای حفظ وجه نقد امن‌تر است؟',
+                    'scenario_data' => ['cashBalance' => 120, 'reserveTarget' => 80],
+                    'options' => [
+                        ['key' => 'spend-all', 'label' => 'تمام وجه نقد را خرج کن'],
+                        ['key' => 'protect', 'label' => 'ذخیره ۸۰ واحدی را حفظ کن'],
+                    ],
+                    'correct_option' => 'protect',
+                    'explanation' => 'ذخیره نقدی از کسری نقدینگی جلوگیری می‌کند.',
+                ],
+            ],
+            'scenario_version' => 7,
+            'ruleset_version' => 4,
+            'xp_reward' => 70,
+            'is_active' => true,
+            'sort_order' => 999,
+        ]);
+
+        $games = app(LenyaClubGameService::class);
+        $attempt = $games->start($user, 'financial');
+
+        $this->assertSame(7, (int) $attempt->scenario_version_snapshot);
+        $this->assertSame(4, (int) $attempt->ruleset_version_snapshot);
+        $this->assertCount(2, $attempt->scenario_snapshot['steps']);
+
+        $changedSteps = $scenario->steps;
+        $changedSteps[0]['question'] = 'پرسش نسخه جدید سناریو';
+        $scenario->forceFill([
+            'title' => 'نسخه جدید سناریو',
+            'question' => 'پرسش نسخه جدید',
+            'steps' => $changedSteps,
+            'scenario_version' => 8,
+            'ruleset_version' => 5,
+        ])->save();
+
+        $presentBeforeAnswer = $games->presentAttempt($attempt->fresh('scenario'));
+        $this->assertSame('مدیریت جریان نقدی چندمرحله‌ای', $presentBeforeAnswer['scenario']['title']);
+        $this->assertSame('مانده نقد پس از دریافت ۴۰ و پرداخت ۲۰ چقدر است؟', $presentBeforeAnswer['scenario']['question']);
+        $this->assertSame(2, $presentBeforeAnswer['stepsCount']);
+
+        $wrong = $games->submit($user, $attempt, '160');
+        $this->assertSame('in_progress', $wrong->status);
+        $this->assertSame(0, (int) $wrong->current_step_index);
+        $this->assertSame(0, (int) $wrong->xp_awarded);
+        $this->assertSame(1, count($wrong->step_responses));
+        $this->assertFalse((bool) data_get($wrong->step_feedback, 'correct'));
+        $this->assertSame(0, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
+
+        try {
+            $games->submit($user, $wrong, 'forged-answer');
+            $this->fail('An answer that is not in the snapshotted option set must be rejected.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertSame(0, (int) $wrong->fresh()->current_step_index);
+        }
+
+        $firstStep = $games->submit($user, $wrong, '120');
+        $this->assertSame('in_progress', $firstStep->status);
+        $this->assertSame(1, (int) $firstStep->current_step_index);
+        $this->assertSame(1, (int) data_get($firstStep->step_feedback, 'stepIndex'));
+        $this->assertSame(0, (int) $firstStep->xp_awarded);
+        $this->assertSame(0, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
+
+        $secondStep = $games->submit($user, $firstStep, 'protect');
+        $this->assertSame('completed', $secondStep->status);
+        $this->assertTrue((bool) $secondStep->is_correct);
+        $this->assertSame(100, (int) $secondStep->score);
+        $this->assertSame(70, (int) $secondStep->xp_awarded);
+        $this->assertSame(70, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertSame(7, (int) $secondStep->scenario_version_snapshot);
+        $this->assertSame(4, (int) $secondStep->ruleset_version_snapshot);
+        $this->assertSame('مدیریت جریان نقدی چندمرحله‌ای', $games->presentAttempt($secondStep)['scenario']['title']);
+
+        $retry = $games->submit($user, $secondStep, '120');
+        $this->assertSame($secondStep->getKey(), $retry->getKey());
+        $this->assertSame(70, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertSame(150, app(PointsLedgerService::class)->balance($user));
+        $this->assertDatabaseCount('lenya_club_xp_ledger', 1);
+        $this->assertDatabaseCount('user_points_ledger', 1);
+        $this->assertDatabaseCount('user_mission_progress', 1);
+    }
+
     public function test_disabled_account_cannot_start_or_submit_club_game_attempts(): void
     {
         $user = User::factory()->create();
