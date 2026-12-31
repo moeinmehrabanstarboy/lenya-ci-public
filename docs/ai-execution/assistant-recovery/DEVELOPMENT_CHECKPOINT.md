@@ -3,7 +3,7 @@
 **Updated:** 2026-12-31  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `feature/lenya-assistant-recovery-experience`  
-**Current implementation HEAD before checkpoint update:** `e238c21aeaf7195e967521438813fc305b214e74`  
+**Current implementation HEAD before checkpoint update:** `1efad9e6c25f82e09628a28f33e6e7472fee852f`  
 **Base branch:** `development`  
 **Base SHA:** `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`  
 **Current development HEAD:** `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`
@@ -166,3 +166,19 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 2. On WAMP, pull this feature branch and send `سلام`, `چه کارهایی می‌توانی انجام بدهی؟`, a hotel-reservation report request, a finance/inventory read request, and a branch-plus-supplier preview request.
 3. Confirm generic greeting/capability requests send zero tool schemas, domain requests send only matched schemas, and writes remain approval-gated.
 4. Do not merge this branch without separate explicit authorization.
+
+
+### Final safety refinement on implementation HEAD `1efad9e6c25f82e09628a28f33e6e7472fee852f`
+
+- [x] Inventory selection now uses specific `operations.inventory.*`, `operations.product.*`, `operations.purchase.*`, `operations.sale.*`, `operations.warehouse.*`, `store.*` and `workspace.inventory.*` prefixes instead of the broad `operations.*` namespace.
+- [x] Read-only requests now exclude all definitions marked write or approval-required, even when they belong to the same domain.
+- [x] Removed generic fallback write schemas. Only definitions matching the detected domain plus the non-executing form-draft helper are exposed for a write-intent turn. If the requested write has no recognized domain, the model must ask for clarification instead of receiving arbitrary business-write tools.
+- [x] Added `test_read_only_inventory_request_does_not_send_write_tool_schemas` to `CoreChatApiTest`.
+- [x] Supplier/party and inventory intents are independent selectors; a stock inquiry no longer includes unrelated party-management tools.
+- [x] Matching write schemas are prioritized by explicit domain selection before any non-executing form helper; no unrelated write catalog is appended.
+
+**CI for the current implementation HEAD:**
+- Tests run `53055803051`: pending at last check.
+- Operations-MySQL run `53055803112`: in progress; container initialization had started.
+- Security-audit run `53055803059`: in progress.
+- Earlier runs were cancelled when a newer commit was pushed; they are not final results.
