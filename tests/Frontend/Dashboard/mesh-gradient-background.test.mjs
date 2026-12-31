@@ -47,11 +47,19 @@ void test('reduced motion and pixel limits are respected by the shader', () => {
 
 void test('the installed shader version is pinned and consistent in the npm lockfile', () => {
     const version = '0.0.78';
-    const reactShader = packageLock.packages['node_modules/@paper-design/shaders-react'];
-    const coreShader = packageLock.packages['node_modules/@paper-design/shaders'];
+    const reactShader =
+        packageLock.packages['node_modules/@paper-design/shaders-react'];
+    const coreShader =
+        packageLock.packages['node_modules/@paper-design/shaders'];
 
-    assert.equal(packageJson.dependencies['@paper-design/shaders-react'], version);
-    assert.equal(packageLock.packages[''].dependencies['@paper-design/shaders-react'], version);
+    assert.equal(
+        packageJson.dependencies['@paper-design/shaders-react'],
+        version,
+    );
+    assert.equal(
+        packageLock.packages[''].dependencies['@paper-design/shaders-react'],
+        version,
+    );
     assert.equal(reactShader.version, version);
     assert.equal(coreShader.version, version);
     assert.equal(reactShader.dependencies['@paper-design/shaders'], version);
@@ -64,9 +72,11 @@ void test('the installed shader version is pinned and consistent in the npm lock
     );
 });
 
-
 void test('the mesh gradient has a visible fallback before and after the shader loads', () => {
-    assert.match(component, /<div className="dashboard-mesh-gradient__fallback" \/>/);
+    assert.match(
+        component,
+        /<div className="dashboard-mesh-gradient__fallback" \/>/,
+    );
     assert.match(component, /<Suspense fallback=\{null\}>/);
     assert.match(component, /ShaderErrorBoundary/);
 });
@@ -80,6 +90,9 @@ void test('the mesh layer is above the dashboard canvas but below all dashboard 
         styles,
         /\.dashboard-experience > :not\(\.dashboard-mesh-gradient\)\s*\{[\s\S]*?z-index:\s*1;/,
     );
-    assert.match(styles, /\.dashboard-mesh-gradient__fallback\s*\{[\s\S]*?radial-gradient/);
+    assert.match(
+        styles,
+        /\.dashboard-mesh-gradient__fallback\s*\{[\s\S]*?radial-gradient/,
+    );
     assert.match(styles, /pointer-events:\s*none/);
 });

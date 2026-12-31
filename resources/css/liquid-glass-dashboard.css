@@ -638,7 +638,6 @@
     }
 }
 
-
 /* Paper Mesh Gradient — visible atmospheric layer behind dashboard glass. */
 .dashboard-experience {
     position: relative;
@@ -714,23 +713,21 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background:
-        linear-gradient(
-            180deg,
-            color-mix(in srgb, var(--background) 5%, transparent),
-            transparent 42%,
-            color-mix(in srgb, var(--background) 16%, transparent)
-        );
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--background) 5%, transparent),
+        transparent 42%,
+        color-mix(in srgb, var(--background) 16%, transparent)
+    );
 }
 
 .dashboard-mesh-gradient[data-theme='dark'] .dashboard-mesh-gradient__wash {
-    background:
-        linear-gradient(
-            180deg,
-            rgb(2 6 23 / 8%),
-            transparent 42%,
-            rgb(2 6 23 / 22%)
-        );
+    background: linear-gradient(
+        180deg,
+        rgb(2 6 23 / 8%),
+        transparent 42%,
+        rgb(2 6 23 / 22%)
+    );
 }
 
 @media (max-width: 48rem) {

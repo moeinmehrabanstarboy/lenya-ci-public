@@ -1,4 +1,11 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import {
+    Component,
+    lazy,
+    Suspense,
+    useEffect,
+    useState,
+    type ReactNode,
+} from 'react';
 
 const MeshGradient = lazy(async () => {
     const shaderModule = await import('@paper-design/shaders-react');
@@ -91,7 +98,9 @@ export default function DashboardMeshGradient() {
                 <ShaderErrorBoundary>
                     <Suspense fallback={null}>
                         <MeshGradient
-                            colors={theme === 'dark' ? DARK_COLORS : LIGHT_COLORS}
+                            colors={
+                                theme === 'dark' ? DARK_COLORS : LIGHT_COLORS
+                            }
                             distortion={0.38}
                             grainMixer={0.02}
                             grainOverlay={0.025}
