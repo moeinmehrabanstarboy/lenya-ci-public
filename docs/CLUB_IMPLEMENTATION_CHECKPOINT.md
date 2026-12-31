@@ -731,3 +731,29 @@ Files changed include:
 - Engineering implementation estimate remains **81%** pending the above evidence; this is not a release-readiness percentage.
 - The branch is **not yet declared merge-ready**. Keep it isolated until exact-head CI and outstanding acceptance evidence are complete.
 - `development` and `main` remain read-only; no integration occurred.
+
+## 24. Merge outcome and post-merge validation — 2026-12-31
+
+### Integration
+- PR #211 (feature/lenya-club-complete-experience to development) was merged with the standard GitHub merge method after explicit user authorization.
+- Source candidate: 216d410ed3bbdb9ab3a92700511c931e448abd4c.
+- Merge commit: 021df961579f29c3eaf1c9b566e9632f2dd379ff.
+- No merge/rebase/push was made to main; its observed SHA remained 0339f608ea3055254128e7008210a1311838a14d.
+- Patched Composer lock: spomky-labs/cbor-php 3.5.2.
+
+### Exact candidate CI evidence
+- Security audit: success (53003563842 push; 53003571339 PR).
+- Scanner browser: success (53003571224).
+- SQLite/PHP quality: failed only at the frontend contract stage after the full PHPUnit suite, receipt tests, workflow regressions, migration rollback/reapply, static quality and OpenAPI lint had completed successfully. There were 58 frontend contract failures; 54 names also failed on the immediately preceding development CI baseline. Four additional branch-only failures remain: Live Voice callback assertion, Club game attempt success callback assertion, scheduled-redemption admin localization assertion, and missing Start campaign policy copy assertion.
+- MySQL 8.4: failed one dashboard-background-speed assertion (0.16 actual vs 0.73 expected). The same assertion was present on pre-merge development CI run 52993065032; classify as an existing development issue until proven otherwise.
+- Additional non-Club PR workflow failures included payment formatting, Assistant 3 formatting, Docs browser timeouts, and authenticated screenshot setup. No pass is claimed for these.
+
+### Remaining work (post-merge)
+1. Resolve the four branch-only frontend contract failures and rerun frontend contracts/build on current development.
+2. Triage the shared development frontend failures and the pre-existing MySQL background speed assertion; rerun the complete test and MySQL workflows.
+3. Review the other failing PR workflows with their owners (payment formatting, Assistant 3 formatting, Docs browser, authenticated screenshot setup).
+4. Complete owner-side WAMP acceptance and authenticated responsive/RTL/LTR/keyboard/screen-reader/reduced-motion checks. These have not been completed in this remote GitHub session.
+
+### Status
+- Club code is integrated in development, but release readiness is not established while the above CI and local acceptance work remains.
+- Do not reset or destructively migrate the user's local database. main remains untouched.
