@@ -21,8 +21,10 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
@@ -3427,7 +3429,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'created_at' => now(), 'updated_at' => now(),
             ],
         ]);
-                if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+        if (Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
             $traceUnitId = $this->createIndustryTraceabilityIdentity(
                 (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
                 $warehouseId,
@@ -3446,27 +3448,26 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 $traceUnitId, '90.0000', 'bakery-other-branch-receipt', $owner,
             );
         } else {
-$traceUnitId = (int) DB::table('operations_inventory_traceability_units')->insertGetId([
-            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
-            'product_id' => $productId, 'warehouse_id' => $warehouseId, 'tracking_mode' => 'lot',
-            'lot_number' => 'BAKERY-STORE-LOT-001', 'serial_number' => null, 'expires_on' => '2027-01-17',
-            'received_quantity' => '48.0000', 'remaining_quantity' => '38.0000', 'origin_unit_id' => null,
-            'source_type' => 'industry-test', 'source_id' => null, 'source_item_id' => null,
-            'created_by' => $owner->getKey(), 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        DB::table('operations_inventory_traceability_units')->insert([
-            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
-            'product_id' => $productId, 'warehouse_id' => $otherWarehouseId, 'tracking_mode' => 'lot',
-            'lot_number' => 'BAKERY-STORE-LOT-001', 'serial_number' => null, 'expires_on' => '2027-01-17',
-            'received_quantity' => '90.0000', 'remaining_quantity' => '90.0000', 'origin_unit_id' => null,
-            'source_type' => 'industry-test', 'source_id' => null, 'source_item_id' => null,
-            'created_by' => $owner->getKey(), 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-        ]);
+            $traceUnitId = (int) DB::table('operations_inventory_traceability_units')->insertGetId([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId, 'warehouse_id' => $warehouseId, 'tracking_mode' => 'lot',
+                'lot_number' => 'BAKERY-STORE-LOT-001', 'serial_number' => null, 'expires_on' => '2027-01-17',
+                'received_quantity' => '48.0000', 'remaining_quantity' => '38.0000', 'origin_unit_id' => null,
+                'source_type' => 'industry-test', 'source_id' => null, 'source_item_id' => null,
+                'created_by' => $owner->getKey(), 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('operations_inventory_traceability_units')->insert([
+                'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+                'product_id' => $productId, 'warehouse_id' => $otherWarehouseId, 'tracking_mode' => 'lot',
+                'lot_number' => 'BAKERY-STORE-LOT-001', 'serial_number' => null, 'expires_on' => '2027-01-17',
+                'received_quantity' => '90.0000', 'remaining_quantity' => '90.0000', 'origin_unit_id' => null,
+                'source_type' => 'industry-test', 'source_id' => null, 'source_item_id' => null,
+                'created_by' => $owner->getKey(), 'received_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
 
-        
         }
 
-$service = app(WorkspaceIndustryWorkflowService::class);
+        $service = app(WorkspaceIndustryWorkflowService::class);
         $batch = $service->create($workspace, $branch, $owner, [
             'record_type' => 'production_batch', 'title' => 'بچ تولید نان روزانه',
             'idempotency_key' => 'industry-workflow.bakery-store-link.batch.0001',
@@ -3610,15 +3611,15 @@ $service = app(WorkspaceIndustryWorkflowService::class);
             'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
             'warehouse_id' => $warehouseId, 'product_id' => $productId, 'quantity' => '48.0000',
         ]);
-        if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+        if (Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
             $this->assertDatabaseHas('operations_inventory_traceability_units', [
                 'id' => $traceUnitId,
                 'lot_code' => 'BAKERY-STORE-LOT-001',
             ]);
         } else {
             $this->assertDatabaseHas('operations_inventory_traceability_units', [
-            'id' => $traceUnitId, 'remaining_quantity' => '38.0000',
-        ]);
+                'id' => $traceUnitId, 'remaining_quantity' => '38.0000',
+            ]);
         }
     }
 
@@ -6904,7 +6905,7 @@ $service = app(WorkspaceIndustryWorkflowService::class);
             ],
         ]);
 
-                if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+        if (Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
             $foodLotUnitId = $this->createIndustryTraceabilityIdentity(
                 (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
                 $mainWarehouseId,
@@ -6933,133 +6934,132 @@ $service = app(WorkspaceIndustryWorkflowService::class);
                 $foodBatchUnitId, '90.0000', 'food-other-branch-batch-output', $owner,
             );
         } else {
-DB::table('operations_inventory_traceability_units')->insert([
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $mainWarehouseId,
-                'tracking_mode' => 'lot',
-                'lot_number' => 'FOOD-LOT-LINK-001',
-                'serial_number' => null,
-                'expires_on' => '2027-02-01',
-                'received_quantity' => '8.0000',
-                'remaining_quantity' => '8.0000',
-                'origin_unit_id' => null,
-                'source_type' => 'purchase_receipt_item',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $mainWarehouseId,
-                'tracking_mode' => 'lot',
-                'lot_number' => 'FOOD-LOT-LINK-001',
-                'serial_number' => null,
-                'expires_on' => '2027-02-01',
-                'received_quantity' => '4.0000',
-                'remaining_quantity' => '4.0000',
-                'origin_unit_id' => null,
-                'source_type' => 'purchase_receipt_item',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $mainWarehouseId,
-                'tracking_mode' => 'lot',
-                'lot_number' => 'FOOD-LOT-LINK-001',
-                'serial_number' => null,
-                'expires_on' => '2026-12-20',
-                'received_quantity' => '1.0000',
-                'remaining_quantity' => '0.5000',
-                'origin_unit_id' => null,
-                'source_type' => 'purchase_receipt_item',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $otherWarehouseId,
-                'tracking_mode' => 'lot',
-                'lot_number' => 'FOOD-LOT-LINK-001',
-                'serial_number' => null,
-                'expires_on' => '2027-02-01',
-                'received_quantity' => '90.0000',
-                'remaining_quantity' => '90.0000',
-                'origin_unit_id' => null,
-                'source_type' => 'purchase_receipt_item',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $mainWarehouseId,
-                'tracking_mode' => 'lot',
-                'lot_number' => 'FOOD-BATCH-LINK-001',
-                'serial_number' => null,
-                'expires_on' => '2027-01-20',
-                'received_quantity' => '7.0000',
-                'remaining_quantity' => '6.0000',
-                'origin_unit_id' => null,
-                'source_type' => 'production_output',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $otherWarehouseId,
-                'tracking_mode' => 'lot',
-                'lot_number' => 'FOOD-BATCH-LINK-001',
-                'serial_number' => null,
-                'expires_on' => '2027-01-20',
-                'received_quantity' => '90.0000',
-                'remaining_quantity' => '90.0000',
-                'origin_unit_id' => null,
-                'source_type' => 'production_output',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
+            DB::table('operations_inventory_traceability_units')->insert([
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $mainWarehouseId,
+                    'tracking_mode' => 'lot',
+                    'lot_number' => 'FOOD-LOT-LINK-001',
+                    'serial_number' => null,
+                    'expires_on' => '2027-02-01',
+                    'received_quantity' => '8.0000',
+                    'remaining_quantity' => '8.0000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'purchase_receipt_item',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $mainWarehouseId,
+                    'tracking_mode' => 'lot',
+                    'lot_number' => 'FOOD-LOT-LINK-001',
+                    'serial_number' => null,
+                    'expires_on' => '2027-02-01',
+                    'received_quantity' => '4.0000',
+                    'remaining_quantity' => '4.0000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'purchase_receipt_item',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $mainWarehouseId,
+                    'tracking_mode' => 'lot',
+                    'lot_number' => 'FOOD-LOT-LINK-001',
+                    'serial_number' => null,
+                    'expires_on' => '2026-12-20',
+                    'received_quantity' => '1.0000',
+                    'remaining_quantity' => '0.5000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'purchase_receipt_item',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $otherWarehouseId,
+                    'tracking_mode' => 'lot',
+                    'lot_number' => 'FOOD-LOT-LINK-001',
+                    'serial_number' => null,
+                    'expires_on' => '2027-02-01',
+                    'received_quantity' => '90.0000',
+                    'remaining_quantity' => '90.0000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'purchase_receipt_item',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $mainWarehouseId,
+                    'tracking_mode' => 'lot',
+                    'lot_number' => 'FOOD-BATCH-LINK-001',
+                    'serial_number' => null,
+                    'expires_on' => '2027-01-20',
+                    'received_quantity' => '7.0000',
+                    'remaining_quantity' => '6.0000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'production_output',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $otherWarehouseId,
+                    'tracking_mode' => 'lot',
+                    'lot_number' => 'FOOD-BATCH-LINK-001',
+                    'serial_number' => null,
+                    'expires_on' => '2027-01-20',
+                    'received_quantity' => '90.0000',
+                    'remaining_quantity' => '90.0000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'production_output',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
 
-        
         }
 
-$supplierId = (int) DB::table('operations_parties')->insertGetId([
+        $supplierId = (int) DB::table('operations_parties')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'code' => 'FOOD-SUPPLIER-001',
@@ -7146,7 +7146,7 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
             'name' => 'تأمین‌کننده محصولات تازه',
             'status' => 'active',
         ], $ownerRow['linkedSupplier']);
-        if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+        if (Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
             $this->assertSame([
                 'matched' => true,
                 'lotNumber' => 'FOOD-LOT-LINK-001',
@@ -7159,17 +7159,17 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
                 'expiryMismatch' => false,
             ], $ownerRow['linkedInventoryLot']);
         } else {
-                    $this->assertSame([
-            'matched' => true,
-            'lotNumber' => 'FOOD-LOT-LINK-001',
-            'traceUnitCount' => 3,
-            'physicalRemaining' => '12.5000',
-            'earliestExpiry' => '2026-12-20',
-            'latestExpiry' => '2027-02-01',
-            'expiredRemaining' => '0.5000',
-            'expiredUnitCount' => 1,
-            'expiryMismatch' => true,
-        ], $ownerRow['linkedInventoryLot']);
+            $this->assertSame([
+                'matched' => true,
+                'lotNumber' => 'FOOD-LOT-LINK-001',
+                'traceUnitCount' => 3,
+                'physicalRemaining' => '12.5000',
+                'earliestExpiry' => '2026-12-20',
+                'latestExpiry' => '2027-02-01',
+                'expiredRemaining' => '0.5000',
+                'expiredUnitCount' => 1,
+                'expiryMismatch' => true,
+            ], $ownerRow['linkedInventoryLot']);
         }
 
         $unmatchedRow = collect($ownerPage['items'])->firstWhere('id', (int) $unmatchedLot->getKey());
@@ -10257,7 +10257,7 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-                if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+        if (Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
             $otherSerialUnitId = $this->createIndustryTraceabilityIdentity(
                 (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
                 $otherWarehouseId,
@@ -10278,53 +10278,52 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
                 $mainSerialUnitId, '1.0000', 'after-sales-main-branch-serial', $owner,
             );
         } else {
-DB::table('operations_inventory_traceability_units')->insert([
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $otherWarehouseId,
-                'tracking_mode' => 'serial',
-                'lot_number' => null,
-                'serial_number' => 'AS-SERIAL-001',
-                'expires_on' => null,
-                'received_quantity' => '1.0000',
-                'remaining_quantity' => '1.0000',
-                'origin_unit_id' => null,
-                'source_type' => 'industry-test',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $warehouseId,
-                'tracking_mode' => 'serial',
-                'lot_number' => null,
-                'serial_number' => 'AS-SERIAL-002',
-                'expires_on' => null,
-                'received_quantity' => '1.0000',
-                'remaining_quantity' => '1.0000',
-                'origin_unit_id' => null,
-                'source_type' => 'industry-test',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
+            DB::table('operations_inventory_traceability_units')->insert([
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $otherWarehouseId,
+                    'tracking_mode' => 'serial',
+                    'lot_number' => null,
+                    'serial_number' => 'AS-SERIAL-001',
+                    'expires_on' => null,
+                    'received_quantity' => '1.0000',
+                    'remaining_quantity' => '1.0000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'industry-test',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $warehouseId,
+                    'tracking_mode' => 'serial',
+                    'lot_number' => null,
+                    'serial_number' => 'AS-SERIAL-002',
+                    'expires_on' => null,
+                    'received_quantity' => '1.0000',
+                    'remaining_quantity' => '1.0000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'industry-test',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
 
-        
         }
 
-$rmaSupplierId = (int) DB::table('operations_parties')->insertGetId([
+        $rmaSupplierId = (int) DB::table('operations_parties')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'code' => 'AFTER-SALES-RMA-SUPPLIER-001',
@@ -11259,8 +11258,8 @@ $rmaSupplierId = (int) DB::table('operations_parties')->insertGetId([
         $this->assertSame($productId, (int) $wrongQuantityFixture->product_id);
         $this->assertSame($manufacturingProductSku, $wrongQuantityFixture->sku);
         $this->assertSame('محصول مرجع کارگاه', $wrongQuantityFixture->name);
-        $this->assertSame(0, \App\Support\Operations\Decimal::compare((string) $wrongQuantityFixture->planned_quantity, '90.0000'));
-        $this->assertSame(0, \App\Support\Operations\Decimal::compare((string) $wrongQuantityFixture->produced_quantity, '95.0000'));
+        $this->assertSame(0, Decimal::compare((string) $wrongQuantityFixture->planned_quantity, '90.0000'));
+        $this->assertSame(0, Decimal::compare((string) $wrongQuantityFixture->produced_quantity, '95.0000'));
 
         $service = app(WorkspaceIndustryWorkflowService::class);
         $job = $service->create($workspace, $branch, $owner, [
@@ -12242,7 +12241,7 @@ $rmaSupplierId = (int) DB::table('operations_parties')->insertGetId([
             ],
         ]);
 
-                if (\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
+        if (Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
             $recyclingUnitId = $this->createIndustryTraceabilityIdentity(
                 (int) $tenant->getKey(), (int) $workspace->getKey(), $productId,
                 $mainWarehouseId,
@@ -12257,73 +12256,72 @@ $rmaSupplierId = (int) DB::table('operations_parties')->insertGetId([
                 $recyclingUnitId, '90.0000', 'recycling-other-branch-lot-receipt', $owner,
             );
         } else {
-DB::table('operations_inventory_traceability_units')->insert([
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $mainWarehouseId,
-                'tracking_mode' => 'lot',
-                'lot_number' => 'RECYCLING-LOT-2026-001',
-                'serial_number' => null,
-                'expires_on' => null,
-                'received_quantity' => '5.0000',
-                'remaining_quantity' => '5.0000',
-                'origin_unit_id' => null,
-                'source_type' => 'industry-test',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $mainWarehouseId,
-                'tracking_mode' => 'lot',
-                'lot_number' => 'RECYCLING-LOT-2026-001',
-                'serial_number' => null,
-                'expires_on' => null,
-                'received_quantity' => '7.5000',
-                'remaining_quantity' => '7.5000',
-                'origin_unit_id' => null,
-                'source_type' => 'industry-test',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            [
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'product_id' => $productId,
-                'warehouse_id' => $otherWarehouseId,
-                'tracking_mode' => 'lot',
-                'lot_number' => 'RECYCLING-LOT-2026-001',
-                'serial_number' => null,
-                'expires_on' => null,
-                'received_quantity' => '90.0000',
-                'remaining_quantity' => '90.0000',
-                'origin_unit_id' => null,
-                'source_type' => 'industry-test',
-                'source_id' => null,
-                'source_item_id' => null,
-                'created_by' => $owner->getKey(),
-                'received_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
+            DB::table('operations_inventory_traceability_units')->insert([
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $mainWarehouseId,
+                    'tracking_mode' => 'lot',
+                    'lot_number' => 'RECYCLING-LOT-2026-001',
+                    'serial_number' => null,
+                    'expires_on' => null,
+                    'received_quantity' => '5.0000',
+                    'remaining_quantity' => '5.0000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'industry-test',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $mainWarehouseId,
+                    'tracking_mode' => 'lot',
+                    'lot_number' => 'RECYCLING-LOT-2026-001',
+                    'serial_number' => null,
+                    'expires_on' => null,
+                    'received_quantity' => '7.5000',
+                    'remaining_quantity' => '7.5000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'industry-test',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'product_id' => $productId,
+                    'warehouse_id' => $otherWarehouseId,
+                    'tracking_mode' => 'lot',
+                    'lot_number' => 'RECYCLING-LOT-2026-001',
+                    'serial_number' => null,
+                    'expires_on' => null,
+                    'received_quantity' => '90.0000',
+                    'remaining_quantity' => '90.0000',
+                    'origin_unit_id' => null,
+                    'source_type' => 'industry-test',
+                    'source_id' => null,
+                    'source_item_id' => null,
+                    'created_by' => $owner->getKey(),
+                    'received_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
 
-        
         }
 
-$supplierId = (int) DB::table('operations_parties')->insertGetId([
+        $supplierId = (int) DB::table('operations_parties')->insertGetId([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'code' => 'RECYCLING-SUPPLIER-001',
@@ -12398,7 +12396,7 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
         ], $ownerRow['linkedProduct']);
         $this->assertSame('RECYCLING-LOT-2026-001', $ownerRow['linkedInventoryLot']['lotNumber']);
         $this->assertTrue($ownerRow['linkedInventoryLot']['matched']);
-        $this->assertSame(\Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'kind') ? 1 : 2, $ownerRow['linkedInventoryLot']['traceUnitCount']);
+        $this->assertSame(Schema::hasColumn('operations_inventory_traceability_units', 'kind') ? 1 : 2, $ownerRow['linkedInventoryLot']['traceUnitCount']);
         $this->assertSame('12.5000', $ownerRow['linkedInventoryLot']['physicalRemaining']);
         $this->assertNull($ownerRow['linkedInventoryLot']['earliestExpiry']);
 
@@ -13632,7 +13630,6 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
         $this->assertArrayNotHasKey('wash_staff_reference', $exportFields);
     }
 
-
     private function createIndustryTraceabilityIdentity(
         int $tenantId,
         int $workspaceId,
@@ -13641,7 +13638,7 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
         string $kind,
         string $identifier,
         ?string $expiresOn,
-        \App\Models\User $actor,
+        User $actor,
     ): int {
         $now = now();
         $attributes = [
@@ -13663,7 +13660,7 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
             'identifier' => $identifier,
             'identifier_hash' => hash('sha256', $identifier),
             'lot_code' => $kind === 'lot' ? $identifier : null,
-            'expiry_ai' => $expiresOn === null ? null : \Carbon\CarbonImmutable::parse($expiresOn)->format('ymd'),
+            'expiry_ai' => $expiresOn === null ? null : CarbonImmutable::parse($expiresOn)->format('ymd'),
             'production_ai' => null,
             'packaging_ai' => null,
             'best_before_ai' => null,
@@ -13673,7 +13670,7 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
             'created_at' => $now,
             'updated_at' => $now,
         ];
-        $columns = \Illuminate\Support\Facades\Schema::getColumnListing('operations_inventory_traceability_units');
+        $columns = Schema::getColumnListing('operations_inventory_traceability_units');
         $attributes = array_intersect_key($attributes, array_flip($columns));
 
         return (int) DB::table('operations_inventory_traceability_units')->insertGetId($attributes);
@@ -13687,7 +13684,7 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
         int $traceabilityUnitId,
         string $quantity,
         string $idempotencyKey,
-        \App\Models\User $actor,
+        User $actor,
     ): void {
         $movementId = (int) DB::table('operations_inventory_movements')->insertGetId([
             'tenant_id' => $tenantId,
