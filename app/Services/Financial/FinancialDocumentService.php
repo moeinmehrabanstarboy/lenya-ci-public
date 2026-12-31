@@ -8239,6 +8239,7 @@ class FinancialDocumentService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $transaction->financial_account_id)
                 ->where('type', 'bank')
+                ->lockForUpdate()
                 ->first(['branch_id']);
 
             abort_unless($account, 404);
