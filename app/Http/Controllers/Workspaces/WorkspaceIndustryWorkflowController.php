@@ -593,7 +593,9 @@ final class WorkspaceIndustryWorkflowController extends Controller
         Branch $branch,
         WorkspaceIndustryWorkflowService $service,
     ): StreamedResponse {
+        fwrite(STDERR, "INDUSTRY_DIAG_EXPORT_SERVICE_BEFORE\n");
         $export = $service->reportExportData($workspace, $branch, $request->user());
+        fwrite(STDERR, "INDUSTRY_DIAG_EXPORT_SERVICE_AFTER\n");
 
         if ($export['count'] > 5000) {
             throw ValidationException::withMessages([
@@ -604,7 +606,9 @@ final class WorkspaceIndustryWorkflowController extends Controller
         $recordTypes = $export['recordTypes'];
         $detailFieldsByType = $export['detailFieldsByType'];
 
+        fwrite(STDERR, "INDUSTRY_DIAG_STREAM_RESPONSE_BEFORE\n");
         return response()->streamDownload(function () use ($export, $recordTypes, $detailFieldsByType): void {
+            fwrite(STDERR, "INDUSTRY_DIAG_STREAM_CALLBACK_START\n");
             $stream = fopen('php://output', 'wb');
             if ($stream === false) {
                 return;
@@ -632,6 +636,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
                 'آخرین تغییر',
             ]);
 
+            fwrite(STDERR, "INDUSTRY_DIAG_STREAM_ROWS_START\n");
             foreach ($export['rows'] as $item) {
                 $type = $recordTypes[$item->record_type] ?? [];
                 $status = $type['statuses'][$item->status] ?? $item->status;
@@ -664,6 +669,7 @@ final class WorkspaceIndustryWorkflowController extends Controller
             }
 
             fclose($stream);
+            fwrite(STDERR, "INDUSTRY_DIAG_STREAM_CALLBACK_END\n");
         }, 'industry-workflow-report.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Cache-Control' => 'private, no-store',
