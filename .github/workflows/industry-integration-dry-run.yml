@@ -284,7 +284,9 @@ jobs:
 
           function imports(source, file) {
             const header = source.slice(0, headerEnd(source, file));
-            return header.match(/^[ \t]*use\s+(?!function\b|const\b)[^;]+;/gm) || [];
+            const declarations = header.match(/^[ \\t]*use\\s+(?!function\\b|const\\b)[^;]+;/gm) || [];
+
+            return [...new Set(declarations.map((line) => line.trim()))];
           }
 
           function importAlias(line) {
