@@ -380,7 +380,7 @@ jobs:
           changed_files=()
           format_output_dir="$RUNNER_TEMP/lenya-liquid-glass-formatted"
           mkdir -p "$format_output_dir"
-          printf '%s\\n' "$(git rev-parse HEAD)" > "$format_output_dir/BASE_HEAD_SHA"
+          echo "$(git rev-parse HEAD)" > "$format_output_dir/BASE_HEAD_SHA"
 
           if [ -n "$changed_files_output" ]; then
             mapfile -t changed_files <<< "$changed_files_output"
