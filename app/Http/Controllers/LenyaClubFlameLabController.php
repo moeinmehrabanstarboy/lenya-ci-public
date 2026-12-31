@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AiConversation;
+use App\Models\User;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\LenyaClub\LenyaClubFlameLabQuota;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -72,11 +75,28 @@ final class LenyaClubFlameLabController extends Controller
 
         abort_unless($experience->isEnabled() && $experience->settingBool('flame_lab_enabled', true), 404);
 
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $conversation = $this->flameConversation($user);
+
         return Inertia::render('club/flame/index', [
             'dailySuggestion' => $ideas[$dayIndex],
             'prompts' => self::PROMPTS,
-            'quota' => $quota->snapshot($request->user()),
+            'quota' => $quota->snapshot($user),
+            'conversationId' => (string) $conversation->getKey(),
         ]);
+    }
+
+    public function quota(
+        Request $request,
+        LenyaClubExperienceService $experience,
+        LenyaClubFlameLabQuota $quota,
+    ): JsonResponse {
+        abort_unless($experience->isEnabled() && $experience->settingBool('flame_lab_enabled', true), 404);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return response()->json($quota->snapshot($user));
     }
 
     public function reserve(
@@ -93,5 +113,32 @@ final class LenyaClubFlameLabController extends Controller
         $result = $quota->reserve($request->user(), $data['request_key']);
 
         return response()->json($result, $result['allowed'] ? 200 : 429);
+    }
+
+    private function flameConversation(User $user): AiConversation
+    {
+        return DB::transaction(function () use ($user): AiConversation {
+            User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            $existing = AiConversation::query()
+                ->where('user_id', $user->getKey())
+                ->whereNull('tenant_id')
+                ->whereNull('workspace_id')
+                ->where('scope', 'private')
+                ->where('metadata->club_context', 'flame_lab')
+                ->latest('id')
+                ->first();
+
+            if ($existing) {
+                return $existing;
+            }
+
+            return AiConversation::query()->create([
+                'user_id' => $user->getKey(),
+                'scope' => 'private',
+                'title' => 'آزمایشگاه شعله',
+                'metadata' => ['club_context' => 'flame_lab'],
+            ]);
+        }, 3);
     }
 }

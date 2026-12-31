@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 final class LenyaClubGameAttempt extends Model
 {
@@ -20,6 +21,12 @@ final class LenyaClubGameAttempt extends Model
         'is_correct',
         'score',
         'xp_awarded',
+        'scenario_version_snapshot',
+        'ruleset_version_snapshot',
+        'scenario_snapshot',
+        'current_step_index',
+        'step_responses',
+        'step_feedback',
         'started_at',
         'completed_at',
     ];
@@ -30,9 +37,28 @@ final class LenyaClubGameAttempt extends Model
             'is_correct' => 'boolean',
             'score' => 'integer',
             'xp_awarded' => 'integer',
+            'scenario_version_snapshot' => 'integer',
+            'ruleset_version_snapshot' => 'integer',
+            'scenario_snapshot' => 'array',
+            'current_step_index' => 'integer',
+            'step_responses' => 'array',
+            'step_feedback' => 'array',
             'started_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        self::updating(static function (LenyaClubGameAttempt $attempt): void {
+            if ($attempt->isDirty([
+                'scenario_version_snapshot',
+                'ruleset_version_snapshot',
+                'scenario_snapshot',
+            ])) {
+                throw new LogicException('A game attempt scenario snapshot is immutable after creation.');
+            }
+        });
     }
 
     public function scenario(): BelongsTo

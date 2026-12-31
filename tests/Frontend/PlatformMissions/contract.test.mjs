@@ -133,6 +133,19 @@ void test('admin mission management remains behind the platform admin middleware
     assert.ok(controller.includes('mission.evidence_downloaded'));
 });
 
+void test('Start Club campaign explains that the route has no deadline but points keep platform expiry policy', () => {
+    const page = read('resources/js/pages/missions/index.tsx');
+    const config = read('config/platform_missions.php');
+
+    assert.ok(page.includes('این مسیر ضرب‌الاجل یا ورود روزانه اجباری ندارد'));
+    assert.ok(page.includes('تاریخ هر امتیاز در کیف امتیاز دیده می‌شود'));
+    assert.ok(
+        config.includes(
+            "'points_expire_days' => (int) env('PLATFORM_POINTS_EXPIRE_DAYS', 365)",
+        ),
+    );
+});
+
 void test('user portal exposes wallet, mission history, rewards and locale-aware dates', () => {
     const page = read('resources/js/pages/missions/index.tsx');
     const controller = read(
@@ -279,7 +292,6 @@ void test('admin campaign search state follows navigation and a one-time mission
     assert.ok(page.includes("per_user_limit: '1'"));
 });
 
-
 void test('mission submission cards do not create a second disclosure around their interactive form', () => {
     const card = read('resources/js/components/ui/card.tsx');
     const businessCard = read(
@@ -288,7 +300,11 @@ void test('mission submission cards do not create a second disclosure around the
     const page = read('resources/js/pages/missions/index.tsx');
 
     assert.ok(card.includes('disableAutoCollapse?: boolean'));
-    assert.ok(businessCard.includes('if (disableAutoCollapse || (!forceCollapsible && !hasNativeForm(children)))'));
+    assert.ok(
+        businessCard.includes(
+            'if (disableAutoCollapse || (!forceCollapsible && !hasNativeForm(children)))',
+        ),
+    );
     assert.match(page, /<Card\s+disableAutoCollapse/);
     assert.ok(page.includes('aria-controls={formId}'));
     assert.ok(page.includes('id={formId}'));

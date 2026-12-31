@@ -5,10 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\LenyaClubQrCode;
 use App\Models\User;
 use App\Services\LenyaClub\LenyaClubExperienceService;
+use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Renderer\Color\Rgb;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\Color\Rgb;
 use BaconQrCode\Renderer\RendererStyle\Fill;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
@@ -65,7 +66,7 @@ final class LenyaClubQrController extends Controller
         ]);
     }
 
-    public function store(Request $request, LenyaClubExperienceService $experience): RedirectResponse
+    public function store(Request $request, LenyaClubExperienceService $experience, PlatformMissionActivityRecorder $activities): RedirectResponse
     {
         abort_unless($experience->isEnabled() && $experience->settingBool('qr_enabled', true), 404);
 
@@ -95,6 +96,8 @@ final class LenyaClubQrController extends Controller
             'foreground_color' => strtoupper($data['foreground_color']),
             'background_color' => strtoupper($data['background_color']),
         ]);
+
+        $activities->record($request->user(), 'qr', (int) $code->getKey());
 
         return to_route('club.qr.index', ['selected' => $code->getKey()])
             ->with('success', 'کد QR ساخته و در فضای شخصی ذخیره شد.');
@@ -150,7 +153,7 @@ final class LenyaClubQrController extends Controller
         $background = $this->rgb($code->background_color);
         $fill = Fill::uniformColor($background, $foreground);
         $style = new RendererStyle((int) $code->image_size, 4, null, null, $fill);
-        $renderer = new ImageRenderer($style, new SvgImageBackEnd());
+        $renderer = new ImageRenderer($style, new SvgImageBackEnd);
         $writer = new Writer($renderer);
 
         return $writer->writeString(

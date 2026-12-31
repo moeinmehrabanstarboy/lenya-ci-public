@@ -49,11 +49,20 @@ class LenyaClubBadgeAdminTest extends TestCase
             'actor_user_id' => $admin->getKey(),
             'event_key' => 'club.badge.created',
         ]);
+        $this->assertDatabaseHas('platform_mission_audit_events', [
+            'actor_user_id' => $admin->getKey(),
+            'event_key' => 'club.badge.updated',
+            'subject_id' => $badge->getKey(),
+        ]);
     }
 
     public function test_regular_user_cannot_manage_badges_and_invalid_criteria_are_rejected(): void
     {
         $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/admin/growth/club')
+            ->assertForbidden();
 
         $this->actingAs($user)
             ->post('/admin/growth/club/badges', [
@@ -79,5 +88,30 @@ class LenyaClubBadgeAdminTest extends TestCase
             ->assertSessionHasErrors('criteria');
 
         $this->assertDatabaseMissing('lenya_club_badges', ['badge_key' => 'invalid-criteria']);
+    }
+
+    public function test_disabled_platform_admin_cannot_open_or_change_club_management(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+        $admin->forceFill(['disabled_at' => now()])->save();
+
+        $this->actingAs($admin)
+            ->get('/admin/growth/club')
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/club/badges', [
+                'key' => 'disabled-admin-badge',
+                'title' => 'نشان غیرمجاز',
+                'description' => 'این حساب غیرفعال نباید امکان ساخت نشان داشته باشد.',
+                'icon' => 'award',
+                'criteria' => '{"min_xp":10}',
+            ])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertDatabaseMissing('lenya_club_badges', ['badge_key' => 'disabled-admin-badge']);
     }
 }

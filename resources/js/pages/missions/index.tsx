@@ -29,6 +29,11 @@ type Mission = {
     description: string | null;
     requirements: {
         instructions?: string | null;
+        campaign?: string | null;
+        optional?: boolean;
+        campaign_sort_order?: number;
+        campaign_goal_points?: number;
+        campaign_max_points?: number;
         evidence_title?: string | null;
         evidence_hint?: string | null;
         evidence_types?: string[];
@@ -69,6 +74,9 @@ type Redemption = {
     status: string;
     starts_at: string | null;
     ends_at: string | null;
+    grant_status: string | null;
+    activated_at: string | null;
+    can_activate: boolean;
 };
 type MissionHistory = {
     id: number;
@@ -175,6 +183,11 @@ function MissionCard({ mission }: { mission: Mission }) {
                                 {mission.description ||
                                     'جزئیات این مأموریت توسط مدیر اعلام می‌شود.'}
                             </p>
+                            {mission.requirements?.optional && (
+                                <span className="mt-2 inline-flex rounded-full border px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                                    اختیاری
+                                </span>
+                            )}
                             {mission.requirements?.instructions && (
                                 <div className="mt-3 rounded-xl bg-muted/50 p-3">
                                     <p className="mb-2 text-xs font-bold text-foreground">
@@ -639,12 +652,72 @@ function RewardCard({ reward, balance }: { reward: Reward; balance: number }) {
                 </div>
                 {confirm && (
                     <p className="mt-3 text-xs text-muted-foreground">
-                        با تأیید، امتیاز لازم از موجودی شما کسر و دسترسی پاداش
-                        فعال می‌شود.
+                        با تأیید، امتیاز از موجودی شما کسر می‌شود. دسترسی ممکن
+                        است اکنون فعال، برای پایان دوره فعلی زمان‌بندی یا به‌صورت
+                        اعتبار ذخیره شود.
                     </p>
                 )}
             </CardContent>
         </Card>
+    );
+}
+
+function RedemptionRow({ item }: { item: Redemption }) {
+    const activation = useForm({});
+    const statusLabel =
+        item.status === 'active'
+            ? 'فعال'
+            : item.status === 'scheduled'
+              ? 'زمان‌بندی‌شده'
+              : item.status === 'voucher'
+                ? 'اعتبار ذخیره‌شده'
+                : item.status === 'expired'
+                  ? 'منقضی'
+                  : item.status;
+
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3 last:border-0">
+            <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">
+                    {item.title || 'پاداش Lenya'}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                    {item.status === 'voucher'
+                        ? 'این اعتبار محفوظ است و هنوز روی پلن شخصی اعمال نشده است.'
+                        : item.status === 'scheduled'
+                          ? 'شروع پس از پایان دوره فعلی پلن شخصی'
+                          : item.activated_at
+                            ? 'فعال‌شده در ' + date(item.activated_at)
+                            : item.starts_at
+                              ? date(item.starts_at) +
+                                ' تا ' +
+                                date(item.ends_at)
+                              : '—'}
+                </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+                <span className="rounded-full bg-muted px-3 py-1 text-xs">
+                    {statusLabel}
+                </span>
+                {item.can_activate && (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={activation.processing}
+                        onClick={() =>
+                            activation.post(
+                                '/rewards/redemptions/' + item.id + '/activate',
+                                {
+                                    preserveScroll: true,
+                                },
+                            )
+                        }
+                    >
+                        {activation.processing ? 'در حال فعال‌سازی' : 'فعال‌سازی'}
+                    </Button>
+                )}
+            </div>
+        </div>
     );
 }
 
@@ -656,6 +729,21 @@ export default function MissionsIndex({
     redemptions,
     missionHistory,
 }: Props) {
+    const campaignMissions = missions.filter(
+        (mission) => mission.requirements?.campaign === 'start-30d-route-v1',
+    );
+    const campaignEarned = campaignMissions
+        .filter((mission) => mission.status === 'completed')
+        .reduce((total, mission) => total + mission.points_reward, 0);
+    const campaignGoal =
+        campaignMissions[0]?.requirements?.campaign_goal_points || 1000;
+    const campaignMaximum =
+        campaignMissions[0]?.requirements?.campaign_max_points || 1300;
+    const campaignProgress = Math.min(
+        100,
+        Math.round((campaignEarned / campaignGoal) * 100),
+    );
+
     return (
         <>
             <Head title="مأموریت‌ها و پاداش‌ها" />
@@ -695,6 +783,75 @@ export default function MissionsIndex({
                         </div>
                     </div>
                 </PageContextHeader>
+                {campaignMissions.length > 0 && (
+                    <section
+                        aria-labelledby="start-30d-campaign-title"
+                        className="overflow-hidden rounded-[2rem] border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7"
+                    >
+                        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                            <div className="max-w-2xl">
+                                <p className="text-xs font-bold text-primary">
+                                    مسیر ویژه Lenya Club
+                                </p>
+                                <h2
+                                    id="start-30d-campaign-title"
+                                    className="mt-2 text-xl font-black sm:text-2xl"
+                                >
+                                    دریافت ۳۰ روز پلن Start
+                                </h2>
+                                <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                                    با تکمیل مأموریت‌های واقعی به ۱۰۰۰ امتیاز
+                                    برس. این مسیر ضرب‌الاجل یا ورود روزانه اجباری
+                                    ندارد؛ امتیازهای کسب‌شده طبق سیاست عمومی
+                                    انقضای امتیاز اعتبار دارند و تاریخ هر امتیاز
+                                    در کیف امتیاز دیده می‌شود.
+                                </p>
+                            </div>
+                            <div className="shrink-0 rounded-2xl border bg-background/75 px-5 py-4 text-right">
+                                <p className="text-xs text-muted-foreground">
+                                    امتیاز مسیر
+                                </p>
+                                <p className="mt-1 text-2xl font-black tabular-nums">
+                                    {number(campaignEarned)}
+                                    <span className="mx-1 text-sm font-semibold text-muted-foreground">
+                                        / {number(campaignGoal)}
+                                    </span>
+                                </p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    حداکثر قابل کسب: {number(campaignMaximum)}
+                                </p>
+                            </div>
+                        </div>
+                        <div
+                            className="mt-5 h-3 overflow-hidden rounded-full bg-muted"
+                            role="progressbar"
+                            aria-label="پیشرفت مسیر ۳۰ روز پلن Start"
+                            aria-valuemin={0}
+                            aria-valuemax={campaignGoal}
+                            aria-valuenow={Math.min(
+                                campaignEarned,
+                                campaignGoal,
+                            )}
+                        >
+                            <div
+                                className="h-full rounded-full bg-primary transition-[width] duration-700 motion-reduce:transition-none"
+                                style={{ width: campaignProgress + '%' }}
+                            />
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                            <span>
+                                {number(
+                                    Math.max(0, campaignGoal - campaignEarned),
+                                )}{' '}
+                                امتیاز تا هدف اصلی
+                            </span>
+                            <span>
+                                مأموریت‌های اختیاری را می‌توانی در صورت نداشتن
+                                دسترسی رد کنی.
+                            </span>
+                        </div>
+                    </section>
+                )}
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {[
                         {
@@ -917,29 +1074,7 @@ export default function MissionsIndex({
                         <CardContent className="space-y-3">
                             {redemptions.length ? (
                                 redemptions.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="flex items-center justify-between gap-3 border-b pb-3 last:border-0"
-                                    >
-                                        <div>
-                                            <p className="text-sm font-semibold">
-                                                {item.title || 'پاداش Lenya'}
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {item.starts_at
-                                                    ? date(item.starts_at)
-                                                    : '—'}{' '}
-                                                تا {date(item.ends_at)}
-                                            </p>
-                                        </div>
-                                        <span className="rounded-full bg-muted px-3 py-1 text-xs">
-                                            {item.status === 'active'
-                                                ? 'فعال'
-                                                : item.status === 'expired'
-                                                  ? 'منقضی'
-                                                  : item.status}
-                                        </span>
-                                    </div>
+                                    <RedemptionRow key={item.id} item={item} />
                                 ))
                             ) : (
                                 <p className="text-sm text-muted-foreground">

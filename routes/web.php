@@ -8,6 +8,7 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LenyaClubController;
 use App\Http\Controllers\LenyaClubFlameLabController;
 use App\Http\Controllers\LenyaClubGamesController;
+use App\Http\Controllers\LenyaClubLearningGuideController;
 use App\Http\Controllers\LenyaClubPosterController;
 use App\Http\Controllers\LenyaClubQrController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
@@ -90,7 +91,14 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->name('workspaces.index');
 
     Route::get('/club', LenyaClubController::class)->middleware('throttle:60,1')->name('club.index');
+    Route::get('/club/guide', [LenyaClubLearningGuideController::class, 'index'])
+        ->middleware('throttle:60,1')
+        ->name('club.guide.index');
+    Route::post('/club/guide/complete', [LenyaClubLearningGuideController::class, 'complete'])
+        ->middleware('throttle:5,1')
+        ->name('club.guide.complete');
     Route::get('/club/flame', LenyaClubFlameLabController::class)->middleware('throttle:30,1')->name('club.flame.index');
+    Route::get('/club/flame/quota', [LenyaClubFlameLabController::class, 'quota'])->middleware('throttle:60,1')->name('club.flame.quota');
     Route::post('/club/flame/reserve', [LenyaClubFlameLabController::class, 'reserve'])->middleware('throttle:30,1')->name('club.flame.reserve');
     Route::get('/club/qr', [LenyaClubQrController::class, 'index'])->middleware('throttle:60,1')->name('club.qr.index');
     Route::post('/club/qr', [LenyaClubQrController::class, 'store'])->middleware('throttle:10,1')->name('club.qr.store');
@@ -124,6 +132,9 @@ Route::middleware($dashboardMiddleware)->group(function () {
     Route::patch('/announcements/{announcement}/read', [AnnouncementInboxController::class, 'markRead'])->whereNumber('announcement')->middleware('throttle:60,1')->name('announcements.read');
     Route::patch('/announcements/read-all', [AnnouncementInboxController::class, 'markAllRead'])->middleware('throttle:10,1')->name('announcements.read-all');
 
+    Route::get('/club/missions', [PlatformMissionsController::class, 'index'])
+        ->middleware('throttle:60,1')
+        ->name('club.missions.index');
     Route::get('/missions', [PlatformMissionsController::class, 'index'])->name('missions.index');
     Route::post('/missions/{mission}/submissions', [PlatformMissionsController::class, 'submit'])
         ->whereNumber('mission')
@@ -133,6 +144,10 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->whereNumber('reward')
         ->middleware('throttle:5,1')
         ->name('rewards.redemptions.store');
+    Route::post('/rewards/redemptions/{redemption}/activate', [PlatformMissionsController::class, 'activate'])
+        ->whereNumber('redemption')
+        ->middleware('throttle:5,1')
+        ->name('rewards.redemptions.activate');
     Route::middleware('entitlement.personal-finance')->group(function () {
         Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
         Route::get('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'index'])->name('personal-finance.accounts.index');

@@ -131,11 +131,18 @@ export default function LenyaClub({
 
                                         <div className="mt-5 flex flex-wrap gap-3">
                                             <Link
-                                                href="/missions"
+                                                href="/club/missions"
                                                 className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             >
                                                 مشاهده مأموریت‌ها{' '}
                                                 <ArrowLeft className="size-4" />
+                                            </Link>
+                                            <Link
+                                                href="/club/guide"
+                                                className="inline-flex h-11 items-center gap-2 rounded-xl border bg-background/80 px-4 text-sm font-semibold transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            >
+                                                راهنمای تعاملی
+                                                <Sparkles className="size-4" />
                                             </Link>
                                             <Link
                                                 href="/settings/avatar"

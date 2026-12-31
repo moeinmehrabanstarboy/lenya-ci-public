@@ -3,6 +3,7 @@
 namespace App\Services\UserActivity;
 
 use App\Models\User;
+use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -70,6 +71,8 @@ final class RecordUserActivityEvent
             'created_at' => $instant,
             'updated_at' => $instant,
         ]);
+
+        app(PlatformMissionActivityRecorder::class)->recordModuleActivity($actor, $sourceAuditEventId);
     }
 
     private function resolveTimezone(?string $timezone): string

@@ -1,43 +1,51 @@
 # Lenya Club — Local Acceptance Checklist
 
-This checklist is for Windows/WAMP acceptance of the incrementally integrated Lenya Club changes on development. The Club code was ported without merging the stale feature branch; main remains untouched.
+This checklist is for Windows/WAMP acceptance of Lenya Club on its isolated feature branch. It is not an instruction to merge or port the branch into `development`. Keep the existing local checkout and database intact.
 
 ## Candidate references
 
-- Branch: development
-- Integrated source: selected incremental changes from feature/lenya-club-personal-experience (not a branch merge)
-- Check the latest `development` SHA and `docs/checkpoints/LENYA_CLUB.md` before testing.
-- Keep the existing local development checkout and database intact.
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`
+- Branch: `feature/lenya-club-complete-experience`
+- Application/test candidate SHA: `82945b4e743d39d47e53200028b0acddc40468a1` (quota snapshot expectation corrected; exact-head CI still pending). (later docs-only commits may follow)
+- Read-only base observed during this checkpoint: `development` at `2cb51fa33a9f9b8ce92dd30d1e6b4c7e2cbffe6b`..
+- Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Feature comparison at this checkpoint: 77 ahead / 216 behind `development`; the refs are diverged. Do not synchronize by merge/rebase during local acceptance.
+- Confirm the current remote feature branch and `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md` before testing; newer commits may supersede the application/test SHA.
+- Do not merge, rebase, cherry-pick, or switch to `development` as part of this acceptance run.
 
 ## 1. Safe checkout
 
 In PowerShell:
 
 ```powershell
-cd C:wamp64wwwlenya
+cd C:\wamp64\www\lenya
 git status --short --branch
 git fetch origin
+git branch --show-current
 ```
 
-
-Do not switch branches while the working tree has uncommitted changes. Preserve or commit those changes separately first. If the branch does not exist locally:
+Do not switch branches while the working tree has uncommitted changes. Preserve or commit those changes separately first. If the feature branch does not exist locally:
 
 ```powershell
-git switch development
+git switch --track origin/feature/lenya-club-complete-experience
 ```
 
-
-If it already exists and is clean:
+If it already exists locally and is clean:
 
 ```powershell
-git switch development
-git pull --ff-only origin development
-git status --short --branch
+git switch feature/lenya-club-complete-experience
+git pull --ff-only origin feature/lenya-club-complete-experience
+```
+
+Confirm the branch and exact current remote SHA before testing:
+
+```powershell
+git branch --show-current
 git rev-parse HEAD
+git status --short --branch
 ```
 
-
-Confirm the resulting SHA against the latest development branch and checkpoint. Do not use reset --hard, force-pull, rebase or merge.
+The active branch must remain `feature/lenya-club-complete-experience`. Do not run reset --hard, force-pull, rebase or merge. Do not modify `development` or `main`.
 
 ## 2. Database and environment protection
 
@@ -105,3 +113,10 @@ Record:
 - Any defects with reproduction steps and screenshots that do not expose personal data.
 
 A local pass is owner-side acceptance only. Release readiness additionally requires exact-head SQLite/quality, MySQL 8.4, migration rollback/reapply and security workflows to pass. Browser/WAMP acceptance remains a separate requirement. Do not modify main.
+
+
+## Candidate update — 2026-12-31
+- Exact application/test candidate: `82945b4e743d39d47e53200028b0acddc40468a1`.
+- Exact-head dependency security audit: success (`52989540428`).
+- Exact-head SQLite/quality (`52989540589`) and MySQL 8.4 (`52989540423`) were still running when this note was updated; no pass is claimed.
+- Before local checks, verify the current feature branch and checkpoint again. Do not switch branches with a dirty worktree, reset the database, or use destructive migration commands.

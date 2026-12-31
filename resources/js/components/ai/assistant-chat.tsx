@@ -66,6 +66,9 @@ export default function AssistantChat({
     promptRequest = null,
     onPromptRequestComplete,
     onBeforeSend,
+    onAfterSend,
+    initialConversationId = null,
+    lockConversation = false,
 }: {
     variant?: 'page' | 'panel';
     hideHeader?: boolean;
@@ -73,6 +76,9 @@ export default function AssistantChat({
     promptRequest?: { id: string; content: string } | null;
     onPromptRequestComplete?: (id: string) => void;
     onBeforeSend?: () => Promise<boolean>;
+    onAfterSend?: () => void | Promise<void>;
+    initialConversationId?: string | null;
+    lockConversation?: boolean;
     experienceMode?: AiExperienceMode;
     navigationSection?:
         | 'assistant'
@@ -95,6 +101,7 @@ export default function AssistantChat({
         : (tenancy?.currentWorkspace ?? null);
     const handledPromptRequestRef = useRef<string | null>(null);
     const handledInitialConversationRef = useRef<string | null>(null);
+    const handledFixedConversationRef = useRef<string | null>(null);
 
     useEffect(() => {
         if (
@@ -129,13 +136,56 @@ export default function AssistantChat({
 
     const handleSend = useCallback(
         async (content: string): Promise<boolean> => {
-            if (onBeforeSend && !(await onBeforeSend())) {
+            if (
+                (initialConversationId &&
+                    chat.activeConversationId !== initialConversationId) ||
+                (onBeforeSend && !(await onBeforeSend()))
+            ) {
                 return false;
             }
 
-            return chat.sendMessage(content);
+            const sent = await chat.sendMessage(content);
+            await onAfterSend?.();
+
+            return sent;
         },
-        [chat.sendMessage, onBeforeSend],
+        [
+            chat.activeConversationId,
+            chat.sendMessage,
+            initialConversationId,
+            onAfterSend,
+            onBeforeSend,
+        ],
+    );
+
+    const handleVoiceSend = useCallback(
+        async (
+            content: string,
+            onDelta?: (delta: string) => void,
+            onComplete?: (serverMessageId: string) => void,
+        ): Promise<string | null> => {
+            if (
+                initialConversationId &&
+                chat.activeConversationId !== initialConversationId
+            ) {
+                return null;
+            }
+
+            const answer = await chat.sendVoiceMessage(
+                content,
+                onDelta,
+                onComplete,
+            );
+            await onAfterSend?.();
+
+            return answer;
+        },
+        [
+            chat.activeConversationId,
+            chat.sendVoiceMessage,
+            initialConversationId,
+            onAfterSend,
+        ],
     );
     const scrollRef = useRef<HTMLDivElement>(null);
     const scrollContentRef = useRef<HTMLDivElement>(null);
@@ -208,7 +258,30 @@ export default function AssistantChat({
     }, [chat.newConversation, chat.scope, chat.setScope, lockPrivateScope]);
 
     useEffect(() => {
-        if (!promptRequest || (lockPrivateScope && chat.scope !== 'private')) {
+        if (
+            !initialConversationId ||
+            handledFixedConversationRef.current === initialConversationId
+        ) {
+            return;
+        }
+
+        handledFixedConversationRef.current = initialConversationId;
+        void chat.selectConversation(initialConversationId);
+    }, [chat.selectConversation, initialConversationId]);
+
+    useEffect(() => {
+        if (lockConversation) {
+            setHistoryOpen(false);
+        }
+    }, [lockConversation]);
+
+    useEffect(() => {
+        if (
+            !promptRequest ||
+            (lockPrivateScope && chat.scope !== 'private') ||
+            (initialConversationId &&
+                chat.activeConversationId !== initialConversationId)
+        ) {
             return;
         }
 
@@ -221,8 +294,10 @@ export default function AssistantChat({
             onPromptRequestComplete?.(promptRequest.id);
         });
     }, [
+        chat.activeConversationId,
         chat.scope,
         handleSend,
+        initialConversationId,
         lockPrivateScope,
         onPromptRequestComplete,
         promptRequest?.content,
@@ -761,32 +836,39 @@ export default function AssistantChat({
                                     className="size-4"
                                 />
                             </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setHistoryOpen((open) => !open);
-                                    setFormsOpen(false);
-                                    setContextOpen(false);
-                                }}
-                                aria-expanded={historyOpen}
-                                aria-label="نمایش گفتگوهای قبلی"
-                                title="گفتگوهای قبلی"
-                                className={`flex size-9 items-center justify-center rounded-lg border hover:bg-muted ${variant === 'page' ? 'xl:hidden' : ''}`}
-                            >
-                                <History
-                                    aria-hidden="true"
-                                    className="size-4"
-                                />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={chat.newConversation}
-                                className="inline-flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
-                                aria-label="گفتگوی جدید"
-                                title="گفتگوی جدید"
-                            >
-                                <Plus aria-hidden="true" className="size-4" />
-                            </button>
+                            {!lockConversation ? (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setHistoryOpen((open) => !open);
+                                        setFormsOpen(false);
+                                        setContextOpen(false);
+                                    }}
+                                    aria-expanded={historyOpen}
+                                    aria-label="نمایش گفتگوهای قبلی"
+                                    title="گفتگوهای قبلی"
+                                    className={`flex size-9 items-center justify-center rounded-lg border hover:bg-muted ${variant === 'page' ? 'xl:hidden' : ''}`}
+                                >
+                                    <History
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                </button>
+                            ) : null}
+                            {!lockConversation ? (
+                                <button
+                                    type="button"
+                                    onClick={chat.newConversation}
+                                    className="inline-flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
+                                    aria-label="گفتگوی جدید"
+                                    title="گفتگوی جدید"
+                                >
+                                    <Plus
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                </button>
+                            ) : null}
                         </div>
                     </header>
                 ) : null}
@@ -849,20 +931,25 @@ export default function AssistantChat({
                                 </option>
                             </select>
                         )}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setHistoryOpen((open) => !open);
-                                setFormsOpen(false);
-                                setContextOpen(false);
-                            }}
-                            aria-expanded={historyOpen}
-                            aria-label="نمایش گفتگوهای قبلی"
-                            title="گفتگوهای قبلی"
-                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
-                        >
-                            <History aria-hidden="true" className="size-4" />
-                        </button>
+                        {!lockConversation ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setHistoryOpen((open) => !open);
+                                    setFormsOpen(false);
+                                    setContextOpen(false);
+                                }}
+                                aria-expanded={historyOpen}
+                                aria-label="نمایش گفتگوهای قبلی"
+                                title="گفتگوهای قبلی"
+                                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
+                            >
+                                <History
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            </button>
+                        ) : null}
                         <button
                             type="button"
                             onClick={() => {
@@ -880,15 +967,17 @@ export default function AssistantChat({
                         >
                             <FilePlus2 aria-hidden="true" className="size-4" />
                         </button>
-                        <button
-                            type="button"
-                            onClick={chat.newConversation}
-                            aria-label="گفتگوی جدید"
-                            title="گفتگوی جدید"
-                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
-                        >
-                            <Plus aria-hidden="true" className="size-4" />
-                        </button>
+                        {!lockConversation ? (
+                            <button
+                                type="button"
+                                onClick={chat.newConversation}
+                                aria-label="گفتگوی جدید"
+                                title="گفتگوی جدید"
+                                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
+                            >
+                                <Plus aria-hidden="true" className="size-4" />
+                            </button>
+                        ) : null}
                     </div>
                 ) : null}
 
@@ -1369,9 +1458,16 @@ export default function AssistantChat({
 
                         <AssistantComposer
                             sending={chat.sending}
-                            disabled={chat.loading}
+                            disabled={
+                                chat.loading ||
+                                Boolean(
+                                    initialConversationId &&
+                                    chat.activeConversationId !==
+                                        initialConversationId,
+                                )
+                            }
                             onSubmit={handleSend}
-                            onVoiceSubmit={chat.sendVoiceMessage}
+                            onVoiceSubmit={handleVoiceSend}
                             onBeforeVoiceSubmit={onBeforeSend}
                             onVoiceAudioReady={saveVoiceReplyAudio}
                             onAudioLevel={onAudioLevel}

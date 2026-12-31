@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\LenyaClubPoster;
 use App\Models\LenyaClubPosterTemplate;
 use App\Models\User;
-use App\Services\LenyaClub\LenyaClubPosterRenderer;
 use App\Services\LenyaClub\LenyaClubExperienceService;
+use App\Services\LenyaClub\LenyaClubPosterRenderer;
+use App\Services\PlatformMissions\PlatformMissionActivityRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -73,7 +75,7 @@ final class LenyaClubPosterController extends Controller
         ]);
     }
 
-    public function store(Request $request, LenyaClubExperienceService $experience): RedirectResponse
+    public function store(Request $request, LenyaClubExperienceService $experience, PlatformMissionActivityRecorder $activities): RedirectResponse
     {
         abort_unless($experience->isEnabled() && $experience->settingBool('poster_enabled', true), 404);
 
@@ -107,7 +109,7 @@ final class LenyaClubPosterController extends Controller
         ];
 
         if ($this->contrastRatio($data['foreground_color'], $data['background_color']) < 4.5) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'foreground_color' => 'برای خوانایی متن، کنتراست رنگ متن و زمینه باید حداقل ۴٫۵ باشد.',
             ]);
         }
@@ -119,6 +121,8 @@ final class LenyaClubPosterController extends Controller
             'canvas_size' => $data['canvas_size'],
             'design_data' => $design,
         ]);
+
+        $activities->record($request->user(), 'poster', (int) $poster->getKey());
 
         return to_route('club.poster.index', ['selected' => $poster->getKey()])
             ->with('success', 'طرح پوستر ذخیره شد.');

@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\UserMissionProgress;
-use App\Support\Backgrounds\DashboardBackgroundConfiguration;
 use App\Models\Workspace;
+use App\Support\Backgrounds\DashboardBackgroundConfiguration;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;

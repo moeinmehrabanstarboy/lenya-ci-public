@@ -4,6 +4,7 @@ namespace App\Services\LenyaClub;
 
 use App\Models\LenyaClubFlameUsage;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 final class LenyaClubFlameLabQuota
@@ -32,6 +33,10 @@ final class LenyaClubFlameLabQuota
     {
         return DB::transaction(function () use ($user, $requestKey): array {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot reserve Lenya Club Flame usage.');
+            }
 
             $existing = LenyaClubFlameUsage::query()
                 ->where('user_id', $lockedUser->getKey())

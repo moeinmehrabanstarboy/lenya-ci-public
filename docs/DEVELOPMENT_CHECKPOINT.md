@@ -14128,3 +14128,174 @@ NaN
 - Local WAMP visual inspection is not available from this remote GitHub session. Owner-side verification is still required for full viewport, page scrolling, light/dark and mobile layout.
 - Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`; it remains untouched. No merge, PR merge, rebase, or release was performed.
 - Next: collect the exact-head SQLite/frontend/build, MySQL 8.4 and UX131 results; fix only regressions attributable to this background change, then verify in local WAMP.
+
+## Lenya Club complete experience — feature branch start (2026-12-30)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`, created from `origin/development` at `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- Main was observed read-only at `0339f608ea3055254128e7008210a1311838a14d`; it was not modified.
+- Club implementation checkpoint: `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md`.
+- The prior Club baseline is already integrated in development. Do not recreate its XP ledger, levels, badge catalog, game endpoints, Flame Lab, QR/poster tools, Platform Missions, Points Ledger, reward redemption, or admin surfaces.
+- The dedicated checkpoint records the current audit, confirmed gaps, exact branch/commit state, test evidence, and the next implementation task.
+- This branch is isolated; no PR has been created and no branch has been merged.
+
+
+## Lenya Club complete experience — reward lifecycle update (2026-12-30)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; application head before this checkpoint: `f533b292821c6465e13d8a311258d09dfaf422a8`; base remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- No writes to `main` or `development`; main observed at `0339f608ea3055254128e7008210a1311838a14d`.
+- Implemented Personal Tenant-only reward lifecycle with active/scheduled/voucher statuses, immutable duration/entitlement/quota snapshots, explicit voucher activation, due-grant scheduler and expiry based on effective dates.
+- Added activation endpoint/UI, additive migration `2026_12_30_160000_extend_subscription_reward_grant_lifecycle.php`, and focused regression tests.
+- Commits: `9d289f1577dada85885c51ddc96a129ad3f113a1`, `f533b292821c6465e13d8a311258d09dfaf422a8`.
+- Current CI for `f533b292...`: tests run `52868532669` pending (no result); security audit `52868532717` in progress (no result). Local tests/build/migrations not run because no local checkout/runtime is mounted.
+- Full details and remaining milestones: `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md`.
+
+
+## Lenya Club complete experience — campaign and verified guide checkpoint (2026-12-31)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; application HEAD before checkpoint commit: `e12e0090188258090fb25447c273a6fc5908bc4e`; based on `origin/development` `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- Branch comparison: 12 commits ahead, 0 behind. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no changes to `main` or `development`.
+- Added Personal Tenant-only Start grant lifecycle, scheduled/voucher activation, immutable snapshots, expiry, and explicit user voucher activation.
+- Added `start-30d-route-v1` campaign with 12 missions (1300 maximum Platform Mission Points, 1000 redemption goal), server-verified QR/Poster/game/feedback/business-profile/module/day events, interactive guide, Club campaign progress UI and verified email/profile legacy backfill.
+- Added docs `docs/product/lenya-club-complete-experience.md` and detailed checkpoint `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md`.
+- Last implementation commits include `5da5a36daac4e2ef0a272d73bcd304a1ab683779`, `a0d6a5d53caf0f69c620dd63b697cd908e433647`, `e6976b51ed9433f548231428c7a95783112b94f2`, and `e12e0090188258090fb25447c273a6fc5908bc4e`.
+- Exact-head CI at `e12e0090...`: tests run `52870237246` pending; MySQL run `52870237247` in progress; dependency audit `52870237226` in progress. No local test/build/migration was run.
+- Next: poll actual CI conclusions, then implement versioned/resumable multi-step game attempts. Do not merge or publish.
+
+
+## Lenya Club — Stage 5 multi-step educational game engine checkpoint (2026-12-31)
+
+- Work remains isolated on `feature/lenya-club-complete-experience`; latest feature HEAD: `684ffecbca020dfe4fe4c28cea3be12f19950c74`.
+- Feature branch comparison at checkpoint: 28 commits ahead, 34 commits behind `development`.
+- `development` SHA: `54cf249b9dc224f629bd1161842a4693dd1ee416`; `main` SHA: `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was modified by this work.
+- Stage 5 delivered on the feature branch: scenario/ruleset version snapshots; migrated legacy one-step attempts; resumable multi-step progress; server-side step index validation; idempotent duplicate-answer replay; rejection of stale step answers; final-step-only XP; admin validation/version bump; user progress/retry UI.
+- Added four multi-step scenarios in finance/inventory: cash reserve, settlement reconciliation, inbound-stock reorder and perishable excess stock. All are educational simulations; no real transaction occurs.
+- Added backend and frontend contract coverage. Admin scenario count contract changed from 6 to 10.
+- CI exact HEAD `684ffecbca020dfe4fe4c28cea3be12f19950c74`: tests run `52872503072` pending; MySQL run `52872504114` pending; security audit run `52872504559` queued. No local tests or build were run.
+- Check detailed recovery record in `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md`.
+- Next: poll exact-head CI, fix actual failures, then continue Club acceptance. No merge/rebase/PR authorized.
+
+
+## Lenya Club — campaign admin reporting checkpoint (2026-12-31)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; latest HEAD: `ff685215daeb767616fc7c63f1cf47ed76ab9e9f`.
+- Comparison: 34 commits ahead and 34 behind `development`; no merge, rebase, PR or cherry-pick was performed.
+- `development` remains `54cf249b9dc224f629bd1161842a4693dd1ee416`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Added aggregate Start campaign reporting to the Club admin page: distinct participants, participants with at least one completed mission, completed points, per-mission participation/completion/submission, redemptions and grant lifecycle states (active/scheduled/voucher/other).
+- Reporting excludes identifying user data. Backend/feature and frontend-contract assertions were added.
+- Exact-head CI: tests run `52934282595` pending; MySQL run `52934282610` pending; security audit run `52934282560` queued. Prior security audit passed only for preceding head `bb889c23...`.
+- No local PHP/Node test or build command has been run. See `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md` for detailed history and stage notes.
+- Next: poll exact-head CI, address confirmed failures, continue remaining Club integrations and accessibility checks. Keep this branch separate; no merge is authorized.
+
+## Lenya Club complete experience — dedicated feature branch checkpoint (2026-12-31)
+
+- This entry is recorded on `feature/lenya-club-complete-experience` only. It does not represent a write or commit to `development`.
+- Application implementation commit: `6ca008cbdcb773788abe63e0c6fb1409f6512ebb`.
+- Active work remains on the dedicated Club branch; it is 38 commits ahead and 34 behind the read-only `origin/development` snapshot `54cf249b9dc224f629bd1161842a4693dd1ee416`.
+- Read-only `main` snapshot: `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was changed.
+- Current delivered work on the feature includes the verified Start campaign and Personal Tenant-only reward lifecycle, server-checked guide and legacy-account backfill, resumable/versioned multi-step financial and inventory simulations, tool activity recording, aggregate Club admin reporting, and the latest ledger-backed campaign-points report correction.
+- The most recent admin change sources awarded campaign points from the append-only Platform Mission Points ledger and removes N+1 counts for game attempts and poster templates. Club XP, Platform Mission Points and Workspace Loyalty remain separate.
+- New code regression coverage is committed in `tests/Feature/LenyaClub/LenyaClubGameAdminTest.php` and `tests/Frontend/LenyaClub/game-engine-contract.test.mjs`; exact-head CI has not yet returned for implementation commit `6ca008c...`. Local PHP/Node/TypeScript/build checks were not available in this connector session.
+- Keep `main` and `development` read-only. No PR, merge, rebase, cherry-pick, or public release is authorized.
+- Next: verify exact-head CI, finish Flame/QR/Poster and admin/accessibility acceptance, then update the detailed Club checkpoint before any handoff.
+
+## Lenya Club complete experience — scheduled reward regression tests (2026-12-31)
+
+- Dedicated branch only: `feature/lenya-club-complete-experience`.
+- Latest test commit: `1ea97644031f171b38395ced554571791b555442`.
+- Added regression coverage that (1) reschedules a pending Start grant when the Personal Tenant's current Start subscription is extended before due activation, then activates the full duration from the eventual activation time; and (2) converts a scheduled Start grant into a preserved voucher if the Personal Tenant is upgraded before due time, requiring explicit user activation after later eligibility.
+- Both scenarios assert no second Platform Mission Points debit; no production source or migration changed.
+- Feature branch comparison: 41 ahead / 34 behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`. Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact-head workflows for test commit `1ea97644031f171b38395ced554571791b555442`: tests `52935302468` pending, MySQL `52935302456` pending, dependency security audit `52935302478` queued. No local PHP/Node/TypeScript/build command has been executed in this connector-only session.
+- Neither `development` nor `main` was changed; no PR, merge, rebase, cherry-pick or release occurred.
+- Next: resolve exact-head CI, then complete the remaining Club permissions, audit, XP/badge/backfill and accessibility acceptance on this feature branch.
+
+## Lenya Club — admin access and audit regression checkpoint (2026-12-31)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; latest test commit `654cf52ed3b783624d97653e244eb6d4e3c00640`.
+- Added coverage: regular users cannot read the Club admin dashboard; disabled allowlisted platform admins cannot read or write Club administration; badge update emits an audit event with the expected subject ID.
+- Prior test commit `1ea97644031f171b38395ced554571791b555442` added scheduled Start grant re-evaluation on base subscription extension and voucher conversion after Personal Tenant plan upgrade, with explicit activation and no second points debit.
+- Source review confirms Club admin routes use the shared platform-admin middleware and throttling; Club settings, levels, badges, poster templates and game scenario mutations are audited.
+- Exact-head Actions for `654cf52ed3b783624d97653e244eb6d4e3c00640`: tests `52935502112` pending, MySQL `52935502105` pending, dependency security audit `52935502195` in progress. No local PHP/Pest, Node, TypeScript or build commands were run in this connector-only environment.
+- Feature branch comparison: 43 ahead, 34 behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
+- Next: resolve exact-head CI, finish XP/mission/backfill concurrency coverage and accessibility acceptance, then record browser/WAMP acceptance separately. No PR/merge/rebase/release.
+
+## Lenya Club — disabled-account Platform Mission Points hardening (2026-12-31)
+
+- Feature branch only: `feature/lenya-club-complete-experience`.
+- Implementation commit `82c564e8e340171d5be7e01ff76ab023ed1da9bd` adds a disabled-account rejection in the central `PointsLedgerService::credit` transaction after locking the user row.
+- Test commit `9d525483afae9e25bd63e1d0ad7816e2b8637ca5` adds direct service coverage and verifies the admin manual-credit endpoint returns 403 with no ledger row and no audit event for a disabled target account.
+- Also in the immediately preceding work: scheduled Start grant rescheduling after extending an existing Personal Tenant Start term, voucher conversion after a higher-tier personal upgrade, explicit later activation, and regular/disabled admin access + audit tests.
+- Latest feature test commit is 46 ahead / 34 behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was changed.
+- No exact-head GitHub Actions were returned for `9d525483...` at checkpoint capture. Earlier workflows on `654cf52...` were pending/in progress and do not validate the latest guard. No local PHP/Node/TypeScript/build checks were run.
+- Next: ensure CI starts for exact latest test commit, inspect outcomes, then complete remaining race, audit and accessibility acceptance. No PR/merge/rebase/release.
+
+## Lenya Club — disabled-account point debit hardening (2026-12-31)
+
+- Dedicated feature branch: `feature/lenya-club-complete-experience`.
+- Latest implementation/test commit: `78de7a913ed6af77a200d0daca4956a4068378d0`.
+- `PointsLedgerService::debit` now rejects disabled users after locking the database user row and before idempotency replay or creating allocations.
+- Admin manual points adjustment independently rejects disabled targets before replay; direct service and admin negative-adjustment regression tests assert there is no new points ledger or audit event.
+- Previous hardening commits also deny Platform Mission Points credit to disabled users (central service + positive admin adjustment), and cover XP, rewards and achievements for disabled users.
+- Exact-head Actions on `78de7a9...`: security audit `52936275835` queued; tests `52936275909` pending; MySQL operations `52936275813` pending. No local PHP, Node, TypeScript or production build has been executed.
+- The feature branch remains isolated and is `48` ahead / `34` behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`. Read-only `main` is `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
+- Next: verify exact-head Actions, complete remaining reward/mission concurrency review and accessibility acceptance; retain local Windows/WAMP smoke testing as outstanding until executed. No PR, merge, rebase, cherry-pick or release.
+
+## Lenya Club — legacy Personal Tenant backfill fairness (2026-12-31)
+
+- Feature branch: `feature/lenya-club-complete-experience`; latest app/test commit `1121a63f101d9cbfb054a74dfbc2a7b04208916e`.
+- Backfill now evaluates persisted email/profile facts only when verifiable and also checks the existing Personal Tenant event through ownership, linked personal workspace, and active owner membership validation in `MissionEvaluator`.
+- Added regression: unverified legacy user with an already-existing personal workspace earns only the explicitly configured workspace mission; unverified account without it earns zero; a repeated backfill creates no duplicate progress or ledger records.
+- Start campaign remains the same 12 tasks / 1300 maximum; no campaign reward or migration change was made.
+- Exact-head Actions for `1121a63...`: tests `52936681735` pending; MySQL operations `52936681848` pending; security audit `52936681555` queued. No local PHP/Node/TypeScript/build executed.
+- Feature comparison: `50` ahead / `34` behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`. Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`. Both remain untouched; no PR/merge/rebase/cherry-pick/release.
+- Next: verify exact-head CI, inspect concurrent mission/backfill and reward expiry paths, then finish manual responsive and accessibility acceptance in an executable browser environment.
+
+
+## Lenya Club — campaign points-expiry contract checkpoint (2026-12-31)
+
+- Feature branch `feature/lenya-club-complete-experience` implementation/test HEAD: `b1fec3a432bf94372e228fdd02da649a3102b183`.
+- Clarified that no route deadline or daily login requirement does not mean permanent Platform Mission Points. `MissionEvaluator` falls back from null mission expiry to `PLATFORM_POINTS_EXPIRE_DAYS` (365 days by default), and the wallet displays each expiry date.
+- UI copy, frontend contract and backend ledger expiry regression test committed as `2127d832f66b8f4d7293d5e5b172ae45906847ed` and `b1fec3a432bf94372e228fdd02da649a3102b183`.
+- Exact-head CI: security audit `52937292152` success; MySQL operations `52937292208` in progress (migrations running, full Laravel tests/rollback pending); tests `52937292164` pending.
+- No local test/build execution. See `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md` for detailed branch history and next steps.
+- `development` and `main` remain unchanged; no PR/merge/rebase or release.
+
+## Lenya Club — source-verified backfill and guide activity checkpoint (2026-12-31)
+
+- Work remains on `feature/lenya-club-complete-experience`; latest observed HEAD `80f4598c2553909a59615f020c5cfad85f2fea4b`.
+- Legacy Backfill now restores only persisted, user-owned QR, Poster, product feedback, verified business workspace, successful game attempt, current-version guide and audit-backed module evidence. Activity-day rows preserve original source timestamp and user timezone; module evidence reuses the original activity date. No synthetic events or current-day substitutions for corrupt timestamps.
+- Guide completion is recorded through the ownership/version/answer-checking activity recorder; replay tests assert the original completed date.
+- Regression coverage spans all 12 Start milestones and the 1300-point maximum and proves idempotent reruns, unique source/day records and historical-date preservation. The earlier missing test brace was corrected in commit `70ca2dc...`.
+- Activity recorder source-date handling is hardened in `87cba2c...`. The concurrent Flame Lab work binds a stable private conversation scoped only to its owner in `80f4598...`.
+- Exact-head CI `80f4598...`: security audit `52940183596` succeeded; MySQL `52940183581` was running migrations after successful PHP setup/dependency install; tests `52940183693` pending. Do not mark the full test suite or frontend build passed.
+- Feature comparison: `61` ahead / `34` behind read-only `development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was modified. No merge/rebase/cherry-pick/PR/release.
+- Next: resolve exact-head CI, add remaining boundary tests for legacy backfill and reward lifecycle, then complete browser/accessibility acceptance.
+
+## Lenya Club — resumable legacy backfill regression checkpoint (2026-12-31)
+
+- Feature branch: `feature/lenya-club-complete-experience`; latest app/test HEAD `57ec7a650a515bc5951cd938a961498d31d90101`.
+- Added regression for `--limit` + `--after` cursor recovery, strict QR source ownership (no points assigned to a different user), and skipping disabled users even when they own persisted tool records.
+- Prior comprehensive backfill test covers all 12 Start milestones, source ownership, original source dates/timezone, 1300 point cap and idempotent reruns. Guide completion uses the same verified activity recorder for live and historical records.
+- Exact-head MySQL workflow `52940616695` was pending at checkpoint capture; exact-head test workflow not yet returned. No local PHP/Node/TypeScript/build was executed.
+- Feature is `63` ahead / `34` behind read-only `development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch changed. No PR/merge/rebase/cherry-pick/release.
+- Next: inspect exact-head CI, then finish reward expiry/concurrency and accessibility acceptance.
+
+## Lenya Club — reward expiry/activation idempotency tests (2026-12-31)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; latest application/test commit `bf5230fc2ba62c2e0c068ace4d6e765ed4883059`.
+- Added assertions that the scheduled activation command/service cannot activate an already-active grant twice, create duplicate activation audits or debit points twice.
+- Added assertions that reward expiry leaves the Personal Tenant base plan and points balance unchanged, writes one expiry audit and remains idempotent across a second run.
+- Existing tests cover subscription extension rescheduling, voucher conversion when the Personal plan is upgraded, later explicit activation, and isolation from commercial Tenants.
+- Exact-head Tests run `52941215985` pending; security audit `52941216007` queued; no exact-head MySQL workflow yet. Earlier MySQL run `52941103838` for the prior test commit was cancelled when the branch advanced. No local PHP/Node/TypeScript/build was executed.
+- Feature is `67` ahead / `179` behind read-only `development` `85232b00b27f2f0c0ce1d33640f80582ddea91a7`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was changed. No PR/merge/rebase/cherry-pick/release.
+- Next: resolve exact-head CI and run MySQL 8.4 suite/rollback verification, then finish responsive/accessibility acceptance.
+
+## Lenya Club — reward scheduler queue fairness (2026-12-31)
+
+- Dedicated branch: `feature/lenya-club-complete-experience`; latest app/test HEAD `a575129e5c21cd7579d77682eaabb936184caaa3`.
+- Scheduled-grant candidate selection now excludes disabled users before applying `--limit`, preventing overdue disabled grants from repeatedly occupying the bounded scheduler batch. Service-level disabled-account rejection remains in place; the grant can resume after the user is re-enabled.
+- Added two-user, `--limit=1` regression coverage proving an older disabled grant cannot starve an active user's due grant; the disabled user's grant activates later without a second point debit.
+- Preserved adjacent commit `81bf61b...` which aligned the campaign/game/reward test fixtures and fixed Carbon/AuthorizationException imports.
+- Exact-head security audit `52942191786` succeeded. MySQL run `52942190635`: dependencies and migrations succeeded; full Laravel suite in progress, rollback/reapply pending. Tests run `52942192139` pending. Prior HEAD `0f132...` MySQL migrations and rollback/reapply succeeded, but full suite was cancelled when the branch advanced; its SQLite full suite remains in progress. No local test/build executed.
+- Feature is `71` ahead / `179` behind read-only `development` `85232b00b27f2f0c0ce1d33640f80582ddea91a7`; read-only `main` is `0339f608ea3055254128e7008210a1311838a14d`. No branch synchronization or integration occurred.
+- Next: finish exact-head CI, resolve only actual failures, complete manual accessibility/browser acceptance, keep branch isolated.

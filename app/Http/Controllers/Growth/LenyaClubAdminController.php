@@ -15,6 +15,8 @@ use App\Models\LenyaClubUserBadge;
 use App\Models\LenyaClubXpLedger;
 use App\Models\PlatformMission;
 use App\Models\PlatformMissionAuditEvent;
+use App\Models\PlatformReward;
+use App\Models\RewardRedemption;
 use App\Models\UserMissionProgress;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +55,7 @@ final class LenyaClubAdminController extends Controller
                 'sortOrder' => (int) $level->sort_order, 'isActive' => (bool) $level->is_active,
             ]);
         $gameScenarios = LenyaClubGameScenario::query()
+            ->withCount('attempts')
             ->orderBy('game_key')
             ->orderBy('sort_order')
             ->orderBy('id')
@@ -66,16 +69,20 @@ final class LenyaClubAdminController extends Controller
                 'description' => $scenario->description,
                 'question' => $scenario->question,
                 'scenarioData' => $scenario->scenario_data,
+                'steps' => $scenario->steps ?? [],
+                'scenarioVersion' => (int) $scenario->scenario_version,
+                'rulesetVersion' => (int) $scenario->ruleset_version,
                 'options' => $scenario->options,
                 'correctOption' => $scenario->correct_option,
                 'explanation' => $scenario->explanation,
                 'xpReward' => (int) $scenario->xp_reward,
                 'isActive' => (bool) $scenario->is_active,
                 'sortOrder' => (int) $scenario->sort_order,
-                'attemptsCount' => (int) $scenario->attempts()->count(),
+                'attemptsCount' => (int) $scenario->attempts_count,
             ]);
 
         $posterTemplates = LenyaClubPosterTemplate::query()
+            ->withCount('posters')
             ->orderBy('sort_order')
             ->get()
             ->map(fn (LenyaClubPosterTemplate $template): array => [
@@ -86,7 +93,7 @@ final class LenyaClubAdminController extends Controller
                 'accentColor' => $template->accent_color,
                 'isActive' => (bool) $template->is_active,
                 'sortOrder' => (int) $template->sort_order,
-                'postersCount' => $template->posters()->count(),
+                'postersCount' => (int) $template->posters_count,
             ]);
 
         $periodNow = now(config('platform_missions.timezone', 'UTC'));
@@ -101,6 +108,121 @@ final class LenyaClubAdminController extends Controller
             ->union(DB::table('lenya_club_posters')->select('user_id')->where('created_at', '>=', $last30DaysUtc))
             ->union(DB::table('lenya_club_user_badges')->select('user_id')->where('created_at', '>=', $last30DaysUtc))
             ->union(DB::table('user_mission_progress')->select('user_id')->where('updated_at', '>=', $last30DaysUtc));
+
+        $campaignMissions = PlatformMission::query()
+            ->where('code', 'like', 'start-30d-%')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (PlatformMission $mission): bool => data_get($mission->requirements, 'campaign') === 'start-30d-route-v1')
+            ->values();
+        $campaignMissionIds = $campaignMissions->modelKeys();
+        $campaignProgressByMission = collect();
+        $campaignParticipantCount = 0;
+        $campaignCompletedParticipantCount = 0;
+
+        if ($campaignMissionIds !== []) {
+            $participantSummary = DB::table('user_mission_progress')
+                ->whereIn('platform_mission_id', $campaignMissionIds)
+                ->selectRaw('COUNT(DISTINCT user_id) as participants')
+                ->selectRaw("COUNT(DISTINCT CASE WHEN status = 'completed' THEN user_id END) as completed_participants")
+                ->first();
+
+            $campaignParticipantCount = (int) ($participantSummary?->participants ?? 0);
+            $campaignCompletedParticipantCount = (int) ($participantSummary?->completed_participants ?? 0);
+
+            $campaignProgressByMission = DB::table('user_mission_progress')
+                ->select('platform_mission_id')
+                ->selectRaw('COUNT(DISTINCT user_id) as participants')
+                ->selectRaw("COUNT(DISTINCT CASE WHEN status = 'completed' THEN user_id END) as completed")
+                ->selectRaw("COUNT(DISTINCT CASE WHEN status = 'submitted' THEN user_id END) as submitted")
+                ->selectRaw("COUNT(DISTINCT CASE WHEN status = 'available' THEN user_id END) as available")
+                ->whereIn('platform_mission_id', $campaignMissionIds)
+                ->groupBy('platform_mission_id')
+                ->get()
+                ->keyBy('platform_mission_id');
+        }
+
+        $campaignMissionRows = $campaignMissions->map(function (PlatformMission $mission) use ($campaignProgressByMission): array {
+            $counts = $campaignProgressByMission->get($mission->getKey());
+
+            return [
+                'id' => (int) $mission->getKey(),
+                'code' => $mission->code,
+                'title' => $mission->title,
+                'pointsReward' => (int) $mission->points_reward,
+                'optional' => (bool) data_get($mission->requirements, 'optional', false),
+                'participants' => (int) ($counts?->participants ?? 0),
+                'completed' => (int) ($counts?->completed ?? 0),
+                'submitted' => (int) ($counts?->submitted ?? 0),
+                'available' => (int) ($counts?->available ?? 0),
+            ];
+        })->values()->all();
+
+        // The immutable platform points ledger is the source of truth. Do not
+        // reconstruct historical awards from today's mission configuration.
+        $campaignPointsAwarded = $campaignMissionIds === []
+            ? 0
+            : (int) DB::table('user_points_ledger')
+                ->where('source_type', 'platform_mission')
+                ->whereIn('source_id', $campaignMissionIds)
+                ->where('entry_type', 'mission_award')
+                ->where('points_delta', '>', 0)
+                ->sum('points_delta');
+
+        $campaignReward = PlatformReward::query()
+            ->where('code', 'start-30d-route-v1')
+            ->first();
+
+        $redemptionCounts = collect();
+        $grantCounts = collect();
+
+        if ($campaignReward) {
+            $redemptionCounts = RewardRedemption::query()
+                ->where('platform_reward_id', $campaignReward->getKey())
+                ->select('status')
+                ->selectRaw('COUNT(*) as total')
+                ->groupBy('status')
+                ->get()
+                ->mapWithKeys(static fn ($row): array => [$row->status => (int) $row->total]);
+
+            $grantCounts = DB::table('subscription_reward_grants as grants')
+                ->join('reward_redemptions as redemptions', 'redemptions.id', '=', 'grants.source_redemption_id')
+                ->where('redemptions.platform_reward_id', $campaignReward->getKey())
+                ->select('grants.status')
+                ->selectRaw('COUNT(*) as total')
+                ->groupBy('grants.status')
+                ->get()
+                ->mapWithKeys(static fn ($row): array => [$row->status => (int) $row->total]);
+        }
+
+        $campaignReport = [
+            'key' => 'start-30d-route-v1',
+            'title' => 'دریافت ۳۰ روز پلن Start',
+            'goalPoints' => 1000,
+            'maxPoints' => (int) $campaignMissions->sum('points_reward'),
+            'missionCount' => $campaignMissions->count(),
+            'participants' => $campaignParticipantCount,
+            'participantsWithCompletedMission' => $campaignCompletedParticipantCount,
+            'pointsAwarded' => (int) $campaignPointsAwarded,
+            'missions' => $campaignMissionRows,
+            'reward' => [
+                'title' => $campaignReward?->title,
+                'pointsCost' => (int) ($campaignReward?->points_cost ?? 1000),
+                'durationDays' => (int) ($campaignReward?->duration_days ?? 30),
+                'redemptions' => [
+                    'active' => (int) $redemptionCounts->get('active', 0),
+                    'scheduled' => (int) $redemptionCounts->get('scheduled', 0),
+                    'voucher' => (int) $redemptionCounts->get('voucher', 0),
+                    'other' => (int) $redemptionCounts->except(['active', 'scheduled', 'voucher'])->sum(),
+                ],
+                'grants' => [
+                    'active' => (int) $grantCounts->get('active', 0),
+                    'scheduled' => (int) $grantCounts->get('scheduled', 0),
+                    'voucher' => (int) $grantCounts->get('voucher', 0),
+                    'other' => (int) $grantCounts->except(['active', 'scheduled', 'voucher'])->sum(),
+                ],
+            ],
+        ];
 
         $recentEvents = PlatformMissionAuditEvent::query()
             ->where('event_key', 'like', 'club.%')
@@ -121,6 +243,7 @@ final class LenyaClubAdminController extends Controller
             'badges' => $badges,
             'posterTemplates' => $posterTemplates,
             'gameScenarios' => $gameScenarios,
+            'campaign' => $campaignReport,
             'settings' => [
                 'enabled' => $this->setting('enabled', true),
                 'dailyXpCap' => $this->setting('daily_xp_cap', 500),
@@ -285,6 +408,7 @@ final class LenyaClubAdminController extends Controller
             'description' => ['required', 'string', 'min:5', 'max:1000'],
             'question' => ['required', 'string', 'min:10', 'max:3000'],
             'scenario_data' => ['required', 'string', 'max:12000', 'json'],
+            'steps' => ['nullable', 'string', 'max:60000', 'json'],
             'options' => ['required', 'string', 'max:8000', 'json'],
             'correct_option' => ['required', 'string', 'min:1', 'max:80'],
             'explanation' => ['required', 'string', 'min:5', 'max:3000'],
@@ -295,13 +419,20 @@ final class LenyaClubAdminController extends Controller
 
         $scenarioData = json_decode($data['scenario_data'], true, 32, JSON_THROW_ON_ERROR);
         $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
+        $steps = filled($data['steps'] ?? null)
+            ? json_decode((string) $data['steps'], true, 32, JSON_THROW_ON_ERROR)
+            : null;
 
         $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
+        $this->validateScenarioSteps($steps);
 
         $scenario = LenyaClubGameScenario::query()->create([
             ...$data,
             'scenario_data' => $scenarioData,
             'options' => $options,
+            'steps' => $steps,
+            'scenario_version' => 1,
+            'ruleset_version' => 1,
         ]);
 
         $this->audit($request, 'club.game_scenario.created', $scenario, [
@@ -319,6 +450,7 @@ final class LenyaClubAdminController extends Controller
             'description' => ['required', 'string', 'min:5', 'max:1000'],
             'question' => ['required', 'string', 'min:10', 'max:3000'],
             'scenario_data' => ['required', 'string', 'max:12000', 'json'],
+            'steps' => ['nullable', 'string', 'max:60000', 'json'],
             'options' => ['required', 'string', 'max:8000', 'json'],
             'correct_option' => ['required', 'string', 'min:1', 'max:80'],
             'explanation' => ['required', 'string', 'min:5', 'max:3000'],
@@ -329,34 +461,108 @@ final class LenyaClubAdminController extends Controller
 
         $scenarioData = json_decode($data['scenario_data'], true, 32, JSON_THROW_ON_ERROR);
         $options = json_decode($data['options'], true, 16, JSON_THROW_ON_ERROR);
+        $steps = array_key_exists('steps', $data)
+            ? (filled($data['steps'])
+                ? json_decode((string) $data['steps'], true, 32, JSON_THROW_ON_ERROR)
+                : null)
+            : $scenario->steps;
+
         $this->validateScenarioStructure($options, $scenarioData, $data['correct_option']);
+        $this->validateScenarioSteps($steps);
 
-        if ($scenario->attempts()->exists()) {
-            $contentChanged = $scenario->title !== $data['title']
-                || $scenario->description !== $data['description']
-                || $scenario->question !== $data['question']
-                || $scenario->scenario_data !== $scenarioData
-                || $scenario->options !== $options
-                || $scenario->correct_option !== $data['correct_option']
-                || $scenario->explanation !== $data['explanation']
-                || (int) $scenario->xp_reward !== (int) $data['xp_reward'];
+        $contentChanged = $scenario->title !== $data['title']
+            || $scenario->description !== $data['description']
+            || $scenario->question !== $data['question']
+            || $scenario->scenario_data !== $scenarioData
+            || $scenario->options !== $options
+            || $scenario->correct_option !== $data['correct_option']
+            || $scenario->explanation !== $data['explanation']
+            || (int) $scenario->xp_reward !== (int) $data['xp_reward']
+            || $scenario->steps !== $steps;
 
-            if ($contentChanged) {
-                throw ValidationException::withMessages([
-                    'scenario' => 'محتوای سناریویی که اجرا شده است برای حفظ صحت سوابق تغییرناپذیر است؛ سناریوی جدیدی با کلید تازه بسازید.',
-                ]);
-            }
-        }
+        $rulesChanged = $scenario->scenario_data !== $scenarioData
+            || $scenario->options !== $options
+            || $scenario->correct_option !== $data['correct_option']
+            || $scenario->explanation !== $data['explanation']
+            || (int) $scenario->xp_reward !== (int) $data['xp_reward']
+            || $scenario->steps !== $steps;
+
+        $previousScenarioVersion = max(1, (int) $scenario->scenario_version);
+        $previousRulesetVersion = max(1, (int) $scenario->ruleset_version);
 
         $scenario->fill([
             ...$data,
             'scenario_data' => $scenarioData,
             'options' => $options,
+            'steps' => $steps,
+            'scenario_version' => $previousScenarioVersion + ($contentChanged ? 1 : 0),
+            'ruleset_version' => $previousRulesetVersion + ($rulesChanged ? 1 : 0),
         ])->save();
 
-        $this->audit($request, 'club.game_scenario.updated', $scenario, $data);
+        $this->audit($request, 'club.game_scenario.updated', $scenario, [
+            ...$data,
+            'previous_scenario_version' => $previousScenarioVersion,
+            'scenario_version' => (int) $scenario->scenario_version,
+            'previous_ruleset_version' => $previousRulesetVersion,
+            'ruleset_version' => (int) $scenario->ruleset_version,
+        ]);
 
         return back()->with('success', 'سناریوی آموزشی به‌روزرسانی شد.');
+    }
+
+    private function validateScenarioSteps(mixed $steps): void
+    {
+        if ($steps === null) {
+            return;
+        }
+
+        if (! is_array($steps) || ! array_is_list($steps) || count($steps) < 2 || count($steps) > 12) {
+            throw ValidationException::withMessages([
+                'steps' => 'سناریوی چندمرحله‌ای باید بین ۲ تا ۱۲ مرحله داشته باشد.',
+            ]);
+        }
+
+        $keys = [];
+        foreach ($steps as $index => $step) {
+            if (! is_array($step)) {
+                throw ValidationException::withMessages(['steps' => 'ساختار هر مرحله باید یک شیء JSON باشد.']);
+            }
+
+            $key = $step['key'] ?? null;
+            $title = $step['title'] ?? null;
+            $question = $step['question'] ?? null;
+            $scenarioData = $step['scenario_data'] ?? [];
+            $options = $step['options'] ?? null;
+            $correctOption = $step['correct_option'] ?? null;
+            $explanation = $step['explanation'] ?? null;
+
+            if (! is_string($key) || preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $key) !== 1
+                || in_array($key, $keys, true)) {
+                throw ValidationException::withMessages([
+                    'steps' => 'کلید مراحل باید معتبر و یکتا باشد.',
+                ]);
+            }
+            if (! is_string($title) || mb_strlen(trim($title)) < 2 || mb_strlen($title) > 160
+                || ! is_string($question) || mb_strlen(trim($question)) < 10 || mb_strlen($question) > 3000
+                || ! is_string($explanation) || mb_strlen(trim($explanation)) < 5 || mb_strlen($explanation) > 3000) {
+                throw ValidationException::withMessages([
+                    'steps' => 'عنوان، پرسش و توضیح آموزشی هر مرحله باید کامل باشند.',
+                ]);
+            }
+            if (! is_array($scenarioData) || ($scenarioData !== [] && array_is_list($scenarioData))) {
+                throw ValidationException::withMessages([
+                    'steps' => 'داده‌های هر مرحله باید یک شیء JSON باشد.',
+                ]);
+            }
+            if (! is_string($correctOption) || $correctOption === '') {
+                throw ValidationException::withMessages([
+                    'steps' => 'کلید پاسخ صحیح هر مرحله الزامی است.',
+                ]);
+            }
+
+            $this->validateScenarioStructure($options, $scenarioData ?: ['step' => $index + 1], $correctOption);
+            $keys[] = $key;
+        }
     }
 
     private function validateScenarioStructure(mixed $options, mixed $scenarioData, string $correctOption): void

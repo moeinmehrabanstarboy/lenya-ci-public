@@ -4,6 +4,7 @@ namespace App\Services\PlatformMissions;
 
 use App\Models\User;
 use App\Models\UserPointsLedger;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +53,11 @@ final class PointsLedgerService
 
         return DB::transaction(function () use ($user, $points, $reason, $operationKey, $sourceType, $sourceId, $actor, $expiresAt, $entryType, $metadata): UserPointsLedger {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot receive Platform Mission Points.');
+            }
+
             $existing = UserPointsLedger::query()
                 ->where('user_id', $lockedUser->getKey())
                 ->where('operation_key', $operationKey)
@@ -113,6 +119,11 @@ final class PointsLedgerService
 
         return DB::transaction(function () use ($user, $points, $reason, $operationKey, $sourceType, $sourceId, $actor, $entryType, $metadata): Collection {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot spend Platform Mission Points.');
+            }
+
             $existing = UserPointsLedger::query()
                 ->where('user_id', $lockedUser->getKey())
                 ->where('operation_key', $operationKey)
