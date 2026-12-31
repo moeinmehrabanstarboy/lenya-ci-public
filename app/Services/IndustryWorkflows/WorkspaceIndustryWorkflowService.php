@@ -8672,49 +8672,39 @@ final class WorkspaceIndustryWorkflowService
         bool $canViewOperations,
     ): array {
         $traceabilityAllocations = static function () {
-            if (! Schema::hasTable('operations_inventory_traceability_events')) {
-                return DB::table('operations_inventory_movement_traceability as legacy_allocations')
+            if (Schema::hasTable('operations_inventory_traceability_events')) {
+                return DB::table('operations_inventory_traceability_events as ledger_events')
                     ->select([
-                        'legacy_allocations.tenant_id',
-                        'legacy_allocations.workspace_id',
-                        'legacy_allocations.traceability_unit_id',
-                        'legacy_allocations.movement_id',
-                        'legacy_allocations.quantity',
+                        'ledger_events.tenant_id',
+                        'ledger_events.workspace_id',
+                        'ledger_events.traceability_unit_id',
+                        DB::raw('ledger_events.inventory_movement_id as movement_id'),
+                        'ledger_events.quantity',
+                        'ledger_events.event_type',
                     ]);
             }
 
-            $events = DB::table('operations_inventory_traceability_events as ledger_events')
-                ->select([
-                    'ledger_events.tenant_id',
-                    'ledger_events.workspace_id',
-                    'ledger_events.traceability_unit_id',
-                    DB::raw('ledger_events.inventory_movement_id as movement_id'),
-                    'ledger_events.quantity',
-                ]);
-
-            if (! Schema::hasTable('operations_inventory_movement_traceability')) {
-                return $events;
-            }
-
-            // Preserve pre-ledger history where no immutable event has yet been recorded.
-            $legacy = DB::table('operations_inventory_movement_traceability as legacy_allocations')
+            return DB::table('operations_inventory_movement_traceability as legacy_allocations')
                 ->select([
                     'legacy_allocations.tenant_id',
                     'legacy_allocations.workspace_id',
                     'legacy_allocations.traceability_unit_id',
                     'legacy_allocations.movement_id',
                     'legacy_allocations.quantity',
-                ])
-                ->whereNotExists(function ($query): void {
-                    $query->selectRaw('1')
-                        ->from('operations_inventory_traceability_events as existing_events')
-                        ->whereColumn('existing_events.tenant_id', '=', 'legacy_allocations.tenant_id')
-                        ->whereColumn('existing_events.workspace_id', '=', 'legacy_allocations.workspace_id')
-                        ->whereColumn('existing_events.traceability_unit_id', '=', 'legacy_allocations.traceability_unit_id')
-                        ->whereColumn('existing_events.inventory_movement_id', '=', 'legacy_allocations.movement_id');
-                });
+                    DB::raw('NULL as event_type'),
+                ]);
+        };
 
-            return $events->unionAll($legacy);
+        $isInboundTraceabilityEvent = static function (?string $eventType, string $movementQuantity): bool {
+            if ($eventType === 'receipt' || ($eventType !== null && str_ends_with($eventType, '_in'))) {
+                return true;
+            }
+
+            if ($eventType !== null && str_ends_with($eventType, '_out')) {
+                return false;
+            }
+
+            return Decimal::compare($movementQuantity, '0') > 0;
         };
 
         $linkedInventoryLotsByItemId = [];
@@ -8823,6 +8813,7 @@ final class WorkspaceIndustryWorkflowService
                         'trace_units.lot_code',
                         'trace_units.expiry_ai',
                         'trace_allocations.quantity as allocated_quantity',
+                        'trace_allocations.event_type',
                         'trace_movements.quantity as movement_quantity',
                     ]);
 
@@ -8863,10 +8854,10 @@ final class WorkspaceIndustryWorkflowService
 
                     $currentQuantity = $traceRows[$pairKey]['units'][$unitId]['quantity'];
                     $allocationQuantity = (string) $record->allocated_quantity;
-                    $traceRows[$pairKey]['units'][$unitId]['quantity'] = Decimal::compare(
+                    $traceRows[$pairKey]['units'][$unitId]['quantity'] = $isInboundTraceabilityEvent(
+                        $record->event_type === null ? null : (string) $record->event_type,
                         (string) $record->movement_quantity,
-                        '0',
-                    ) > 0
+                    )
                         ? Decimal::add($currentQuantity, $allocationQuantity)
                         : Decimal::subtract($currentQuantity, $allocationQuantity);
                 }
@@ -9017,6 +9008,7 @@ final class WorkspaceIndustryWorkflowService
                         'trace_units.product_id',
                         'trace_units.identifier',
                         'trace_allocations.quantity as allocated_quantity',
+                        'trace_allocations.event_type',
                         'trace_movements.quantity as movement_quantity',
                     ]);
 
@@ -9039,10 +9031,10 @@ final class WorkspaceIndustryWorkflowService
 
                     $currentQuantity = $serialTraceByPair[$pairKey]['units'][$unitId];
                     $allocationQuantity = (string) $record->allocated_quantity;
-                    $serialTraceByPair[$pairKey]['units'][$unitId] = Decimal::compare(
+                    $serialTraceByPair[$pairKey]['units'][$unitId] = $isInboundTraceabilityEvent(
+                        $record->event_type === null ? null : (string) $record->event_type,
                         (string) $record->movement_quantity,
-                        '0',
-                    ) > 0
+                    )
                         ? Decimal::add($currentQuantity, $allocationQuantity)
                         : Decimal::subtract($currentQuantity, $allocationQuantity);
                 }
