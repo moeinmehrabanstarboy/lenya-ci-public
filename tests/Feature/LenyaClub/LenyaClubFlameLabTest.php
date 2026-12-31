@@ -31,6 +31,40 @@ class LenyaClubFlameLabTest extends TestCase
     {
         $this->get('/club/flame')->assertRedirect();
     }
+    public function test_replaying_the_same_flame_reservation_does_not_consume_another_daily_request_or_award_rewards(): void
+    {
+        $user = User::factory()->create();
+        $requestKey = (string) Str::uuid();
+        $quota = app(\App\Services\LenyaClub\LenyaClubFlameLabQuota::class);
+
+        $first = $quota->reserve($user, $requestKey);
+        $replay = $quota->reserve($user, $requestKey);
+
+        $this->assertTrue($first['allowed']);
+        $this->assertTrue($replay['allowed']);
+        $this->assertSame(1, $first['used']);
+        $this->assertSame(1, $replay['used']);
+        $this->assertSame(1, LenyaClubFlameUsage::query()->where('user_id', $user->getKey())->count());
+
+        // A quota reservation is not proof of a successful AI result or a mission completion.
+        $this->assertDatabaseCount('lenya_club_xp_ledger', 0);
+        $this->assertDatabaseCount('user_points_ledger', 0);
+        $this->assertDatabaseCount('user_mission_progress', 0);
+    }
+
+    public function test_disabled_account_cannot_reserve_flame_lab_quota(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+
+        app(\App\Services\LenyaClub\LenyaClubFlameLabQuota::class)
+            ->reserve($user, (string) Str::uuid());
+
+        $this->assertDatabaseCount('lenya_club_flame_usage', 0);
+    }
+
     public function test_private_flame_quota_is_server_enforced_and_scoped_to_the_user(): void
     {
         DB::table('lenya_club_settings')
