@@ -252,7 +252,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $updateRoute->uri(),
         );
         $this->assertSame(
-            \\App\\Http\\Controllers\\Workspaces\\WorkspaceIndustryWorkflowController::class.'@updateDetails',
+            \App\Http\Controllers\Workspaces\WorkspaceIndustryWorkflowController::class.'@updateDetails',
             $updateRoute->getAction('uses'),
         );
 
