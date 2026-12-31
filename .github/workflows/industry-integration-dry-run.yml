@@ -1742,7 +1742,7 @@ jobs:
 
             function topLevelArrays(block, indent) {
               const arrays = [];
-              const expression = new RegExp('^[ \\\\t]{' + indent + "}'([^']+)'[ \\\\t]*=>[ \\\\t]*\\\\[", 'gm');
+              const expression = new RegExp('^' + ' '.repeat(indent) + "'([^']+)'[ \\t]*=>[ \\t]*\\x5B", 'gm');
               let match;
               while ((match = expression.exec(block)) !== null) {
                 const open = block.indexOf('[', match.index);
