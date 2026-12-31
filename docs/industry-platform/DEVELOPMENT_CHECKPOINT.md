@@ -3631,3 +3631,13 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Candidate run 52991467243 passed PHP lint and the Industry Pack / workflow catalog unit and feature stages. It was cancelled during the Operations/Procurement/Data Exchange/Branch test stage to add explicit MySQL 8.4 migration plus two-migration rollback/reapply validation.
 - Current branch before this checkpoint: 2cf0543cd68a1b2f53d8395d873e9301bda8f3d3. Current development observed before the checkpoint: 2cb51fa33a9f9b8ce92dd30d1e6b4c7e2cbffe6b. Main remains 0339f608ea3055254128e7008210a1311838a14d.
 - No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed. PR #174 remains open, Draft, unmerged pending exact-head CI and the guarded integration workflow.
+
+
+## Procurement award-retry integration repair — 2026-12-31
+
+- Exact-head CI inspection found that the guarded integration candidate replaced `WorkspaceProcurementService::decide` from the feature branch but retained the older `development` implementation of `awardQuote`. The feature regression deliberately retries the identical awarded quote and expects a no-op; the development implementation rejected that retry because the request was already awarded.
+- Updated `.github/workflows/industry-integration-dry-run.yml` so the candidate merges both `decide` and `awardQuote` methods from the validated feature head, runs PHP lint, and then re-executes the full validation sequence.
+- Feature commit: `d6885923def086ffc3e79efce4a8162114941fc3`. `development` observed at `56f1aad9d1b5781db64852e2523f1854fb11e5bb`; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and has not been modified.
+- Latest comparison: 2,345 commits ahead / 7,538 behind; diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. PR #174 remains open, Draft, unmerged.
+- Exact-head validation run `53003789400` was queued at checkpoint time. No passing result is claimed for this commit yet; no local PHP/PHPUnit/MySQL/WAMP/browser tests were run in this session.
+- Next: verify the candidate's isolated Operations, Procurement, Data Exchange and Branch suites, MySQL 8.4 migration/rollback/reapply, frontend checks/build and security audit. The workflow only creates and non-force-pushes a two-parent merge to `development` after every candidate check succeeds and both remote SHAs remain unchanged. No rebase, force-push or direct manual update was performed.
