@@ -14353,3 +14353,13 @@ NaN
 - Files changed: `resources/css/app-workspace-sidebar-glass.css`, `resources/js/components/app-workspace-navigation.tsx`, `resources/css/app-navigation.css`, `resources/js/components/app-top-navigation.tsx`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, and this checkpoint.
 - Validation at commit preparation: source-level assertions verified the latest development references, unique filter definitions, 106 shortcut entries, fixed sidebar preservation, absence of sticky sidebar geometry, and context border utility removal. Remote exact-head CI and local WAMP/browser validation remain outstanding; do not claim them as passes.
 - main remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+
+### Integration commit and exact-head CI observation — 2026-12-31
+
+- Resolved integration commit: `ae8a96bd3bd93f6223374977a733ddc202180cd2`; first parent is the previous development HEAD `70461ee90b84674760312f39c13c66a0344515d7`, second parent is feature HEAD `07625e4325a920d4f79e67e7ca50642c08440fbe`.
+- PR #212 (`feature/lenya-transparent-liquid-glass-sidebar` → `development`) is confirmed merged at `2026-12-31T20:06:15Z`; GitHub reports merge commit `ae8a96bd3bd93f6223374977a733ddc202180cd2`.
+- Initial exact-head validation was dispatched for the merge commit: Tests run `53030455009`, Operations MySQL `53030455174`, Security Audit `53030455152`, Development Frontend Format `53030455034`, Settings Browser `53030455079`, UX 131-page Browser `53030455093`, and workspace browser `53030455048`. All were queued/in progress at the last poll; no pass/fail conclusion is claimed yet.
+- Source-level checks before commit: shortcut count = 106; sidebar glass CSS contains no sticky geometry; the development desktop sidebar remains fixed; sidebar filter ID occurs once; CSS brace balance passes; navbar context border utility removed.
+- Local Node/PHP/build and WAMP browser execution were not available in this remote session. Owner-side visual acceptance remains pending.
+- Latest development integration commit: `ae8a96bd3bd93f6223374977a733ddc202180cd2`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
