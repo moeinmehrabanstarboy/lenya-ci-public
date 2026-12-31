@@ -170,11 +170,16 @@ export default function BusinessTaskCard({
     ...cardProps
 }: BusinessTaskCardProps) {
     const nodes = Children.toArray(children);
+    // Explicit launcher metadata also opts in when the actual form lives inside
+    // a child component and therefore is not visible to React.Children traversal.
+    const hasExplicitLauncherIntent =
+        taskTitle !== undefined || taskDescription !== undefined;
+    const shouldLaunch =
+        forceCollapsible ||
+        hasNativeForm(children) ||
+        hasExplicitLauncherIntent;
 
-    if (
-        disableAutoCollapse ||
-        (!forceCollapsible && !hasNativeForm(children))
-    ) {
+    if (disableAutoCollapse || !shouldLaunch) {
         return (
             <div
                 data-slot="card"

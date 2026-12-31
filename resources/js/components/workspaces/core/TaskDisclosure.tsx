@@ -23,6 +23,7 @@ type TaskDisclosureProps = {
     meta?: ReactNode;
     headerActions?: ReactNode;
     children: ReactNode;
+    /** Legacy accordion option. Launchers never open a modal automatically. */
     defaultOpen?: boolean;
     forceOpen?: boolean;
     className?: string;
@@ -37,14 +38,14 @@ export default function TaskDisclosure({
     meta,
     headerActions,
     children,
-    defaultOpen = false,
     forceOpen = false,
     className,
     contentClassName,
     cardProps,
 }: TaskDisclosureProps) {
-    const [open, setOpen] = useState(defaultOpen || forceOpen);
-    const isOpen = open;
+    // A former accordion's defaultOpen value must not open a modal on page load.
+    // Only validation recovery is allowed to open the focused workspace automatically.
+    const [open, setOpen] = useState(forceOpen);
     const supportingText =
         description ?? 'برای مدیریت این بخش، وارد فضای کاری اختصاصی شوید.';
 
@@ -53,43 +54,44 @@ export default function TaskDisclosure({
     }, [forceOpen]);
 
     return (
-        <Dialog open={isOpen} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={setOpen}>
             <div
                 {...cardProps}
                 data-slot="card"
                 data-task-launcher="true"
+                data-task-launcher-open={open ? 'true' : 'false'}
                 className={cn(
-                    'group relative h-full min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card/85 p-0 text-card-foreground shadow-sm transition-[border-color,box-shadow,transform,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/25 hover:bg-card hover:shadow-lg focus-within:border-primary/35 motion-reduce:transform-none motion-reduce:transition-none',
-                    isOpen && 'border-primary/35 shadow-md',
+                    'group relative h-28 w-full min-w-0 self-start overflow-hidden rounded-2xl border border-border/70 bg-card/85 p-0 text-card-foreground shadow-sm transition-[border-color,box-shadow,transform,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/25 hover:bg-card hover:shadow-lg focus-within:border-primary/35 motion-reduce:transform-none motion-reduce:transition-none',
+                    open && 'border-primary/35 shadow-md',
                     className,
                 )}
             >
-                <div className="flex min-w-0 items-stretch">
+                <div className="flex h-full min-w-0 items-stretch">
                     <DialogTrigger asChild>
                         <button
                             type="button"
-                            className="lenya-task-launcher__trigger group/trigger flex min-h-24 min-w-0 flex-1 items-center gap-3 p-4 text-start transition-colors duration-200 ease-out hover:bg-muted/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none sm:gap-4 sm:p-5"
+                            className="lenya-task-launcher__trigger group/trigger flex h-full min-h-0 min-w-0 flex-1 items-center gap-3 p-4 text-start transition-colors duration-200 ease-out hover:bg-muted/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none sm:gap-4 sm:px-5"
                         >
                             <span
                                 aria-hidden="true"
-                                className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5 text-primary ring-1 ring-inset ring-primary/15 transition-[transform,box-shadow] duration-200 ease-out group-hover/trigger:scale-[1.04] group-hover/trigger:shadow-sm group-active/trigger:scale-[0.98] motion-reduce:transition-none"
+                                className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5 text-primary ring-1 ring-inset ring-primary/15 transition-[transform,box-shadow] duration-200 ease-out group-hover/trigger:scale-[1.04] group-hover/trigger:shadow-sm group-active/trigger:scale-[0.98] motion-reduce:transition-none"
                             >
                                 {icon ?? (
                                     <ClipboardList className="size-5" />
                                 )}
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className="flex flex-wrap items-center gap-2">
-                                    <span className="text-sm font-semibold leading-6 sm:text-base">
+                                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                    <span className="line-clamp-2 min-w-0 break-words text-sm leading-5 font-semibold sm:text-base">
                                         {title}
                                     </span>
                                     {meta ? (
-                                        <span className="rounded-full border border-border/60 bg-muted/65 px-2.5 py-1 text-[11px] font-medium leading-4 text-muted-foreground">
+                                        <span className="max-w-full shrink-0 truncate rounded-full border border-border/60 bg-muted/65 px-2.5 py-1 text-[11px] leading-4 font-medium text-muted-foreground">
                                             {meta}
                                         </span>
                                     ) : null}
                                 </span>
-                                <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                                <span className="mt-1 block line-clamp-1 text-xs leading-5 text-muted-foreground">
                                     {supportingText}
                                 </span>
                             </span>
@@ -104,7 +106,7 @@ export default function TaskDisclosure({
                         </button>
                     </DialogTrigger>
                     {headerActions ? (
-                        <div className="flex shrink-0 items-center gap-2 border-s border-border/50 px-3">
+                        <div className="flex h-full shrink-0 items-center gap-2 border-s border-border/50 px-3">
                             {headerActions}
                         </div>
                     ) : null}
@@ -130,7 +132,7 @@ export default function TaskDisclosure({
                                     {title}
                                 </DialogTitle>
                                 {meta ? (
-                                    <span className="rounded-full border border-border/60 bg-muted/65 px-2.5 py-1 text-[11px] font-medium leading-4 text-muted-foreground">
+                                    <span className="rounded-full border border-border/60 bg-muted/65 px-2.5 py-1 text-[11px] leading-4 font-medium text-muted-foreground">
                                         {meta}
                                     </span>
                                 ) : null}
@@ -141,7 +143,12 @@ export default function TaskDisclosure({
                         </DialogHeader>
                     </div>
                 </div>
-                <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-7', contentClassName)}>
+                <div
+                    className={cn(
+                        'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-7',
+                        contentClassName,
+                    )}
+                >
                     {children}
                 </div>
             </DialogContent>

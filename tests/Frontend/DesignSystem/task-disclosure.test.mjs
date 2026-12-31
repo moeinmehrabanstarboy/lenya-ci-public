@@ -24,7 +24,7 @@ const organizationSection = read(
 );
 
 void test('shared task disclosure is an accessible card launcher with controlled dialog state', () => {
-    assert.match(disclosure, /<Dialog open=\{isOpen\} onOpenChange=\{setOpen\}/);
+    assert.match(disclosure, /<Dialog open=\{open\} onOpenChange=\{setOpen\}/);
     assert.match(disclosure, /<DialogTrigger asChild>/);
     assert.match(disclosure, /<button\s+type="button"/);
     assert.match(disclosure, /<DialogContent/);
@@ -33,6 +33,28 @@ void test('shared task disclosure is an accessible card launcher with controlled
     assert.match(disclosure, /DialogDescription/);
     assert.match(disclosure, /forceOpen/);
     assert.doesNotMatch(disclosure, /Collapsible(?:Content|Trigger)?/);
+});
+
+void test('legacy defaultOpen does not open the focused workspace during initial page render', () => {
+    assert.match(disclosure, /const \[open, setOpen\] = useState\(forceOpen\)/);
+    assert.doesNotMatch(disclosure, /useState\(defaultOpen/);
+    assert.match(disclosure, /if \(forceOpen\) setOpen\(true\)/);
+});
+
+void test('launcher cards keep consistent dimensions and compact typography', () => {
+    assert.match(disclosure, /h-28 w-full min-w-0 self-start/);
+    assert.match(disclosure, /flex h-full min-h-0 min-w-0 flex-1/);
+    assert.match(disclosure, /line-clamp-2 min-w-0 break-words/);
+    assert.match(disclosure, /line-clamp-1 text-xs leading-5/);
+    assert.doesNotMatch(disclosure, /relative h-full w-full/);
+});
+
+void test('form cards support explicit launcher intent when a nested component hides its native form', () => {
+    assert.match(taskCard, /hasExplicitLauncherIntent/);
+    assert.match(taskCard, /taskTitle !== undefined \|\| taskDescription !== undefined/);
+    assert.match(taskCard, /forceCollapsible \|\|\s*hasNativeForm\(children\) \|\|\s*hasExplicitLauncherIntent/);
+    assert.match(taskCard, /if \(disableAutoCollapse \|\| !shouldLaunch\)/);
+    assert.match(financialSection, /forceCollapsible/);
 });
 
 void test('focused workspace stays mounted across close and open while remaining hidden from layout when closed', () => {
