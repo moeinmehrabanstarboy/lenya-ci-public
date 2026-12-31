@@ -1,79 +1,118 @@
-/* Responsive, non-modal workspace surface. The app shell stays interactive. */
-.lenya-task-workspace-panel {
-    --lenya-task-panel-sidebar-offset: 19rem;
-    --lenya-task-panel-center-offset: 3.25rem;
+/*
+ * The Dialog root is an invisible viewport-sized positioning layer.
+ * The visible workspace is a centered child inside the safe area.
+ * No Dialog default top/left/translate utilities participate in positioning.
+ */
+.lenya-task-workspace-panel__viewport {
+    --lenya-task-panel-sidebar-width: 17.5rem;
 
     position: fixed !important;
-    inset-block-start: calc(50% + var(--lenya-task-panel-center-offset)) !important;
-    inset-block-end: auto !important;
-    inset-inline-start: calc(var(--lenya-task-panel-sidebar-offset) + 1.5rem) !important;
-    inset-inline-end: 1.5rem !important;
-    z-index: 45 !important;
-    width: min(
-        64rem,
-        calc(100vw - var(--lenya-task-panel-sidebar-offset) - 3rem)
+    inset: 0 !important;
+    z-index: 70 !important;
+    display: grid !important;
+    place-items: center !important;
+    box-sizing: border-box !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding-block: clamp(6rem, 8vh, 7rem) 1.25rem !important;
+    padding-inline-start: calc(
+        var(--lenya-task-panel-sidebar-width) + 1.25rem
     ) !important;
-    max-width: calc(
-        100vw - var(--lenya-task-panel-sidebar-offset) - 3rem
-    ) !important;
-    height: min(46rem, calc(100dvh - 8rem)) !important;
-    max-height: calc(100dvh - 8rem) !important;
-    min-height: 0;
-    margin: 0 auto;
+    padding-inline-end: 1.25rem !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
     transform: none !important;
-
-    /* Dialog's Tailwind translate utilities are separate from transform.
-       Reset the horizontal -50% or the panel can shift outside the viewport. */
-    translate: 0 -50% !important;
-    pointer-events: auto;
+    translate: none !important;
+    pointer-events: none !important;
 }
 
 body:has(.lenya-workspace-shell.is-sidebar-collapsed)
-    .lenya-task-workspace-panel {
-    --lenya-task-panel-sidebar-offset: 6rem;
+    .lenya-task-workspace-panel__viewport {
+    --lenya-task-panel-sidebar-width: 4.75rem;
+}
+
+.lenya-task-workspace-panel {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    width: min(64rem, 100%);
+    height: min(46rem, 100%);
+    max-width: 100%;
+    max-height: 100%;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid
+        color-mix(in srgb, var(--border) 78%, transparent);
+    border-radius: 1.65rem;
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    box-shadow:
+        0 30px 84px -34px rgb(15 23 42 / 0.52),
+        0 12px 32px -22px rgb(15 23 42 / 0.42),
+        inset 0 1px 0 rgb(255 255 255 / 0.42);
+    backdrop-filter: blur(28px) saturate(155%);
+    -webkit-backdrop-filter: blur(28px) saturate(155%);
+    pointer-events: auto;
+}
+
+.lenya-task-workspace-panel__close {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.lenya-task-workspace-panel__close:active {
+    transform: scale(0.96);
 }
 
 @media (max-width: 1279px) {
-    .lenya-task-workspace-panel {
-        --lenya-task-panel-sidebar-offset: 0px;
-        inset-block-start: 5.75rem !important;
-        inset-block-end: calc(
-            5.5rem + env(safe-area-inset-bottom) + 0.75rem
-        ) !important;
-        inset-inline: 0.75rem !important;
-        width: auto !important;
-        max-width: none !important;
-        height: auto !important;
-        max-height: none !important;
-        transform: none !important;
-        translate: 0 0 !important;
-        border-radius: 1.5rem;
+    .lenya-task-workspace-panel__viewport {
+        --lenya-task-panel-sidebar-width: 0px;
+        padding-block: 5.75rem
+            calc(5.5rem + env(safe-area-inset-bottom) + 0.75rem) !important;
+        padding-inline: 1rem !important;
     }
 }
 
 @media (max-width: 640px) {
+    .lenya-task-workspace-panel__viewport {
+        padding-block: 5.25rem
+            calc(5.25rem + env(safe-area-inset-bottom) + 0.5rem) !important;
+        padding-inline: 0.65rem !important;
+    }
+
     .lenya-task-workspace-panel {
-        inset-block-start: 5.25rem !important;
-        inset-block-end: calc(
-            5.25rem + env(safe-area-inset-bottom) + 0.5rem
-        ) !important;
-        inset-inline: 0.5rem !important;
         border-radius: 1.25rem;
     }
 }
 
 @media (max-height: 640px) and (min-width: 1280px) {
+    .lenya-task-workspace-panel__viewport {
+        padding-block: 5.5rem 0.75rem !important;
+    }
+
     .lenya-task-workspace-panel {
-        --lenya-task-panel-center-offset: 2.875rem;
-        height: min(34rem, calc(100dvh - 7rem)) !important;
-        max-height: calc(100dvh - 7rem) !important;
+        height: min(34rem, 100%);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lenya-task-workspace-panel {
+    .lenya-task-workspace-panel__viewport,
+    .lenya-task-workspace-panel,
+    .lenya-task-workspace-panel__close {
         scroll-behavior: auto;
         animation: none !important;
         transition: none !important;
+    }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .lenya-task-workspace-panel {
+        background: var(--card);
     }
 }
