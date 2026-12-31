@@ -1613,10 +1613,17 @@ final class DataExchangeWorkflowTest extends TestCase
                 json_decode((string) $export->branch_scope_snapshot, true),
             );
             $csv = Storage::disk('local')->get($export->file_path);
-            $this->assertStringContainsString($allowedProductSku, $csv);
-            $this->assertStringContainsString('9.0000', $csv);
+            $csvRows = array_map(
+                'str_getcsv',
+                preg_split('/\\r\\n|\\r|\\n/', trim($csv)) ?: [],
+            );
+            $this->assertCount(2, $csvRows, 'The branch-scoped inventory export must contain only its header and allowed branch row.');
+            $this->assertSame($allowedProductSku, $csvRows[1][0]);
+            $this->assertSame('9', $csvRows[1][5]);
+            $this->assertSame('0', $csvRows[1][6]);
+            $this->assertSame('9', $csvRows[1][7]);
             $this->assertStringNotContainsString($otherProductSku, $csv);
-            $this->assertStringNotContainsString('6.0000', $csv);
+            $this->assertStringNotContainsString('PRIVATE-ALLOWED-BRANCH-REASON', $csv);
             $this->assertStringNotContainsString('PRIVATE-ALLOWED-BRANCH-REASON', $csv);
             $this->assertStringNotContainsString('PRIVATE-OTHER-BRANCH-REASON', $csv);
 
