@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Workspaces;
 use App\Http\Controllers\Controller;
 use App\Models\Workspace;
 use App\Services\Procurement\WorkspaceProcurementService;
+use App\Support\Operations\Decimal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -224,10 +225,10 @@ final class WorkspaceProcurementController extends Controller
                     $safe($row->warehouse_name),
                     $safe($row->product_name),
                     $safe($row->sku),
-                    $safe($row->received_quantity),
+                    $safe(Decimal::add((string) $row->received_quantity, '0')),
                     $safe($inspectionLabel((string) $row->inspection_status)),
                     $safe($discrepancyLabel($row->discrepancy_type === null ? null : (string) $row->discrepancy_type)),
-                    $safe($row->discrepancy_quantity),
+                    $safe(Decimal::add((string) $row->discrepancy_quantity, '0')),
                     $safe($resolutionLabel((string) $row->resolution_status)),
                     (int) $row->revision,
                     $safe($row->inspected_at),
