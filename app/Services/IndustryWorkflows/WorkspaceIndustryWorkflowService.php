@@ -8810,9 +8810,9 @@ final class WorkspaceIndustryWorkflowService
                         'trace_units.product_id',
                         array_values(array_unique(array_column($lotPairs, 'productId'))),
                     )
-                    ->where(function ($query) use ($lotPairs): void {
+                    ->where(function ($query) use ($lotPairs, $lotIdentityColumn): void {
                         foreach ($lotPairs as $pair) {
-                            $query->orWhere(function ($pairQuery) use ($pair): void {
+                            $query->orWhere(function ($pairQuery) use ($pair, $lotIdentityColumn): void {
                                 $pairQuery->where('trace_units.product_id', $pair['productId'])
                                     ->whereRaw('LOWER(TRIM(trace_units.'.$lotIdentityColumn.')) = ?', [$pair['normalizedLot']]);
                             });
