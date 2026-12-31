@@ -446,6 +446,11 @@ class Orchestrator
      */
     private function selectRelevantToolDefinitions(array $definitions, string $input): array
     {
+        $requestsWrite = preg_match(
+            '/create|update|delete|change|set|assign|transition|approve|record|prepare action|ایجاد|ثبت|تغییر|ویرایش|حذف|فعال.?سازی|غیرفعال.?سازی|تخصیص|تأیید|رزرو کن|بساز|آماده کن/iu',
+            $input,
+        ) === 1;
+
         $groups = [
             '/knowledge|document|source|upload|file|دانش|سند|مدرک|فایل|بارگذاری|آپلود/iu' => ['workspace.knowledge.'],
             '/workspace settings|organization|tenant|فضای کاری|فضای کسب|سازمان|مشخصات مجموعه|تنظیمات فضا/iu' => [
@@ -459,13 +464,13 @@ class Orchestrator
             '/subscription|billing|plan|اشتراک|صورتحساب|پلن|طرح تجاری/iu' => ['subscription.'],
             '/invitation|invite|invites|دعوت|دعوت.?نامه|عضو جدید/iu' => ['workspace.invitations.'],
             '/ownership|transfer owner|انتقال مالکیت|مالکیت فضای کاری/iu' => ['workspace.ownership.'],
-            '/finance|financial|accounting|ledger|payable|receivable|bank|reconcil|invoice|payment|transaction|مالی|حسابداری|دفتر کل|تطبیق بانکی|بانک|فاکتور|تسویه|پرداخت|دریافت|تراکنش|طلب|بدهی/iu' => ['finance.'],
+            '/finance|financial|accounting|ledger|payable|receivable|bank|reconcil|invoice|payment|transaction|مالی|حسابداری|دفتر کل|تطبیق بانکی|بانک|فاکتور|تسویه|پرداخت|دریافت|تراکنش|طلب|بدهی/iu' => ['finance.', 'workspace.finance.'],
             '/cheque|checkbook|چک|دسته.?چک|سررسید چک|یادآوری چک/iu' => ['finance.cheques.'],
             '/import|export|exchange|ورود اطلاعات|خروجی اطلاعات|درون.?ریزی|برون.?بری/iu' => ['data.exchange.'],
             '/webhook|sms|text message|api token|توکن|وب.?هوک|پیامک|کلید api/iu' => ['integrations.'],
             '/growth|campaign|lead|marketing|کمپین|سرنخ|بازاریابی|رشد کسب.?و.?کار/iu' => ['growth.'],
             '/branch report|branch|شعبه|گزارش شعب/iu' => ['workspace.branch.'],
-            '/store|inventory|stock|product|purchase order|sales order|فروشگاه|انبار|موجودی|کالا|محصول|سفارش خرید|سفارش فروش|فروش کالا/iu' => ['store.', 'operations.'],
+            '/store|inventory|stock|product|purchase order|sales order|فروشگاه|انبار|موجودی|کالا|محصول|سفارش خرید|سفارش فروش|فروش کالا/iu' => ['store.', 'operations.', 'workspace.inventory.'],
             '/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu' => [
                 'finance.report.',
                 'projects.dashboard.',
@@ -511,7 +516,15 @@ class Orchestrator
             '/tax|مؤدی|مودیان|اظهارنامه|مالیات|مالیاتی/iu' => ['workspace.tax.', 'finance.'],
         ];
 
-        $prefixes = [];
+        // Avatar expression is a lightweight presentation tool and stays available
+        // independently from business-domain tool selection.
+        $prefixes = ['flame.'];
+
+        if ($requestsWrite) {
+            // Form drafts collect missing data without executing a business operation.
+            $prefixes[] = 'forms.';
+        }
+
         foreach ($groups as $pattern => $groupPrefixes) {
             if (preg_match($pattern, $input) !== 1) {
                 continue;
@@ -527,19 +540,25 @@ class Orchestrator
 
         $prefixes = array_values(array_unique($prefixes));
 
-        if ($prefixes === []) {
-            return [];
-        }
+        $prefixes = array_values(array_unique($prefixes));
 
         $selected = [];
         foreach ($definitions as $definition) {
             $key = (string) ($definition['key'] ?? '');
+            $matchesPrefix = false;
 
             foreach ($prefixes as $prefix) {
                 if ($key === $prefix || str_starts_with($key, $prefix)) {
-                    $selected[] = $definition;
+                    $matchesPrefix = true;
                     break;
                 }
+            }
+
+            $isWriteDefinition = ($definition['operation'] ?? null) === 'write'
+                || (bool) ($definition['requires_approval'] ?? false);
+
+            if ($matchesPrefix || ($requestsWrite && $isWriteDefinition)) {
+                $selected[] = $definition;
             }
         }
 
@@ -547,12 +566,18 @@ class Orchestrator
             return [];
         }
 
-        $requestsWrite = preg_match(
-            '/create|update|delete|change|set|assign|transition|approve|record|prepare action|ایجاد|ثبت|تغییر|ویرایش|حذف|فعال.?سازی|غیرفعال.?سازی|تخصیص|تأیید|رزرو کن|بساز|آماده کن/iu',
-            $input,
-        ) === 1;
-
         usort($selected, static function (array $left, array $right) use ($requestsWrite): int {
+            $leftKey = (string) ($left['key'] ?? '');
+            $rightKey = (string) ($right['key'] ?? '');
+
+            // Prefer the universal non-executing form draft before domain writes.
+            $leftFormPriority = $requestsWrite ? (int) ($leftKey !== 'forms.draft.create') : 0;
+            $rightFormPriority = $requestsWrite ? (int) ($rightKey !== 'forms.draft.create') : 0;
+
+            if ($leftFormPriority !== $rightFormPriority) {
+                return $leftFormPriority <=> $rightFormPriority;
+            }
+
             $leftIsWrite = ($left['operation'] ?? null) === 'write' || ($left['requires_approval'] ?? false);
             $rightIsWrite = ($right['operation'] ?? null) === 'write' || ($right['requires_approval'] ?? false);
 
