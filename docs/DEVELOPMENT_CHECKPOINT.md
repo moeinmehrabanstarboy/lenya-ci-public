@@ -14043,3 +14043,14 @@ NaN
 - Tests workflow `52979186761`: pending and no jobs returned at last poll.
 - Frontend contracts, TypeScript, Vite build and browser/WAMP rendering remain unverified. Do not claim these passed until fresh results are available.
 - `main` last verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Dashboard background — MySQL primary-key correction (2026-12-31)
+
+- Working branch: `development`; migration fix commit: `7b648e19f24db9f804326a40654901970a386639`; companion checkpoint commit: `15a7fb63ed0e76f3ce9b15626ae7286f8e143cf3`.
+- The MySQL 8.4 suite exposed error 1364 when Eloquent created `PlatformBackgroundSetting`: `platform_background_settings.id` had been declared as a plain unsigned primary key without auto-increment. The migration now uses `$table->id()`; the controller's singleton row ID 1 remains unchanged.
+- Existing feature test `PlatformBackgroundSettingsTest::test_dashboard_receives_saved_global_background_configuration` covers the direct Eloquent-create path that failed on MySQL. Exact-head rerun remains required.
+- Historical CI on older HEAD `2e839123...`: MySQL 2426 passed, 1 failed, 3 skipped; the only failure was this migration issue. Latest-three migration rollback/reapply succeeded. Frontend contracts had 55/1018 failures after repo-wide Oxfmt; many were text-format-specific checks across unrelated modules and remain unverified/unsorted. Do not claim those checks passed.
+- Dashboard Paper Mesh now mounts in AppShell as a fixed viewport background under the full dashboard chrome; focused mesh contracts were updated for shell-level placement. Browser/WAMP visuals, TypeScript and production build remain unverified.
+- Next: collect exact-head MySQL, SQLite/quality, security and format results; fix verified failures; confirm rollback/reapply, frontend contracts, TS and Vite build; then owner-side WAMP visual acceptance.
+- Latest main observed unchanged at `0339f608ea3055254128e7008210a1311838a14d`. No merge, rebase, PR or release.
