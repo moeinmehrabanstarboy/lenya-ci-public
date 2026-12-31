@@ -73,7 +73,10 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->expectException(AuthorizationException::class);
         fwrite(STDERR, "DATA_IMPORT_DIAG_UPLOAD_BEFORE\n");
 
-        app(DataImportService::class)->upload(
+        fwrite(STDERR, "DATA_IMPORT_DIAG_RESOLVE_BEFORE\n");
+        $importService = app(DataImportService::class);
+        fwrite(STDERR, "DATA_IMPORT_DIAG_RESOLVE_AFTER\n");
+        $importService->upload(
             (int) $workspace->getKey(),
             $owner,
             UploadedFile::fake()->createWithContent(
