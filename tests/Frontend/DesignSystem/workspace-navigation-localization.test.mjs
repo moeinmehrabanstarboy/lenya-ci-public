@@ -18,7 +18,9 @@ const workspaceNav = readFileSync(
 );
 const appNavigationCss = read('resources/css/app-navigation.css');
 const workspaceSidebarCss = read('resources/css/app-workspace-sidebar.css');
-const workspaceSidebarGlassCss = read('resources/css/app-workspace-sidebar-glass.css');
+const workspaceSidebarGlassCss = read(
+    'resources/css/app-workspace-sidebar-glass.css',
+);
 const locale = readFileSync(
     fromRoot('../../../resources/js/lib/locale.ts'),
     'utf8',
@@ -527,104 +529,90 @@ void test('command center clear-search action meets the 44px touch target', () =
     assert.match(button, /className="mt-4 min-h-11"/);
 });
 
+void test('workspace navigation uses a transparent Liquid Glass surface while preserving its existing capabilities', () => {
+    assert.match(
+        workspaceNav,
+        /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,
+    );
+    assert.match(workspaceNav, /navigationPreferences\.pinned/);
+    assert.match(workspaceNav, /navigationPreferences\.recent/);
+    assert.match(workspaceNav, /availableWorkspaces\.map/);
+    assert.match(workspaceNav, /PLATFORM_ADMIN_LINKS\.map/);
+    assert.match(workspaceNav, /WorkspaceBranchSetupDialog/);
+    assert.match(workspaceNav, /onOpenCommandCenter/);
 
-void test(
-    'workspace navigation uses a transparent Liquid Glass surface while preserving its existing capabilities',
-    () => {
-        assert.match(
-            workspaceNav,
-            /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,
-        );
-        assert.match(workspaceNav, /navigationPreferences\.pinned/);
-        assert.match(workspaceNav, /navigationPreferences\.recent/);
-        assert.match(workspaceNav, /availableWorkspaces\.map/);
-        assert.match(workspaceNav, /PLATFORM_ADMIN_LINKS\.map/);
-        assert.match(workspaceNav, /WorkspaceBranchSetupDialog/);
-        assert.match(workspaceNav, /onOpenCommandCenter/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /backdrop-filter:\s*blur\(34px\) saturate\(1\.6\)/,
+    );
+    assert.match(workspaceSidebarGlassCss, /color-mix\([\s\S]*?transparent/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-item\.is-active/,
+    );
+    assert.match(workspaceSidebarGlassCss, /scrollbar-width:\s*none/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /prefers-reduced-transparency:\s*reduce/,
+    );
+    assert.match(workspaceSidebarGlassCss, /prefers-contrast:\s*more/);
+    assert.match(workspaceSidebarGlassCss, /prefers-reduced-motion:\s*reduce/);
+});
 
-        assert.match(
-            workspaceSidebarGlassCss,
-            /backdrop-filter:\s*blur\(34px\) saturate\(1\.6\)/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /color-mix\([\s\S]*?transparent/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /\.lenya-workspace-nav-item\.is-active/,
-        );
-        assert.match(workspaceSidebarGlassCss, /scrollbar-width:\s*none/);
-        assert.match(
-            workspaceSidebarGlassCss,
-            /prefers-reduced-transparency:\s*reduce/,
-        );
-        assert.match(workspaceSidebarGlassCss, /prefers-contrast:\s*more/);
-        assert.match(
-            workspaceSidebarGlassCss,
-            /prefers-reduced-motion:\s*reduce/,
-        );
-    },
-);
-
-
-void test(
-    'workspace sidebar uses a softer transparent glass surface without wave lines',
-    () => {
-        assert.match(
-            workspaceSidebarGlassCss,
-            /\.lenya-workspace-sidebar::before\s*\{[\s\S]*?radial-gradient/,
-        );
-        assert.equal(workspaceSidebarGlassCss.includes('data:image/svg+xml'), false);
-        assert.doesNotMatch(workspaceSidebarGlassCss, /stroke-opacity/);
-        assert.match(
-            workspaceSidebarGlassCss,
-            /color-mix\(in srgb, var\(--lenya-color-surface\) 8%, transparent\)/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /color-mix\(in srgb, var\(--lenya-color-surface\) 10%, transparent\)/,
-        );
-        assert.match(workspaceSidebarGlassCss, /rgb\(247 249 255 \/ 10%\)/);
-        assert.match(
-            workspaceSidebarGlassCss,
-            /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?inset 0 1px 0 rgb\(255 255 255 \/ 58%\)/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /backdrop-filter:\s*blur\(24px\) saturate\(1\.82\)/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /\.lenya-workspace-nav-group \+ \.lenya-workspace-nav-group\s*\{[\s\S]*?border-top:/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /\.lenya-workspace-nav-item\.is-active[\s\S]*?rgb\(255 255 255 \/ 96%\)/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /\.lenya-workspace-sidebar > \*\s*\{[\s\S]*?z-index:\s*1/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /\.dark \.lenya-workspace-sidebar::before/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /prefers-reduced-transparency:\s*reduce/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /prefers-contrast:\s*more/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /@supports not \(backdrop-filter:\s*blur\(1px\)\)\s*\{[\s\S]*?\.lenya-workspace-sidebar\s*\{[^}]*background:\s*var\(--lenya-color-surface\)/,
-        );
-        assert.match(
-            workspaceSidebarGlassCss,
-            /\.lenya-workspace-nav-item\.is-active,[\s\S]*?background:\s*var\(--lenya-color-interactive-soft\)/,
-        );
-    },
-);
+void test('workspace sidebar uses a softer transparent glass surface without wave lines', () => {
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-sidebar::before\s*\{[\s\S]*?radial-gradient/,
+    );
+    assert.equal(
+        workspaceSidebarGlassCss.includes('data:image/svg+xml'),
+        false,
+    );
+    assert.doesNotMatch(workspaceSidebarGlassCss, /stroke-opacity/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /color-mix\(in srgb, var\(--lenya-color-surface\) 8%, transparent\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /color-mix\(in srgb, var\(--lenya-color-surface\) 10%, transparent\)/,
+    );
+    assert.match(workspaceSidebarGlassCss, /rgb\(247 249 255 \/ 10%\)/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?inset 0 1px 0 rgb\(255 255 255 \/ 58%\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /backdrop-filter:\s*blur\(24px\) saturate\(1\.82\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-group \+ \.lenya-workspace-nav-group\s*\{[\s\S]*?border-top:/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-item\.is-active[\s\S]*?rgb\(255 255 255 \/ 96%\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-sidebar > \*\s*\{[\s\S]*?z-index:\s*1/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.dark \.lenya-workspace-sidebar::before/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /prefers-reduced-transparency:\s*reduce/,
+    );
+    assert.match(workspaceSidebarGlassCss, /prefers-contrast:\s*more/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /@supports not \(backdrop-filter:\s*blur\(1px\)\)\s*\{[\s\S]*?\.lenya-workspace-sidebar\s*\{[^}]*background:\s*var\(--lenya-color-surface\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-item\.is-active,[\s\S]*?background:\s*var\(--lenya-color-interactive-soft\)/,
+    );
+});
