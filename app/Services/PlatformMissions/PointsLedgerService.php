@@ -52,6 +52,11 @@ final class PointsLedgerService
 
         return DB::transaction(function () use ($user, $points, $reason, $operationKey, $sourceType, $sourceId, $actor, $expiresAt, $entryType, $metadata): UserPointsLedger {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->disabled_at !== null) {
+                throw new AuthorizationException('Disabled accounts cannot receive Platform Mission Points.');
+            }
+
             $existing = UserPointsLedger::query()
                 ->where('user_id', $lockedUser->getKey())
                 ->where('operation_key', $operationKey)

@@ -4,6 +4,7 @@ namespace Tests\Feature\PlatformMissions;
 
 use App\Models\User;
 use App\Models\UserPointsLedger;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Services\PlatformMissions\PointsLedgerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +26,21 @@ class PointsLedgerServiceTest extends TestCase
         $this->assertSame($first->getKey(), $second->getKey());
         $this->assertSame(100, $service->balance($user));
         $this->assertSame(1, UserPointsLedger::query()->where('user_id', $user->getKey())->count());
+    }
+
+    public function test_disabled_accounts_cannot_receive_platform_mission_points(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['disabled_at' => now()])->save();
+
+        $this->expectException(AuthorizationException::class);
+        app(PointsLedgerService::class)->credit(
+            $user,
+            100,
+            'امتیاز آزمایشی',
+            'test:credit:disabled-user',
+            'test',
+        );
     }
 
     public function test_debit_consumes_the_earliest_expiring_lot_first(): void
