@@ -79,3 +79,25 @@
 - `development` remains at `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`.
 - `main` was not modified.
 - No PR was opened and no branch was merged.
+
+
+## Read-only comparison with `main` (2026-12-31)
+
+**Refs inspected:**
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`
+- `development`: `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`
+- recovery branch before this checkpoint update: `ec4943b401a2c29d6ca33a98cfeb2b84c4c8904e`
+
+**Findings:**
+- `PromptComposer.php` on main is 4,540 source characters / 90 lines; on development it is 51,725 source characters / 158 lines. The development system prompt contains detailed instructions for many product domains on every turn, including a generic greeting.
+- `ActionsServiceProvider.php` on main tags 2 tool providers (`ActionsToolProvider`, `FormsToolProvider`); development tags 38 providers, including separate Finance, Payroll, Personal Finance, Projects, Manufacturing, Hospitality/Restaurant/Gaming, integrations, knowledge, memory, subscription and workflow providers.
+- The main `ActionsToolProvider.php` has 18 statically declared tool keys; the development version has 56, before adding tools from the other providers.
+- Main config defaults to at most 32 tool definitions / 24,000 definition bytes. Development config defaults to 192 / 192,000. The owner's real logs confirm that 51 tool definitions were sent (87,509-byte request payload).
+- `OllamaChatRuntime.php` and `LocalModelRouter.php` are byte-identical between main and development at the refs inspected. Both branches also use the same default model-discovery behavior, 8,192 context-token setting and 1,024 max output-token setting.
+- Main's smaller system prompt and smaller tool catalog explain why its legacy assistant can fit the same local runtime more reliably. The development request is too large for the model's configured context in the evidenced case; its no-tools retry still carries the oversized system prompt (50,972-byte payload, HTTP 400).
+- The precise Ollama HTTP 400 error body was not logged, so context overflow is a strongly supported diagnosis, not a verbatim provider-confirmed error. The runtime itself has not been proven faulty by this comparison.
+
+**Decision and safety:**
+- Do not copy the old main behavior wholesale: it has fewer product tools and a more restrictive tool catalog, which would discard newer capabilities.
+- Keep the recovery implementation on this feature branch: request-scoped domain guidance, a total prompt budget, request-relevant tool schemas, and compact permission-filtered capability summaries.
+- `main` was read only. No checkout, commit, push, merge, rebase, PR or file change was made to it.
