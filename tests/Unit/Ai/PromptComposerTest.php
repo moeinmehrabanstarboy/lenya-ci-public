@@ -66,6 +66,10 @@ class PromptComposerTest extends TestCase
         $systemPrompt = $messages[0]['content'];
         $this->assertStringContainsString('FINAL RESPONSE CONTRACT', $systemPrompt);
         $this->assertStringContainsString('output nothing else', $systemPrompt);
+        $this->assertStringEndsWith(
+            'If information is missing or the local runtime cannot answer safely, say so plainly.',
+            $systemPrompt,
+        );
     }
 
     public function test_generic_greeting_uses_a_compact_system_prompt(): void
