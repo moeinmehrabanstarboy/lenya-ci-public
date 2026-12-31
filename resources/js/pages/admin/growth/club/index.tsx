@@ -401,7 +401,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     عنوان
                     <input
-                                                value={form.data.title}
+                        value={form.data.title}
                         onChange={(event) =>
                             form.setData('title', event.target.value)
                         }
@@ -411,7 +411,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     توضیحات
                     <textarea
-                                                rows={2}
+                        rows={2}
                         value={form.data.description}
                         onChange={(event) =>
                             form.setData('description', event.target.value)
@@ -422,7 +422,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     صورت مسئله
                     <textarea
-                                                rows={3}
+                        rows={3}
                         value={form.data.question}
                         onChange={(event) =>
                             form.setData('question', event.target.value)
@@ -433,7 +433,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                 <label className="grid gap-1 text-sm">
                     کلید پاسخ صحیح
                     <input
-                                                value={form.data.correct_option}
+                        value={form.data.correct_option}
                         onChange={(event) =>
                             form.setData('correct_option', event.target.value)
                         }
@@ -443,7 +443,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                 <label className="grid gap-1 text-sm">
                     پاداش XP
                     <input
-                                                type="number"
+                        type="number"
                         min="0"
                         max="500"
                         value={form.data.xp_reward}
@@ -456,7 +456,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     داده‌های تمرینی (JSON)
                     <textarea
-                                                rows={4}
+                        rows={4}
                         dir="ltr"
                         value={form.data.scenario_data}
                         onChange={(event) =>
@@ -468,7 +468,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     گزینه‌ها (JSON با کلید و متن)
                     <textarea
-                                                rows={5}
+                        rows={5}
                         dir="ltr"
                         value={form.data.options}
                         onChange={(event) =>
@@ -494,7 +494,7 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                 <label className="grid gap-1 text-sm sm:col-span-2">
                     توضیح آموزشی پاسخ
                     <textarea
-                                                rows={3}
+                        rows={3}
                         value={form.data.explanation}
                         onChange={(event) =>
                             form.setData('explanation', event.target.value)
@@ -753,14 +753,14 @@ export default function LenyaClubAdmin({
                                     <div className="min-w-0">
                                         <p className="text-sm font-semibold">
                                             {eventLabels[event.eventKey] ??
-                                                event.eventKey}
+                        event.eventKey}
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             مدیر #{number(event.actorUserId)} ·{' '}
                                             {event.subjectType ?? 'رویداد'}
                                             {event.subjectId
-                                                ? ' #' + number(event.subjectId)
-                                                : ''}
+                        ? ' #' + number(event.subjectId)
+                        : ''}
                                         </p>
                                     </div>
                                     <time className="shrink-0 text-xs text-muted-foreground">
@@ -806,8 +806,8 @@ export default function LenyaClubAdmin({
                                         value={newLevel.data.key}
                                         onChange={(event) =>
                                             newLevel.setData(
-                                                'key',
-                                                event.target.value,
+                        'key',
+                        event.target.value,
                                             )
                                         }
                                     />
@@ -820,8 +820,8 @@ export default function LenyaClubAdmin({
                                         value={newLevel.data.title}
                                         onChange={(event) =>
                                             newLevel.setData(
-                                                'title',
-                                                event.target.value,
+                        'title',
+                        event.target.value,
                                             )
                                         }
                                     />
@@ -836,8 +836,8 @@ export default function LenyaClubAdmin({
                                         value={newLevel.data.min_xp}
                                         onChange={(event) =>
                                             newLevel.setData(
-                                                'min_xp',
-                                                event.target.value,
+                        'min_xp',
+                        event.target.value,
                                             )
                                         }
                                     />
@@ -884,8 +884,8 @@ export default function LenyaClubAdmin({
                                         checked={settingForm.data.enabled}
                                         onChange={(event) =>
                                             settingForm.setData(
-                                                'enabled',
-                                                event.target.checked,
+                        'enabled',
+                        event.target.checked,
                                             )
                                         }
                                     />{' '}
@@ -898,80 +898,80 @@ export default function LenyaClubAdmin({
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         <label className="flex items-center gap-2 text-sm">
                                             <input
-                                                type="checkbox"
-                                                checked={
-                                                    settingForm.data
-                                                        .flame_lab_enabled
-                                                }
-                                                onChange={(event) =>
-                                                    settingForm.setData(
-                                                        'flame_lab_enabled',
-                                                        event.target.checked,
-                                                    )
-                                                }
+                        type="checkbox"
+                        checked={
+                            settingForm.data
+                                .flame_lab_enabled
+                        }
+                        onChange={(event) =>
+                            settingForm.setData(
+                                'flame_lab_enabled',
+                                event.target.checked,
+                            )
+                        }
                                             />{' '}
                                             آزمایشگاه شعله
                                         </label>
                                         <label className="flex items-center gap-2 text-sm">
                                             <input
-                                                type="checkbox"
-                                                checked={
-                                                    settingForm.data.qr_enabled
-                                                }
-                                                onChange={(event) =>
-                                                    settingForm.setData(
-                                                        'qr_enabled',
-                                                        event.target.checked,
-                                                    )
-                                                }
+                        type="checkbox"
+                        checked={
+                            settingForm.data.qr_enabled
+                        }
+                        onChange={(event) =>
+                            settingForm.setData(
+                                'qr_enabled',
+                                event.target.checked,
+                            )
+                        }
                                             />{' '}
                                             سازنده QR
                                         </label>
                                         <label className="flex items-center gap-2 text-sm">
                                             <input
-                                                type="checkbox"
-                                                checked={
-                                                    settingForm.data
-                                                        .poster_enabled
-                                                }
-                                                onChange={(event) =>
-                                                    settingForm.setData(
-                                                        'poster_enabled',
-                                                        event.target.checked,
-                                                    )
-                                                }
+                        type="checkbox"
+                        checked={
+                            settingForm.data
+                                .poster_enabled
+                        }
+                        onChange={(event) =>
+                            settingForm.setData(
+                                'poster_enabled',
+                                event.target.checked,
+                            )
+                        }
                                             />{' '}
                                             استودیوی پوستر
                                         </label>
                                         <label className="flex items-center gap-2 text-sm">
                                             <input
-                                                type="checkbox"
-                                                checked={
-                                                    settingForm.data
-                                                        .inventory_game_enabled
-                                                }
-                                                onChange={(event) =>
-                                                    settingForm.setData(
-                                                        'inventory_game_enabled',
-                                                        event.target.checked,
-                                                    )
-                                                }
+                        type="checkbox"
+                        checked={
+                            settingForm.data
+                                .inventory_game_enabled
+                        }
+                        onChange={(event) =>
+                            settingForm.setData(
+                                'inventory_game_enabled',
+                                event.target.checked,
+                            )
+                        }
                                             />{' '}
                                             چالش انبار
                                         </label>
                                         <label className="flex items-center gap-2 text-sm">
                                             <input
-                                                type="checkbox"
-                                                checked={
-                                                    settingForm.data
-                                                        .financial_game_enabled
-                                                }
-                                                onChange={(event) =>
-                                                    settingForm.setData(
-                                                        'financial_game_enabled',
-                                                        event.target.checked,
-                                                    )
-                                                }
+                        type="checkbox"
+                        checked={
+                            settingForm.data
+                                .financial_game_enabled
+                        }
+                        onChange={(event) =>
+                            settingForm.setData(
+                                'financial_game_enabled',
+                                event.target.checked,
+                            )
+                        }
                                             />{' '}
                                             هوش مالی
                                         </label>
@@ -989,12 +989,12 @@ export default function LenyaClubAdmin({
                                         className="h-11 w-full rounded-lg border bg-background px-3"
                                         value={
                                             settingForm.data
-                                                .daily_flame_lab_limit
+                        .daily_flame_lab_limit
                                         }
                                         onChange={(event) =>
                                             settingForm.setData(
-                                                'daily_flame_lab_limit',
-                                                event.target.value,
+                        'daily_flame_lab_limit',
+                        event.target.value,
                                             )
                                         }
                                     />
@@ -1009,8 +1009,8 @@ export default function LenyaClubAdmin({
                                         value={settingForm.data.daily_xp_cap}
                                         onChange={(event) =>
                                             settingForm.setData(
-                                                'daily_xp_cap',
-                                                event.target.value,
+                        'daily_xp_cap',
+                        event.target.value,
                                             )
                                         }
                                     />
@@ -1025,8 +1025,8 @@ export default function LenyaClubAdmin({
                                         value={settingForm.data.weekly_xp_cap}
                                         onChange={(event) =>
                                             settingForm.setData(
-                                                'weekly_xp_cap',
-                                                event.target.value,
+                        'weekly_xp_cap',
+                        event.target.value,
                                             )
                                         }
                                     />
@@ -1084,8 +1084,8 @@ export default function LenyaClubAdmin({
                                         value={newBadge.data.key}
                                         onChange={(event) =>
                                             newBadge.setData(
-                                                'key',
-                                                event.target.value,
+                        'key',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1099,8 +1099,8 @@ export default function LenyaClubAdmin({
                                         value={newBadge.data.title}
                                         onChange={(event) =>
                                             newBadge.setData(
-                                                'title',
-                                                event.target.value,
+                        'title',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1113,8 +1113,8 @@ export default function LenyaClubAdmin({
                                         value={newBadge.data.icon}
                                         onChange={(event) =>
                                             newBadge.setData(
-                                                'icon',
-                                                event.target.value,
+                        'icon',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1129,8 +1129,8 @@ export default function LenyaClubAdmin({
                                         value={newBadge.data.criteria}
                                         onChange={(event) =>
                                             newBadge.setData(
-                                                'criteria',
-                                                event.target.value,
+                        'criteria',
+                        event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3 font-mono text-xs"
@@ -1144,8 +1144,8 @@ export default function LenyaClubAdmin({
                                         value={newBadge.data.description}
                                         onChange={(event) =>
                                             newBadge.setData(
-                                                'description',
-                                                event.target.value,
+                        'description',
+                        event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3"
@@ -1205,7 +1205,7 @@ export default function LenyaClubAdmin({
                                         '/admin/growth/club/game-scenarios',
                                         {
                                             onSuccess: () =>
-                                                newScenario.reset(),
+                        newScenario.reset(),
                                         },
                                     );
                                 }}
@@ -1221,8 +1221,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.scenario_key}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'scenario_key',
-                                                event.target.value,
+                        'scenario_key',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1235,10 +1235,10 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.game_key}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'game_key',
-                                                event.target.value as
-                                                    | 'inventory'
-                                                    | 'financial',
+                        'game_key',
+                        event.target.value as
+                            | 'inventory'
+                            | 'financial',
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1257,11 +1257,11 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.difficulty}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'difficulty',
-                                                event.target.value as
-                                                    | 'easy'
-                                                    | 'medium'
-                                                    | 'advanced',
+                        'difficulty',
+                        event.target.value as
+                            | 'easy'
+                            | 'medium'
+                            | 'advanced',
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1282,8 +1282,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.xp_reward}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'xp_reward',
-                                                event.target.value,
+                        'xp_reward',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1296,8 +1296,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.title}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'title',
-                                                event.target.value,
+                        'title',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1311,8 +1311,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.description}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'description',
-                                                event.target.value,
+                        'description',
+                        event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3"
@@ -1326,8 +1326,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.question}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'question',
-                                                event.target.value,
+                        'question',
+                        event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3 leading-7"
@@ -1342,8 +1342,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.scenario_data}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'scenario_data',
-                                                event.target.value,
+                        'scenario_data',
+                        event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3 font-mono text-xs"
@@ -1358,8 +1358,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.options}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'options',
-                                                event.target.value,
+                        'options',
+                        event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3 font-mono text-xs"
@@ -1388,8 +1388,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.correct_option}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'correct_option',
-                                                event.target.value,
+                        'correct_option',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1404,8 +1404,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.sort_order}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'sort_order',
-                                                event.target.value,
+                        'sort_order',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1419,8 +1419,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.explanation}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'explanation',
-                                                event.target.value,
+                        'explanation',
+                        event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3 leading-7"
@@ -1432,8 +1432,8 @@ export default function LenyaClubAdmin({
                                         checked={newScenario.data.is_active}
                                         onChange={(event) =>
                                             newScenario.setData(
-                                                'is_active',
-                                                event.target.checked,
+                        'is_active',
+                        event.target.checked,
                                             )
                                         }
                                     />{' '}
@@ -1482,7 +1482,7 @@ export default function LenyaClubAdmin({
                                         '/admin/growth/club/poster-templates',
                                         {
                                             onSuccess: () =>
-                                                newTemplate.reset(),
+                        newTemplate.reset(),
                                         },
                                     );
                                 }}
@@ -1498,8 +1498,8 @@ export default function LenyaClubAdmin({
                                         value={newTemplate.data.key}
                                         onChange={(event) =>
                                             newTemplate.setData(
-                                                'key',
-                                                event.target.value,
+                        'key',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1513,8 +1513,8 @@ export default function LenyaClubAdmin({
                                         value={newTemplate.data.title}
                                         onChange={(event) =>
                                             newTemplate.setData(
-                                                'title',
-                                                event.target.value,
+                        'title',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1527,8 +1527,8 @@ export default function LenyaClubAdmin({
                                         value={newTemplate.data.accent_color}
                                         onChange={(event) =>
                                             newTemplate.setData(
-                                                'accent_color',
-                                                event.target.value,
+                        'accent_color',
+                        event.target.value,
                                             )
                                         }
                                         className="h-11 w-full rounded-lg border bg-background p-1"
@@ -1542,8 +1542,8 @@ export default function LenyaClubAdmin({
                                         value={newTemplate.data.description}
                                         onChange={(event) =>
                                             newTemplate.setData(
-                                                'description',
-                                                event.target.value,
+                        'description',
+                        event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3"

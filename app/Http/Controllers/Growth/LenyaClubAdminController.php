@@ -330,6 +330,7 @@ final class LenyaClubAdminController extends Controller
             'description' => ['required', 'string', 'min:5', 'max:1000'],
             'question' => ['required', 'string', 'min:10', 'max:3000'],
             'scenario_data' => ['required', 'string', 'max:12000', 'json'],
+            'steps' => ['nullable', 'string', 'max:60000', 'json'],
             'options' => ['required', 'string', 'max:8000', 'json'],
             'correct_option' => ['required', 'string', 'min:1', 'max:80'],
             'explanation' => ['required', 'string', 'min:5', 'max:3000'],
@@ -357,7 +358,8 @@ final class LenyaClubAdminController extends Controller
             || (int) $scenario->xp_reward !== (int) $data['xp_reward']
             || $scenario->steps !== $steps;
 
-        $rulesChanged = $scenario->options !== $options
+        $rulesChanged = $scenario->scenario_data !== $scenarioData
+            || $scenario->options !== $options
             || $scenario->correct_option !== $data['correct_option']
             || $scenario->explanation !== $data['explanation']
             || (int) $scenario->xp_reward !== (int) $data['xp_reward']

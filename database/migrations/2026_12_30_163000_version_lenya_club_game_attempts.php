@@ -129,10 +129,6 @@ return new class extends Migration
                 }
             });
 
-        DB::table('lenya_club_game_scenarios')
-            ->whereNull('steps')
-            ->whereNotNull('id')
-            ->update(['steps' => null]);
     }
 
     public function down(): void
