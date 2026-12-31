@@ -15,6 +15,17 @@ final class DataExchangeModulePolicy
         'parties' => ['operations', 'inventory'],
         'products' => ['operations', 'inventory'],
         'loyalty_members' => ['operations'],
+        'financial_categories' => ['finance'],
+        'financial_accounts' => ['finance'],
+        'fixed_assets' => ['finance'],
+        'financial_balance_items' => ['finance'],
+        'financial_budgets' => ['finance'],
+        'financial_exchange_rates' => ['finance'],
+        'cost_centers' => ['finance'],
+        'sales_order_drafts' => ['store'],
+        'purchase_order_drafts' => ['operations', 'inventory'],
+        'warehouses' => ['operations', 'inventory'],
+        'price_lists' => ['store', 'operations'],
     ];
 
     /**
@@ -108,14 +119,11 @@ final class DataExchangeModulePolicy
 
     public function canExportResource(Workspace $workspace, string $resourceKey, string $permission): bool
     {
-        fwrite(STDERR, '[export-policy] start '.$resourceKey.PHP_EOL);
         try {
             $this->assertExportResource($workspace, $resourceKey, $permission);
-            fwrite(STDERR, '[export-policy] allowed '.$resourceKey.PHP_EOL);
 
             return true;
         } catch (AuthorizationException) {
-            fwrite(STDERR, '[export-policy] denied '.$resourceKey.PHP_EOL);
             return false;
         }
     }
