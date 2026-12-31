@@ -13,7 +13,6 @@ class SetCurrentWorkspace
     public function handle(Request $request, Closure $next): Response
     {
         $context = app(CurrentWorkspace::class);
-        fwrite(STDERR, 'TRACE SetCurrentWorkspace '.$request->path()."\n");
         $context->set(null);
 
         try {

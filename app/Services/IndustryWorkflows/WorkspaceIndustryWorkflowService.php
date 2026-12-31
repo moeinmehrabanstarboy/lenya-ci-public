@@ -45,8 +45,7 @@ final class WorkspaceIndustryWorkflowService
 
     public function workspaceEntryBranchId(int $workspaceId, User $actor): ?int
     {
-
-        fwrite(STDERR, "TRACE WorkspaceIndustryWorkflowService::workspaceEntryBranchId\n");        $tenant = $this->currentTenant->require();
+        $tenant = $this->currentTenant->require();
         $workspace = Workspace::query()
             ->where('tenant_id', $tenant->getKey())
             ->whereKey($workspaceId)

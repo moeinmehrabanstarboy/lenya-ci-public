@@ -12,7 +12,6 @@ class SetCurrentTenant
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        fwrite(STDERR, 'TRACE SetCurrentTenant '.$request->path()."\n");
         $currentTenant = app(CurrentTenant::class);
 
         // A long-running worker must never inherit the previous request's context,

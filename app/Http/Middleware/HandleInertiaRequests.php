@@ -26,7 +26,6 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
-        fwrite(STDERR, 'TRACE HandleInertiaRequests::share '.$request->path()."\n");
         $isGrowthPlatformAdmin = $user !== null
             && in_array(
                 (int) $user->getAuthIdentifier(),
