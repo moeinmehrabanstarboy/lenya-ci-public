@@ -1122,13 +1122,15 @@ jobs:
             const path = 'app/Services/Procurement/WorkspaceProcurementService.php';
             let target = fs.readFileSync(path, 'utf8');
             const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
-            const span = methodSpan(feature, 'decide');
-            const replacement = feature.slice(span.start, span.end);
-            target = replacePhpMethod(target, 'decide', replacement);
+            for (const methodName of ['decide', 'awardQuote']) {
+              const span = methodSpan(feature, methodName);
+              const method = feature.slice(span.start, span.end);
+              target = replacePhpMethod(target, methodName, method);
+              console.log('Merged idempotent procurement method: ' + methodName);
+            }
             fs.writeFileSync(path, target);
             execFileSync('git', ['add', path], { stdio: 'inherit' });
             execFileSync('php', ['-l', path], { stdio: 'inherit' });
-            console.log('Procurement approval decision idempotency merged from the feature service method.');
           }
 
           mergeProcurementDecisionRetries();
