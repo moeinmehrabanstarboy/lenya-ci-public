@@ -480,7 +480,41 @@ jobs:
             const controllerPath = 'app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php';
             const controllerTarget = fs.readFileSync(controllerPath, 'utf8');
             const controllerFeature = execFileSync('git', ['show', featureRef + ':' + controllerPath], { encoding: 'utf8' });
-            const controllerMethod = replaceEveryMethodWithFeatureVersion(controllerTarget, controllerFeature, 'exportReport');
+            let controllerMethod = replaceEveryMethodWithFeatureVersion(controllerTarget, controllerFeature, 'exportReport');
+            // Both sides may import the same controller dependency. The selected
+            // method body must not duplicate a development import in the candidate.
+            const classMatch = controllerMethod.match(/^final class WorkspaceIndustryWorkflowController\\b/m);
+            if (!classMatch || classMatch.index === undefined) {
+              throw new Error('WorkspaceIndustryWorkflowController class declaration not found.');
+            }
+            const header = controllerMethod.slice(0, classMatch.index);
+            const headerLines = header.split('\\n');
+            const seenImports = new Map();
+            const normalizedHeaderLines = [];
+            for (const line of headerLines) {
+              const importMatch = line.match(/^\\s*use\\s+(function\\s+|const\\s+)?([^;]+);\\s*$/);
+              if (!importMatch) {
+                normalizedHeaderLines.push(line);
+                continue;
+              }
+              const importKind = importMatch[1] || 'class ';
+              const importTarget = importMatch[2].trim().replace(/\\s+/g, ' ');
+              const aliasMatch = importTarget.match(/\\s+as\\s+([A-Za-z_][A-Za-z0-9_]*)$/i);
+              const targetName = aliasMatch ? importTarget.slice(0, aliasMatch.index).trim() : importTarget;
+              const alias = (aliasMatch ? aliasMatch[1] : targetName.split('\\\\').pop()).toLowerCase();
+              const aliasKey = importKind.toLowerCase() + alias;
+              const canonicalTarget = targetName.toLowerCase();
+              const existingTarget = seenImports.get(aliasKey);
+              if (existingTarget !== undefined) {
+                if (existingTarget !== canonicalTarget) {
+                  throw new Error('Conflicting PHP import alias "' + alias + '" in ' + controllerPath);
+                }
+                continue;
+              }
+              seenImports.set(aliasKey, canonicalTarget);
+              normalizedHeaderLines.push(line);
+            }
+            controllerMethod = normalizedHeaderLines.join('\\n') + controllerMethod.slice(classMatch.index);
             if (controllerMethod !== controllerTarget) {
               fs.writeFileSync(controllerPath, controllerMethod);
               execFileSync('git', ['add', controllerPath], { stdio: 'inherit' });
