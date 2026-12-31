@@ -201,6 +201,140 @@ class RewardRedemptionServiceTest extends TestCase
         $this->assertSame(500, $points->balance($user));
     }
 
+    public function test_scheduled_start_grant_moves_forward_when_personal_start_period_is_extended(): void
+    {
+        [$user, $tenant, $reward] = $this->fixture();
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:reschedule-credit', 'test');
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->firstOrFail();
+        $originalPeriodEnd = now()->addDays(12);
+        $subscription->forceFill([
+            'plan_id' => $reward->target_plan_id,
+            'ends_at' => $originalPeriodEnd,
+        ])->save();
+
+        $redemption = app(RewardRedemptionService::class)->redeem(
+            $user,
+            $reward,
+            'test:redemption:start-reschedule',
+        );
+        $grant = SubscriptionRewardGrant::query()
+            ->where('source_redemption_id', $redemption->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('scheduled', $grant->status);
+        $this->assertSame($originalPeriodEnd->timestamp, $grant->effective_starts_at->timestamp);
+
+        $extendedPeriodEnd = $originalPeriodEnd->copy()->addDays(13);
+        $subscription->forceFill(['ends_at' => $extendedPeriodEnd])->save();
+
+        $this->travel(13)->days();
+        $this->artisan('platform-missions:activate-scheduled-reward-grants --limit=50')->assertExitCode(0);
+
+        $grant->refresh();
+        $redemption->refresh();
+        $this->assertSame('scheduled', $grant->status);
+        $this->assertSame('scheduled', $redemption->status);
+        $this->assertSame($extendedPeriodEnd->timestamp, $grant->effective_starts_at->timestamp);
+        $this->assertSame($extendedPeriodEnd->copy()->addDays(30)->timestamp, $grant->effective_ends_at->timestamp);
+        $this->assertSame(500, $points->balance($user));
+
+        $this->travel(13)->days();
+        $this->artisan('platform-missions:activate-scheduled-reward-grants --limit=50')->assertExitCode(0);
+
+        $grant->refresh();
+        $redemption->refresh();
+        $this->assertSame('active', $grant->status);
+        $this->assertSame('active', $redemption->status);
+        $this->assertSame(now()->timestamp, $grant->activated_at->timestamp);
+        $this->assertSame(now()->addDays(30)->timestamp, $grant->effective_ends_at->timestamp);
+        $this->assertSame(500, $points->balance($user));
+    }
+
+    public function test_scheduled_start_grant_becomes_voucher_when_personal_plan_is_upgraded_before_activation(): void
+    {
+        [$user, $tenant, $reward] = $this->fixture();
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:scheduled-upgrade-credit', 'test');
+
+        $higherPlan = Plan::query()->create([
+            'code' => 'higher-before-start-'.str()->lower(str()->random(6)),
+            'name' => 'Higher Personal',
+            'tagline' => 'Higher Personal',
+            'level' => 40,
+            'is_active' => true,
+            'is_published' => true,
+            'sort_order' => 40,
+            'price_amount' => 0,
+            'yearly_price_amount' => 0,
+            'price_currency' => 'IRR',
+            'billing_interval' => 'monthly',
+            'tax_inclusive' => false,
+        ]);
+        $higherPlan->entitlements()->create([
+            'feature_key' => 'advanced_reports',
+            'value' => ['enabled' => true],
+        ]);
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $reward->target_plan_id,
+            'ends_at' => now()->addDays(12),
+        ])->save();
+
+        $redemption = app(RewardRedemptionService::class)->redeem(
+            $user,
+            $reward,
+            'test:redemption:start-upgrade-before-due',
+        );
+        $grant = SubscriptionRewardGrant::query()
+            ->where('source_redemption_id', $redemption->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('scheduled', $grant->status);
+        $subscription->forceFill([
+            'plan_id' => $higherPlan->getKey(),
+            'ends_at' => now()->addDays(90),
+        ])->save();
+
+        $this->travel(13)->days();
+        $this->artisan('platform-missions:activate-scheduled-reward-grants --limit=50')->assertExitCode(0);
+
+        $grant->refresh();
+        $redemption->refresh();
+        $this->assertSame('voucher', $grant->status);
+        $this->assertSame('voucher', $redemption->status);
+        $this->assertNull($grant->effective_starts_at);
+        $this->assertNull($grant->effective_ends_at);
+        $this->assertNull($redemption->starts_at);
+        $this->assertNull($redemption->ends_at);
+        $this->assertSame((int) $higherPlan->getKey(), (int) $subscription->fresh()->plan_id);
+        $this->assertSame(500, $points->balance($user));
+
+        // The voucher is applied only after the user later becomes eligible
+        // and explicitly activates it; it never downgrades the higher plan.
+        $personalPlan = Plan::query()->where('code', 'personal')->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $personalPlan->getKey(),
+            'ends_at' => null,
+        ])->save();
+
+        $activated = app(RewardRedemptionService::class)->activate($user, $redemption);
+        $grant->refresh();
+
+        $this->assertSame('active', $activated->status);
+        $this->assertSame('active', $grant->status);
+        $this->assertTrue($grant->effective_starts_at->isNow());
+        $this->assertSame(now()->addDays(30)->timestamp, $grant->effective_ends_at->timestamp);
+        $this->assertSame((int) $personalPlan->getKey(), (int) $subscription->fresh()->plan_id);
+        $this->assertSame(500, $points->balance($user));
+    }
+
     public function test_higher_personal_plan_keeps_reward_as_voucher_until_user_activates_it(): void
     {
         [$user, $tenant, $reward] = $this->fixture();
