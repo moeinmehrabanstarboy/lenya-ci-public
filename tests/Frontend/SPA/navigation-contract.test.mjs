@@ -674,14 +674,18 @@ void test('recent navigation preferences record successful rendered routes acros
 
 void test('workspace profile contains brand and industry management instead of sidebar shortcuts', () => {
     assert.match(workspaceProfilePage, /id="workspace-profile-management"/);
-    assert.match(workspaceProfilePage, /title=\{<>پروفایل فضای کاری<\>\}/);
-    assert.match(
-        workspaceProfilePage,
-        /href=\{\`\/workspaces\/\$\{workspace\.id\}\/branding\`\}/,
+    assert.ok(
+        workspaceProfilePage.includes('title={<>پروفایل فضای کاری</>}'),
     );
-    assert.match(
-        workspaceProfilePage,
-        /href=\{\`\/workspaces\/\$\{workspace\.id\}\/industry-pack\`\}/,
+    assert.ok(
+        workspaceProfilePage.includes(
+            'href={`\/workspaces/${workspace.id}/branding`}',
+        ),
+    );
+    assert.ok(
+        workspaceProfilePage.includes(
+            'href={`\/workspaces/${workspace.id}/industry-pack`}',
+        ),
     );
     assert.doesNotMatch(workspaceNavigation, /\/industry-pack|\/branding/);
 });
