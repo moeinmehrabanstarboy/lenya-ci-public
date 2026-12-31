@@ -173,6 +173,7 @@ function isSubmitButton(node: ReactNode): boolean {
 }
 
 function containsSubmit(node: ReactNode): boolean {
+    if (Array.isArray(node)) return node.some(containsSubmit);
     if (!isValidElement(node)) return false;
     if (isSubmitButton(node)) return true;
 
@@ -217,18 +218,16 @@ function renderProgressiveChildren(
 ): ReactNode {
     if (!isValidElement(node)) {
         if (Array.isArray(node)) {
-            return node.map((child, childIndex) => (
-                <span key={childIndex}>
-                    {renderProgressiveChildren(
-                        child,
-                        activeStep,
-                        fieldCount,
-                        index,
-                        onValueChange,
-                        setRef,
-                    )}
-                </span>
-            ));
+            return node.map((child) =>
+                renderProgressiveChildren(
+                    child,
+                    activeStep,
+                    fieldCount,
+                    index,
+                    onValueChange,
+                    setRef,
+                ),
+            );
         }
         return node;
     }
@@ -381,7 +380,7 @@ export default function ProgressiveFormFlow({
             const element = fieldRefs.current.get(field.index);
             return Boolean(
                 element?.querySelector(
-                    '[aria-invalid="true"], [data-invalid="true"], :invalid',
+                    '[aria-invalid="true"], [data-invalid="true"]',
                 ),
             );
         });
