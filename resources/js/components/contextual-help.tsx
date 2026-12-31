@@ -470,12 +470,12 @@ export default function ContextualHelp() {
             <Button
                 type="button"
                 variant="outline"
-                className="lenya-contextual-help-trigger fixed right-4 bottom-24 z-40 h-12 rounded-full px-4 shadow-lg sm:bottom-6"
+                className="lenya-contextual-help-trigger fixed left-4 right-auto bottom-24 z-40 flex size-12 items-center justify-center rounded-2xl p-0 shadow-lg sm:bottom-6"
                 aria-label={commonText('openAria')}
                 onClick={() => setOpen(true)}
             >
                 <CircleHelp className="size-4" aria-hidden="true" />
-                <span>{commonText('button')}</span>
+                <span className="sr-only">{commonText('button')}</span>
             </Button>
 
             <Sheet open={open} onOpenChange={setOpen}>
