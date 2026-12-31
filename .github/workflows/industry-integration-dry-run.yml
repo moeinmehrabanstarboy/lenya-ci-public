@@ -420,7 +420,7 @@ jobs:
             let target = fs.readFileSync(path, 'utf8');
             const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
             const replaced = [];
-            for (const methodName of ['assertScheduleAvailability', 'pageData']) {
+            for (const methodName of ['assertScheduleAvailability', 'pageData', 'transition', 'assertDeliveryTransition', 'assertOccupationalTransition']) {
               const targetSpan = methodSpan(target, methodName);
               const featureSpan = methodSpan(feature, methodName);
               const featureMethod = feature.slice(featureSpan.start, featureSpan.end).trim();
