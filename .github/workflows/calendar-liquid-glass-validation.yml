@@ -112,11 +112,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = "moeinmehrabanstarboy/lenya-ci-public"
-          test "$(git branch --show-current)" = "feature/lenya-calendar-liquid-glass"
+          test "$GITHUB_REF_NAME" = "feature/lenya-calendar-liquid-glass"
           if ! git diff --quiet --; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
