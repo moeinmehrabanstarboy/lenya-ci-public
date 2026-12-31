@@ -751,7 +751,7 @@ jobs:
             const deferredConstructorDependencies = [
               '        private readonly CurrentTenant $currentTenant,',
               '        private readonly Container $container,',
-            ].join('\\n');
+            ].join('\n');
             if (fixedAssetAdapter.includes(constructorDependencies)) {
               fixedAssetAdapter = fixedAssetAdapter.replace(constructorDependencies, deferredConstructorDependencies);
             } else if (!fixedAssetAdapter.includes(deferredConstructorDependencies)) {
