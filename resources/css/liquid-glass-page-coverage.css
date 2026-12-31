@@ -36,12 +36,20 @@
     background:
         radial-gradient(
             22rem 22rem at 18% 22%,
-            color-mix(in srgb, var(--lenya-glass-ambient-cyan) 82%, transparent),
+            color-mix(
+                in srgb,
+                var(--lenya-glass-ambient-cyan) 82%,
+                transparent
+            ),
             transparent 72%
         ),
         radial-gradient(
             26rem 22rem at 86% 76%,
-            color-mix(in srgb, var(--lenya-glass-ambient-violet) 72%, transparent),
+            color-mix(
+                in srgb,
+                var(--lenya-glass-ambient-violet) 72%,
+                transparent
+            ),
             transparent 74%
         );
     content: '';
@@ -52,11 +60,7 @@
     border: 1px solid var(--lenya-glass-border-strong);
     border-radius: 1.05rem;
     background:
-        linear-gradient(
-            145deg,
-            var(--lenya-glass-highlight),
-            transparent 58%
-        ),
+        linear-gradient(145deg, var(--lenya-glass-highlight), transparent 58%),
         color-mix(
             in srgb,
             var(--lenya-color-interactive) 14%,
@@ -100,17 +104,17 @@
     z-index: -1;
     inset: 0;
     border-radius: inherit;
-    background:
-        radial-gradient(
-            28rem 14rem at 0% 0%,
-            var(--lenya-glass-highlight-soft),
-            transparent 74%
-        );
+    background: radial-gradient(
+        28rem 14rem at 0% 0%,
+        var(--lenya-glass-highlight-soft),
+        transparent 74%
+    );
     content: '';
     pointer-events: none;
 }
 
-.lenya-auth-panel :where(input, textarea, select, [data-slot='select-trigger']) {
+.lenya-auth-panel
+    :where(input, textarea, select, [data-slot='select-trigger']) {
     border-color: var(--lenya-glass-border);
     border-radius: var(--lenya-glass-control-radius);
     background:
@@ -128,11 +132,8 @@
 }
 
 .lenya-auth-panel :where(input, textarea, select):focus-visible {
-    outline: 2px solid color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 72%,
-        white
-    );
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 72%, white);
     outline-offset: 3px;
 }
 
@@ -174,12 +175,20 @@
     background:
         radial-gradient(
             30rem 24rem at 0% 0%,
-            color-mix(in srgb, var(--lenya-glass-ambient-cyan) 46%, transparent),
+            color-mix(
+                in srgb,
+                var(--lenya-glass-ambient-cyan) 46%,
+                transparent
+            ),
             transparent 76%
         ),
         radial-gradient(
             30rem 26rem at 100% 100%,
-            color-mix(in srgb, var(--lenya-glass-ambient-violet) 42%, transparent),
+            color-mix(
+                in srgb,
+                var(--lenya-glass-ambient-violet) 42%,
+                transparent
+            ),
             transparent 76%
         );
 }
@@ -239,12 +248,20 @@
     background-image:
         radial-gradient(
             56rem 38rem at 0% 0%,
-            color-mix(in srgb, var(--lenya-glass-ambient-cyan) 48%, transparent),
+            color-mix(
+                in srgb,
+                var(--lenya-glass-ambient-cyan) 48%,
+                transparent
+            ),
             transparent 74%
         ),
         radial-gradient(
             52rem 36rem at 100% 12%,
-            color-mix(in srgb, var(--lenya-glass-ambient-violet) 42%, transparent),
+            color-mix(
+                in srgb,
+                var(--lenya-glass-ambient-violet) 42%,
+                transparent
+            ),
             transparent 74%
         );
 }
@@ -274,11 +291,7 @@
     border: 1px solid var(--lenya-glass-border);
     border-radius: 0.9rem;
     background:
-        linear-gradient(
-            145deg,
-            var(--lenya-glass-highlight-soft),
-            transparent
-        ),
+        linear-gradient(145deg, var(--lenya-glass-highlight-soft), transparent),
         var(--lenya-glass-control);
     box-shadow: var(--lenya-glass-shadow-control);
     -webkit-backdrop-filter: blur(var(--lenya-glass-blur-control))
@@ -292,11 +305,7 @@
 .lenya-docs-sidebar-home:hover {
     border-color: var(--lenya-glass-border-strong);
     background:
-        linear-gradient(
-            140deg,
-            var(--lenya-glass-highlight),
-            transparent
-        ),
+        linear-gradient(140deg, var(--lenya-glass-highlight), transparent),
         var(--lenya-glass-surface);
 }
 
@@ -366,11 +375,7 @@
 .lenya-public-article-nav-link:hover {
     border-color: var(--lenya-glass-border-strong);
     background:
-        linear-gradient(
-            140deg,
-            var(--lenya-glass-highlight),
-            transparent
-        ),
+        linear-gradient(140deg, var(--lenya-glass-highlight), transparent),
         var(--lenya-glass-surface);
 }
 
@@ -380,12 +385,11 @@
 
 .admin-console,
 .lenya-intelligence {
-    background:
-        radial-gradient(
-            36rem 26rem at 0% 0%,
-            color-mix(in srgb, var(--lenya-glass-ambient-blue) 46%, transparent),
-            transparent 76%
-        );
+    background: radial-gradient(
+        36rem 26rem at 0% 0%,
+        color-mix(in srgb, var(--lenya-glass-ambient-blue) 46%, transparent),
+        transparent 76%
+    );
 }
 
 .admin-console-hero,
@@ -475,8 +479,7 @@
     .lenya-auth-shell {
         min-height: 100svh;
         justify-content: flex-start;
-        padding:
-            max(1rem, env(safe-area-inset-top))
+        padding: max(1rem, env(safe-area-inset-top))
             max(1rem, env(safe-area-inset-right))
             max(1rem, env(safe-area-inset-bottom))
             max(1rem, env(safe-area-inset-left));
@@ -493,8 +496,7 @@
     }
 
     .lenya-settings-shell {
-        padding:
-            max(1rem, env(safe-area-inset-top))
+        padding: max(1rem, env(safe-area-inset-top))
             max(1rem, env(safe-area-inset-right))
             max(1rem, env(safe-area-inset-bottom))
             max(1rem, env(safe-area-inset-left));
@@ -507,10 +509,8 @@
     .lenya-docs-header-inner {
         flex-wrap: wrap;
         gap: 0.65rem;
-        padding-inline: max(0.85rem, env(safe-area-inset-left)) max(
-            0.85rem,
-            env(safe-area-inset-right)
-        );
+        padding-inline: max(0.85rem, env(safe-area-inset-left))
+            max(0.85rem, env(safe-area-inset-right));
     }
 
     .lenya-docs-header-nav {
@@ -527,10 +527,8 @@
     .lenya-public-article-header > div {
         flex-wrap: wrap;
         gap: 0.65rem;
-        padding-inline: max(0.85rem, env(safe-area-inset-left)) max(
-            0.85rem,
-            env(safe-area-inset-right)
-        );
+        padding-inline: max(0.85rem, env(safe-area-inset-left))
+            max(0.85rem, env(safe-area-inset-right));
     }
 }
 
@@ -543,7 +541,9 @@
     }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
     .lenya-auth-panel,
     .lenya-settings-sidebar,
     .lenya-docs-header,

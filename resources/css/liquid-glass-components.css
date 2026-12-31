@@ -3,7 +3,11 @@
     position: relative;
     isolation: isolate;
     min-height: 2.75rem;
-    border-color: color-mix(in srgb, currentColor 16%, var(--lenya-glass-border));
+    border-color: color-mix(
+        in srgb,
+        currentColor 16%,
+        var(--lenya-glass-border)
+    );
     border-radius: var(--lenya-glass-control-radius);
     background-image: linear-gradient(
         145deg,
@@ -18,7 +22,8 @@
     transition:
         transform var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
-        background-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
+        background-color var(--lenya-glass-duration-surface)
+            var(--lenya-glass-ease),
         border-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         box-shadow var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         filter var(--lenya-glass-duration-surface) var(--lenya-glass-ease);
@@ -35,11 +40,8 @@
     filter: saturate(1.08);
     box-shadow:
         inset 0 1px 0 var(--lenya-glass-highlight),
-        0 10px 24px -17px color-mix(
-            in srgb,
-            var(--lenya-color-interactive) 40%,
-            transparent
-        );
+        0 10px 24px -17px
+            color-mix(in srgb, var(--lenya-color-interactive) 40%, transparent);
 }
 
 .lenya-app-content [data-slot='button']:not(:disabled):active {
@@ -51,11 +53,8 @@
 }
 
 .lenya-app-content [data-slot='button']:focus-visible {
-    outline: 2px solid color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 74%,
-        white
-    );
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 74%, white);
     outline-offset: 3px;
 }
 
@@ -91,7 +90,8 @@
         saturate(var(--lenya-glass-saturation));
     transition:
         border-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
-        background-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
+        background-color var(--lenya-glass-duration-surface)
+            var(--lenya-glass-ease),
         box-shadow var(--lenya-glass-duration-surface) var(--lenya-glass-ease);
 }
 
@@ -122,19 +122,13 @@
         [data-slot='select-trigger']
     ):focus-visible {
     border-color: var(--lenya-color-interactive);
-    outline: 2px solid color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 24%,
-        transparent
-    );
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 24%, transparent);
     outline-offset: 2px;
     box-shadow:
         inset 0 1px 0 var(--lenya-glass-highlight-soft),
-        0 0 0 4px color-mix(
-            in srgb,
-            var(--lenya-color-interactive) 11%,
-            transparent
-        ),
+        0 0 0 4px
+            color-mix(in srgb, var(--lenya-color-interactive) 11%, transparent),
         0 10px 24px -18px var(--lenya-color-interactive);
 }
 
@@ -178,7 +172,8 @@
     transition:
         border-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         box-shadow var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
-        background-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease);
+        background-color var(--lenya-glass-duration-surface)
+            var(--lenya-glass-ease);
 }
 
 .lenya-app-content [data-slot='card']:has(a:hover, button:hover) {
@@ -254,11 +249,7 @@
             var(--lenya-glass-highlight-soft),
             transparent 72%
         ),
-        linear-gradient(
-            120deg,
-            transparent 45%,
-            var(--lenya-glass-reflection)
-        );
+        linear-gradient(120deg, transparent 45%, var(--lenya-glass-reflection));
     content: '';
     pointer-events: none;
 }
@@ -272,7 +263,8 @@
     box-shadow: var(--lenya-glass-shadow-control);
     transition:
         transform var(--lenya-glass-duration-press) var(--lenya-glass-ease),
-        background-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease);
+        background-color var(--lenya-glass-duration-surface)
+            var(--lenya-glass-ease);
 }
 
 [data-slot='dialog-internal-close']:active,
@@ -311,7 +303,8 @@
 [data-slot='select-item'] {
     border-radius: 0.8rem;
     transition:
-        background-color var(--lenya-glass-duration-press) var(--lenya-glass-ease),
+        background-color var(--lenya-glass-duration-press)
+            var(--lenya-glass-ease),
         color var(--lenya-glass-duration-press) var(--lenya-glass-ease),
         transform var(--lenya-glass-duration-press) var(--lenya-glass-ease);
 }
@@ -395,7 +388,10 @@
 
 @media (max-width: 48rem) {
     [data-slot='dialog-content'] {
-        max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2rem);
+        max-height: calc(
+            100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) -
+                2rem
+        );
         overflow-y: auto;
         overscroll-behavior: contain;
     }
@@ -405,10 +401,8 @@
     }
 
     [data-sonner-toaster] {
-        inset-inline: max(0.75rem, env(safe-area-inset-left)) max(
-            0.75rem,
-            env(safe-area-inset-right)
-        );
+        inset-inline: max(0.75rem, env(safe-area-inset-left))
+            max(0.75rem, env(safe-area-inset-right));
     }
 }
 
@@ -429,7 +423,9 @@
     }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
     .lenya-app-content [data-slot='card'],
     [data-slot='dialog-content'],
     [data-slot='sheet-content'],

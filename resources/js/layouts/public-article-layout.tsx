@@ -8,7 +8,10 @@ export default function PublicArticleLayout({
     children: ReactNode;
 }) {
     return (
-        <div dir="rtl" className="lenya-public-article-shell min-h-screen bg-background text-foreground">
+        <div
+            dir="rtl"
+            className="lenya-public-article-shell min-h-screen bg-background text-foreground"
+        >
             <header className="lenya-public-article-header sticky top-0 z-30 border-b bg-background/85 backdrop-blur-xl">
                 <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
                     <Link href="/" className="flex items-center gap-3">

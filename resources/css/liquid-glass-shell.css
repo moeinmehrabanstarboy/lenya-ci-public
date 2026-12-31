@@ -55,7 +55,8 @@
     border-radius: 0.95rem;
     transition:
         color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
-        background-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
+        background-color var(--lenya-glass-duration-surface)
+            var(--lenya-glass-ease),
         border-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         transform var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         box-shadow var(--lenya-glass-duration-surface) var(--lenya-glass-ease);
@@ -64,11 +65,7 @@
 .lenya-app-nav-link:hover {
     border-color: var(--lenya-glass-border);
     background:
-        linear-gradient(
-            140deg,
-            var(--lenya-glass-highlight-soft),
-            transparent
-        ),
+        linear-gradient(140deg, var(--lenya-glass-highlight-soft), transparent),
         var(--lenya-glass-control);
     box-shadow: var(--lenya-glass-shadow-control);
     transform: translateY(-1px);
@@ -77,11 +74,7 @@
 .lenya-app-nav-link.is-active {
     border-color: var(--lenya-glass-border-strong);
     background:
-        linear-gradient(
-            138deg,
-            var(--lenya-glass-highlight),
-            transparent 62%
-        ),
+        linear-gradient(138deg, var(--lenya-glass-highlight), transparent 62%),
         color-mix(
             in srgb,
             var(--lenya-color-interactive) 12%,
@@ -114,7 +107,8 @@
     transition:
         transform var(--lenya-glass-duration-press) var(--lenya-glass-ease),
         border-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
-        background-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
+        background-color var(--lenya-glass-duration-surface)
+            var(--lenya-glass-ease),
         box-shadow var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         color var(--lenya-glass-duration-surface) var(--lenya-glass-ease);
 }
@@ -127,11 +121,7 @@
 .lenya-workspace-command-trigger:hover {
     border-color: var(--lenya-glass-border-strong);
     background:
-        linear-gradient(
-            140deg,
-            var(--lenya-glass-highlight),
-            transparent 58%
-        ),
+        linear-gradient(140deg, var(--lenya-glass-highlight), transparent 58%),
         color-mix(
             in srgb,
             var(--lenya-color-interactive) 10%,
@@ -155,11 +145,7 @@
     border-color: var(--lenya-glass-border);
     border-radius: 0.55rem;
     background:
-        linear-gradient(
-            145deg,
-            var(--lenya-glass-highlight-soft),
-            transparent
-        ),
+        linear-gradient(145deg, var(--lenya-glass-highlight-soft), transparent),
         var(--lenya-glass-control);
     box-shadow: inset 0 1px 0 var(--lenya-glass-highlight-soft);
 }
@@ -171,11 +157,8 @@
 .lenya-app-nav-context-inner--page {
     position: relative;
     isolation: isolate;
-    border: 1px solid color-mix(
-        in srgb,
-        var(--lenya-glass-border) 72%,
-        transparent
-    );
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-glass-border) 72%, transparent);
     border-radius: 1.25rem;
     background:
         linear-gradient(
@@ -184,11 +167,7 @@
             transparent 44%,
             var(--lenya-glass-reflection)
         ),
-        color-mix(
-            in srgb,
-            var(--lenya-glass-panel) 68%,
-            transparent
-        );
+        color-mix(in srgb, var(--lenya-glass-panel) 68%, transparent);
     box-shadow:
         inset 0 1px 0 var(--lenya-glass-highlight-soft),
         0 10px 24px -24px rgb(15 23 42 / 50%);
@@ -202,11 +181,7 @@
     border-color: var(--lenya-glass-border);
     border-radius: 0.9rem;
     background:
-        linear-gradient(
-            145deg,
-            var(--lenya-glass-highlight-soft),
-            transparent
-        ),
+        linear-gradient(145deg, var(--lenya-glass-highlight-soft), transparent),
         var(--lenya-glass-control);
     box-shadow: var(--lenya-glass-shadow-control);
 }
@@ -291,11 +266,7 @@
 .lenya-command-card.is-active {
     border-color: var(--lenya-glass-border-strong);
     background:
-        linear-gradient(
-            138deg,
-            var(--lenya-glass-highlight),
-            transparent 52%
-        ),
+        linear-gradient(138deg, var(--lenya-glass-highlight), transparent 52%),
         color-mix(
             in srgb,
             var(--lenya-color-interactive) 11%,
@@ -326,11 +297,8 @@
 }
 
 .lenya-workspace-sidebar-brand {
-    border-bottom: 1px solid color-mix(
-        in srgb,
-        var(--lenya-glass-border) 58%,
-        transparent
-    );
+    border-bottom: 1px solid
+        color-mix(in srgb, var(--lenya-glass-border) 58%, transparent);
 }
 
 .lenya-workspace-brand-mark,
@@ -339,11 +307,7 @@
 .lenya-command-icon {
     border: 1px solid var(--lenya-glass-border);
     background:
-        linear-gradient(
-            145deg,
-            var(--lenya-glass-highlight-soft),
-            transparent
-        ),
+        linear-gradient(145deg, var(--lenya-glass-highlight-soft), transparent),
         color-mix(
             in srgb,
             var(--lenya-color-interactive) 10%,
@@ -401,7 +365,8 @@
     transition:
         transform var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         border-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
-        background-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
+        background-color var(--lenya-glass-duration-surface)
+            var(--lenya-glass-ease),
         color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         box-shadow var(--lenya-glass-duration-surface) var(--lenya-glass-ease);
 }
@@ -422,11 +387,7 @@
 .lenya-workspace-nav-item.is-active {
     border-color: var(--lenya-glass-border-strong);
     background:
-        linear-gradient(
-            135deg,
-            var(--lenya-glass-highlight),
-            transparent 60%
-        ),
+        linear-gradient(135deg, var(--lenya-glass-highlight), transparent 60%),
         color-mix(
             in srgb,
             var(--lenya-color-interactive) 13%,
@@ -443,11 +404,7 @@
     border-color: var(--lenya-glass-border);
     border-radius: 1rem;
     background:
-        linear-gradient(
-            140deg,
-            var(--lenya-glass-highlight),
-            transparent 58%
-        ),
+        linear-gradient(140deg, var(--lenya-glass-highlight), transparent 58%),
         var(--lenya-glass-control);
     box-shadow: var(--lenya-glass-shadow-control);
 }
@@ -458,10 +415,11 @@
 
 .lenya-workspace-sidebar-nav {
     scrollbar-color: color-mix(
-        in srgb,
-        var(--lenya-glass-border-strong) 72%,
-        transparent
-    ) transparent;
+            in srgb,
+            var(--lenya-glass-border-strong) 72%,
+            transparent
+        )
+        transparent;
 }
 
 .lenya-notification-trigger {
@@ -479,11 +437,7 @@
 .lenya-notification-menu {
     border-color: var(--lenya-glass-border-strong);
     background:
-        linear-gradient(
-            138deg,
-            var(--lenya-glass-highlight),
-            transparent 48%
-        ),
+        linear-gradient(138deg, var(--lenya-glass-highlight), transparent 48%),
         var(--lenya-glass-floating);
     box-shadow: var(--lenya-glass-shadow-floating);
 }
@@ -493,7 +447,8 @@
     transition:
         transform var(--lenya-glass-duration-press) var(--lenya-glass-ease),
         border-color var(--lenya-glass-duration-press) var(--lenya-glass-ease),
-        background-color var(--lenya-glass-duration-press) var(--lenya-glass-ease);
+        background-color var(--lenya-glass-duration-press)
+            var(--lenya-glass-ease);
 }
 
 .lenya-notification-row:hover,
@@ -544,7 +499,8 @@
     transition:
         transform var(--lenya-glass-duration-press) var(--lenya-glass-ease),
         color var(--lenya-glass-duration-press) var(--lenya-glass-ease),
-        background-color var(--lenya-glass-duration-press) var(--lenya-glass-ease),
+        background-color var(--lenya-glass-duration-press)
+            var(--lenya-glass-ease),
         border-color var(--lenya-glass-duration-press) var(--lenya-glass-ease),
         box-shadow var(--lenya-glass-duration-press) var(--lenya-glass-ease);
 }
@@ -553,11 +509,7 @@
 .lenya-mobile-dock-item[aria-current='page'] {
     border-color: var(--lenya-glass-border-strong);
     background:
-        linear-gradient(
-            142deg,
-            var(--lenya-glass-highlight),
-            transparent 60%
-        ),
+        linear-gradient(142deg, var(--lenya-glass-highlight), transparent 60%),
         color-mix(
             in srgb,
             var(--lenya-color-interactive) 14%,
@@ -594,10 +546,8 @@
 
 @media (max-width: 420px) {
     .lenya-mobile-dock {
-        inset-inline: max(0.45rem, env(safe-area-inset-left)) max(
-            0.45rem,
-            env(safe-area-inset-right)
-        );
+        inset-inline: max(0.45rem, env(safe-area-inset-left))
+            max(0.45rem, env(safe-area-inset-right));
         border-radius: 1.25rem;
     }
 }
@@ -618,7 +568,9 @@
     }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
     .lenya-app-nav,
     .lenya-workspace-sidebar,
     .lenya-mobile-dock,

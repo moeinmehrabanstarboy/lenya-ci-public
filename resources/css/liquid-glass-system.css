@@ -21,21 +21,9 @@
         var(--lenya-color-interactive) 11%,
         transparent
     );
-    --lenya-glass-control: color-mix(
-        in srgb,
-        var(--background) 72%,
-        white 28%
-    );
-    --lenya-glass-surface: color-mix(
-        in srgb,
-        var(--background) 77%,
-        white 23%
-    );
-    --lenya-glass-panel: color-mix(
-        in srgb,
-        var(--background) 69%,
-        transparent
-    );
+    --lenya-glass-control: color-mix(in srgb, var(--background) 72%, white 28%);
+    --lenya-glass-surface: color-mix(in srgb, var(--background) 77%, white 23%);
+    --lenya-glass-panel: color-mix(in srgb, var(--background) 69%, transparent);
     --lenya-glass-floating: color-mix(
         in srgb,
         var(--background) 80%,
@@ -108,11 +96,9 @@
         transparent
     );
     --lenya-glass-shadow-control:
-        inset 0 1px 0 rgb(255 255 255 / 22%),
-        0 8px 22px -15px rgb(0 0 0 / 62%);
+        inset 0 1px 0 rgb(255 255 255 / 22%), 0 8px 22px -15px rgb(0 0 0 / 62%);
     --lenya-glass-shadow-surface:
-        inset 0 1px 0 rgb(255 255 255 / 24%),
-        0 20px 46px -30px rgb(0 0 0 / 72%);
+        inset 0 1px 0 rgb(255 255 255 / 24%), 0 20px 46px -30px rgb(0 0 0 / 72%);
     --lenya-glass-shadow-floating:
         inset 0 1px 0 rgb(255 255 255 / 30%),
         0 34px 78px -38px rgb(0 0 0 / 82%),
@@ -164,12 +150,20 @@
     background-image:
         radial-gradient(
             36rem 30rem at 8% 0%,
-            color-mix(in srgb, var(--lenya-glass-ambient-cyan) 48%, transparent),
+            color-mix(
+                in srgb,
+                var(--lenya-glass-ambient-cyan) 48%,
+                transparent
+            ),
             transparent 72%
         ),
         radial-gradient(
             34rem 28rem at 96% 12%,
-            color-mix(in srgb, var(--lenya-glass-ambient-violet) 44%, transparent),
+            color-mix(
+                in srgb,
+                var(--lenya-glass-ambient-violet) 44%,
+                transparent
+            ),
             transparent 72%
         );
     background-repeat: no-repeat;
@@ -252,12 +246,14 @@
         transform var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         border-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
         box-shadow var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
-        background-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease);
+        background-color var(--lenya-glass-duration-surface)
+            var(--lenya-glass-ease);
     -webkit-tap-highlight-color: transparent;
 }
 
 .lenya-glass-interactive:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--lenya-color-interactive) 74%, white);
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 74%, white);
     outline-offset: 3px;
 }
 
@@ -295,7 +291,9 @@
     }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
     .lenya-glass-control,
     .lenya-glass-surface,
     .lenya-glass-panel,

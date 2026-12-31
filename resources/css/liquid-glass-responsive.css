@@ -64,10 +64,8 @@
     }
 
     [data-slot='sheet-content'][data-side='bottom'] {
-        inset-inline: max(0.45rem, env(safe-area-inset-left)) max(
-            0.45rem,
-            env(safe-area-inset-right)
-        );
+        inset-inline: max(0.45rem, env(safe-area-inset-left))
+            max(0.45rem, env(safe-area-inset-right));
         bottom: max(0.45rem, env(safe-area-inset-bottom));
         width: auto;
         max-height: calc(
@@ -151,12 +149,13 @@
         padding: 0.55rem;
     }
 
-    .lenya-app-content :where(
-        input:not([type='checkbox']):not([type='radio']):not([type='file']),
-        textarea,
-        select,
-        [data-slot='select-trigger']
-    ) {
+    .lenya-app-content
+        :where(
+            input:not([type='checkbox']):not([type='radio']):not([type='file']),
+            textarea,
+            select,
+            [data-slot='select-trigger']
+        ) {
         min-height: 3rem;
         font-size: 16px;
     }
@@ -166,16 +165,17 @@
         padding-block: 0.8rem;
     }
 
-    .lenya-app-content :where(
-        [data-slot='button'],
-        [data-slot='dropdown-menu-item'],
-        [data-slot='dropdown-menu-checkbox-item'],
-        [data-slot='dropdown-menu-radio-item'],
-        [data-slot='select-item'],
-        [data-slot='toggle'],
-        [data-slot='toggle-group-item'],
-        [data-slot='navigation-menu-trigger']
-    ) {
+    .lenya-app-content
+        :where(
+            [data-slot='button'],
+            [data-slot='dropdown-menu-item'],
+            [data-slot='dropdown-menu-checkbox-item'],
+            [data-slot='dropdown-menu-radio-item'],
+            [data-slot='select-item'],
+            [data-slot='toggle'],
+            [data-slot='toggle-group-item'],
+            [data-slot='navigation-menu-trigger']
+        ) {
         min-height: 2.85rem;
     }
 
@@ -184,15 +184,16 @@
         -webkit-tap-highlight-color: transparent;
     }
 
-    .lenya-app-content :where(
-        [data-slot='button'],
-        [data-slot='dropdown-menu-item'],
-        [data-slot='dropdown-menu-checkbox-item'],
-        [data-slot='dropdown-menu-radio-item'],
-        [data-slot='select-item'],
-        [data-slot='toggle'],
-        [data-slot='toggle-group-item']
-    ):active {
+    .lenya-app-content
+        :where(
+            [data-slot='button'],
+            [data-slot='dropdown-menu-item'],
+            [data-slot='dropdown-menu-checkbox-item'],
+            [data-slot='dropdown-menu-radio-item'],
+            [data-slot='select-item'],
+            [data-slot='toggle'],
+            [data-slot='toggle-group-item']
+        ):active {
         transform: scale(0.975);
     }
 
@@ -212,7 +213,10 @@
     }
 
     [data-sonner-toaster] {
-        inset-block-end: max(5.4rem, calc(4.8rem + env(safe-area-inset-bottom)));
+        inset-block-end: max(
+            5.4rem,
+            calc(4.8rem + env(safe-area-inset-bottom))
+        );
     }
 }
 
@@ -240,28 +244,30 @@
 }
 
 @media (hover: none) and (pointer: coarse) {
-    .lenya-app-content :where(
-        [data-slot='button'],
-        [data-slot='dropdown-menu-item'],
-        [data-slot='dropdown-menu-checkbox-item'],
-        [data-slot='dropdown-menu-radio-item'],
-        [data-slot='select-item'],
-        [data-slot='toggle'],
-        [data-slot='toggle-group-item'],
-        [data-slot='navigation-menu-trigger']
-    ) {
+    .lenya-app-content
+        :where(
+            [data-slot='button'],
+            [data-slot='dropdown-menu-item'],
+            [data-slot='dropdown-menu-checkbox-item'],
+            [data-slot='dropdown-menu-radio-item'],
+            [data-slot='select-item'],
+            [data-slot='toggle'],
+            [data-slot='toggle-group-item'],
+            [data-slot='navigation-menu-trigger']
+        ) {
         min-height: 2.9rem;
     }
 
-    .lenya-app-content :where(
-        [data-slot='button'],
-        [data-slot='dropdown-menu-item'],
-        [data-slot='dropdown-menu-checkbox-item'],
-        [data-slot='dropdown-menu-radio-item'],
-        [data-slot='select-item'],
-        [data-slot='toggle'],
-        [data-slot='toggle-group-item']
-    ):active {
+    .lenya-app-content
+        :where(
+            [data-slot='button'],
+            [data-slot='dropdown-menu-item'],
+            [data-slot='dropdown-menu-checkbox-item'],
+            [data-slot='dropdown-menu-radio-item'],
+            [data-slot='select-item'],
+            [data-slot='toggle'],
+            [data-slot='toggle-group-item']
+        ):active {
         transform: scale(0.97);
     }
 
@@ -281,7 +287,9 @@
     }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
     [data-slot='dialog-content'],
     [data-slot='sheet-content'],
     [data-slot='dropdown-menu-content'],

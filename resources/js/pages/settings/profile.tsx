@@ -67,8 +67,9 @@ export default function Profile() {
         string,
         string | undefined
     >;
-    const [initialFirstName = '', ...initialLastNameParts] =
-        auth.user.name.trim().split(/\s+/);
+    const [initialFirstName = '', ...initialLastNameParts] = auth.user.name
+        .trim()
+        .split(/\s+/);
     const profileForm = useForm({
         first_name: initialFirstName,
         last_name: initialLastNameParts.join(' '),
@@ -231,11 +232,23 @@ export default function Profile() {
                                 className="h-10 min-h-10 w-full text-sm"
                                 value={profileForm.data.first_name}
                                 onChange={(event) => {
-                                    profileForm.setData('first_name', event.target.value);
-                                    profileForm.clearErrors('first_name', 'name' as keyof typeof profileForm.data);
-                                    profileValidation.clearFieldError('first_name');
+                                    profileForm.setData(
+                                        'first_name',
+                                        event.target.value,
+                                    );
+                                    profileForm.clearErrors(
+                                        'first_name',
+                                        'name' as keyof typeof profileForm.data,
+                                    );
+                                    profileValidation.clearFieldError(
+                                        'first_name',
+                                    );
                                 }}
-                                onBlur={() => profileValidation.validateField('first_name')}
+                                onBlur={() =>
+                                    profileValidation.validateField(
+                                        'first_name',
+                                    )
+                                }
                                 name="first_name"
                                 required
                                 maxLength={120}
@@ -252,7 +265,10 @@ export default function Profile() {
                                         ? 'profile-first-name-error'
                                         : undefined
                                 }
-                                placeholder={translate(locale, 'profile.field.firstNamePlaceholder')}
+                                placeholder={translate(
+                                    locale,
+                                    'profile.field.firstNamePlaceholder',
+                                )}
                             />
                             <InputError
                                 id="profile-first-name-error"
@@ -275,11 +291,18 @@ export default function Profile() {
                                 className="h-10 min-h-10 w-full text-sm"
                                 value={profileForm.data.last_name}
                                 onChange={(event) => {
-                                    profileForm.setData('last_name', event.target.value);
+                                    profileForm.setData(
+                                        'last_name',
+                                        event.target.value,
+                                    );
                                     profileForm.clearErrors('last_name');
-                                    profileValidation.clearFieldError('last_name');
+                                    profileValidation.clearFieldError(
+                                        'last_name',
+                                    );
                                 }}
-                                onBlur={() => profileValidation.validateField('last_name')}
+                                onBlur={() =>
+                                    profileValidation.validateField('last_name')
+                                }
                                 name="last_name"
                                 required
                                 maxLength={134}
@@ -294,7 +317,10 @@ export default function Profile() {
                                         ? 'profile-last-name-error'
                                         : undefined
                                 }
-                                placeholder={translate(locale, 'profile.field.lastNamePlaceholder')}
+                                placeholder={translate(
+                                    locale,
+                                    'profile.field.lastNamePlaceholder',
+                                )}
                             />
                             <InputError
                                 id="profile-last-name-error"

@@ -2037,7 +2037,10 @@ export function AppTopNavigation({
                                     title={auth.user.name}
                                     className="lenya-nav-user size-11 shrink-0 rounded-full p-0"
                                 >
-                                    <UserInfo user={auth.user} showName={false} />
+                                    <UserInfo
+                                        user={auth.user}
+                                        showName={false}
+                                    />
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-60">

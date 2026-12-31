@@ -39,12 +39,11 @@
 .lenya-ai-experience__sidebar {
     isolation: isolate;
     border-inline-end: 1px solid rgb(155 181 237 / 16%);
-    background:
-        linear-gradient(
-            180deg,
-            rgb(16 34 68 / 68%),
-            rgb(6 16 37 / 82%)
-        );
+    background: linear-gradient(
+        180deg,
+        rgb(16 34 68 / 68%),
+        rgb(6 16 37 / 82%)
+    );
     box-shadow:
         inset 1px 0 0 rgb(255 255 255 / 4%),
         16px 0 42px -38px rgb(0 0 0 / 85%);
@@ -56,11 +55,7 @@
     border: 1px solid rgb(184 193 255 / 44%);
     border-radius: 1rem 0.4rem 1rem 0.4rem;
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 42%),
-            transparent 52%
-        ),
+        linear-gradient(145deg, rgb(255 255 255 / 42%), transparent 52%),
         linear-gradient(135deg, #792cff, #174bff 60%, #04c9f3);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 55%),
@@ -74,12 +69,11 @@
     overflow: hidden;
     border-color: transparent;
     border-radius: 1rem;
-    background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 3.5%),
-            transparent 58%
-        );
+    background: linear-gradient(
+        145deg,
+        rgb(255 255 255 / 3.5%),
+        transparent 58%
+    );
     transition:
         transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
         border-color 220ms ease,
@@ -90,11 +84,7 @@
 .lenya-ai-experience__nav-item:hover:not(.is-active) {
     border-color: rgb(151 181 255 / 22%);
     background:
-        linear-gradient(
-            140deg,
-            rgb(255 255 255 / 10%),
-            transparent 65%
-        ),
+        linear-gradient(140deg, rgb(255 255 255 / 10%), transparent 65%),
         rgb(26 49 90 / 48%);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 12%),
@@ -105,11 +95,7 @@
 .lenya-ai-experience__nav-item.is-active {
     border-color: rgb(184 174 255 / 48%);
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 28%),
-            transparent 46%
-        ),
+        linear-gradient(145deg, rgb(255 255 255 / 28%), transparent 46%),
         linear-gradient(105deg, #7118ef, #3348ef 74%, #078de9);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 48%),
@@ -120,11 +106,7 @@
 .lenya-ai-experience__nav-icon {
     border-color: rgb(177 197 245 / 18%);
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 17%),
-            transparent 65%
-        ),
+        linear-gradient(145deg, rgb(255 255 255 / 17%), transparent 65%),
         rgb(31 48 91 / 58%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
 }
@@ -151,11 +133,7 @@
 .lenya-ai-experience__connection {
     border-color: rgb(67 229 174 / 26%);
     background:
-        linear-gradient(
-            138deg,
-            rgb(255 255 255 / 10%),
-            transparent 58%
-        ),
+        linear-gradient(138deg, rgb(255 255 255 / 10%), transparent 58%),
         rgb(9 59 70 / 52%);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 12%),
@@ -237,11 +215,7 @@
     border-color: rgb(164 190 255 / 12%);
     border-radius: 1rem;
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 8%),
-            transparent 68%
-        ),
+        linear-gradient(145deg, rgb(255 255 255 / 8%), transparent 68%),
         rgb(20 39 80 / 62%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%);
     transition:
@@ -254,22 +228,14 @@
 .lenya-ai-experience__mode-button:hover {
     border-color: rgb(174 198 255 / 32%);
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 15%),
-            transparent 65%
-        ),
+        linear-gradient(145deg, rgb(255 255 255 / 15%), transparent 65%),
         rgb(32 58 110 / 76%);
 }
 
 .lenya-ai-experience__mode-button.is-active {
     border-color: rgb(195 184 255 / 55%);
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 28%),
-            transparent 52%
-        ),
+        linear-gradient(145deg, rgb(255 255 255 / 28%), transparent 52%),
         linear-gradient(110deg, #5e23d8, #254ce3 72%, #0879c9);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 46%),
@@ -278,12 +244,11 @@
 
 .lenya-ai-experience__chat-panel {
     border-inline-start: 1px solid rgb(155 181 237 / 15%);
-    background:
-        linear-gradient(
-            180deg,
-            rgb(13 28 57 / 70%),
-            rgb(5 13 31 / 82%)
-        );
+    background: linear-gradient(
+        180deg,
+        rgb(13 28 57 / 70%),
+        rgb(5 13 31 / 82%)
+    );
     box-shadow: inset 1px 0 0 rgb(255 255 255 / 4%);
     -webkit-backdrop-filter: blur(24px) saturate(132%);
     backdrop-filter: blur(24px) saturate(132%);
@@ -293,11 +258,7 @@
     border: 1px solid rgb(155 181 237 / 12%);
     border-radius: 1.2rem;
     background:
-        linear-gradient(
-            140deg,
-            rgb(255 255 255 / 4%),
-            transparent 46%
-        ),
+        linear-gradient(140deg, rgb(255 255 255 / 4%), transparent 46%),
         rgb(5 13 31 / 72%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
     -webkit-backdrop-filter: blur(22px) saturate(132%);
@@ -364,11 +325,7 @@
 .flame-assistant-panel__header {
     border-bottom-color: rgb(157 190 229 / 20%);
     background:
-        linear-gradient(
-            126deg,
-            rgb(255 255 255 / 11%),
-            transparent 48%
-        ),
+        linear-gradient(126deg, rgb(255 255 255 / 11%), transparent 48%),
         rgb(8 20 43 / 72%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
     -webkit-backdrop-filter: blur(24px) saturate(142%);
@@ -378,12 +335,12 @@
 .flame-assistant-panel__mark {
     border-color: rgb(157 213 255 / 48%);
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 48%),
-            transparent 55%
-        ),
-        radial-gradient(circle at 50% 68%, rgb(28 144 255 / 50%), rgb(9 29 68 / 88%) 72%);
+        linear-gradient(145deg, rgb(255 255 255 / 48%), transparent 55%),
+        radial-gradient(
+            circle at 50% 68%,
+            rgb(28 144 255 / 50%),
+            rgb(9 29 68 / 88%) 72%
+        );
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 56%),
         0 0 24px rgb(52 151 255 / 25%);
@@ -394,11 +351,7 @@
     border: 1px solid rgb(157 190 229 / 22%);
     border-radius: 0.9rem;
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 13%),
-            transparent 62%
-        ),
+        linear-gradient(145deg, rgb(255 255 255 / 13%), transparent 62%),
         rgb(16 35 65 / 68%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 13%);
     -webkit-backdrop-filter: blur(14px) saturate(135%);
@@ -425,11 +378,7 @@
     border-color: rgb(157 190 229 / 22%);
     border-radius: 1rem;
     background:
-        linear-gradient(
-            140deg,
-            rgb(255 255 255 / 12%),
-            transparent 58%
-        ),
+        linear-gradient(140deg, rgb(255 255 255 / 12%), transparent 58%),
         rgb(4 14 32 / 76%);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 13%),
@@ -452,11 +401,7 @@
 .flame-assistant-panel__mode[aria-pressed='true'] {
     border-color: rgb(145 205 255 / 40%);
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 18%),
-            transparent 56%
-        ),
+        linear-gradient(145deg, rgb(255 255 255 / 18%), transparent 56%),
         linear-gradient(110deg, rgb(37 113 190 / 50%), rgb(45 70 155 / 42%));
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 25%),
@@ -465,11 +410,7 @@
 
 .flame-assistant-panel__chat > section {
     background:
-        linear-gradient(
-            142deg,
-            rgb(255 255 255 / 3.5%),
-            transparent 45%
-        ),
+        linear-gradient(142deg, rgb(255 255 255 / 3.5%), transparent 45%),
         rgb(6 16 34 / 64%);
     -webkit-backdrop-filter: blur(18px) saturate(132%);
     backdrop-filter: blur(18px) saturate(132%);
@@ -485,11 +426,7 @@
 .flame-assistant-panel__chat form {
     border-top: 1px solid rgb(157 190 229 / 17%);
     background:
-        linear-gradient(
-            138deg,
-            rgb(255 255 255 / 8%),
-            transparent 54%
-        ),
+        linear-gradient(138deg, rgb(255 255 255 / 8%), transparent 54%),
         rgb(7 18 37 / 78%);
     -webkit-backdrop-filter: blur(22px) saturate(142%);
     backdrop-filter: blur(22px) saturate(142%);
@@ -502,11 +439,7 @@
     border: 1px solid rgb(157 190 229 / 24%) !important;
     border-radius: 1rem;
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 8%),
-            transparent 58%
-        ),
+        linear-gradient(145deg, rgb(255 255 255 / 8%), transparent 58%),
         rgb(15 31 56 / 82%) !important;
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 9%),
@@ -515,7 +448,8 @@
     backdrop-filter: blur(16px) saturate(140%);
 }
 
-.flame-assistant-panel__chat :where(button, a, textarea, input, select):focus-visible {
+.flame-assistant-panel__chat
+    :where(button, a, textarea, input, select):focus-visible {
     outline: 2px solid rgb(120 200 255 / 96%);
     outline-offset: 3px;
 }
@@ -524,11 +458,7 @@
     border-color: rgb(255 194 125 / 34%);
     border-radius: 0.9rem;
     background:
-        linear-gradient(
-            145deg,
-            rgb(255 255 255 / 24%),
-            transparent 62%
-        ),
+        linear-gradient(145deg, rgb(255 255 255 / 24%), transparent 62%),
         rgb(9 17 34 / 76%);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 26%),
@@ -541,11 +471,7 @@
     border-color: rgb(255 194 125 / 30%);
     border-radius: 1.15rem;
     background:
-        linear-gradient(
-            140deg,
-            rgb(255 255 255 / 12%),
-            transparent 56%
-        ),
+        linear-gradient(140deg, rgb(255 255 255 / 12%), transparent 56%),
         rgb(8 15 31 / 88%);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 15%),
@@ -565,11 +491,7 @@
         border-inline-end: 0;
         border-bottom: 1px solid rgb(155 181 237 / 18%);
         background:
-            linear-gradient(
-                140deg,
-                rgb(255 255 255 / 7%),
-                transparent 52%
-            ),
+            linear-gradient(140deg, rgb(255 255 255 / 7%), transparent 52%),
             rgb(8 20 43 / 76%);
         -webkit-backdrop-filter: blur(24px) saturate(140%);
         backdrop-filter: blur(24px) saturate(140%);
@@ -609,8 +531,7 @@
     }
 
     .flame-assistant-overlay {
-        padding:
-            max(0.45rem, env(safe-area-inset-top))
+        padding: max(0.45rem, env(safe-area-inset-top))
             max(0.45rem, env(safe-area-inset-right))
             max(0.45rem, env(safe-area-inset-bottom))
             max(0.45rem, env(safe-area-inset-left));
@@ -672,7 +593,9 @@
     }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
     .lenya-ai-experience__sidebar,
     .lenya-ai-experience__profile,
     .lenya-ai-experience__connection,

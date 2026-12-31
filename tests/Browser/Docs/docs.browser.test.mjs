@@ -205,7 +205,6 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         await assertNoHorizontalOverflow();
     });
 
-
     void it('shows delayed non-blocking feedback while the current Docs page stays usable', async () => {
         await openDocs();
 
