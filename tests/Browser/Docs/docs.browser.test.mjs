@@ -148,6 +148,12 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
     void it('respects the saved dark appearance preference on the public docs pages', async () => {
         await openDocs('/docs', { width: 1280, height: 900 }, 'dark');
 
+        await page.waitForFunction(
+            () =>
+                document.documentElement.classList.contains('dark') &&
+                document.documentElement.style.colorScheme === 'dark',
+        );
+
         const dark = await page.evaluate(() => ({
             enabled: document.documentElement.classList.contains('dark'),
             colorScheme: document.documentElement.style.colorScheme,
@@ -196,15 +202,9 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
     void it('shows delayed non-blocking feedback while the current Docs page stays usable', async () => {
         await openDocs();
 
-        const search = page.getByRole('textbox', {
-            name: 'جست‌وجو در مستندات لنیا',
-        });
-        await search.fill('دستیار Flame');
-
-        const articleLink = page
-            .locator('.lenya-docs-result')
-            .filter({ hasText: 'آشنایی با دستیار Flame' })
-            .first();
+        const articleLink = page.locator(
+            '.lenya-docs-feature-grid a[href="/docs/flame-assistant"]',
+        );
         await articleLink.waitFor({ state: 'visible' });
 
         await page.route('**/docs/flame-assistant*', async (route) => {
@@ -257,7 +257,9 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         assert.ok(hash?.startsWith('#'));
         await firstLink.click();
         await page.waitForFunction(
-            (expectedHash) => window.location.hash === expectedHash,
+            (expectedHash) =>
+                decodeURIComponent(window.location.hash) ===
+                decodeURIComponent(expectedHash),
             hash,
         );
         await assertNoHorizontalOverflow();
@@ -266,16 +268,27 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
     void it('stores an article helpfulness vote without requiring sign-in', async () => {
         await openDocs('/docs/flame-assistant');
 
+        await page
+            .getByRole('heading', { name: 'آشنایی با دستیار Flame' })
+            .waitFor({ state: 'visible' });
+        await page
+            .locator('.lenya-docs-feedback-actions button')
+            .first()
+            .waitFor({ state: 'visible' });
+
         allowFeedbackSubmission = true;
-        const responsePromise = page.waitForResponse(
-            (response) =>
-                response.request().method() === 'POST' &&
-                response.url().endsWith('/docs/flame-assistant/feedback'),
+        const requestPromise = page.waitForRequest(
+            (request) =>
+                request.method() === 'POST' &&
+                new URL(request.url()).pathname ===
+                    '/docs/flame-assistant/feedback',
         );
 
         await page.getByRole('button', { name: 'بله' }).click();
 
-        const response = await responsePromise;
+        const request = await requestPromise;
+        const response = await request.response();
+        assert.ok(response, 'Feedback POST did not receive an HTTP response.');
         assert.ok(
             response.status() >= 200 && response.status() < 400,
             'Feedback request returned HTTP ' + response.status(),
