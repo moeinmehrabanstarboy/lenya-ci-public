@@ -13740,30 +13740,6 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
             ]);
         }
 
-        // The unit balance is the current stock snapshot; events remain its audit history.
-        $unit = DB::table('operations_inventory_traceability_units')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('id', $traceabilityUnitId)
-            ->first(['warehouse_id', 'received_quantity', 'remaining_quantity']);
 
-        if ($unit !== null && (int) $unit->warehouse_id === $warehouseId) {
-            $nextRemaining = $isOutbound
-                ? \App\Support\Operations\Decimal::subtract((string) $unit->remaining_quantity, $allocationQuantity)
-                : \App\Support\Operations\Decimal::add((string) $unit->remaining_quantity, $allocationQuantity);
-            $nextReceived = $isOutbound
-                ? (string) $unit->received_quantity
-                : \App\Support\Operations\Decimal::add((string) $unit->received_quantity, $allocationQuantity);
-
-            DB::table('operations_inventory_traceability_units')
-                ->where('tenant_id', $tenantId)
-                ->where('workspace_id', $workspaceId)
-                ->where('id', $traceabilityUnitId)
-                ->update([
-                    'received_quantity' => $nextReceived,
-                    'remaining_quantity' => $nextRemaining,
-                    'updated_at' => now(),
-                ]);
-        }
     }
 }
