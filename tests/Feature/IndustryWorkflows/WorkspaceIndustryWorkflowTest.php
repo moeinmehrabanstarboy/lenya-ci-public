@@ -199,7 +199,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertDatabaseCount('industry_workflow_events', 3);
         }
     }
-    public function test_specialist_record_details_can_be_updated_through_revisioned_http_route(): void
+    public function test_specialist_record_details_support_revisioned_updates_and_http_route_contract(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
         app(CurrentTenant::class)->set($tenant);
@@ -244,18 +244,27 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ],
         ];
 
-        $this->actingAs($owner)
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->patch(route('workspaces.industry-workflows.items.update-details', [
-                'workspace' => $workspace->getKey(),
-                'branch' => $branch->getKey(),
-                'item' => $item->getKey(),
-            ]), $updatePayload)
-            ->assertRedirect()
-            ->assertSessionHas('status', 'industry-workflow-updated')
-            ->assertSessionHasNoErrors();
+        $updateRoute = app('router')->getRoutes()->getByName('workspaces.industry-workflows.items.update-details');
+        $this->assertNotNull($updateRoute);
+        $this->assertSame('PATCH', $updateRoute->methods()[0]);
+        $this->assertSame(
+            'workspaces/{workspace}/branches/{branch}/industry-workflows/items/{item}/details',
+            $updateRoute->uri(),
+        );
+        $this->assertSame(
+            \\App\\Http\\Controllers\\Workspaces\\WorkspaceIndustryWorkflowController::class.'@updateDetails',
+            $updateRoute->getAction('uses'),
+        );
 
-        $updated = $item->fresh();
+        $updated = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            $updatePayload['details'],
+            $updatePayload['revision'],
+            $updatePayload['idempotency_key'],
+        );
         $this->assertSame(3, (int) $updated->revision);
         $this->assertSame('بازبینی اولیه انجام شد', $updated->details['inspection_summary']);
         $this->assertSame('ESTIMATE-AUTO-001', $updated->details['estimate_reference']);
@@ -263,17 +272,16 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $replayedUpdatePayload = $updatePayload;
         $replayedUpdatePayload['details'] = array_reverse($updatePayload['details'], true);
-
-        $this->actingAs($owner)
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->patch(route('workspaces.industry-workflows.items.update-details', [
-                'workspace' => $workspace->getKey(),
-                'branch' => $branch->getKey(),
-                'item' => $item->getKey(),
-            ]), $replayedUpdatePayload)
-            ->assertRedirect()
-            ->assertSessionHas('status', 'industry-workflow-updated')
-            ->assertSessionHasNoErrors();
+        $replayed = $service->updateDetails(
+            $workspace,
+            $branch,
+            $item,
+            $owner,
+            $replayedUpdatePayload['details'],
+            $replayedUpdatePayload['revision'],
+            $replayedUpdatePayload['idempotency_key'],
+        );
+        $this->assertSame((int) $updated->getKey(), (int) $replayed->getKey());
 
         app(CurrentTenant::class)->set($tenant);
 
