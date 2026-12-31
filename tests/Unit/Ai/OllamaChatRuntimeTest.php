@@ -7,6 +7,7 @@ use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class OllamaChatRuntimeTest extends TestCase
@@ -59,6 +60,52 @@ class OllamaChatRuntimeTest extends TestCase
             && data_get($request->data(), 'model') === 'lenya-test-model'
             && data_get($request->data(), 'stream') === true
             && data_get($request->data(), 'options.num_ctx') === 8192);
+    }
+
+    public function test_non_success_response_logs_safe_http_diagnostics_without_prompt_or_tool_content(): void
+    {
+        Log::spy();
+
+        Http::fake([
+            'http://127.0.0.1:11434/api/chat' => Http::response([
+                'error' => 'XML syntax error while parsing a generated tool call',
+            ], 500),
+        ]);
+
+        try {
+            iterator_to_array(app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'PRIVATE_PROMPT_MUST_NOT_APPEAR_IN_LOGS'],
+            ], [
+                'request_id' => 'runtime-diagnostic-test',
+                'tools' => [[
+                    'type' => 'function',
+                    'function' => [
+                        'name' => 'workspace.example.read',
+                        'parameters' => ['type' => 'object', 'properties' => []],
+                    ],
+                ]],
+            ]), false);
+
+            $this->fail('A non-success HTTP response must fail closed.');
+        } catch (RuntimeUnavailableException $exception) {
+            $this->assertSame('runtime_unavailable', $exception->stableCode());
+        }
+
+        Log::shouldHaveReceived('warning')
+            ->once()
+            ->withArgs(function (string $event, array $context): bool {
+                $serialized = json_encode($context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+                return $event === 'ai.runtime.http_error'
+                    && ($context['request_id'] ?? null) === 'runtime-diagnostic-test'
+                    && ($context['http_status'] ?? null) === 500
+                    && ($context['tool_count'] ?? null) === 1
+                    && ($context['remote_error'] ?? null) === 'XML syntax error while parsing a generated tool call'
+                    && is_int($context['payload_bytes'] ?? null)
+                    && is_string($serialized)
+                    && ! str_contains($serialized, 'PRIVATE_PROMPT_MUST_NOT_APPEAR_IN_LOGS')
+                    && ! str_contains($serialized, 'workspace.example.read');
+            });
     }
 
     public function test_streamed_body_read_timeout_tracks_the_effective_request_timeout(): void

@@ -14398,3 +14398,16 @@ NaN
 - Frontend Format run `53036681006` در وضعیت نهایی failure قرار گرفت، اما لاگ نشان می‌دهد Oxfmt تعداد ۲۲ مسیر را فرمت کرد و `vp fmt --check` صریحاً اعلام کرد همهٔ فایل‌های بررسی‌شده قالب‌بندی درست دارند. Runner commit محلی `eb9dd3f87` (دو فایل، یک درج و دو حذف) ساخت، ولی چون شاخه در حین اجرا از `518868fc` به Checkpoint commit `5c7122ed` جلو رفته بود، guard امنیتی workflow از push غیر fast-forward جلوگیری کرد. هیچ تغییر فرمت خودکاری به شاخه remote اضافه نشد.
 - Tests run `53036681009`: job کیفیت در صف و دو job مرورگر/صوت در حال اجرا؛ UX 131-page run `53036681022` و workspace browser run `53036681055` در حال اجرا؛ Settings Browser run `53036681091` در انتظار و هنوز jobی گزارش نکرده بود.
 - نتیجهٔ تست کامل، مرورگر، PHP و build نهایی هنوز قطعی نیست. فقط Security Audit موفق و مرحلهٔ بررسی قالب‌بندی (نه push خودکار آن) تأیید شده‌اند.
+
+
+## Flame runtime diagnosis — 2026-12-31
+
+- Dedicated branch: `fix/lenya-flame-runtime-diagnostics-2026-12-31`, created from `development` HEAD `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`. No merge or changes to `main`.
+- User-provided local evidence: direct Ollama non-streaming chat returned `READY` with `done=true`; direct Laravel `LocalModelRuntime::stream()` returned a text `RuntimeChunk("READY")` and completed with `RUNTIME_STREAM_OK`. Effective settings were driver `ollama`, base URL `http://127.0.0.1:11434`, model `qwen3.5:4b`, timeout 180s, connect timeout 5s, think=false, no explicit runtime nodes.
+- Root-cause boundary narrowed: the simple Ollama and Laravel streaming paths succeed; the prior production Flame failure occurred in the composed orchestration request path, which includes a permission-filtered tool catalog and composed conversation/context prompt.
+- Code inspection found that Ollama non-2xx responses were all collapsed to `runtime_unavailable` (except 404), without recording HTTP status or the server's structured error. This prevented diagnosis of rejected tool/prompt payloads and upstream generation errors.
+- Added safe structured runtime diagnostics for connection failures, HTTP errors, streamed-body interruptions and Ollama error frames. Logs include request ID, model, endpoint host, message/tool counts, payload/response byte sizes, duration, HTTP status and a bounded upstream error string; they never include prompts or tool schemas. Request ID is passed internally from Orchestrator to the runtime, not sent to Ollama.
+- Added a unit regression test asserting that a simulated Ollama 500 with a tool-parser error is logged with useful metadata while prompt and tool content remain absent from logs.
+- Changed files: `app/Ai/Core/Runtime/OllamaChatRuntime.php`, `app/Ai/Core/Orchestration/Orchestrator.php`, `tests/Unit/Ai/OllamaChatRuntimeTest.php`, and this checkpoint.
+- Validation: source transformations checked against exact expected blocks; PHPUnit/CI has not yet run at checkpoint authoring. Next: push the branch commit, inspect exact-head CI, then use the now-safe diagnostic fields on one real Flame request if the issue persists and implement the specific upstream/tool-payload correction.
+- `development` and `main` were not modified; no PR or merge was created.

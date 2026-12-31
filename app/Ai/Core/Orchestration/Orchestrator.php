@@ -135,7 +135,10 @@ class Orchestrator
         while (true) {
             $toolCall = null;
 
-            foreach ($this->runtime->stream($messages, ['tools' => $toolsEnabled ? $tools : []]) as $chunk) {
+            foreach ($this->runtime->stream($messages, [
+                'tools' => $toolsEnabled ? $tools : [],
+                'request_id' => $trustedContext['request_id'] ?? null,
+            ]) as $chunk) {
                 if (! $chunk instanceof RuntimeChunk) {
                     throw new RuntimeUnavailableException('runtime_invalid_chunk');
                 }
