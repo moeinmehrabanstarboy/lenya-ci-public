@@ -201,7 +201,9 @@ final class DataExportService
             },
             ARRAY_FILTER_USE_BOTH,
         );
+        fwrite(STDERR, '[export-dashboard-stage] export-resources '.count($exportResources).PHP_EOL);
 
+        fwrite(STDERR, '[export-dashboard-stage] branches-query-before'.PHP_EOL);
         $branches = DB::table('branches')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -209,6 +211,7 @@ final class DataExportService
             ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('id', $allowedBranchIds))
             ->orderBy('name')
             ->get(['id', 'name']);
+        fwrite(STDERR, '[export-dashboard-stage] branches-query-after '.count($branches).PHP_EOL);
 
         $exportsQuery = DB::table('data_exports')
             ->where('tenant_id', $tenant->getKey())
@@ -223,14 +226,20 @@ final class DataExportService
             $exportsQuery->whereNotIn('resource_key', ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle']);
         }
 
+        fwrite(STDERR, '[export-dashboard-stage] exports-query-built'.PHP_EOL);
+        fwrite(STDERR, '[export-dashboard-stage] import-catalog-before'.PHP_EOL);
+        $importCatalog = app(ImportAdapterRegistry::class)->catalog();
+        fwrite(STDERR, '[export-dashboard-stage] import-catalog-after '.count($importCatalog).PHP_EOL);
         $importResources = array_filter(
-            app(ImportAdapterRegistry::class)->catalog(),
+            $importCatalog,
             fn (array $resource, string $key): bool => app(DataExchangeModulePolicy::class)
                 ->canImportResource($workspace, $key),
             ARRAY_FILTER_USE_BOTH,
         );
+        fwrite(STDERR, '[export-dashboard-stage] import-resources '.count($importResources).PHP_EOL);
         $importResourceKeys = array_keys($importResources);
 
+        fwrite(STDERR, '[export-dashboard-stage] import-keys-built'.PHP_EOL);
         $importsQuery = DB::table('data_imports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -240,6 +249,7 @@ final class DataExportService
             $importsQuery->whereRaw('1 = 0');
         }
 
+        fwrite(STDERR, '[export-dashboard-stage] before-return'.PHP_EOL);
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'resources' => $allowedBranchIds === null ? $importResources : [],
