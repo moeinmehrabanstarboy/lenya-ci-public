@@ -24,6 +24,7 @@ use App\Http\Controllers\PlatformAdmin\AccountDeletionRequestController;
 use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
 use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController;
 use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceEventController;
+use App\Http\Controllers\PlatformAdmin\PlatformBackgroundController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -97,6 +98,9 @@ Route::prefix('admin/growth')
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->group(function (): void {
         Route::get('/', GrowthDashboardController::class)->name('dashboard');
+
+        Route::get('/backgrounds', [PlatformBackgroundController::class, 'edit'])->name('backgrounds.index');
+        Route::patch('/backgrounds', [PlatformBackgroundController::class, 'update'])->middleware('throttle:10,1')->name('backgrounds.update');
 
         Route::get('/announcements', [PlatformAnnouncementController::class, 'index'])->name('announcements.index');
         Route::get('/articles', [PlatformArticleAdminController::class, 'index'])->name('articles.index');

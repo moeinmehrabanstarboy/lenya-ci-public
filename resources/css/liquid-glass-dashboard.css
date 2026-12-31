@@ -675,38 +675,33 @@
     background:
         radial-gradient(
             52rem 36rem at 10% 12%,
-            rgb(37 150 232 / 34%),
+            color-mix(in srgb, var(--dashboard-mesh-color-1, #60a5fa) 42%, transparent),
             transparent 72%
         ),
         radial-gradient(
             48rem 34rem at 88% 18%,
-            rgb(147 94 231 / 30%),
+            color-mix(in srgb, var(--dashboard-mesh-color-2, #2dd4bf) 38%, transparent),
             transparent 70%
         ),
         radial-gradient(
             44rem 32rem at 54% 92%,
-            rgb(25 190 190 / 24%),
+            color-mix(in srgb, var(--dashboard-mesh-color-3, #a78bfa) 34%, transparent),
+            transparent 74%
+        ),
+        radial-gradient(
+            38rem 28rem at 82% 86%,
+            color-mix(in srgb, var(--dashboard-mesh-color-4, #e879f9) 22%, transparent),
             transparent 74%
         );
 }
 
 .dashboard-mesh-gradient[data-theme='dark'] .dashboard-mesh-gradient__fallback {
+    filter: saturate(1.35);
     background:
-        radial-gradient(
-            52rem 36rem at 10% 12%,
-            rgb(8 145 178 / 48%),
-            transparent 72%
-        ),
-        radial-gradient(
-            48rem 34rem at 88% 18%,
-            rgb(124 58 237 / 42%),
-            transparent 70%
-        ),
-        radial-gradient(
-            44rem 32rem at 54% 92%,
-            rgb(37 99 235 / 36%),
-            transparent 74%
-        );
+        radial-gradient(52rem 36rem at 10% 12%, color-mix(in srgb, var(--dashboard-mesh-color-1, #60a5fa) 54%, #071326), transparent 72%),
+        radial-gradient(48rem 34rem at 88% 18%, color-mix(in srgb, var(--dashboard-mesh-color-2, #2dd4bf) 48%, #071326), transparent 70%),
+        radial-gradient(44rem 32rem at 54% 92%, color-mix(in srgb, var(--dashboard-mesh-color-3, #a78bfa) 46%, #071326), transparent 74%),
+        radial-gradient(38rem 28rem at 82% 86%, color-mix(in srgb, var(--dashboard-mesh-color-4, #e879f9) 38%, #071326), transparent 74%);
 }
 
 .dashboard-mesh-gradient__wash {
@@ -748,4 +743,58 @@
     .dashboard-mesh-gradient__fallback {
         opacity: 0.76;
     }
+}
+
+
+/* Platform-admin preview uses the same component and visual surface as the dashboard. */
+.admin-background-preview {
+    position: relative;
+    min-height: 18rem;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid var(--lenya-glass-border);
+    border-radius: var(--lenya-glass-panel-radius);
+    background: var(--lenya-glass-panel);
+}
+
+.admin-background-preview > .dashboard-mesh-gradient {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    contain: paint;
+}
+
+.admin-background-preview > :not(.dashboard-mesh-gradient) {
+    position: relative;
+    z-index: 1;
+}
+
+.admin-background-preview__content {
+    display: flex;
+    min-height: 18rem;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(1rem, 3vw, 2rem);
+}
+
+.admin-background-preset[aria-pressed='true'] {
+    border-color: var(--lenya-glass-border-strong);
+    background: var(--lenya-glass-floating);
+    box-shadow: var(--lenya-glass-shadow-control);
+}
+
+.admin-background-range {
+    min-height: 2rem;
+    cursor: pointer;
+    accent-color: var(--primary);
+}
+
+.admin-background-range:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
 }

@@ -13998,3 +13998,17 @@ NaN
 
 - CI-contract alignment: updated the reduced-motion and pixel-budget assertions to match the corrected component behavior (static CSS fallback remains visible while the WebGL shader unmounts for reduced motion / hidden tabs; max pixel count is 1.5M). No application behavior changed in this follow-up.
 - Base for this test-only follow-up: `dc77315e22aa5a6cc084eddcced91546c6c162b2`; main remains unchanged.
+
+
+## Platform-admin dashboard background manager — 2026-12-31
+
+- Base HEAD: `54014f10399a6e6764d1a1e86ed329a791bfeda6` on `development`; main observed as `0339f608ea3055254128e7008210a1311838a14d` and not modified.
+- Added a dedicated `/admin/growth/backgrounds` manager inside the existing `EnsureGrowthPlatformAdmin` route group; the sidebar link is emitted only from `growth.isPlatformAdmin`.
+- Added global persistence in `platform_background_settings` with JSON configuration and `updated_by` attribution. No user/tenant setting is used: the selected background is platform-wide.
+- The admin editor includes Default, Ink, Purple and Beach presets; 2–6 color controls; live preview; enable/disable; speed, scale, distortion, swirl, grainMixer, grainOverlay, offsetX, offsetY and rotation.
+- `DashboardController` passes the normalized stored configuration to every dashboard response. Safe defaults are returned if the migration has not yet been applied.
+- The WebGL pixel budget, minimum pixel ratio, lazy loading, reduced-motion handling, hidden-tab pause and CSS fallback stay fixed in code.
+- Server validation rejects unsafe color strings and bounds every numeric shader value; platform-admin middleware remains the source of authority.
+- Added PHP feature tests and frontend contract tests. Their execution, TypeScript/Vite build and real WAMP visual review remain pending in this remote GitHub editing session.
+- Companion checkpoint: `docs/DASHBOARD-BACKGROUND-ADMIN-CHECKPOINT.md`.
+- Next: inspect exact-commit Actions, fix actual validation/build regressions, then sync local `development` and run the focused PHP/Node tests and production build.

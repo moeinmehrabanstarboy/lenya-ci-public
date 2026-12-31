@@ -4,6 +4,7 @@ import {
     Suspense,
     useEffect,
     useState,
+    type CSSProperties,
     type ReactNode,
 } from 'react';
 
@@ -13,21 +14,35 @@ const MeshGradient = lazy(async () => {
     return { default: shaderModule.MeshGradient };
 });
 
-const LIGHT_COLORS: string[] = [
-    '#dbeafe',
-    '#a5f3fc',
-    '#c4b5fd',
-    '#e0e7ff',
-    '#f5d0fe',
-];
+export type DashboardBackgroundSettings = {
+    enabled: boolean;
+    preset: 'default' | 'ink' | 'purple' | 'beach' | 'custom';
+    colors: string[];
+    speed: number;
+    scale: number;
+    distortion: number;
+    swirl: number;
+    grainMixer: number;
+    grainOverlay: number;
+    offsetX: number;
+    offsetY: number;
+    rotation: number;
+};
 
-const DARK_COLORS: string[] = [
-    '#10264a',
-    '#075985',
-    '#3730a3',
-    '#6b21a8',
-    '#111827',
-];
+export const DEFAULT_DASHBOARD_BACKGROUND: DashboardBackgroundSettings = {
+    enabled: true,
+    preset: 'default',
+    colors: ['#60a5fa', '#2dd4bf', '#a78bfa', '#e879f9'],
+    speed: 0.16,
+    scale: 1.12,
+    distortion: 0.38,
+    swirl: 0.12,
+    grainMixer: 0.02,
+    grainOverlay: 0.025,
+    offsetX: 0,
+    offsetY: 0,
+    rotation: 0,
+};
 
 type DashboardTheme = 'light' | 'dark';
 
@@ -46,7 +61,11 @@ class ShaderErrorBoundary extends Component<
     }
 }
 
-export default function DashboardMeshGradient() {
+export default function DashboardMeshGradient({
+    settings = DEFAULT_DASHBOARD_BACKGROUND,
+}: {
+    settings?: DashboardBackgroundSettings;
+}) {
     const [mounted, setMounted] = useState(false);
     const [theme, setTheme] = useState<DashboardTheme>('light');
     const [reducedMotion, setReducedMotion] = useState(false);
@@ -85,35 +104,38 @@ export default function DashboardMeshGradient() {
         };
     }, []);
 
+    if (!settings.enabled) {
+        return null;
+    }
+
     const shouldRenderShader = mounted && !reducedMotion && pageVisible;
+    const meshStyle = {
+        '--dashboard-mesh-color-1': settings.colors[0] ?? '#60a5fa',
+        '--dashboard-mesh-color-2': settings.colors[1] ?? '#2dd4bf',
+        '--dashboard-mesh-color-3': settings.colors[2] ?? '#a78bfa',
+        '--dashboard-mesh-color-4': settings.colors[3] ?? '#e879f9',
+    } as CSSProperties;
 
     return (
-        <div
-            className="dashboard-mesh-gradient"
-            data-theme={theme}
-            aria-hidden="true"
-        >
+        <div className="dashboard-mesh-gradient" data-theme={theme} aria-hidden="true" style={meshStyle}>
             <div className="dashboard-mesh-gradient__fallback" />
             {shouldRenderShader ? (
                 <ShaderErrorBoundary>
                     <Suspense fallback={null}>
                         <MeshGradient
-                            colors={
-                                theme === 'dark' ? DARK_COLORS : LIGHT_COLORS
-                            }
-                            distortion={0.38}
-                            grainMixer={0.02}
-                            grainOverlay={0.025}
+                            colors={settings.colors}
+                            distortion={settings.distortion}
+                            grainMixer={settings.grainMixer}
+                            grainOverlay={settings.grainOverlay}
                             maxPixelCount={1_500_000}
                             minPixelRatio={1}
-                            scale={1.12}
-                            speed={0.16}
-                            swirl={0.12}
-                            style={{
-                                display: 'block',
-                                width: '100%',
-                                height: '100%',
-                            }}
+                            scale={settings.scale}
+                            speed={settings.speed}
+                            swirl={settings.swirl}
+                            offsetX={settings.offsetX}
+                            offsetY={settings.offsetY}
+                            rotation={settings.rotation}
+                            style={{ display: 'block', width: '100%', height: '100%' }}
                         />
                     </Suspense>
                 </ShaderErrorBoundary>
