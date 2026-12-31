@@ -544,11 +544,19 @@ void test('desktop workspace sidebar remains viewport-pinned and scrolls without
     );
     assert.match(
         workspaceSidebarCss,
-        /grid-template-columns 240ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/,
+        /--lenya-workspace-sidebar-width:\s*17\.5rem/,
     );
     assert.match(
         workspaceSidebarCss,
-        /transition:\s*width 240ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/,
+        /transition:\s*clip-path 260ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/,
+    );
+    assert.match(
+        workspaceSidebarCss,
+        /clip-path:\s*inset\(0 calc\(100% - 4\.75rem\) 0 0 round 28px\)/,
+    );
+    assert.match(
+        workspaceSidebarCss,
+        /\.lenya-workspace-nav-item-label[\s\S]*?opacity:\s*0/,
     );
     assert.match(
         workspaceSidebarCss,
@@ -590,6 +598,10 @@ void test('workspace navigation uses a transparent Liquid Glass surface while pr
     assert.match(workspaceNav, /WorkspaceBranchSetupDialog/);
     assert.match(workspaceNav, /onOpenCommandCenter/);
     assert.match(workspaceSidebarGlassCss, /backdrop-filter:\s*blur\(6px\)/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-item:not\(\.is-active\):not\(\[aria-current='page'\]\)[\s\S]*?rgba\(255, 255, 255, 0\.055\)/,
+    );
     assert.match(
         workspaceSidebarGlassCss,
         /\.lenya-workspace-nav-item\.is-active/,
@@ -640,4 +652,11 @@ void test('floating navigation surfaces keep spacing, rounded edges and clean se
         /lenya-app-nav-context border-t border-border\/50/,
     );
     assert.match(appNavigationCss, /prefers-reduced-motion:\s*reduce/);
+    assert.match(appNavigationCss, /position: fixed !important/);
+    assert.match(
+        appNavigationCss,
+        /inset-inline-start: var\(--lenya-workspace-sidebar-width/,
+    );
+    assert.match(appNavigationCss, /lenya-app-nav-spacer/);
+    assert.match(appNavigationCss, /backdrop-filter: none !important/);
 });
