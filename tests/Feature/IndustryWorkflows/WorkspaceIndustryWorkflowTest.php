@@ -3658,14 +3658,20 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
             'warehouse_id' => $warehouseId, 'product_id' => $productId, 'quantity' => '48.0000',
         ]);
-        if (Schema::hasColumn('operations_inventory_traceability_units', 'kind')) {
-            $this->assertDatabaseHas('operations_inventory_traceability_units', [
+        $traceabilityTable = 'operations_inventory_traceability_units';
+        $lotIdentityColumn = Schema::hasColumn($traceabilityTable, 'lot_code')
+            ? 'lot_code'
+            : (Schema::hasColumn($traceabilityTable, 'identifier') ? 'identifier' : 'lot_number');
+
+        $this->assertDatabaseHas($traceabilityTable, [
+            'id' => $traceUnitId,
+            $lotIdentityColumn => 'BAKERY-STORE-LOT-001',
+        ]);
+
+        if (Schema::hasColumn($traceabilityTable, 'remaining_quantity')) {
+            $this->assertDatabaseHas($traceabilityTable, [
                 'id' => $traceUnitId,
-                'lot_code' => 'BAKERY-STORE-LOT-001',
-            ]);
-        } else {
-            $this->assertDatabaseHas('operations_inventory_traceability_units', [
-                'id' => $traceUnitId, 'remaining_quantity' => '38.0000',
+                'remaining_quantity' => '38.0000',
             ]);
         }
     }
