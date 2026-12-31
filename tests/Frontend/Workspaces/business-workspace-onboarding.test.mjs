@@ -20,6 +20,10 @@ await test('business profile discovery uses search and visible family cards inst
     assert.match(picker, /\.slice\(0, 5\)/);
     assert.match(picker, /aria-pressed=\{selected\}/);
     assert.doesNotMatch(picker, /<select\b/);
+    assert.ok(
+        picker.includes(".replace(/[\\u200c\\u200e\\u200f]|\\p{M}/gu, '')"),
+        'Search normalization removes Persian diacritics and directional marks.',
+    );
 });
 
 await test('profile discovery keeps the complete catalog available while prioritizing common profiles', () => {
