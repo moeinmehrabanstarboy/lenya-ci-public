@@ -5,7 +5,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware([
     ...$dashboardMiddleware,
-    \App\Http\Middleware\IndustryWorkflowDebugTrace::class,
     'workspace.module:industry_workflows',
 ])
     ->get('/workspaces/{workspace}/industry-workflows', [WorkspaceIndustryWorkflowController::class, 'workspaceEntry'])
