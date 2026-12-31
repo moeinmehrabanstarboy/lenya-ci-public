@@ -493,7 +493,7 @@ export default function WorkspacePayrollIndex(props: Props) {
                         className="grid gap-6 xl:grid-cols-[minmax(350px,.9fr)_minmax(0,1.1fr)]"
                     >
                         <div className="order-2 space-y-4 xl:order-2">
-                            <h2 className="text-lg font-semibold">
+                            <h2 id="payroll-employee-list-title" className="text-lg font-semibold">
                                 فهرست پرسنل
                             </h2>
                             {props.employees.length === 0 ? (
@@ -501,7 +501,12 @@ export default function WorkspacePayrollIndex(props: Props) {
                                     هنوز پرسنلی ثبت نشده است.
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto rounded-xl border">
+                                <div
+                                    role="region"
+                                    aria-labelledby="payroll-employee-list-title"
+                                    tabIndex={0}
+                                    className="overflow-x-auto rounded-xl border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                >
                                     <table className="w-full min-w-[600px] text-sm">
                                         <thead className="bg-muted/50 text-right">
                                             <tr>
