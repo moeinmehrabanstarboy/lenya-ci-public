@@ -874,7 +874,10 @@ export default function AssistantChat({
                 ) : null}
 
                 {hideHeader ? (
-                    <div className="assistant-floating-statusbar flex shrink-0 items-start justify-between gap-2 border-b border-slate-800/80 bg-slate-950/75 px-3 py-2">
+                    <div
+                        className="assistant-floating-statusbar flex shrink-0 items-start justify-between gap-2 border-b border-slate-800/80 bg-slate-950/75 px-3 py-2"
+                        data-runtime-status={runtimeStatus}
+                    >
                         <div className="min-w-0 flex-1">
                             <p
                                 role="status"
@@ -1462,29 +1465,46 @@ export default function AssistantChat({
                         </div>
 
                         {chat.error ? (
-                            <div
-                                className="assistant-floating-error mx-3 mb-3 sm:mx-4"
-                                role="alert"
-                                data-ai-error-state="true"
-                            >
-                                <div className="assistant-floating-error__copy">
-                                    <span className="assistant-floating-error__mark" aria-hidden="true">!</span>
-                                    <div className="min-w-0">
-                                        <p className="assistant-floating-error__title">پاسخ کامل دریافت نشد</p>
-                                        <p className="assistant-floating-error__message">{chat.error}</p>
-                                        <p className="assistant-floating-error__hint">می‌توانید بدون بستن پنجره دوباره تلاش کنید.</p>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => void chat.retry()}
-                                    disabled={chat.sending}
-                                    className="assistant-floating-error__retry"
+                            variant === 'panel' ? (
+                                <div
+                                    className="assistant-floating-error mx-3 mb-3 sm:mx-4"
+                                    role="alert"
+                                    data-ai-error-state="true"
                                 >
-                                    <RefreshCw aria-hidden="true" className="size-4" />
-                                    تلاش دوباره
-                                </button>
-                            </div>
+                                    <div className="assistant-floating-error__copy">
+                                        <span className="assistant-floating-error__mark" aria-hidden="true">!</span>
+                                        <div className="min-w-0">
+                                            <p className="assistant-floating-error__title">پاسخ کامل دریافت نشد</p>
+                                            <p className="assistant-floating-error__message">{chat.error}</p>
+                                            <p className="assistant-floating-error__hint">می‌توانید بدون بستن پنجره دوباره تلاش کنید.</p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => void chat.retry()}
+                                        disabled={chat.sending}
+                                        className="assistant-floating-error__retry"
+                                    >
+                                        <RefreshCw aria-hidden="true" className="size-4" />
+                                        تلاش دوباره
+                                    </button>
+                                </div>
+                            ) : (
+                                <div
+                                    className="mx-3 mb-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive sm:mx-4"
+                                    role="alert"
+                                >
+                                    {chat.error}
+                                    <button
+                                        type="button"
+                                        onClick={() => void chat.retry()}
+                                        disabled={chat.sending}
+                                        className="mr-2 font-semibold underline underline-offset-2 disabled:opacity-50"
+                                    >
+                                        تلاش دوباره
+                                    </button>
+                                </div>
+                            )
                         ) : null}
 
                         <AssistantComposer

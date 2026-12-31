@@ -952,7 +952,8 @@
 
 /* Recovery-first floating assistant surface: layered glass, readable state and clear actions. */
 .flame-assistant-panel {
-    width: min(100%, 820px);
+    width: 100%;
+    max-width: min(100%, 820px) !important;
     height: min(88dvh, 880px);
     border: 1px solid rgb(171 194 226 / 20%);
     border-radius: 1.75rem !important;
@@ -1237,5 +1238,31 @@
     .assistant-floating-suggestion:hover,
     .assistant-floating-error__retry:hover {
         transform: none;
+    }
+}
+
+
+.assistant-floating-statusbar[data-runtime-status='ready'] [role='status']::before {
+    background: #63dfa2;
+    box-shadow: 0 0 12px rgb(99 223 162 / 48%);
+    animation: none;
+}
+
+.assistant-floating-statusbar[data-runtime-status='loading'] [role='status']::before {
+    background: #e3ad69;
+    animation: assistant-runtime-pulse 1.4s ease-in-out infinite;
+}
+
+.assistant-floating-statusbar[data-runtime-status='unavailable'] [role='status']::before,
+.assistant-floating-statusbar[data-runtime-status='error'] [role='status']::before {
+    background: #f17f88;
+    box-shadow: 0 0 12px rgb(241 127 136 / 42%);
+    animation: none;
+}
+
+@keyframes assistant-runtime-pulse {
+    50% {
+        opacity: 0.35;
+        box-shadow: 0 0 4px rgb(227 173 105 / 22%);
     }
 }

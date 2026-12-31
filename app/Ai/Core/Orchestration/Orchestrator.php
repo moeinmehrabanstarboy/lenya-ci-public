@@ -141,8 +141,8 @@ class Orchestrator
                     $attemptEmittedChunk = true;
 
                     if (! $chunk instanceof RuntimeChunk) {
-                    throw new RuntimeUnavailableException('runtime_invalid_chunk');
-                }
+                        throw new RuntimeUnavailableException('runtime_invalid_chunk');
+                    }
 
                     if ($chunk->type === 'text') {
                         if ($chunk->text !== '') {
