@@ -84,7 +84,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             );
 
         $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
-        fwrite(STDERR, "WFDBG 02 entry and page requests complete\n");
+        fwrite(STDERR, "WFDBG 02 page requests complete\n");
 
 
         $this->actingAs($owner)
@@ -111,15 +111,15 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 1);
 
         $service = app(WorkspaceIndustryWorkflowService::class);
+        fwrite(STDERR, "WFDBG 05 service resolved\n");
         $replayed = $service->create($workspace, $branch, $owner, $data);
-        fwrite(STDERR, "WFDBG 05 service create complete\n");
+        fwrite(STDERR, "WFDBG 06 create replay complete\n");
 
         $this->assertSame((int) $item->getKey(), (int) $replayed->getKey());
         $this->assertDatabaseCount('industry_workflow_items', 1);
         $this->assertDatabaseCount('industry_workflow_events', 1);
 
         $transitionKey = 'industry-workflow.transition.auto-service.0001';
-        fwrite(STDERR, "WFDBG 06 create replay complete\n");
 
         $transitioned = $service->transition(
             $workspace,
@@ -133,10 +133,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
 
         $this->assertSame('inspection', $transitioned->status);
+        fwrite(STDERR, "WFDBG 07 first transition complete\n");
         $this->assertSame(2, (int) $transitioned->revision);
 
         $replayedTransition = $service->transition(
-        fwrite(STDERR, "WFDBG 07 first transition complete\n");
 
             $workspace,
             $branch,
@@ -149,6 +149,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
 
         $this->assertSame('inspection', $replayedTransition->status);
+        fwrite(STDERR, "WFDBG 08 transition replay complete\n");
         $this->assertDatabaseCount('industry_workflow_events', 2);
 
         try {
@@ -185,7 +186,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 2);
 
         $secondItemData = $data;
-        fwrite(STDERR, "WFDBG 08 replay and rejection checks complete\n");
+        fwrite(STDERR, "WFDBG 09 replay validation complete\n");
 
         $secondItemData['idempotency_key'] = 'industry-workflow.create.auto-service.0002';
         $secondItem = $service->create($workspace, $branch, $owner, $secondItemData);
@@ -211,7 +212,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_events', 3);
 
         $event = IndustryWorkflowEvent::query()->firstOrFail();
-        fwrite(STDERR, "WFDBG 09 second item checks complete\n");
+        fwrite(STDERR, "WFDBG 10 second item checks complete\n");
 
         try {
             $event->update(['to_status' => 'cancelled']);
