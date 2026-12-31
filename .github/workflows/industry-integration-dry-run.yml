@@ -418,11 +418,10 @@ jobs:
           function methodSpans(source, methodName) {
             const declarationPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
             const matches = [...source.matchAll(declarationPattern)].filter((match) => match[1] === methodName);
-            const nextPatternSource = '^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*[A-Za-z_][A-Za-z0-9_]*\s*\(';
             const classClose = source.lastIndexOf('\n}');
             if (classClose < 0) throw new Error('Class closing brace not found while replacing ' + methodName);
             return matches.map((current) => {
-              const nextPattern = new RegExp(nextPatternSource, 'gm');
+              const nextPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*[A-Za-z_][A-Za-z0-9_]*\s*\(/gm;
               nextPattern.lastIndex = current.index + current[0].length;
               const next = nextPattern.exec(source);
               return {
