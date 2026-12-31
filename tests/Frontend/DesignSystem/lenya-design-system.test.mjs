@@ -995,29 +995,39 @@ void test('landing and public pricing use role-specific Liquid Glass materials',
 
 
 void test('shared navigation and long tables preserve accessible names and keyboard scroll access', () => {
-    assert.match(
-        navigationComponent,
-        /aria-label="LENYA WORKSPACE OS"/,
-        'The compact mobile brand must keep an accessible name when its wordmark is hidden.',
+    assert.doesNotMatch(
+        navigationComponent.slice(
+            navigationComponent.indexOf('href="/dashboard"'),
+            navigationComponent.indexOf('href="/dashboard"') + 360,
+        ),
+        /aria-label=/,
     );
-    assert.match(
-        userInfoComponent,
-        /<Avatar aria-hidden="true"/,
-        'Decorative avatar initials must not conflict with the labelled user-menu button.',
+    assert.ok(
+        appLogoComponent.includes(
+            '<span className="sr-only">LENYA WORKSPACE OS</span>',
+        ),
+    );
+    assert.match(userInfoComponent, /<Avatar aria-hidden="true"/);
+    assert.match(userInfoComponent, /showName = true/);
+    assert.match(userInfoComponent, /showName &&/);
+    assert.ok(
+        navigationComponent.includes(
+            '<UserInfo user={auth.user} showName={false} />',
+        ),
     );
     assert.match(dataExchangePage, /className="font-medium text-foreground"/);
     assert.match(dataExchangePage, /className="text-left text-sm text-foreground"/);
     assert.match(
         financialPayablesPage,
-        /role="region"[\s\S]*?aria-labelledby="payables-aging-title"[\s\S]*?tabIndex=\{0\}/,
+        /role="region"[\\s\\S]*?aria-labelledby="payables-aging-title"[\\s\\S]*?tabIndex=\\{0\\}/,
     );
     assert.match(financialPayablesPage, /id="payables-aging-title"/);
     assert.match(
         payrollPage,
-        /role="region"[\s\S]*?aria-labelledby="payroll-employee-list-title"[\s\S]*?tabIndex=\{0\}/,
+        /role="region"[\\s\\S]*?aria-labelledby="payroll-employee-list-title"[\\s\\S]*?tabIndex=\\{0\\}/,
     );
     assert.match(payrollPage, /id="payroll-employee-list-title"/);
-});
+});;
 
 
 void test('the dashboard logo exposes one stable screen-reader name without aria-label mismatch', () => {
@@ -1026,8 +1036,8 @@ void test('the dashboard logo exposes one stable screen-reader name without aria
     const brandLink = navigationComponent.slice(brandLinkStart, brandLinkStart + 360);
     assert.doesNotMatch(brandLink, /aria-label=/);
     assert.match(appLogoComponent, /<div aria-hidden="true">/);
-    assert.match(
-        appLogoComponent,
-        /<span className="sr-only">LENYA WORKSPACE OS<\\/span>/,
-    );
-});
+    assert.ok(
+        appLogoComponent.includes(
+            '<span className="sr-only">LENYA WORKSPACE OS</span>',
+        ),
+    );});
