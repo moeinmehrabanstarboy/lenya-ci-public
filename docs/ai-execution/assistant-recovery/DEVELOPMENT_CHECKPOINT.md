@@ -5,7 +5,7 @@
 **Work branch:** `feature/lenya-assistant-recovery-experience`  
 **Base branch:** `development`  
 **Base SHA:** `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`  
-**Latest implementation commit at checkpoint creation:** `e4d6c5016cc26adcf425d343055e82e7870578a2`
+**Current HEAD before checkpoint update:** `7f5c05f24ebb026680cab2f6818bfb791eae5073`
 
 ## Reported issue
 
@@ -16,19 +16,21 @@ Flame's floating chat returned the generic Persian `runtime_unavailable` message
 - The owner's direct model test used a simple prompt without tools.
 - The Orchestrator sends the registered tool catalog with its first local-model request on each turn.
 - `OllamaChatRuntime` previously mapped every non-404 HTTP response to `runtime_unavailable`, concealing an HTTP 400/413/422 request/schema rejection as a generic service outage.
-- The precise HTTP status from the owner's WAMP machine has not yet been captured. Safe diagnostics now record only HTTP status, model label, message/tool counts and payload byte count; prompt text, tool arguments and provider response body are not logged.
-- If the initial request is rejected before any chunk is emitted, Orchestrator retries exactly once without tools. The fallback is instructed never to claim live/private data access or completed actions. Tool-dependent requests must report that tools are unavailable rather than inventing results.
+- The exact HTTP response from the owner's WAMP machine has not been captured. Safe diagnostics record HTTP status, model label, message/tool counts and payload byte count only; prompt text, tool arguments and provider response bodies are not logged.
+- If the initial tool-enabled request is rejected before any chunk is emitted, Orchestrator retries exactly once without tools. The fallback explicitly forbids claims of live/private data access, fabricated records, or completed/approved actions.
 
 ## Implemented
 
-- [x] Identify HTTP 400/413/422 as `runtime_request_rejected`; keep 404 model errors and other network/server failures distinct.
-- [x] Add privacy-safe runtime rejection telemetry.
-- [x] Add a single no-tools fallback only before output or tool execution.
-- [x] Preserve approval gates and all existing tool execution rules; fallback performs no operation.
-- [x] Add regression tests for the runtime rejection classification and API/orchestrator fallback.
-- [x] Redesign the floating panel's empty state, quick-start actions, status bar and retry card.
-- [x] Add responsive styles, visible keyboard focus and reduced-motion handling.
-- [x] Add frontend contract coverage for the retry and quick-start surface.
+- [x] Differentiate HTTP 400/413/422 request rejections from connectivity and other server errors.
+- [x] Log connection failures and HTTP status safely without recording prompt text, tool arguments, or response bodies.
+- [x] Map HTTP 401/403 to a distinct runtime authentication failure.
+- [x] Add a single no-tools fallback only before output or tool execution and only for a rejected request.
+- [x] Keep approval gates and all existing tool execution rules unchanged; the fallback performs no operation.
+- [x] Add PHP regression tests for HTTP rejection classification and safe Orchestrator/API fallback.
+- [x] Redesign only the floating panel's welcome, status, quick-start and retry surfaces.
+- [x] Keep the full-page assistant error presentation unchanged.
+- [x] Add responsive glass styling, clear focus-visible states and reduced-motion support.
+- [x] Add frontend contracts for retry UI, quick-start actions and valid JSX fragment grouping.
 
 ## Files changed
 
@@ -40,25 +42,26 @@ Flame's floating chat returned the generic Persian `runtime_unavailable` message
 - `resources/js/components/ai/assistant-chat.tsx`
 - `resources/js/components/ai/assistant-floating-panel.css`
 - `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+- this checkpoint
 
 ## Test and CI status
 
-- New tests were authored, but have not yet been reported as passing.
-- No local repository checkout is available in this run to execute PHP, Node, formatting or build commands locally.
-- GitHub Actions on the latest branch HEAD is the next authoritative test signal.
-- The owner's WAMP browser flow has not yet been re-tested.
+- Regression tests have been authored; **they have not been run** in this session.
+- No local repository checkout was available. A clone attempt failed because this execution environment could not resolve `github.com`.
+- GitHub Actions workflow-run lookup for the current implementation HEAD returned no runs, and combined commit status returned no status checks. This is not a passing CI result.
+- Owner's WAMP browser flow has not yet been re-tested.
 
-## Next steps
+## Remaining
 
-1. Run targeted PHP runtime and core-chat tests, the frontend contract suite, formatting, type checking and build through GitHub Actions.
-2. Inspect failures and correct them on this branch, then re-run checks on the final HEAD.
-3. In the owner's WAMP browser, send a plain text prompt. If the tool catalog is rejected, inspect for `ai.runtime.request_rejected` and `ai.runtime.tools_disabled_for_turn`; generic conversation should still answer, while tool-backed claims/actions must be declined honestly.
+1. Run targeted PHP runtime and core-chat tests, frontend contract tests, formatting, type checking and build.
+2. On the owner's WAMP browser, send a normal text prompt. Inspect `ai.runtime.http_failed`, `ai.runtime.request_rejected`, `ai.runtime.tools_disabled_for_turn` or `ai.runtime.connection_failed` if the request still fails.
+3. Verify that general chat can answer after a tool-schema rejection, while tool-backed requests honestly report unavailable tools.
 4. Verify text, voice-message and live-voice modes, responsive layout, keyboard focus and retry behavior.
-5. Hand off the branch for review. Do not merge without separate explicit authorization.
+5. Hand off for review. Do not merge without separate explicit authorization.
 
 ## Governance
 
 - All work is confined to `feature/lenya-assistant-recovery-experience`.
 - `main` was not modified.
-- `development` was not modified after the branch was created.
+- `development` was not modified after branch creation.
 - No PR was opened and no branch was merged.
