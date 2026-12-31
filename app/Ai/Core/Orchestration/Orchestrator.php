@@ -74,10 +74,12 @@ class Orchestrator
 
         unset($providerContext);
 
+        $availableToolDefinitions = $this->extensions->toolDefinitions($trustedContext);
         $messages = $this->promptComposer->compose(
             $history,
             $currentMessage->content,
             $promptContext,
+            $availableToolDefinitions,
         );
 
         // Workspace Knowledge results become trusted-provenance Citation events.
@@ -109,7 +111,7 @@ class Orchestrator
             }
         }
         $definitions = $this->selectRelevantToolDefinitions(
-            $this->extensions->toolDefinitions($trustedContext),
+            $availableToolDefinitions,
             $currentMessage->content,
         );
         $definitionByKey = [];
