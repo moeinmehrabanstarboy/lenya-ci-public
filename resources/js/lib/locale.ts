@@ -410,6 +410,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.goDashboard': 'رفتن به داشبورد لنیا',
         'navigation.commandCenter': 'مرکز فرمان',
         'navigation.switchTenant': 'تغییر فضای حساب؛ فضای فعلی {tenant}',
+        'navigation.accountMenu': 'حساب',
         'navigation.selectTenant': 'انتخاب فضای حساب',
         'navigation.commandCenterEyebrow': 'مرکز فرمان لنیا',
         'navigation.commandCenterTitle': 'همه ابزارها، یک دسترسی',
@@ -4530,6 +4531,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.commandCenter': 'Command center',
         'navigation.switchTenant':
             'Switch account space; current space: {tenant}',
+        'navigation.accountMenu': 'Account',
         'navigation.selectTenant': 'Choose account space',
         'navigation.commandCenterEyebrow': 'Lenya command center',
         'navigation.commandCenterTitle': 'Every tool, one place',
@@ -8794,6 +8796,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.goDashboard': '前往 Lenya 仪表板',
         'navigation.commandCenter': '命令中心',
         'navigation.switchTenant': '切换账户空间；当前空间：{tenant}',
+        'navigation.accountMenu': '账户',
         'navigation.selectTenant': '选择账户空间',
         'navigation.commandCenterEyebrow': 'Lenya 命令中心',
         'navigation.commandCenterTitle': '所有工具，一处访问',
@@ -12654,6 +12657,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.commandCenter': 'Centre de commandes',
         'navigation.switchTenant':
             'Changer d’espace de compte ; espace actuel : {tenant}',
+        'navigation.accountMenu': 'Compte',
         'navigation.selectTenant': 'Choisir un espace de compte',
         'navigation.commandCenterEyebrow': 'Centre de commandes Lenya',
         'navigation.commandCenterTitle': 'Tous les outils, un seul accès',
@@ -17136,6 +17140,7 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.commandCenter': 'Центр команд',
         'navigation.switchTenant':
             'Сменить пространство аккаунта; текущее: {tenant}',
+        'navigation.accountMenu': 'Аккаунт',
         'navigation.selectTenant': 'Выбрать пространство аккаунта',
         'navigation.commandCenterEyebrow': 'Центр команд Lenya',
         'navigation.commandCenterTitle': 'Все инструменты в одном месте',
