@@ -76,8 +76,11 @@
   - `tests/Frontend/PersonalFinance/contract.test.mjs`
   - All three are already included in `npm run test:frontend:contracts`.
 - Exact-head CI observations:
-  - Tests run `52868442257`: pending at checkpoint; no pass or failure claimed.
-  - Security audit run `52868442181`: in progress at checkpoint. Composer dependency audit passed; npm audit was still running.
+  - Tests run `52868442257` on exact code HEAD `61441ce1d112720df2e839ec877daa6c9dadc626`: **pending**, with no jobs provisioned yet; no pass or failure claimed.
+  - Security audit run `52868442181` on exact code HEAD `61441ce1d112720df2e839ec877daa6c9dadc626`: **success**. Composer and npm dependency audits both passed.
   - No local Node contracts, TypeScript check, production build, or browser visual review was executed in this GitHub connector session. A container-side GitHub network lookup was unavailable, so do not claim local execution.
 - Scope: visual-only. No backend, route, database, persistence, business calculations or unrelated product behavior changed.
 - Next: poll exact-head tests/security runs; resolve only confirmed test/format failures, update this checkpoint, and leave the branch unmerged until the owner separately authorizes integration.
+
+- Latest GitHub combined commit status for the exact code HEAD reported no status contexts. No PR is open.
+- Documentation-only checkpoint follow-up HEAD: recorded after the implementation validation refresh. The code-bearing commit remains `61441ce1d112720df2e839ec877daa6c9dadc626`.
