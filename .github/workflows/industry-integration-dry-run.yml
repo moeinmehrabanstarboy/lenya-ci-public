@@ -742,12 +742,12 @@ jobs:
               if (!fixedAssetAdapter.includes(serviceImport)) {
                 throw new Error('FixedAssetImportAdapter service import anchor is missing.');
               }
-              fixedAssetAdapter = fixedAssetAdapter.replace(serviceImport, serviceImport + '\\n' + containerImport);
+              fixedAssetAdapter = fixedAssetAdapter.replace(serviceImport, serviceImport + '\n' + containerImport);
             }
             const constructorDependencies = [
               '        private readonly CurrentTenant $currentTenant,',
               '        private readonly WorkspaceFixedAssetService $fixedAssets,',
-            ].join('\\n');
+            ].join('\n');
             const deferredConstructorDependencies = [
               '        private readonly CurrentTenant $currentTenant,',
               '        private readonly Container $container,',
@@ -761,7 +761,7 @@ jobs:
             if (fixedAssetAdapter.includes(eagerFixedAssetCreate)) {
               fixedAssetAdapter = fixedAssetAdapter.replace(
                 eagerFixedAssetCreate,
-                '$fixedAssets = $this->container->make(WorkspaceFixedAssetService::class);\\n\\n            $asset = $fixedAssets->create($workspace, $actor, ['
+                '$fixedAssets = $this->container->make(WorkspaceFixedAssetService::class);\n\n            $asset = $fixedAssets->create($workspace, $actor, ['
               );
             } else if (!fixedAssetAdapter.includes('$fixedAssets = $this->container->make(WorkspaceFixedAssetService::class);')) {
               throw new Error('FixedAssetImportAdapter deferred create anchor is missing.');
