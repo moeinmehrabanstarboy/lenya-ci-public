@@ -45,3 +45,39 @@
 3. Update the existing focused frontend contracts, keeping the existing test script registration.
 4. Run whatever exact-head CI is available and record actual outcomes.
 5. Review RTL/LTR, light/dark, narrow viewport, keyboard/focus, reduced-motion and modal entry/exit locally when a local environment is available.
+
+
+## Liquid Glass calendar redesign — implementation and CI handoff (2026-12-30)
+
+- Active branch: `feature/lenya-calendar-liquid-glass`.
+- Latest implementation HEAD at this record: `61441ce1d112720df2e839ec877daa6c9dadc626`.
+- Base `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a` (unchanged).
+- `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Compare result: 15 commits ahead / 0 behind development; no integration PR opened.
+- Visual implementation:
+  - Shared Persian date/date-time picker now uses a wider frosted-glass surface, soft reflections, improved day selection/today state, glass navigation/footer controls, and a centered overlay with a 10px blurred/dimmed backdrop.
+  - The finance month calendar now has a scoped translucent surface and glass day tiles; its selected-date and event navigation behavior is unchanged.
+  - The dashboard activity calendar heatmap, summary metrics, range controls and selected-day details use coordinated glass surfaces; data and keyboard handling are unchanged.
+  - Shared visual rules live in `resources/css/calendar-liquid-glass.css`, loaded by `resources/css/app.css`.
+- Functional invariants retained in source review:
+  - Persian calendar conversion and ISO form values.
+  - Manual date/time entry, min/max boundaries, Today/close actions and selected-day updates.
+  - Modal body scroll lock, Escape, backdrop dismissal, Tab focus trap, focus restoration, close transition, disabled/read-only behavior and reduced motion.
+  - Existing non-Persian native date/time inputs, locale direction, and activity keyboard navigation.
+- Changed application files:
+  - `resources/js/components/ui/persian-date-picker.tsx`
+  - `resources/js/pages/verticals/personal-finance/calendar/index.tsx`
+  - `resources/js/components/verticals/personal-finance/finance-kit.tsx`
+  - `resources/css/app.css`
+  - `resources/css/calendar-liquid-glass.css` (new)
+- Updated focused tests:
+  - `tests/Frontend/PersianCalendar/component-contract.test.mjs`
+  - `tests/Frontend/UserActivity/activity-calendar-contract.test.mjs`
+  - `tests/Frontend/PersonalFinance/contract.test.mjs`
+  - All three are already included in `npm run test:frontend:contracts`.
+- Exact-head CI observations:
+  - Tests run `52868442257`: pending at checkpoint; no pass or failure claimed.
+  - Security audit run `52868442181`: in progress at checkpoint. Composer dependency audit passed; npm audit was still running.
+  - No local Node contracts, TypeScript check, production build, or browser visual review was executed in this GitHub connector session. A container-side GitHub network lookup was unavailable, so do not claim local execution.
+- Scope: visual-only. No backend, route, database, persistence, business calculations or unrelated product behavior changed.
+- Next: poll exact-head tests/security runs; resolve only confirmed test/format failures, update this checkpoint, and leave the branch unmerged until the owner separately authorizes integration.
