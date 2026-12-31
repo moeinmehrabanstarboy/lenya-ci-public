@@ -619,14 +619,14 @@
     }
 }
 
-/* Paper Mesh Gradient — one viewport-wide layer behind the authenticated dashboard shell. */
-.lenya-app-shell[data-dashboard-background='true'] {
+/* Paper Mesh Gradient — one viewport-wide layer behind the authenticated application shell. */
+.lenya-app-shell[data-app-background='true'] {
     position: relative;
     isolation: isolate;
     background: transparent;
 }
 
-.lenya-app-shell[data-dashboard-background='true'] > .dashboard-mesh-gradient {
+.lenya-app-shell[data-app-background='true'] > .dashboard-mesh-gradient {
     position: fixed;
     z-index: 0;
     inset: 0;
@@ -636,17 +636,17 @@
     contain: paint;
 }
 
-.lenya-app-shell[data-dashboard-background='true'] .lenya-workspace-shell {
+.lenya-app-shell[data-app-background='true'] .lenya-workspace-shell {
     position: relative;
     z-index: 1;
     background-color: transparent;
 }
 
-.lenya-app-shell[data-dashboard-background='true'] .lenya-workspace-main {
+.lenya-app-shell[data-app-background='true'] .lenya-workspace-main {
     background-color: transparent;
 }
 
-.lenya-app-shell[data-dashboard-background='true'] .lenya-app-content {
+.lenya-app-shell[data-app-background='true'] .lenya-app-content {
     background-color: transparent;
     background-image: none;
 }
@@ -655,7 +655,19 @@
     display: block;
     width: 100% !important;
     height: 100% !important;
-    opacity: 0.72;
+    opacity: 0;
+    animation: lenya-mesh-canvas-reveal 1100ms
+        cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes lenya-mesh-canvas-reveal {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 0.72;
+    }
 }
 
 .dashboard-mesh-gradient__fallback {
@@ -702,7 +714,7 @@
         );
 }
 
-.dashboard-mesh-gradient[data-theme='dark'] .dashboard-mesh-gradient__fallback {
+html.dark .dashboard-mesh-gradient__fallback {
     filter: saturate(1.35);
     background:
         radial-gradient(
@@ -755,7 +767,7 @@
     );
 }
 
-.dashboard-mesh-gradient[data-theme='dark'] .dashboard-mesh-gradient__wash {
+html.dark .dashboard-mesh-gradient__wash {
     background: linear-gradient(
         180deg,
         rgb(2 6 23 / 8%),
@@ -766,7 +778,7 @@
 
 @media (max-width: 48rem) {
     .dashboard-mesh-gradient canvas {
-        opacity: 0.62;
+        animation-duration: 1250ms;
     }
 
     .dashboard-mesh-gradient__fallback {
@@ -776,6 +788,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .dashboard-mesh-gradient canvas {
+        animation: none;
         opacity: 0.48;
     }
 
