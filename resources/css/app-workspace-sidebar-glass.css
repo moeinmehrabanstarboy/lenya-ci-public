@@ -689,21 +689,21 @@
     background:
         radial-gradient(
             118% 38% at 0% 0%,
-            rgb(255 255 255 / 62%),
+            rgb(255 255 255 / 28%),
             transparent 68%
         ),
         radial-gradient(
             95% 34% at 100% 100%,
-            color-mix(in srgb, var(--lenya-color-interactive) 11%, transparent),
+            color-mix(in srgb, var(--lenya-color-interactive) 5%, transparent),
             transparent 72%
         ),
         linear-gradient(
             145deg,
-            rgb(247 249 255 / 62%),
-            rgb(226 233 255 / 34%) 52%,
-            rgb(245 231 255 / 28%)
+            rgb(247 249 255 / 26%),
+            rgb(226 233 255 / 16%) 52%,
+            rgb(245 231 255 / 12%)
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 42%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 22%, transparent);
     box-shadow:
         0 30px 64px -42px
             color-mix(in srgb, var(--lenya-color-content) 48%, transparent),
@@ -721,32 +721,18 @@
     inset: 0;
     border-radius: inherit;
     background-image:
-        linear-gradient(
-            112deg,
-            transparent 7%,
-            rgb(255 255 255 / 28%) 18%,
-            transparent 34%,
-            transparent 74%,
-            rgb(255 255 255 / 18%) 88%,
-            transparent
-        ),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 680' fill='none'%3E%3Cg stroke='%23ffffff' stroke-opacity='.78' stroke-width='1.2'%3E%3Cpath d='M4 -24 C34 24 -12 66 16 118 S-12 214 18 270 S-10 372 17 426 S-12 530 14 704'/%3E%3Cpath d='M27 -24 C57 24 11 66 39 118 S11 214 41 270 S13 372 40 426 S11 530 37 704'/%3E%3Cpath d='M50 -24 C80 24 34 66 62 118 S34 214 64 270 S36 372 63 426 S34 530 60 704'/%3E%3Cpath d='M73 -24 C103 24 57 66 85 118 S57 214 87 270 S59 372 86 426 S57 530 83 704'/%3E%3Cpath d='M96 -24 C126 24 80 66 108 118 S80 214 110 270 S82 372 109 426 S80 530 106 704'/%3E%3Cpath d='M119 -24 C149 24 103 66 131 118 S103 214 133 270 S105 372 132 426 S103 530 129 704'/%3E%3Cpath d='M142 -24 C172 24 126 66 154 118 S126 214 156 270 S128 372 155 426 S126 530 152 704'/%3E%3Cpath d='M165 -24 C195 24 149 66 177 118 S149 214 179 270 S151 372 178 426 S149 530 175 704'/%3E%3Cpath d='M188 -24 C218 24 172 66 200 118 S172 214 202 270 S174 372 201 426 S172 530 198 704'/%3E%3Cpath d='M211 -24 C241 24 195 66 223 118 S195 214 225 270 S197 372 224 426 S195 530 221 704'/%3E%3Cpath d='M234 -24 C264 24 218 66 246 118 S218 214 248 270 S220 372 247 426 S218 530 244 704'/%3E%3C/g%3E%3Cg stroke='%23aabaff' stroke-opacity='.4' stroke-width='1.1'%3E%3Cpath d='M15 -24 C43 26 -6 72 22 124 S-4 220 24 278 S-2 380 22 438 S0 540 22 704'/%3E%3Cpath d='M61 -24 C89 26 40 72 68 124 S42 220 70 278 S44 380 68 438 S46 540 68 704'/%3E%3Cpath d='M107 -24 C135 26 86 72 114 124 S88 220 116 278 S90 380 114 438 S92 540 114 704'/%3E%3Cpath d='M153 -24 C181 26 132 72 160 124 S134 220 162 278 S136 380 160 438 S138 540 160 704'/%3E%3Cpath d='M199 -24 C227 26 178 72 206 124 S180 220 208 278 S182 380 206 438 S184 540 206 704'/%3E%3Cpath d='M245 -24 C273 26 224 72 252 124 S226 220 254 278 S228 380 252 438 S230 540 252 704'/%3E%3C/g%3E%3C/svg%3E"),
         radial-gradient(
-            ellipse at 82% 18%,
-            rgb(255 255 255 / 34%),
+            ellipse at 82% 14%,
+            rgb(255 255 255 / 18%),
             transparent 58%
+        ),
+        radial-gradient(
+            ellipse at 16% 88%,
+            color-mix(in srgb, var(--lenya-color-interactive) 8%, transparent),
+            transparent 66%
         );
-    background-position:
-        center,
-        center top,
-        center;
-    background-repeat: no-repeat, no-repeat, no-repeat;
-    background-size:
-        100% 100%,
-        100% 100%,
-        100% 100%;
     content: '';
-    opacity: 0.58;
+    opacity: 0.42;
     pointer-events: none;
 }
 
@@ -1008,21 +994,21 @@
     background:
         radial-gradient(
             115% 36% at 0% 0%,
-            rgb(255 255 255 / 15%),
+            rgb(255 255 255 / 8%),
             transparent 70%
         ),
         radial-gradient(
             90% 34% at 100% 100%,
-            color-mix(in srgb, var(--lenya-color-interactive) 13%, transparent),
+            color-mix(in srgb, var(--lenya-color-interactive) 6%, transparent),
             transparent 72%
         ),
         linear-gradient(
             145deg,
-            rgb(28 34 57 / 70%),
-            rgb(22 26 47 / 54%) 55%,
-            rgb(37 25 57 / 52%)
+            rgb(28 34 57 / 40%),
+            rgb(22 26 47 / 30%) 55%,
+            rgb(37 25 57 / 26%)
         ),
-        color-mix(in srgb, var(--lenya-color-surface) 46%, transparent);
+        color-mix(in srgb, var(--lenya-color-surface) 24%, transparent);
     box-shadow:
         0 30px 64px -42px rgb(0 0 0 / 78%),
         inset 0 1.5px 0 rgb(255 255 255 / 24%),
@@ -1033,7 +1019,7 @@
 
 .dark .lenya-workspace-sidebar::before,
 [data-theme='dark'] .lenya-workspace-sidebar::before {
-    opacity: 0.28;
+    opacity: 0.2;
 }
 
 .dark .lenya-workspace-sidebar::after,
