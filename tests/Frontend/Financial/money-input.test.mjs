@@ -59,7 +59,6 @@ void test('money input component exposes translated live toman preview and reduc
 
     assert.match(component, /normalizeLocale\(usePage/);
     assert.match(component, /translate\(locale, 'moneyInput\.' \+ key/);
-    assert.match(component, /translate\\(locale,\\s*'moneyInput\\.error\\.'\\s*\\+\\s*key/);
     assert.match(component, /translate\(locale, 'moneyInput\.error\.' \+ key/);
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);

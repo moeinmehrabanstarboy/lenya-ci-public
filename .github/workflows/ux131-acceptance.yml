@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - development
+      - feature/lenya-liquid-glass-experience
     paths:
       - 'app/**'
       - 'bootstrap/**'
@@ -33,17 +34,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: ux131-acceptance-development
+  group: ux131-acceptance-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   browser-acceptance:
-    if: github.ref == 'refs/heads/development'
+    if: github.ref == 'refs/heads/development' || github.ref == 'refs/heads/feature/lenya-liquid-glass-experience'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
-      - name: Checkout development
+      - name: Checkout target branch revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}

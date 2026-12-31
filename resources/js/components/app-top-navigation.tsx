@@ -1946,7 +1946,6 @@ export function AppTopNavigation({
                 <Link
                     href="/dashboard"
                     prefetch
-                    aria-label={translate(locale, 'navigation.goDashboard')}
                     className="lenya-app-nav-brand flex shrink-0 items-center gap-2"
                 >
                     <AppLogo />
@@ -2034,11 +2033,17 @@ export function AppTopNavigation({
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    aria-label={auth.user.name}
-                                    title={auth.user.name}
-                                    className="lenya-nav-user size-11 shrink-0 rounded-full p-0"
+                                    aria-label={translate(locale, 'navigation.accountMenu')}
+                                    title={translate(locale, 'navigation.accountMenu')}
+                                    className="lenya-nav-user lenya-nav-user--labelled size-11 shrink-0"
                                 >
-                                    <UserInfo user={auth.user} />
+                                    <UserInfo
+                                        user={auth.user}
+                                        showName={false}
+                                    />
+                                    <span className="lenya-nav-user-label">
+                                        {translate(locale, 'navigation.accountMenu')}
+                                    </span>
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-60">

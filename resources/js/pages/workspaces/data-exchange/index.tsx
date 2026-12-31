@@ -1267,7 +1267,7 @@ export default function DataExchangeIndex({
                                 className="flex flex-wrap items-center justify-between gap-3 p-4 transition hover:bg-muted/30"
                             >
                                 <div>
-                                    <p className="font-medium">
+                                    <p className="font-medium text-foreground">
                                         {item.original_name}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
@@ -1277,7 +1277,7 @@ export default function DataExchangeIndex({
                                         {formatPersianDateTime(item.created_at)}
                                     </p>
                                 </div>
-                                <div className="text-left text-sm">
+                                <div className="text-left text-sm text-foreground">
                                     <p>
                                         {statusLabel[item.status] ??
                                             item.status}

@@ -17,6 +17,64 @@ const designSystem = readFileSync(
     fromRoot('../../../resources/css/lenya-design-system.css'),
     'utf8',
 );
+const liquidGlassSystem = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-system.css'),
+    'utf8',
+);
+const liquidGlassComponents = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-components.css'),
+    'utf8',
+);
+const liquidGlassShell = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-shell.css'),
+    'utf8',
+);
+const liquidGlassDashboard = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-dashboard.css'),
+    'utf8',
+);
+const liquidGlassResponsive = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-responsive.css'),
+    'utf8',
+);
+const liquidGlassPageCoverage = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-page-coverage.css'),
+    'utf8',
+);
+const liquidGlassSpecialist = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-specialist.css'),
+    'utf8',
+);
+const liquidGlassMarketing = readFileSync(
+    fromRoot('../../../resources/css/liquid-glass-marketing.css'),
+    'utf8',
+);
+const landingHeader = readFileSync(
+    fromRoot('../../../resources/js/components/landing/header.tsx'),
+    'utf8',
+);
+const publicPlansPage = readFileSync(
+    fromRoot('../../../resources/js/pages/plans/public.tsx'),
+    'utf8',
+);
+const liquidGlassAi = readFileSync(
+    fromRoot('../../../resources/js/components/ai/liquid-glass-ai.css'),
+    'utf8',
+);
+const aiExperiencePage = readFileSync(
+    fromRoot('../../../resources/js/components/ai/lenya-ai-experience.tsx'),
+    'utf8',
+);
+const assistantFloatingPanel = readFileSync(
+    fromRoot(
+        '../../../resources/js/components/ai/assistant-floating-panel.tsx',
+    ),
+    'utf8',
+);
+const publicArticleLayout = readFileSync(
+    fromRoot('../../../resources/js/layouts/public-article-layout.tsx'),
+    'utf8',
+);
 const appUiSystem = readFileSync(
     fromRoot('../../../resources/css/app-ui-system.css'),
     'utf8',
@@ -25,8 +83,30 @@ const navigationCss = readFileSync(
     fromRoot('../../../resources/css/app-navigation.css'),
     'utf8',
 );
+const localeMessages = readFileSync(
+    fromRoot('../../../resources/js/lib/locale.ts'),
+    'utf8',
+);
 const navigationComponent = readFileSync(
     fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
+    'utf8',
+);
+const appLogoComponent = readFileSync(
+    fromRoot('../../../resources/js/components/app-logo.tsx'),
+    'utf8',
+);
+const userInfoComponent = readFileSync(
+    fromRoot('../../../resources/js/components/user-info.tsx'),
+    'utf8',
+);
+const financialPayablesPage = readFileSync(
+    fromRoot(
+        '../../../resources/js/pages/workspaces/financial-payables/index.tsx',
+    ),
+    'utf8',
+);
+const payrollPage = readFileSync(
+    fromRoot('../../../resources/js/pages/workspaces/payroll/index.tsx'),
     'utf8',
 );
 const dashboardCss = readFileSync(
@@ -339,14 +419,24 @@ void test('the application navigation uses restrained semantic surfaces and moti
         /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.lenya-app-content\.is-page-entering\s*\{\s*animation: none !important;/,
     );
 
-    const nonSkipNavigationCss = navigationCss
-        .replace(mobileDockRule, '')
-        .replace(pageEnterAnimation, '')
-        .replace(/\.lenya-app-skip-link\s*\{[^}]*\}/s, '')
-        .replace(/\.lenya-app-skip-link:focus\s*\{[^}]*\}/s, '');
+    const pageActionsSurface =
+        navigationCss.match(
+            /\.lenya-page-actions-panel-inner\s*\{[^}]*\}/,
+        )?.[0] ?? '';
+    assert.ok(
+        pageActionsSurface.includes('backdrop-filter: blur(18px)'),
+        'The floating page-actions surface keeps its dedicated glass material.',
+    );
+    assert.match(
+        navigationCss,
+        /\.lenya-mobile-dock-item\.is-featured\s*\{[\s\S]*?backdrop-filter:\s*blur\(16px\) saturate\(1\.25\)/,
+    );
+    const appNavigationSurface =
+        navigationCss.match(/\.lenya-app-nav\s*\{[^}]*\}/)?.[0] ?? '';
     assert.doesNotMatch(
-        nonSkipNavigationCss,
-        /backdrop-filter|linear-gradient|radial-gradient|transform:\s*translate/,
+        appNavigationSurface,
+        /backdrop-filter|filter:\s*blur/,
+        'The global navigation container stays optically clear while floating controls use glass.',
     );
     assert.match(
         navigationCss,
@@ -379,9 +469,11 @@ void test('the central dashboard uses semantic surfaces and restrained reveal mo
     assert.match(dashboardCss, /--lenya-color-interactive/);
     assert.match(dashboardCss, /prefers-reduced-motion:\s*reduce/);
     assert.match(dashboardCss, /animation:\s*none\s*!important/);
-    assert.doesNotMatch(
-        dashboardCss,
-        /backdrop-filter|filter:\s*blur|@keyframes/,
+    assert.doesNotMatch(dashboardCss, /backdrop-filter|filter:\s*blur/);
+    assert.match(dashboardCss, /@keyframes dashboard-layout-resize/);
+    assert.match(
+        liquidGlassDashboard,
+        /backdrop-filter:\s*blur\(var\(--lenya-glass-blur-floating\)\)/,
     );
     assert.match(dashboardPage, /IntersectionObserver/);
     assert.match(dashboardPage, /data-dashboard-reveal/);
@@ -518,7 +610,7 @@ void test('dashboard profile, activity and workspace sections use live account d
     assert.match(dashboardPage, /<DashboardLayoutBuilder/);
     assert.match(
         dashboardPage,
-        /<DashboardLayoutBuilder[\\s\\S]*items=\\{dashboardLayoutItems\\}/,
+        /<DashboardLayoutBuilder[\s\S]*items=\{dashboardLayoutItems\}/,
     );
     assert.match(dashboardCss, /\.dashboard-layout-grid\s*\{/);
     assert.match(dashboardPage, /function PersonalProfileCard/);
@@ -660,4 +752,387 @@ void test('the document scrollbar is theme-aware, direction-aware and reduced-mo
     assert.match(scrollbarCss, /::-webkit-scrollbar-thumb:hover/);
     assert.match(scrollbarCss, /prefers-reduced-motion:\s*reduce/);
     assert.match(scrollbarCss, /scroll-behavior:\s*auto\s*!important/);
+});
+
+void test('Liquid Glass foundations provide layered light and theme-aware materials', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-system\.css';/);
+    for (const token of [
+        '--lenya-glass-blur-control',
+        '--lenya-glass-blur-surface',
+        '--lenya-glass-blur-floating',
+        '--lenya-glass-saturation',
+        '--lenya-glass-highlight',
+        '--lenya-glass-reflection',
+        '--lenya-glass-shadow-control',
+        '--lenya-glass-shadow-surface',
+        '--lenya-glass-shadow-floating',
+        '--lenya-glass-ambient-cyan',
+        '--lenya-glass-ambient-blue',
+        '--lenya-glass-ambient-violet',
+    ]) {
+        assert.ok(
+            liquidGlassSystem.includes(token),
+            `Missing Liquid Glass token: ${token}`,
+        );
+    }
+    assert.match(liquidGlassSystem, /\.dark\s*\{/);
+    assert.match(liquidGlassSystem, /\.lenya-app-shell\s*\{/);
+    assert.match(liquidGlassSystem, /\.lenya-app-content\s*\{/);
+    assert.match(liquidGlassSystem, /\.lenya-glass-floating\s*\{/);
+    assert.match(liquidGlassSystem, /@media \(max-width: 48rem\)/);
+    assert.match(liquidGlassSystem, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassSystem, /@supports not/);
+});
+
+void test('shared controls, overlays and portal surfaces use role-specific Liquid Glass materials', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-components\.css';/);
+    for (const selector of [
+        "[data-slot='button']",
+        "[data-slot='card']",
+        "[data-slot='dialog-content']",
+        "[data-slot='sheet-content']",
+        "[data-slot='dropdown-menu-content']",
+        "[data-slot='select-content']",
+        "[data-slot='tooltip-content']",
+        '[data-sonner-toaster] [data-sonner-toast]',
+    ]) {
+        assert.ok(
+            liquidGlassComponents.includes(selector),
+            `Missing shared glass selector: ${selector}`,
+        );
+    }
+    assert.match(
+        liquidGlassComponents,
+        /:active[\s\S]*?transform:\s*translateY\(1px\) scale\(0\.985\)/,
+    );
+    assert.match(
+        liquidGlassComponents,
+        /:focus-visible[\s\S]*?outline:\s*2px solid/,
+    );
+    assert.match(liquidGlassComponents, /aria-invalid/);
+    assert.match(liquidGlassComponents, /overflow-y:\s*auto/);
+    assert.match(liquidGlassComponents, /max-height:\s*calc\([\s\S]*100dvh/);
+    assert.match(liquidGlassComponents, /overscroll-behavior:\s*contain/);
+    assert.match(liquidGlassComponents, /safe-area-inset-bottom/);
+    const dialogAndSheetMaterialRule = liquidGlassComponents.match(
+        /\[data-slot='dialog-content'],\s*\[data-slot='sheet-content']\s*\{([^}]*)\}/s,
+    )?.[1];
+    assert.ok(
+        dialogAndSheetMaterialRule,
+        'Dialog and Sheet glass materials must share a surface rule.',
+    );
+    assert.doesNotMatch(
+        dialogAndSheetMaterialRule,
+        /position:\s*relative/,
+        'Liquid Glass must not override the fixed positioning owned by Dialog and Sheet primitives.',
+    );
+    assert.match(liquidGlassComponents, /prefers-reduced-motion:\s*reduce/);
+    assert.match(
+        liquidGlassComponents,
+        /backdrop-filter:\s*blur\(var\(--lenya-glass-blur-floating\)\)/,
+    );
+});
+
+void test('authenticated navigation, workspace rail and mobile dock use spatial glass layers', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-shell\.css';/);
+    for (const selector of [
+        '.lenya-app-nav',
+        '.lenya-app-nav-context-inner--page',
+        '.lenya-workspace-sidebar',
+        '.lenya-workspace-context',
+        '.lenya-workspace-nav-item.is-active',
+        '.lenya-command-sheet',
+        '.lenya-command-hero',
+        '.lenya-command-card',
+        '.lenya-notification-menu',
+        '.lenya-mobile-dock',
+        '.lenya-mobile-dock-item.is-active',
+    ]) {
+        assert.ok(
+            liquidGlassShell.includes(selector),
+            `Missing shell glass selector: ${selector}`,
+        );
+    }
+    assert.match(liquidGlassShell, /safe-area-inset-left/);
+    assert.match(liquidGlassShell, /safe-area-inset-right/);
+    assert.match(liquidGlassShell, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassShell, /@supports not/);
+});
+
+void test('dashboard profile, workspace, statistics and activity use distinct Liquid Glass tiers', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-dashboard\.css';/);
+    for (const selector of [
+        '.dashboard-experience .dashboard-hero',
+        '.dashboard-experience .dashboard-stat-card',
+        '.dashboard-experience .dashboard-workspace-toolbar',
+        '.dashboard-experience .dashboard-workspace-item',
+        '.dashboard-experience .dashboard-profile-card',
+        '.dashboard-experience .dashboard-most-active',
+        '.dashboard-experience .dashboard-quick-access',
+        '.dashboard-experience .uac-card',
+        '.dashboard-experience .uac-stat',
+        '.dashboard-experience .uac-day',
+    ]) {
+        assert.ok(
+            liquidGlassDashboard.includes(selector),
+            `Missing dashboard glass selector: ${selector}`,
+        );
+    }
+    assert.match(liquidGlassDashboard, /data-selected='true'/);
+    assert.match(liquidGlassDashboard, /aria-pressed='true'/);
+    assert.match(liquidGlassDashboard, /@media \(max-width: 48rem\)/);
+    assert.match(liquidGlassDashboard, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassDashboard, /@supports not/);
+});
+
+void test('mobile Liquid Glass surfaces honor safe areas, touch targets and narrow viewports', () => {
+    assert.match(sheetPrimitive, /data-side=\{side\}/);
+    assert.match(appCss, /@import '\.\/liquid-glass-responsive\.css';/);
+    for (const selector of [
+        "[data-slot='dialog-content']",
+        "[data-slot='sheet-content'][data-side='bottom']",
+        "[data-slot='sheet-content'][data-side='left']",
+        "[data-slot='dropdown-menu-content']",
+        '.lenya-command-sheet',
+        '.lenya-mobile-dock',
+        '.lenya-workspace-main',
+    ]) {
+        assert.ok(
+            liquidGlassResponsive.includes(selector),
+            `Missing responsive glass selector: ${selector}`,
+        );
+    }
+    assert.match(liquidGlassResponsive, /100dvh/);
+    assert.match(liquidGlassResponsive, /safe-area-inset-top/);
+    assert.match(liquidGlassResponsive, /safe-area-inset-bottom/);
+    assert.match(liquidGlassResponsive, /font-size:\s*16px/);
+    assert.match(
+        liquidGlassResponsive,
+        /@media \(hover: none\) and \(pointer: coarse\)/,
+    );
+    assert.match(
+        liquidGlassResponsive,
+        /@media \(prefers-reduced-motion: reduce\)/,
+    );
+    assert.match(liquidGlassResponsive, /@supports not/);
+});
+
+void test('Liquid Glass page coverage includes standalone, public and specialist application shells', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-page-coverage\.css';/);
+    for (const selector of [
+        '.lenya-auth-shell',
+        '.lenya-auth-panel',
+        '.lenya-settings-sidebar',
+        '.lenya-settings-link',
+        '.lenya-docs-header',
+        '.lenya-docs-sidebar',
+        '.lenya-public-article-shell',
+        '.lenya-public-article-header',
+        '.admin-console-hero',
+        '.intelligence-hero',
+        '.financial-command-page > header',
+        '.growth-agent-thinking-panel',
+    ]) {
+        assert.ok(
+            liquidGlassPageCoverage.includes(selector),
+            `Missing page coverage selector: ${selector}`,
+        );
+    }
+    for (const hook of [
+        'lenya-public-article-shell',
+        'lenya-public-article-header',
+        'lenya-public-article-nav-link',
+        'lenya-public-article-footer',
+    ]) {
+        assert.ok(
+            publicArticleLayout.includes(hook),
+            `Missing public article semantic hook: ${hook}`,
+        );
+    }
+    assert.match(
+        liquidGlassPageCoverage,
+        /\.dark|var\(--lenya-glass-ambient-violet\)/,
+    );
+    assert.match(liquidGlassPageCoverage, /safe-area-inset-top/);
+    assert.match(liquidGlassPageCoverage, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassPageCoverage, /@supports not/);
+});
+
+void test('AI and Flame full-page and floating experiences use spatial Liquid Glass without changing runtime behavior', () => {
+    assert.match(aiExperiencePage, /import '\.\/liquid-glass-ai\.css';/);
+    assert.match(assistantFloatingPanel, /import '\.\/liquid-glass-ai\.css';/);
+    for (const selector of [
+        '.lenya-ai-experience__sidebar',
+        '.lenya-ai-experience__nav-item',
+        '.lenya-ai-experience__profile',
+        '.lenya-ai-experience__connection',
+        '.lenya-ai-experience__stage',
+        '.lenya-ai-experience__assistant-bubble',
+        '.lenya-ai-experience__mode-dock',
+        '.lenya-ai-experience__chat-panel',
+        '.flame-assistant-overlay::before',
+        '.flame-assistant-panel',
+        '.flame-assistant-panel__header',
+        '.flame-assistant-panel__modes',
+        '.flame-assistant-panel__chat form',
+        '.flame-living-avatar__settings',
+    ]) {
+        assert.ok(
+            liquidGlassAi.includes(selector),
+            `Missing AI glass selector: ${selector}`,
+        );
+    }
+    assert.match(liquidGlassAi, /safe-area-inset-bottom/);
+    assert.match(
+        liquidGlassAi,
+        /@media \(hover: none\) and \(pointer: coarse\)/,
+    );
+    assert.match(liquidGlassAi, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassAi, /@supports not/);
+});
+
+void test('specialist finance, operations, admin and workspace page styles share Liquid Glass materials', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-specialist\.css';/);
+    for (const selector of [
+        '.lenya-app-content .operations-page-header',
+        '.lenya-app-content .operations-live-page .operations-panel',
+        '.lenya-app-content .financial-command-page > header',
+        '.lenya-app-content .financial-command-page > section',
+        '.lenya-app-content .personal-finance-sidebar',
+        '.lenya-app-content .personal-finance-page-header',
+        '.lenya-app-content .admin-console-metric',
+        '.lenya-app-content .admin-console-panel',
+        '.lenya-app-content .intelligence-sidebar',
+        '.lenya-app-content .growth-agent-thinking-panel',
+        '.lenya-app-content .workspace-profile-picker__category',
+    ]) {
+        assert.ok(
+            liquidGlassSpecialist.includes(selector),
+            `Missing specialist glass selector: ${selector}`,
+        );
+    }
+    assert.match(liquidGlassSpecialist, /@media \(max-width: 48rem\)/);
+    assert.match(liquidGlassSpecialist, /prefers-reduced-motion:\s*reduce/);
+    assert.match(liquidGlassSpecialist, /@supports not/);
+});
+
+void test('landing and public pricing use role-specific Liquid Glass materials', () => {
+    assert.match(appCss, /@import '\.\/liquid-glass-marketing\.css';/);
+    for (const selector of [
+        '.landing-site-header',
+        '.landing-site-nav-link',
+        '.landing-mobile-menu-trigger',
+        '.landing-mobile-nav',
+        '.landing-hero-eyebrow',
+        '.landing-public-ecosystem .ecosystem-core',
+        '.landing-public-ecosystem .ecosystem-node',
+        '.landing-public-features .grid > article',
+        '.lenya-public-plans',
+        '.lenya-public-plans__header',
+        '.lenya-public-plans__hero',
+        '.lenya-public-plans__card',
+        '.lenya-public-plans__comparison',
+        '.lenya-public-plans__faq-item',
+    ]) {
+        assert.ok(
+            liquidGlassMarketing.includes(selector),
+            `Missing marketing glass selector: ${selector}`,
+        );
+    }
+    for (const hook of ['landing-mobile-nav', 'landing-mobile-menu-trigger']) {
+        assert.ok(
+            landingHeader.includes(hook),
+            `Missing landing navigation hook: ${hook}`,
+        );
+    }
+    for (const hook of [
+        'lenya-public-plans',
+        'lenya-public-plans__hero',
+        'lenya-public-plans__card',
+        'lenya-public-plans__comparison',
+        'lenya-public-plans__faq-item',
+    ]) {
+        assert.ok(
+            publicPlansPage.includes(hook),
+            `Missing public pricing semantic hook: ${hook}`,
+        );
+    }
+    assert.match(liquidGlassMarketing, /safe-area-inset-left/);
+    assert.ok(
+        liquidGlassMarketing.includes(
+            '@media (prefers-reduced-motion: reduce)',
+        ),
+    );
+    assert.match(liquidGlassMarketing, /@supports not/);
+});
+
+void test('navigation, identity triggers and long tables preserve accessible names and keyboard access', () => {
+    const brandLinkStart = navigationComponent.indexOf('href="/dashboard"');
+    assert.notEqual(brandLinkStart, -1);
+    const brandLink = navigationComponent.slice(
+        brandLinkStart,
+        brandLinkStart + 360,
+    );
+    assert.doesNotMatch(brandLink, /aria-label=/);
+    assert.ok(appLogoComponent.includes('<div aria-hidden="true">'));
+    assert.ok(
+        appLogoComponent.includes(
+            '<span className="sr-only">LENYA WORKSPACE OS</span>',
+        ),
+    );
+
+    assert.match(userInfoComponent, /<Avatar\s+aria-hidden="true"/);
+    assert.match(userInfoComponent, /showName = true/);
+    assert.match(userInfoComponent, /showName &&/);
+    assert.ok(
+        userInfoComponent.includes("import { UserRound } from 'lucide-react';"),
+    );
+    assert.ok(
+        userInfoComponent.includes(
+            '<UserRound aria-hidden="true" className="size-4" />',
+        ),
+    );
+    assert.ok(
+        navigationCss
+            .slice(
+                navigationCss.indexOf('.lenya-page-actions-trigger {'),
+                navigationCss.indexOf('.lenya-page-actions-trigger:hover'),
+            )
+            .includes('color: var(--lenya-color-content);'),
+    );
+    assert.match(
+        navigationComponent,
+        /<UserInfo\s+user=\{auth\.user\}\s+showName=\{false\}\s*\/>/,
+    );
+    assert.match(
+        navigationComponent,
+        /aria-label\s*=\s*\{\s*translate\(\s*locale,\s*'navigation\.accountMenu'\s*\)\s*\}/,
+    );
+    assert.ok(navigationComponent.includes('className="lenya-nav-user-label"'));
+    assert.match(navigationCss, /\.lenya-nav-user--labelled/);
+    assert.match(navigationCss, /:root\.dark \.lenya-page-actions-trigger/);
+    assert.equal(
+        (localeMessages.match(/'navigation\.accountMenu'\s*:/g) ?? []).length,
+        5,
+        'The visible account menu name must be localized in all five locales.',
+    );
+
+    assert.ok(
+        dataExchangePage.includes('className="font-medium text-foreground"'),
+    );
+    assert.ok(
+        dataExchangePage.includes(
+            'className="text-left text-sm text-foreground"',
+        ),
+    );
+
+    for (const [page, titleId] of [
+        [financialPayablesPage, 'payables-aging-title'],
+        [payrollPage, 'payroll-employee-list-title'],
+    ]) {
+        assert.ok(page.includes('role="region"'));
+        assert.ok(page.includes(`aria-labelledby="${titleId}"`));
+        assert.ok(page.includes('tabIndex={0}'));
+        assert.ok(page.includes(`id="${titleId}"`));
+    }
 });

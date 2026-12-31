@@ -1,4 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
+import { useId } from 'react';
 import { Building2, CheckCircle2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    dialogId: string;
+    dialogId?: string;
     workspace: WorkspaceSummary | null;
     featureTitle?: string;
 };
@@ -29,6 +30,8 @@ export default function WorkspaceBranchSetupDialog({
     workspace,
     featureTitle,
 }: Props) {
+    const generatedDialogId = useId();
+    const contentId = dialogId ?? generatedDialogId;
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
     if (!workspace) return null;
@@ -45,7 +48,7 @@ export default function WorkspaceBranchSetupDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
-                id={dialogId}
+                id={contentId}
                 dir={direction}
                 className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-lg"
             >

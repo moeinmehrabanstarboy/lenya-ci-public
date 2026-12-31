@@ -142,7 +142,13 @@ function PlanQuotaCard({
                         <span className="rounded-full border px-2.5 py-1">
                             {plan.isPublished ? 'منتشرشده' : 'پیش‌نویس'}
                         </span>
-                        <span className="rounded-full border px-2.5 py-1">
+                        <span
+                            className={`rounded-full border px-2.5 py-1 ${
+                                plan.isActive
+                                    ? 'text-[var(--lenya-color-success)]'
+                                    : 'text-muted-foreground'
+                            }`}
+                        >
                             {plan.isActive ? 'فعال' : 'غیرفعال'}
                         </span>
                     </div>

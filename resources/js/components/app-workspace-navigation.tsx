@@ -20,6 +20,7 @@ import {
     Megaphone,
     PanelRightClose,
     PanelRightOpen,
+    Palette,
     Pin,
     Search,
     ShieldCheck,
@@ -59,6 +60,11 @@ const PLATFORM_ADMIN_LINKS = [
         icon: LayoutDashboard,
     },
     { href: '/admin/growth', title: 'navigation.adminGrowth', icon: Activity },
+    {
+        href: '/admin/growth/backgrounds',
+        title: 'navigation.adminBackgrounds',
+        icon: Palette,
+    },
     {
         href: '/admin/growth/missions',
         title: 'navigation.adminMissions',

@@ -8,8 +8,11 @@ export default function PublicArticleLayout({
     children: ReactNode;
 }) {
     return (
-        <div dir="rtl" className="min-h-screen bg-background text-foreground">
-            <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-xl">
+        <div
+            dir="rtl"
+            className="lenya-public-article-shell min-h-screen bg-background text-foreground"
+        >
+            <header className="lenya-public-article-header sticky top-0 z-30 border-b bg-background/85 backdrop-blur-xl">
                 <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
                     <Link href="/" className="flex items-center gap-3">
                         <span className="grid size-10 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
@@ -27,14 +30,14 @@ export default function PublicArticleLayout({
                     <nav className="flex items-center gap-2 text-sm font-semibold">
                         <Link
                             href="/articles"
-                            className="inline-flex items-center gap-2 rounded-full bg-muted px-4 py-2 transition hover:bg-primary/10 hover:text-primary"
+                            className="lenya-public-article-nav-link inline-flex items-center gap-2 rounded-full bg-muted px-4 py-2 transition hover:bg-primary/10 hover:text-primary"
                         >
                             <BookOpen className="size-4" />
                             مجله لنیا
                         </Link>
                         <Link
                             href="/login"
-                            className="hidden items-center gap-2 rounded-full px-4 py-2 text-muted-foreground transition hover:text-foreground sm:inline-flex"
+                            className="lenya-public-article-nav-link hidden items-center gap-2 rounded-full px-4 py-2 text-muted-foreground transition hover:text-foreground sm:inline-flex"
                         >
                             ورود به حساب
                             <ArrowLeft className="size-4" />
@@ -43,7 +46,7 @@ export default function PublicArticleLayout({
                 </div>
             </header>
             {children}
-            <footer className="mt-20 border-t">
+            <footer className="lenya-public-article-footer mt-20 border-t">
                 <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
                     <span>© لنیا — داستان‌ها، تجربه‌ها و ایده‌های تازه.</span>
                     <Link href="/articles" className="font-bold text-primary">

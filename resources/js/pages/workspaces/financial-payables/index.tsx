@@ -958,7 +958,9 @@ export default function FinancialPayablesPage() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>گزارش سنی بدهی‌ها</CardTitle>
+                        <CardTitle id="payables-aging-title">
+                            گزارش سنی بدهی‌ها
+                        </CardTitle>
                         <CardDescription>
                             مانده‌های باز به تاریخ{' '}
                             {formatPersianDate(props.agingSummary.asOf)}؛ ارزش
@@ -1010,7 +1012,12 @@ export default function FinancialPayablesPage() {
                             ))}
                         </div>
                         {props.agingSummary.byCurrency.length > 0 && (
-                            <div className="overflow-x-auto">
+                            <div
+                                role="region"
+                                aria-labelledby="payables-aging-title"
+                                tabIndex={0}
+                                className="overflow-x-auto rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                            >
                                 <table className="min-w-full text-right text-sm">
                                     <thead>
                                         <tr className="border-b text-muted-foreground">
