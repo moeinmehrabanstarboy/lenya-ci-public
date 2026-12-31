@@ -1600,11 +1600,51 @@ jobs:
                   'test_disabled_branch_member_cannot_be_transferred_to_another_branch',
                 ],
               },
+              {
+                path: 'tests/Unit/IndustryPacks/IndustryPackRegistryTest.php',
+                imports: ['use App\\Support\\IndustryPacks\\IndustryPackContributionCatalog;'],
+                methods: [
+                  'finance_contribution_exposes_fixed_asset_register_export_as_a_report_route',
+                  'store_purchase_payment_routes_require_store_profile_and_operations_finance_modules',
+                  'retail_profile_requires_all_modules_used_by_store_purchase_payments',
+                  'loyalty_and_api_token_routes_require_the_operations_workspace_module',
+                  'every_finance_route_contribution_requires_the_finance_workspace_module',
+                  'industry_workflow_contribution_exposes_all_registered_operational_routes',
+                  'rental_contribution_includes_calendar_maintenance_and_all_five_operational_exports',
+                  'manufacturing_contribution_exposes_all_operational_routes_under_profile_gate',
+                  'project_accounting_contribution_exposes_all_project_routes_under_profile_gate',
+                  'insurance_and_sports_report_exports_are_registered_and_throttled',
+                  'bakery_wood_mdf_medical_and_beauty_reports_are_registered_and_throttled',
+                  'restaurant_gaming_and_hospitality_branch_routes_enforce_their_profile_gate',
+                  'specialist_profiles_resolve_their_own_server_owned_settings_schemas',
+                  'specialist_settings_schemas_supply_backward_compatible_defaults_and_reject_out_of_range_values',
+                  'new_industry_policy_schemas_reject_out_of_range_and_unknown_settings',
+                  'medical_appointment_settings_reject_a_duration_above_the_domain_maximum',
+                  'registry_maps_service_profiles_to_bounded_operational_settings_schemas',
+                  'salon_and_property_profiles_resolve_to_bounded_operational_settings',
+                  'car_wash_profile_resolves_to_bounded_operational_settings',
+                  'after_sales_profile_resolves_to_operational_settings_with_safe_defaults',
+                  'stone_processing_profile_resolves_to_bounded_operational_settings',
+                  'print_and_hvac_profiles_resolve_to_bounded_operational_settings',
+                  'catering_profile_resolves_to_operational_settings_with_safe_defaults',
+                  'general_manufacturing_profiles_resolve_to_quality_release_settings',
+                  'contracting_profiles_resolve_to_project_workflow_settings',
+                  'insurance_agency_profile_resolves_to_administrative_workflow_settings',
+                ],
+              },
             ];
 
             for (const group of methodGroups) {
               let target = fs.readFileSync(group.path, 'utf8');
               const feature = execFileSync('git', ['show', featureRef + ':' + group.path], { encoding: 'utf8' });
+              for (const importLine of group.imports ?? []) {
+                if (target.split(/\\r?\\n/).includes(importLine)) continue;
+                const anchor = 'use App\\\\Support\\\\IndustryPacks\\\\IndustryPackManifest;';
+                if (!target.includes(anchor)) {
+                  throw new Error('Required Industry Pack import anchor is missing in ' + group.path);
+                }
+                target = target.replace(anchor, importLine + '\\n' + anchor);
+              }
               for (const methodName of group.methods) {
                 const featureSpan = methodSpan(feature, methodName);
                 const replacement = feature.slice(featureSpan.start, featureSpan.end);
