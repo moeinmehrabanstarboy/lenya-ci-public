@@ -860,10 +860,14 @@ export default function LenyaClubAdmin({
                                     </p>
                                 </div>
                                 <div className="grid grid-cols-2 gap-2 text-xs">
-                                    <p>فعال: <strong className="tabular-nums">{number(campaign.reward.redemptions.active)}</strong></p>
-                                    <p>زمان‌بندی‌شده: <strong className="tabular-nums">{number(campaign.reward.redemptions.scheduled)}</strong></p>
+                                    <p>دریافت فعال: <strong className="tabular-nums">{number(campaign.reward.redemptions.active)}</strong></p>
+                                    <p>دریافت زمان‌بندی‌شده: <strong className="tabular-nums">{number(campaign.reward.redemptions.scheduled)}</strong></p>
                                     <p>اعتبار آماده فعال‌سازی: <strong className="tabular-nums">{number(campaign.reward.redemptions.voucher)}</strong></p>
-                                    <p>Grantهای فعال: <strong className="tabular-nums">{number(campaign.reward.grants.active)}</strong></p>
+                                    <p>سایر دریافت‌ها: <strong className="tabular-nums">{number(campaign.reward.redemptions.other)}</strong></p>
+                                    <p>Grant فعال: <strong className="tabular-nums">{number(campaign.reward.grants.active)}</strong></p>
+                                    <p>Grant زمان‌بندی‌شده: <strong className="tabular-nums">{number(campaign.reward.grants.scheduled)}</strong></p>
+                                    <p>Grant آماده فعال‌سازی: <strong className="tabular-nums">{number(campaign.reward.grants.voucher)}</strong></p>
+                                    <p>سایر Grantها: <strong className="tabular-nums">{number(campaign.reward.grants.other)}</strong></p>
                                 </div>
                             </div>
                         </CardContent>

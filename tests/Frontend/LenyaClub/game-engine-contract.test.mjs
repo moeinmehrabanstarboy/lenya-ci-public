@@ -67,6 +67,24 @@ void test('stale step requests are rejected or safely replayed using the submitt
     assert.ok(page.includes('form.transform((data) => ({'));
 });
 
+void test('Club admin exposes aggregate Start campaign participation and reward lifecycle without user identities', () => {
+    const controller = read('app/Http/Controllers/Growth/LenyaClubAdminController.php');
+    const page = read('resources/js/pages/admin/growth/club/index.tsx');
+
+    assert.ok(controller.includes("'campaign' => $campaignReport"));
+    assert.ok(controller.includes('COUNT(DISTINCT user_id) as participants'));
+    assert.ok(controller.includes('participantsWithCompletedMission'));
+    assert.ok(controller.includes('campaignPointsAwarded'));
+    assert.ok(controller.includes("where('code', 'start-30d-route-v1')"));
+    assert.ok(controller.includes("'grants' => ["));
+    assert.ok(page.includes('گزارش مسیر ۳۰ روز پلن Start'));
+    assert.ok(page.includes('campaign.pointsAwarded'));
+    assert.ok(page.includes('campaign.missions.map'));
+    assert.ok(page.includes('campaign.reward.redemptions.scheduled'));
+    assert.ok(page.includes('campaign.reward.grants.voucher'));
+    assert.ok(!page.includes('campaign.participantEmails'));
+});
+
 void test('scenario creation starts without a previous scenario and updates preserve omitted step definitions', () => {
     const admin = read('app/Http/Controllers/Growth/LenyaClubAdminController.php');
     const storeStart = admin.indexOf('public function storeGameScenario');
