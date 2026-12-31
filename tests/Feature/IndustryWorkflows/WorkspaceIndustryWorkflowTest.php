@@ -13070,6 +13070,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         fwrite(STDERR, "AUTO_PART_ASSERT_12_BEFORE\n");
         $this->assertSame('reserved', $reservedRow['linkedStockReservation']['status']);
         fwrite(STDERR, "AUTO_PART_ASSERT_13_BEFORE\n");
+        fwrite(STDERR, 'AUTO_PART_RESERVED_QUANTITY=' . var_export($reservedRow['linkedStockReservation']['quantity'] ?? null, true) . ';TYPE=' . gettype($reservedRow['linkedStockReservation']['quantity'] ?? null) . "\n");
         $this->assertSame('2.1250', $reservedRow['linkedStockReservation']['quantity']);
         fwrite(STDERR, "AUTO_PART_ASSERT_14_BEFORE\n");
         $this->assertSame('انبار قطعات شعبه اصلی', $reservedRow['linkedStockReservation']['warehouseName']);
