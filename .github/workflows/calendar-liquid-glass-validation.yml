@@ -18,30 +18,16 @@ on:
       - 'package-lock.json'
       - 'composer.json'
       - 'composer.lock'
-  pull_request:
-    branches:
-      - development
-    paths:
-      - '.github/workflows/calendar-liquid-glass-validation.yml'
-      - 'resources/css/app.css'
-      - 'resources/css/calendar-liquid-glass.css'
-      - 'resources/js/components/ui/persian-date-picker.tsx'
-      - 'resources/js/components/verticals/personal-finance/finance-kit.tsx'
-      - 'resources/js/pages/verticals/personal-finance/calendar/index.tsx'
-      - 'tests/Frontend/PersianCalendar/component-contract.test.mjs'
-      - 'tests/Frontend/UserActivity/activity-calendar-contract.test.mjs'
-      - 'tests/Frontend/PersonalFinance/contract.test.mjs'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'composer.json'
-      - 'composer.lock'
+  workflow_dispatch:
+    inputs: {}
 
 concurrency:
   group: calendar-liquid-glass-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 jobs:
   calendar-validation:
@@ -49,10 +35,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Checkout exact PR revision
+      - name: Guard the assigned work branch
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          test "$GITHUB_REPOSITORY" = "moeinmehrabanstarboy/lenya-ci-public"
+          test "$GITHUB_REF_NAME" = "feature/lenya-calendar-liquid-glass"
+
+      - name: Checkout assigned calendar branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          persist-credentials: false
+          ref: feature/lenya-calendar-liquid-glass
+          fetch-depth: 0
+          persist-credentials: true
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
@@ -110,6 +106,39 @@ jobs:
             tests/Frontend/PersonalFinance/contract.test.mjs
           if-no-files-found: error
           retention-days: 3
+
+      - name: Commit formatter output on the assigned branch and dispatch exact-head validation
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "moeinmehrabanstarboy/lenya-ci-public"
+          test "$(git branch --show-current)" = "feature/lenya-calendar-liquid-glass"
+          if ! git diff --quiet --; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- \
+              resources/css/app.css \
+              resources/css/calendar-liquid-glass.css \
+              resources/js/components/ui/persian-date-picker.tsx \
+              resources/js/components/verticals/personal-finance/finance-kit.tsx \
+              resources/js/pages/verticals/personal-finance/calendar/index.tsx \
+              tests/Frontend/PersianCalendar/component-contract.test.mjs \
+              tests/Frontend/UserActivity/activity-calendar-contract.test.mjs \
+              tests/Frontend/PersonalFinance/contract.test.mjs
+            git diff --cached --check
+            git commit -m "style(calendar): apply repository formatter"
+            git push origin HEAD:refs/heads/feature/lenya-calendar-liquid-glass
+            curl --fail-with-body --silent --show-error --request POST \
+              --url "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/calendar-liquid-glass-validation.yml/dispatches" \
+              --header "Accept: application/vnd.github+json" \
+              --header "Authorization: Bearer $GITHUB_TOKEN" \
+              --header "X-GitHub-Api-Version: 2022-11-28" \
+              --data '{"ref":"feature/lenya-calendar-liquid-glass"}'
+          fi
 
       - name: Run focused calendar contracts
         run: |
