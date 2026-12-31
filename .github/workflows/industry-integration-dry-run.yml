@@ -17,6 +17,19 @@ jobs:
   candidate:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lenya
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Checkout current development with full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -1551,6 +1564,25 @@ jobs:
             tests/Feature/Procurement/ProcurementPolicyTest.php \
             tests/Feature/DataExchange/DataExchangeWorkflowTest.php \
             tests/Feature/Workspaces/BranchMembershipTest.php
+
+      - name: Verify candidate migrations on MySQL 8.4 with rollback and reapply
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: lenya
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan migrate --force
+          php artisan migrate:rollback --step=2 --force
+          php artisan migrate --force
 
       - name: Run frontend contract tests
         run: npm run test:frontend:contracts
