@@ -583,7 +583,7 @@ void test(
         );
         assert.match(
             workspaceSidebarGlassCss,
-            /color-mix\\(in srgb, var\\(--lenya-color-surface\\) 10%, transparent\\)/,
+            /color-mix\(in srgb, var\(--lenya-color-surface\) 10%, transparent\)/,
         );
         assert.match(workspaceSidebarGlassCss, /rgb\(247 249 255 \/ 10%\)/);
         assert.match(
