@@ -75,6 +75,10 @@ export default function Profile() {
         email: auth.user.email,
         current_password: '',
     });
+    const profileServerErrors = profileForm.errors as Record<
+        string,
+        string | undefined
+    >;
     const profileValidation = useSmartFormValidation(
         profileForm.data,
         {
@@ -228,7 +232,7 @@ export default function Profile() {
                                 value={profileForm.data.first_name}
                                 onChange={(event) => {
                                     profileForm.setData('first_name', event.target.value);
-                                    profileForm.clearErrors('first_name', 'name');
+                                    profileForm.clearErrors('first_name', 'name' as keyof typeof profileForm.data);
                                     profileValidation.clearFieldError('first_name');
                                 }}
                                 onBlur={() => profileValidation.validateField('first_name')}
@@ -238,12 +242,12 @@ export default function Profile() {
                                 autoComplete="given-name"
                                 aria-invalid={Boolean(
                                     profileForm.errors.first_name ??
-                                    profileForm.errors.name ??
+                                    profileServerErrors.name ??
                                     profileValidation.errors.first_name,
                                 )}
                                 aria-describedby={
                                     profileForm.errors.first_name ||
-                                    profileForm.errors.name ||
+                                    profileServerErrors.name ||
                                     profileValidation.errors.first_name
                                         ? 'profile-first-name-error'
                                         : undefined
@@ -256,7 +260,7 @@ export default function Profile() {
                                 className="mt-1"
                                 message={
                                     profileForm.errors.first_name ??
-                                    profileForm.errors.name ??
+                                    profileServerErrors.name ??
                                     profileValidation.errors.first_name
                                 }
                             />
