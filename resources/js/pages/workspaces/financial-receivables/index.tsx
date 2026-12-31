@@ -55,7 +55,6 @@ type Payment = {
     reversalJournalEntryId: number | null;
     reversedBy: number | null;
     reversalReason: string | null;
-    chequeLinked: boolean;
     accountAmount: string | null;
     accountCurrency: string | null;
     accountExchangeRate: string | null;

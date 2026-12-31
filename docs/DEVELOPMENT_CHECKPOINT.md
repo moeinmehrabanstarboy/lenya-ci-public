@@ -13577,6 +13577,238 @@ NaN
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 - Next: refresh tests/MySQL/security/scanner runs for `development` HEAD, address only confirmed failures, then complete local WAMP visual acceptance for RTL/LTR, mobile dock, collapsed sidebar and light/dark themes.
 
+
+## Liquid Glass Experience mission started — 2026-12-30
+
+- Dedicated branch: `feature/lenya-liquid-glass-experience`, created directly from the latest observed development HEAD `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`; it was not modified. No PR, merge, rebase or cherry-pick was performed.
+- Stage 1 complete on the mission branch: added the shared role-specific Liquid Glass tokens/materials and ambient light environment in `resources/css/liquid-glass-system.css`, imported it from `resources/css/app.css`, applied the new shell class through `resources/js/components/app-shell.tsx`, and added design-system contract coverage in `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`.
+- Stage 1 commits: `36c844cc97b4d9fad434b1b7f4ccb8b670e5f905`, `d5108280c88ed45302e38d8efd4096d04bfeeef5`, `5949c03a44c7ff98bf8d7263f7096d6bf6fc9d46`, `fb6f699249904da7a96c8817720379d213c9d066`.
+- Mission checkpoint created at `docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md`; it records scope, changed files, architectural decisions, current branch SHA and next action.
+- Validation is not complete: design-system contract added but not executed locally; exact-HEAD Actions were tests pending (`52861435284`), MySQL queued (`52861435279`) and security audit pending (`52861435263`) at last inspection. No green result is claimed. TypeScript, Oxfmt, build and browser review remain outstanding.
+- Next: Stage 2 shared Button/Input/Select/Card/Dialog/Sheet/Dropdown/Tooltip/Toast visual treatment, preserving semantics, 44px targets, form validation, portals, keyboard focus and reduced motion.
+- Working branch is currently `feature/lenya-liquid-glass-experience`; do not move the work to `development` or `main`. Do not merge or open a PR without explicit authorization.
+
+
+## Liquid Glass Experience — Stage 2 shared primitives — 2026-12-30
+
+- Working branch: `feature/lenya-liquid-glass-experience`; Stage 2 implementation HEAD before checkpoint refresh: `51a149488194b33cc2ed43d264655536d2e31021`.
+- Added `resources/css/liquid-glass-components.css` and imported it from `resources/css/app.css`. Shared controls, form states, Cards, Dialog/Sheet, dropdown/select portals, tooltips, checkbox/radio/toggles and Sonner toasts now receive distinct glass material treatments and interaction feedback.
+- Button hover/press, focus rings, input error/disabled states, safe-area-aware mobile dialog constraints and reduced-motion behavior are included; 44px target sizing and component logic remain unchanged.
+- Contract assertions added to `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`. They are not yet executed locally.
+- Stage 2 commits: `bb2a400d4dc358dec9667e4c4fd41104f5bc24a3`, `a88de1e0e96ea6361fb4d1641458e9fa43e8e42a`, `51a149488194b33cc2ed43d264655536d2e31021`.
+- Latest exact-head Actions at check: tests `52861654574`, security audit `52861654512`, and MySQL `52861654496` pending; none is claimed as passed. TypeScript, Oxfmt, build and browser review remain unverified.
+- Main last observed as `0339f608ea3055254128e7008210a1311838a14d`, unchanged; development remains at mission base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`, unchanged. No PR or merge.
+- Next: Stage 3 application shell and navigation surfaces on the mission branch.
+
+
+## Liquid Glass Experience — Stage 3 authenticated shell — 2026-12-30
+
+- Working branch: `feature/lenya-liquid-glass-experience`; Stage 3 implementation HEAD before checkpoint refresh: `a18862efbea2b20f61ba5f972150fb1864b4da80`.
+- Added `resources/css/liquid-glass-shell.css` and imported it from `resources/css/app.css`. It applies depth-aware glass treatment to the top navigation, page context header, workspace rail/current nav states, command center, notification center and floating mobile Dock.
+- Mobile Dock retains its existing visibility/layout and touch targets, with additional specular layers, floating depth and safe-area-aware inline offsets. Sidebar collapse and workspace/notification/command behaviors were not changed.
+- Contract assertions added to `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`. They remain unexecuted locally.
+- Stage 3 commits: `66df93049cd21110be19dae9410a8db421e16737`, `9df5c23b7edaf4bc902400c62224d4c31e6f05f0`, `a18862efbea2b20f61ba5f972150fb1864b4da80`.
+- Exact-HEAD Actions at last poll: tests `52861867216` pending, MySQL `52861867215` pending, security audit `52861867267` queued. Earlier runs were auto-cancelled/superseded; do not claim them as passes. Stage 1 security audit succeeded; Stage 2 security audit succeeded. All full tests/typecheck/build/browser checks remain outstanding.
+- Main last observed as `0339f608ea3055254128e7008210a1311838a14d`, unchanged; development remains at the mission base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`, unchanged. No PR or merge.
+- Next: Stage 4 dashboard glass surfaces.
+
+
+## Liquid Glass Experience — Stage 4 dashboard — 2026-12-30
+
+- Working branch: `feature/lenya-liquid-glass-experience`; Stage 4 implementation HEAD before checkpoint refresh: `70ea6af43a13e555505df842f1248ab93e9d091e`.
+- Added `resources/css/liquid-glass-dashboard.css` and imported it from `resources/css/app.css`. Dashboard hero, account/plan strip, stats, workspace directory toolbar/search/sort/filters/cards, profile/achievements, active workspace summaries, quick access and activity calendar now use role-specific Liquid Glass layers.
+- All displayed information remains sourced from existing server props and attributes; dashboard TSX/business logic was not modified. Activity levels, selected day/achievement and active filters preserve their existing semantics.
+- Responsive ambient lighting, keyboard focus, reduced-motion and browser fallback styles are included.
+- Stage 4 commits: `7af86bb2fdfa4085e04e8fdf75c4763ba60c6d3b`, `8ec010d58d5c087eda959d3b7f4f048e3f3dd322`, `70ea6af43a13e555505df842f1248ab93e9d091e`.
+- Static source checks verified balanced dashboard CSS braces and import/test hook presence; no local test execution has occurred.
+- Exact-HEAD Actions: tests `52862129128` pending, MySQL `52862129034` pending, security audit `52862129106` queued. Do not mark as passed.
+- `development` remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`; neither modified. No PR or merge.
+- Next: Stage 5 mobile-first responsive refinement across shell, sheets, forms, cards, tables and safe-area surfaces.
+
+
+## Liquid Glass Experience — Stage 5 responsive/mobile — 2026-12-30
+
+- Working branch: `feature/lenya-liquid-glass-experience`; Stage 5 implementation HEAD before checkpoint refresh: `b3ed236fa753d0bfb1878669915b85c8d5873d7a`.
+- Added `resources/css/liquid-glass-responsive.css` and imported it in `resources/css/app.css`. It refines compact navigation, mobile command center, dialogs/sheets, popup bounds, touch interactions, form field sizing, safe areas, mobile dock clearance and narrow-screen layout.
+- Mobile inputs use 16px text; controls retain 44px+ targets. Added `data-side={side}` to shared Sheet content to let responsive CSS distinguish left/right/top/bottom presentations while preserving Radix behavior.
+- Stage 5 commits: `d6fc250b916e717551830222f77b9d1a810b577f`, `035b3b340009150fdfb213457a685c128c32edf7`, `159d0096dabd0e87d5698800e2fd500bba3649a0`, `1b4238df34eb75d9f86f9eb7c6e8e473e65c14bc`, `24d7e0d3345d45d28eac9af051a4134b01cc2832`, `b3ed236fa753d0bfb1878669915b85c8d5873d7a`.
+- Source checks show balanced responsive CSS braces, the app import, Sheet side hook and regression matcher. The frontend test suite has not been executed.
+- Exact-head Actions `52862422293` security, `52862422233` MySQL and `52862422248` tests were pending at last poll.
+- Concurrent base advancement: development moved from the mission base SHA `64fc653eaccf9cd228c98ce4066a4f86be7f2de8` to `720b61babe3417fa68e2c9b4464b2db5aac28284` through three commits (app shell duplicate sidebar correction, checkpoint doc update, Club navigation regression contract). Mission branch remains based on the original SHA and is 3 commits behind current development. Do not synchronize or rebase without explicit authorization.
+- Main last observed as `0339f608ea3055254128e7008210a1311838a14d`, unchanged. No PR or merge.
+- Next: Stage 6 product-wide page coverage and style-consistency migration, using a route/CSS inventory while preserving existing functionality.
+
+## Liquid Glass Experience — Stage 6 product-wide coverage and AI/Flame — 2026-12-30
+
+- Working branch: feature/lenya-liquid-glass-experience; Stage 6 implementation HEAD before atomic checkpoint refresh: e51d9389758102bd077d7c28938a45fd50321bb9.
+- Product inventory: 180 React page files / 34 CSS files. Shared material coverage reaches auth, settings, docs, public articles, admin/intelligence, finance, operations, growth, workspace-specialist and AI/Flame surfaces.
+- Added resources/css/liquid-glass-page-coverage.css, resources/css/liquid-glass-specialist.css and resources/js/components/ai/liquid-glass-ai.css; updated resources/css/app.css, public article shell hooks and two AI component CSS imports. No backend/business or AI/WebGL logic changed.
+- AI/Flame: full-page AI navigation, dark ambient scene, speech bubbles, mode Dock, chat, floating assistant panel and avatar settings receive dedicated glass materials; underlying 3D scene, API behavior, open/close state and keyboard handling remain untouched.
+- Specialist page materials target existing local finance/operations/admin/intelligence/workspace CSS contracts with higher specificity so the glass treatment survives page-local resets.
+- Stage 6 commits: 84e74f4377ae29f08d09d60f2f2e545289e6f5d1, c56da0ba99ac1516ca5616a201a574d616896570, 449db4ff2775d9d9b1ef0f3bb893c4ed044b2636, 3125435152963c8271e2f7646ae93ca0b60e4a49, d873e4e7f8bdeb1835de5b0a5b713c9657ae114f, a87817688b0b592996a8352bb7adb21b005fa17b, 820aea898c65ce65c6f9d6d0157300ef03bd3cba, 0f8e16a314a0f31c4669c7d0122182e8ac33bf03, aad26a2583be884d1298c9acb3b10aa1b8d94e11, e51d9389758102bd077d7c28938a45fd50321bb9.
+- Static source checks: three new CSS files have balanced braces; AI CSS blob e595afad73836c778f88541e80c9de5f0d23c420 fetched with 19,460 chars; app imports all seven Liquid Glass layers; both AI components import their material stylesheet; regression test source contains the AI and specialist assertions. Tests not yet run locally.
+- Exact-HEAD Actions: tests 52863356490 pending; MySQL 52863356508 in progress; security audit 52863356514 succeeded. Only security audit has passed; tests/build not verified.
+- Current development = 0304f2c805c1b399cf6a7bb1fc02e967c5869e9a (six commits newer than mission base); mission branch is 39 ahead / 6 behind current development. No sync or merge performed. Current main = 0339f608ea3055254128e7008210a1311838a14d, untouched.
+- Important limitation: shared styling is broadly applied but 180 routes have not each been visually inspected in a browser. Deep page-by-page visual acceptance, complex form/table/upload flows and visual regression remain outstanding.
+- Next: Stage 7 final validation and repair any failures; then record exact outcomes and unresolved items in both Checkpoints.
+
+## Liquid Glass Experience — Stage 7 validation attempt — 2026-12-30
+
+- Current working branch: `feature/lenya-liquid-glass-experience`; latest checkpoint update begins at HEAD `caef0e8e1527f80b68306bfb09b515fcfe6a66f6`; implementation under validation is `e51d9389758102bd077d7c28938a45fd50321bb9`.
+- Actions: tests run `52863356490` pending with no job results available at poll; MySQL run `52863356508` in progress (container/dependency install and MySQL 8.4 migrations passed, complete Laravel suite running, rollback/reapply pending); security run `52863356514` succeeded (Composer and npm audit steps succeeded).
+- Local checkout attempt failed at DNS resolution (`Could not resolve host: github.com`). No local PHP/Node tests, TypeScript, Oxfmt, production build or browser checks have been run. This is reported as an environment limitation, not a pass/fail test outcome.
+- `tests.yml` quality job is configured for the SQLite PHPUnit suite, frontend contract suite (including `tests/Frontend/DesignSystem/lenya-design-system.test.mjs` and SPA navigation contracts) and `npm run build`; exact-HEAD execution is still pending.
+- `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; mission branch was last observed 40 ahead / 6 behind. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed or synchronized.
+- Next: inspect exact-HEAD Actions to completion and address verified failures; perform browser, accessibility and performance acceptance when a network-enabled application runtime is available.
+
+## Liquid Glass Experience — CI coverage and reference review — 2026-12-30
+
+- Current branch before this checkpoint refresh: feature/lenya-liquid-glass-experience at `31d513aa4d3838f591e5d2a295824459d6b9824a`; product implementation head remains `e51d9389758102bd077d7c28938a45fd50321bb9`.
+- `.github/workflows/tests.yml` now has branch-gated `npm run types:check` after Wayfinder generation and `vp fmt --check` for mission changes since base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`. The steps are scoped to this Liquid Glass branch and do not write/push formatter output.
+- Workflow commits: `80eec299686a61bec1b711e6fa4ec236bfd23920`, `31d513aa4d3838f591e5d2a295824459d6b9824a`.
+- Latest tests workflow run `52864546406` is pending. Implementation run `52863356490` had the full SQLite PHPUnit suite running, frontend contracts/build had not started at the last poll. MySQL run `52863356508` remained in progress after successful migrations; full suite was running. Security run `52863356514` succeeded (Composer + npm audits). No unfinished suite is counted as passing.
+- Local command-line execution could not reach GitHub because DNS resolution failed for `github.com`; no local Node/PHP/TypeScript/Oxfmt/build/browser checks were run.
+- All four user-specified reference pages were opened and reviewed; their stated visual notes inform translucent, reflective, role-specific glass treatments, but no browser pixel match is claimed.
+- `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch is 44 ahead / 6 behind current development. Neither base branch modified.
+- Next: poll exact-head CI, repair proven issues on this feature branch, then complete visual, accessibility and performance review in an available browser/runtime.
+
+## Liquid Glass Experience — SQLite assertion correction and CI rerun — 2026-12-30
+
+- Current mission branch HEAD: d6ecba06ddb2a4874c5b7e441ab9d23059135415; product implementation head: e51d9389758102bd077d7c28938a45fd50321bb9.
+- The first full SQLite PHPUnit run 52863356490 ended with 2 failures / 2,426 tests / 28,382 assertions / 37 skipped. Both failures were in pre-existing financial cheque tests: SQLite returned numeric strings 440 and 550, whereas assertions expected 440.0000 and 550.0000. The test file blob was identical on the mission base, feature branch and current development, confirming this was an existing SQLite representation assumption rather than a Liquid Glass product change.
+- Corrected only the two test assertions to compare numeric values with a 0.0001 delta. No finance backend, schema or runtime code changed. Commit: d6ecba06ddb2a4874c5b7e441ab9d23059135415.
+- Exact-HEAD reruns after this correction: tests 52864895954 pending; MySQL 52864896013 in progress at container initialization; security 52864896088 in progress after Composer audit succeeded while npm audit was running.
+- The feature-only tests.yml validation additions remain: Oxfmt check on all changed frontend files since mission base, Wayfinder generation, then TypeScript check. Workflow commits 80eec299686a61bec1b711e6fa4ec236bfd23920 and 31d513aa4d3838f591e5d2a295824459d6b9824a.
+- development remains 0304f2c805c1b399cf6a7bb1fc02e967c5869e9a; main remains 0339f608ea3055254128e7008210a1311838a14d. The feature branch compares 46 ahead / 6 behind. No sync, merge, rebase or cherry-pick.
+- Local test/build/browser execution remains blocked by DNS resolution failure when cloning GitHub. Browser/accessibility/performance checks are not complete.
+- Next: poll exact-HEAD Actions, repair verified failures only, and refresh docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md and this file.
+
+## Liquid Glass Experience — Stage 6 marketing/pricing and Stage 7 browser remediation — 2026-12-30
+
+- Current mission branch HEAD before checkpoint refresh: `8b5f9a5908541c905c30bc12a12fb759277cd882`; original mission base: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`.
+- Stage 6 added `resources/css/liquid-glass-marketing.css`, imported it from `resources/css/app.css`, and updated semantic styling hooks in `resources/js/pages/plans/public.tsx`. Public landing, pricing, comparison and FAQ receive separate glass roles. Marketing/pricing test assertions were added. Commits: `68fa497148ef388380e560bec5029a8b4209b4c8`, `d44814b429c347f8cd386c0ea4635495967ea200`, `c3b0a085b1597d8f5c719b556232f44c6840c8a2`, `ce0dc373e956b36f2a6a654e0d9470ac47c530ad`.
+- Added feature-branch-only Playwright/Axe triggers for UX131, Settings, FAKAP Workspace, Docs and AI browser validation. Workflow commits: `82cf6559196aff268c0204b6bf173639dcad6da4`, `765f3c8596bd2a51e5ac69a3a2a6bfc8ea1dcf4d`, `fe115515ee112adafa677da6c354a08f309499f9`, `184d4c6645174d5ee834ab2006df04e877e2057c`, `6dbfe8933b6341b7d9c246872fd7f92c4146c6d5`, `aafec065ea8216b8762905604d6d72b0892970b2`. Faki/PWA workflows that target other branches were not enabled.
+- Browser failures verified and corrected:
+  - Brand accessible-name/visible text mismatch: `resources/js/components/app-top-navigation.tsx`, commit `d2f04edcc60b3ed0f29dca84cc4977ce1bd5ede7`.
+  - Fakap test locator stale compared to button's real accessible name: `tests/Browser/Fakap/fakap.browser.test.mjs`, commit `78eab9d04fb20b5ae00653a533248e50c41c4fd0`.
+  - AI test read old v1 storage key though app uses v2: `tests/Browser/Assistant4/assistant4.browser.test.mjs`, commit `35a77e559ae791309a03da18dd52471a7c6c5536`.
+  - Docs browser waited for DOMContentLoaded before testing the docs shell: `tests/Browser/Docs/docs.browser.test.mjs`, commit `d3d1bbcca85d29b3cf5653dc3b30f266983d2bef`.
+  - Long modal content was clipped by shared `overflow:hidden`: `resources/css/liquid-glass-components.css` now applies bounded max-height and vertical overflow to shared Dialog/Sheet surfaces. Added a scrollability contract in `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`. Commits `aed8edfd4429da81d861441c56689a0900d80b98`, `8b5f9a5908541c905c30bc12a12fb759277cd882`.
+- Current Actions at checkpoint time: security audit `52866379626` success; tests `52866379584` quality job in progress; MySQL `52866379705` initializing; FAKAP `52866370583` in progress; Settings `52866370679` pending; UX131 `52866370546` in progress; AI `52866191040` in progress; Docs `52866198112` in progress. No unfinished browser or test run is marked passed.
+- Current observed development `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; current main `0339f608ea3055254128e7008210a1311838a14d`; feature branch is 66 ahead / 6 behind development. Neither base changed. No PR or merge.
+- Next: poll these exact runs, inspect evidence-backed failures, repair/rerun on the feature branch only, and refresh both mission checkpoints. Manual all-pages visual acceptance, LTR/RTL matrix, and GPU/performance review remain outstanding.
+
+## Liquid Glass Experience — current QA status — 2026-12-30
+
+- Latest code/test HEAD before checkpoint refresh: `235795aef87ecded2df8064b7bb8d0fffc794754`; feature branch is 78 commits ahead / 6 behind `development`.
+- Current `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified; no merge/rebase/cherry-pick/PR.
+- Exact-HEAD security audit `52868184048`: success. Exact-HEAD Docs browser `52868184021`: in progress. Exact-HEAD full tests `52868184018`: pending. Exact-HEAD MySQL 8.4 `52868184146`: in progress.
+- Settings browser `52867635581`: success on `2deee4693994afab009f7328985331a81bfdb9d3`. Workspace/dashboard/pricing browser `52866938331`: success on `7569448081003c7a1000c60186ed54c339a770f4`.
+- UX 131-page browser acceptance `52867642912` remains in progress on older commit `1827fc934a3ea350ed6091061ed1cdb091a5cd90`, not current HEAD.
+- An earlier partial MySQL run `52866807851` showed a failed `BankReconciliationTest::ignored bank transaction can be restored with complete audit history` case before cancellation; no completed run confirms its final state/root cause. Treat as open blocker until reproduced and explained.
+- Docs browser tests were hardened for Inertia hydration, persistent search locator through delayed navigation, saved theme, TOC and feedback. Commits: `cbf8e5ab352666e849a2a637218c8f0993eb2c3e`, `2269a2644cb62a3a4f05db68fa2ea246bdcf3c62`, `235795aef87ecded2df8064b7bb8d0fffc794754`.
+- Local clone/tests/build/browser remain unavailable due GitHub DNS resolution failure in this session. Hosted CI only; do not claim unrun checks succeeded.
+- Mission estimate: 80%; Stages 1–6 implemented, Stage 7 validation incomplete. Remaining: exact-HEAD suite outcomes, current-HEAD UX131, AI browser, LTR/RTL and device matrix, full accessibility, visual review of all 180 React pages, GPU/performance/memory.
+- Next: poll exact-HEAD Actions, investigate BankReconciliationTest, complete Docs/UX131/AI acceptance, and update `docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md` with verified results.
+
+## Liquid Glass experience continuation — 2026-12-31
+
+- Mission branch: `feature/lenya-liquid-glass-experience`; last code commit before this note: `2f46a780ad41878b589a94547243e9e9784275b4`.
+- Mission base: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; latest observed development `54cf249b9dc224f629bd1161842a4693dd1ee416`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch divergence: 98 ahead / 40 behind development. Both `resources/css/app.css` and this checkpoint file were modified on both sides since the common base. Do not merge/rebase/cherry-pick or claim merge-ready until explicitly authorized synchronization and conflict review.
+- Latest mission fixes: marketing/pricing glass hooks; screen-reader-only app logo name; avatar-only compact UserInfo trigger; accessible keyboard-scrollable long tables; Data Exchange semantic foreground text; MySQL bank-account locks in ignore/restore. See `docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md` for full paths and exact evidence.
+- Verified: SQLite full suite 2,426 tests / 28,390 assertions / 37 skipped plus receipt/workflow/migration checks passed on `66b0a4ee`; overall workflow then stopped at malformed Oxfmt test Regex, fixed by `7c64c751`. Formatter SHA marker workflow corrected in `2f46a780`.
+- Security audit passed on `7c64c751`; Workspace browser passed on `0be3ea14`; AI browser passed on `35a77e55`; Docs and Settings browser runs passed on earlier SHAs recorded in the mission checkpoint. UX131 on `0be3ea14` and MySQL 8.4 on `7c64c751` remained in progress at the latest poll; exact-HEAD SQLite/Frontend pipeline on `2f46a780` was queued.
+- The 131-page browser inventory had previously shown 131/131 mounted, zero runtime errors, zero horizontal overflow, zero route-guard failures, but 244 repeated Axe label-content-name violations from the compact user trigger. The avatar-only trigger fix is included in `0be3ea14`; recheck its in-progress UX131 run before closure.
+- Remaining: current-head Oxfmt, TypeScript, contracts, production build, MySQL suite and rollback/reapply, 131-page Axe rerun, remaining device/theme review, full 180-page visual review, GPU/performance/memory review. No local execution was available; hosted Actions only.
+- Continue on the mission branch; do not change `main`, and do not perform any integration operation without explicit permission.
+
+
+## Liquid Glass mission continuation — 2026-12-31
+
+- Branch `feature/lenya-liquid-glass-experience`; latest code/test HEAD at checkpoint: `1f8934b828c696725301553608dd7dbb85f0edf6`.
+- Current `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416`; `main`: `0339f608ea3055254128e7008210a1311838a14d` (untouched).
+- Branch compares 122 ahead / 40 behind development; overlapping paths: `docs/DEVELOPMENT_CHECKPOINT.md`, `resources/css/app.css`, `tests/Frontend/SPA/navigation-contract.test.mjs`. No sync or integration operation was performed.
+- Security audit for exact HEAD run `52935411643`: success. Dashboard/pricing/Workspace browser run `52934537724` on prior source-equivalent HEAD `c07aa36b`: success.
+- MySQL 8.4 at `cc7cfee`: 2,423 passed, 3 skipped, 27,956 assertions; migrations and rollback/reapply passed. SQLite, Oxfmt, TypeScript, Static Quality and OpenAPI lint also passed at `cc7cfee`.
+- Frontend contracts at `cc7cfee`: 941/1,005 passed, 64 failed; production build was skipped. Mission-touched assertion bugs have been corrected and must be verified by exact-HEAD run `52935411653` (pending at checkpoint time).
+- Five-mode UX131 browser acceptance run `52935411677` is in progress on exact HEAD `1f8934b`; it checks 131 pages in desktop RTL/light, desktop LTR/dark, mobile LTR/dark, mobile RTL/light and tablet RTL/light. MySQL run `52935411689` is also in progress on exact HEAD.
+- Remaining: exact-HEAD SQLite/frontend contracts/build, MySQL 8.4/rollback, five-mode Axe artifact inspection, full 180-page visual review, and GPU/performance/memory assessment. Mission estimate 85%; not merge-ready.
+- No local runtime execution was available; hosted Actions only. Continue on the mission branch. Do not merge, rebase, cherry-pick, open a PR or modify `main` without explicit authorization.
+- Exact next action: poll `52935411653`, `52935411677`, `52935411689`, repair verified failures, complete build/accessibility/performance review, then refresh this checkpoint. Never claim pending or skipped jobs as successful.
+
+ 
+## Liquid Glass continuation — verified findings and accessibility remediation — 2026-12-31T09:14:57.460Z
+
+### Branch and integration state
+- Active mission branch: `feature/lenya-liquid-glass-experience`.
+- Latest code/test HEAD before this checkpoint refresh: `9bea1d4c0c3b6f370e6deaaf80ff76a6c291af59`.
+- Mission merge base: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`.
+- Current observed `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416`; compare is **129 ahead / 40 behind**.
+- Current observed `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No merge, rebase, cherry-pick, PR creation or PR merge was performed. The 40-commit divergence and overlapping `resources/css/app.css` / global checkpoint remain integration blockers. Do not describe the branch as merge-ready until reconciliation is explicitly authorized and completed.
+
+### Axe report analysis and product fixes
+- Inspected artifact from UX131 run `52872689063` (HEAD `0be3ea14f90944d60f40b8d6cfe2f33997d872d7`): 131/131 pages mounted; zero browser errors, execution errors, horizontal overflow, keyboard-focus issues or route guard failures; 6,506 interactive-name candidates; one dashboard activity-calendar keyboard pass.
+- Axe reported 245 serious violation instances: 244 repeated `label-content-name-mismatch` instances from the account-menu trigger and one `color-contrast` instance on the page-actions trigger in dark mode. The artifact showed these were two repeated root causes, not 245 independent defects.
+- Fixed the account menu in `resources/js/components/app-top-navigation.tsx`: its visible localized label and accessible name/title now use the same translated label. The responsive button shows the avatar plus label on wider screens and a compact text label on narrow screens.
+- Added all five translations in `resources/js/lib/locale.ts` (fa/en/zh/fr/ru).
+- Fixed dark-mode page-actions label contrast in `resources/css/app-navigation.css` with an explicit high-contrast foreground for the dark theme.
+- Added regression assertions in `tests/Frontend/DesignSystem/lenya-design-system.test.mjs` for the localized visible account label, all five translations, and dark-mode contrast hook.
+- Fix commits: `5f9a0659e75b07cda391906a5f050aaf0d967ed4`, `228db2747e98829abbdff8b3be93b83d595ef2ae`, `27508b1ce92b538d12eee6c85b5885bb2ea9a2c9`, `9bea1d4c0c3b6f370e6deaaf80ff76a6c291af59`.
+
+### Current CI evidence
+- Exact code/test HEAD `9bea1d4c0c3b6f370e6deaaf80ff76a6c291af59`:
+  - Security audit run `52937658717`: **success** (Composer and npm audits).
+  - Core tests/quality run `52937658677`: pending; no result available yet.
+  - MySQL 8.4 run `52937658712`: in progress during service initialization at last poll.
+- UX131 run `52937622247` is in progress on source HEAD `27508b1ce92b538d12eee6c85b5885bb2ea9a2c9`, which contains the account-menu and contrast fixes. It had completed app setup/dependency preparation and was installing Chromium at last poll. It is not a pass until all five Axe scans per page complete.
+- Settings browser run `52937622222` and workspace/dashboard/pricing browser run `52937622230` are in progress on the same source revision.
+- A previous MySQL 8.4 run `52872844677` completed successfully, including the full Laravel suite and migration rollback/reapply; the current exact-HEAD MySQL run is still pending/in progress and must be inspected.
+- The earlier static-quality failure on `52873186604` was in stale frontend contract sources. The currently fetched MoneyInput and SharedOperations contracts have corrected syntax; exact-current CI must confirm the full quality, TypeScript, frontend contracts and production build result.
+- No current pending/in-progress run is counted as passing. Hosted Actions are the available execution evidence; local clone/test/build/browser execution remains blocked by GitHub DNS resolution in this session.
+
+### Progress and remaining work
+- Mission estimate: **86%**. Stages 1–6 are implemented; Stage 7 verification and merge preparation are not complete.
+- Remaining: complete exact-current core tests/TypeScript/frontend contracts/build; complete MySQL and migration verification; inspect all five-mode UX131 Axe artifact and repair further genuine failures; finish Settings/Workspace browser runs; complete full 180-page visual review plus GPU/compositing/backdrop-filter/performance/memory review.
+- Merge readiness is separately blocked by the 40-commit development divergence. Do not merge/rebase/cherry-pick or update `main` without explicit authorization.
+
+### Next action
+- Poll runs `52937658677`, `52937658712`, `52937622247`, `52937622222`, and `52937622230`; inspect logs/artifacts and correct only evidenced defects.
+- Refresh this checkpoint with the final exact SHA and completed test results. Only after validation, prepare a documented synchronization/conflict plan for the 40 commits; wait for explicit authorization before any integration operation.
+
+ 
+### Read-only merge-preparation inventory — 2026-12-31T09:18:58.614Z
+- Comparing both sides from the common base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8` identifies three files changed on both branches:
+  1. `resources/css/app.css`: development adds `calendar-liquid-glass.css`; this branch adds the eight-file Liquid Glass layer stack. Preserve both import groups; the calendar-specific layer should load after the shared/base materials if it needs to override them.
+  2. `tests/Frontend/SPA/navigation-contract.test.mjs`: development adds the Club breadcrumb-aware AppLayout contract; this branch replaces formatter-fragile workspace profile regex assertions with literal source checks. Retain both test intentions.
+  3. `docs/DEVELOPMENT_CHECKPOINT.md`: both sides append recovery records. Preserve both histories and retain the exact source branch/commit/test evidence from each.
+- Development-only changes to preserve during authorized synchronization include `resources/css/calendar-liquid-glass.css`, `resources/js/components/ui/persian-date-picker.tsx`, `resources/js/components/verticals/personal-finance/finance-kit.tsx`, `resources/js/pages/verticals/personal-finance/calendar/index.tsx`, the Persian calendar/personal finance/activity calendar contracts, and the Club route-layout handling in `resources/js/app.tsx`. The branch-governance and calendar workstream documentation should also be retained.
+- All feature-only Liquid Glass CSS, AI/Flame presentation, accessibility fixes, tests and mission checkpoints must remain intact.
+- This is a read-only conflict inventory only. No merge simulation was committed, and no synchronization, rebase, cherry-pick, PR creation or merge was performed.
+
+ 
+### Settings visual evidence and latest CI progression — 2026-12-31T09:23:00.895Z
+- Downloaded and inspected artifact `settings-browser-screenshots-52937622222` from the successful Settings browser run on UI source revision `27508b1ce92b538d12eee6c85b5885bb2ea9a2c9`.
+- Representative screenshots reviewed: Settings profile/security, appearance dark theme, Visi avatar picker at 375px / 768px / 1440px, and the centered two-factor setup dialog with softened backdrop.
+- Observed in these samples: the navigation and theme switcher remain legible; the avatar picker collapses to a single column on narrow screens and keeps the selected state visible; the two-factor dialog remains centered and visually separated from the dimmed/blurred page. This is a limited sample review, not sign-off of all 180 React page files.
+- Current exact code/test-head run `52937658677`: full SQLite PHPUnit suite **success**; SQLite purchase-receipt integrity **success**; SQLite workflow regression step is now active. Frontend dependency install, format/Oxfmt, Wayfinder, TypeScript, static checks, frontend contracts and build are still pending.
+- Current MySQL 8.4 run `52937658712`: migrations succeeded; complete Laravel suite still in progress; rollback/reapply has not started.
+- Current UX131 run `52937622247` on UI revision `27508b1ce92b538d12eee6c85b5885bb2ea9a2c9`: browser setup, runtime route inventory, Wayfinder fixture generation, Chromium and Vite setup succeeded; the 131-page/five-mode Axe scan is still in progress. No Axe pass is claimed yet.
+- Security audit `52937658717`, Settings browser `52937622222`, and Workspace/Dashboard/Pricing browser `52937622230`: success.
+- Keep the full visual review, five-mode Axe completion, current-head MySQL suite, TypeScript/contracts/build and the 40-commit development divergence open until verified.
+
+ 
+### UX131 direction/locale harness correction — 2026-12-31T09:25:34.033Z
+- Code review found a test-validity issue in the five-mode browser suite: the prior LTR/Dark transitions changed `document.documentElement.dir/lang` only, while the Inertia fixture props remained fixed at `locale: 'fa'` and `direction: 'rtl'`. That meant the app shell could continue to render RTL despite the LTR label in the report. The earlier five-mode run is superseded for full LTR acceptance; no LTR pass is claimed from it.
+- Updated `tests/Browser/UX131/harness.ts`: fixture locale/direction now follow the requested URL mode; the harness exposes `__lenyaUx131SetPresentation(direction, theme)`, updates the document theme/direction and remounts the Inertia App with matching initial page props.
+- Updated `tests/Browser/UX131/ux131.browser.test.mjs`: the desktop LTR/dark, mobile LTR/dark and mobile RTL/light transitions now call that remount helper rather than mutating only the document element. Five Axe scans per page and the zero-violation assertion remain required.
+- Commits: `45c99da1450e5b28977459ebcdc180aff442039d` (fixture/harness) and `e56754c251be8e4590ce7df970cf0854aa99fd8f` (browser test transitions).
+- New exact-head Actions for code/test SHA `e56754c251be8e4590ce7df970cf0854aa99fd8f`: tests run `52939301512` pending; UX131 run `52939301505` pending; MySQL 8.4 run `52939301567` pending; security audit `52939301504` queued. Do not count these as passes until completed.
+- Previous Actions from code/test SHA `9bea1d4c0c3b6f370e6deaaf80ff76a6c291af59` are superseded by this exact-head rerun. At the last completed poll, SQLite PHPUnit + receipt integrity + workflow regression + migration rollback/reapply passed; Oxfmt/format + Wayfinder generation passed; TypeScript was in progress. Previous MySQL suite and UX131 results were still in progress. Earlier Settings and Workspace/Dashboard/Pricing browser suites, plus the security audit, passed at their UI source revisions.
+- Next: inspect the new exact-head run logs and the new UX131 artifact. Verify that the fixture's reported LTR modes are genuinely rendered with `locale: 'en'` and `direction: 'ltr'`; inspect five Axe summaries for all 131 pages and address any real violations. Complete TypeScript, static checks, frontend contracts, production build and MySQL suite/rollback.
+
 ## Lenya Club duplicate-sidebar correction (2026-12-30)
 
 - Active branch: `development`.

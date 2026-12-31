@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - development
+      - feature/lenya-liquid-glass-experience
     paths:
       - 'resources/js/pages/dashboard.tsx'
       - 'resources/js/pages/admin/growth/plans/**'

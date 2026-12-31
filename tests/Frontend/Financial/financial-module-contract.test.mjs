@@ -462,6 +462,12 @@ await test('purchase return cash refunds post WAC inventory and purchase price v
     assert.ok(!page.includes('purchase_return_category_'));
 });
 await test('purchase return offers a supplier credit note against a matching posted payable', () => {
+    const controller = read(
+        'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+    );
+    const page = read(
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    );
     const service = read('app/Services/Operations/SharedOperationsService.php');
     const finance = read('app/Services/Financial/FinancialDocumentService.php');
     assert.ok(service.includes("'supplierPayables' => $supplierPayables"));
@@ -530,10 +536,9 @@ await test('payroll guides users to create a workspace-default cost center and r
     );
     assert.match(
         controller,
-        /route\('workspaces\.ledger\.index', \$workspace\)\.\'?return=payroll#cost-centers'/,
+        /route\('workspaces\.ledger\.index', \$workspace\)\.'?return=payroll#cost-centers'/,
     );
 });
-
 
 await test('payroll onboarding keeps only essential employee and compensation fields prominent', () => {
     const payroll = read('resources/js/pages/workspaces/payroll/index.tsx');
@@ -543,9 +548,15 @@ await test('payroll onboarding keeps only essential employee and compensation fi
     assert.doesNotMatch(payroll, /payroll-contract-currency/);
     assert.match(payroll, /order-1 space-y-5 xl:order-1/);
     assert.match(payroll, /order-2 space-y-4 xl:order-2/);
-    assert.ok(payroll.includes('grid-cols-[minmax(350px,.9fr)_minmax(0,1.1fr)]'));
+    assert.ok(
+        payroll.includes('grid-cols-[minmax(350px,.9fr)_minmax(0,1.1fr)]'),
+    );
     assert.match(payroll, /اطلاعات تکمیلی پرسنل \(اختیاری\)/);
-    assert.ok(payroll.indexOf('مرکز هزینه پیش‌فرضی برای این فضای کاری تعریف نشده است.') < payroll.indexOf('اطلاعات تکمیلی پرسنل (اختیاری)'));
+    assert.ok(
+        payroll.indexOf(
+            'مرکز هزینه پیش‌فرضی برای این فضای کاری تعریف نشده است.',
+        ) < payroll.indexOf('اطلاعات تکمیلی پرسنل (اختیاری)'),
+    );
     assert.match(payroll, /اطلاعات تکمیلی قرارداد \(اختیاری\)/);
     assert.ok(payroll.includes('<option value="part_time">پاره‌وقت</option>'));
     assert.match(payroll, /payroll-period-pay-frequency/);

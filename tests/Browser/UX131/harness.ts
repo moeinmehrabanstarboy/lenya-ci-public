@@ -38,6 +38,10 @@ type RenderStatus = {
 
 type Ux131Window = Window & {
     __lenyaUx131RenderStatus?: RenderStatus;
+    __lenyaUx131SetPresentation?: (
+        direction: 'rtl' | 'ltr',
+        theme: 'light' | 'dark',
+    ) => Promise<void>;
 };
 
 type BoundaryProps = {
@@ -528,9 +532,15 @@ async function mountPage(): Promise<void> {
     }
 
     const componentName = pageFixture.component;
+    const fixtureProps = mergeFixtureProps(
+        sharedFixtureProps,
+        pageFixture.props,
+    );
+    fixtureProps.locale = direction === 'rtl' ? 'fa' : 'en';
+    fixtureProps.direction = direction;
     const page = {
         component: componentName,
-        props: mergeFixtureProps(sharedFixtureProps, pageFixture.props),
+        props: fixtureProps,
         url: requestedUrl || '/__ux131_fixture/' + componentName,
         version: null,
     };
@@ -558,29 +568,75 @@ async function mountPage(): Promise<void> {
             );
         },
         setup({ el, App, props }) {
-            createRoot(el).render(
-                createElement(
-                    PageRenderBoundary,
-                    { pagePath },
+            const root = createRoot(el);
+
+            const renderPresentation = async (
+                nextDirection: 'rtl' | 'ltr',
+                nextTheme: 'light' | 'dark',
+            ): Promise<void> => {
+                const nextLocale = nextDirection === 'rtl' ? 'fa' : 'en';
+
+                document.documentElement.lang = nextLocale;
+                document.documentElement.dir = nextDirection;
+                document.documentElement.classList.toggle(
+                    'dark',
+                    nextTheme === 'dark',
+                );
+                document.documentElement.dataset.lenyaPalette = 'default';
+
+                browserWindow.__lenyaUx131RenderStatus = {
+                    status: 'loading',
+                    pagePath,
+                };
+
+                const nextPage = {
+                    ...page,
+                    props: {
+                        ...page.props,
+                        locale: nextLocale,
+                        direction: nextDirection,
+                    },
+                };
+                const nextAppProps = {
+                    ...(props as Record<string, unknown>),
+                    initialPage: nextPage,
+                };
+
+                root.render(
                     createElement(
-                        App as ComponentType<Record<string, unknown>>,
-                        props as Record<string, unknown>,
+                        PageRenderBoundary,
+                        { pagePath },
+                        createElement(
+                            App as ComponentType<Record<string, unknown>>,
+                            {
+                                ...nextAppProps,
+                                key: nextDirection + '-' + nextTheme,
+                            },
+                        ),
                     ),
-                ),
-            );
+                );
 
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    const status = browserWindow.__lenyaUx131RenderStatus;
+                await new Promise<void>((resolve) => {
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            const status =
+                                browserWindow.__lenyaUx131RenderStatus;
 
-                    if (status?.status === 'loading') {
-                        browserWindow.__lenyaUx131RenderStatus = {
-                            status: 'ready',
-                            pagePath,
-                        };
-                    }
+                            if (status?.status === 'loading') {
+                                browserWindow.__lenyaUx131RenderStatus = {
+                                    status: 'ready',
+                                    pagePath,
+                                };
+                            }
+
+                            resolve();
+                        });
+                    });
                 });
-            });
+            };
+
+            browserWindow.__lenyaUx131SetPresentation = renderPresentation;
+            void renderPresentation(direction, theme);
         },
     });
 }

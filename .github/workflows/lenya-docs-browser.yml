@@ -3,6 +3,7 @@ name: lenya-docs-browser
 on:
   push:
     branches:
+      - feature/lenya-liquid-glass-experience
       - feature/lenya-docs-platform
       - feature/docs-nonblocking-loading
     paths:

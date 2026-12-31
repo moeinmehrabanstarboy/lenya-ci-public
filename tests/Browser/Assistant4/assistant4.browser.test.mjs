@@ -587,7 +587,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         const savedPosition = await page.evaluate(() => {
             const value = window.localStorage.getItem(
-                'lenya.ai.flame-launcher.position.v1',
+                'lenya.ai.flame-launcher.position.v2',
             );
             return value ? JSON.parse(value) : null;
         });

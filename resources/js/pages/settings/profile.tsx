@@ -67,14 +67,19 @@ export default function Profile() {
         string,
         string | undefined
     >;
-    const [initialFirstName = '', ...initialLastNameParts] =
-        auth.user.name.trim().split(/\s+/);
+    const [initialFirstName = '', ...initialLastNameParts] = auth.user.name
+        .trim()
+        .split(/\s+/);
     const profileForm = useForm({
         first_name: initialFirstName,
         last_name: initialLastNameParts.join(' '),
         email: auth.user.email,
         current_password: '',
     });
+    const profileServerErrors = profileForm.errors as Record<
+        string,
+        string | undefined
+    >;
     const profileValidation = useSmartFormValidation(
         profileForm.data,
         {
@@ -227,28 +232,43 @@ export default function Profile() {
                                 className="h-10 min-h-10 w-full text-sm"
                                 value={profileForm.data.first_name}
                                 onChange={(event) => {
-                                    profileForm.setData('first_name', event.target.value);
-                                    profileForm.clearErrors('first_name', 'name');
-                                    profileValidation.clearFieldError('first_name');
+                                    profileForm.setData(
+                                        'first_name',
+                                        event.target.value,
+                                    );
+                                    profileForm.clearErrors(
+                                        'first_name',
+                                        'name' as keyof typeof profileForm.data,
+                                    );
+                                    profileValidation.clearFieldError(
+                                        'first_name',
+                                    );
                                 }}
-                                onBlur={() => profileValidation.validateField('first_name')}
+                                onBlur={() =>
+                                    profileValidation.validateField(
+                                        'first_name',
+                                    )
+                                }
                                 name="first_name"
                                 required
                                 maxLength={120}
                                 autoComplete="given-name"
                                 aria-invalid={Boolean(
                                     profileForm.errors.first_name ??
-                                    profileForm.errors.name ??
+                                    profileServerErrors.name ??
                                     profileValidation.errors.first_name,
                                 )}
                                 aria-describedby={
                                     profileForm.errors.first_name ||
-                                    profileForm.errors.name ||
+                                    profileServerErrors.name ||
                                     profileValidation.errors.first_name
                                         ? 'profile-first-name-error'
                                         : undefined
                                 }
-                                placeholder={translate(locale, 'profile.field.firstNamePlaceholder')}
+                                placeholder={translate(
+                                    locale,
+                                    'profile.field.firstNamePlaceholder',
+                                )}
                             />
                             <InputError
                                 id="profile-first-name-error"
@@ -256,7 +276,7 @@ export default function Profile() {
                                 className="mt-1"
                                 message={
                                     profileForm.errors.first_name ??
-                                    profileForm.errors.name ??
+                                    profileServerErrors.name ??
                                     profileValidation.errors.first_name
                                 }
                             />
@@ -271,11 +291,18 @@ export default function Profile() {
                                 className="h-10 min-h-10 w-full text-sm"
                                 value={profileForm.data.last_name}
                                 onChange={(event) => {
-                                    profileForm.setData('last_name', event.target.value);
+                                    profileForm.setData(
+                                        'last_name',
+                                        event.target.value,
+                                    );
                                     profileForm.clearErrors('last_name');
-                                    profileValidation.clearFieldError('last_name');
+                                    profileValidation.clearFieldError(
+                                        'last_name',
+                                    );
                                 }}
-                                onBlur={() => profileValidation.validateField('last_name')}
+                                onBlur={() =>
+                                    profileValidation.validateField('last_name')
+                                }
                                 name="last_name"
                                 required
                                 maxLength={134}
@@ -290,7 +317,10 @@ export default function Profile() {
                                         ? 'profile-last-name-error'
                                         : undefined
                                 }
-                                placeholder={translate(locale, 'profile.field.lastNamePlaceholder')}
+                                placeholder={translate(
+                                    locale,
+                                    'profile.field.lastNamePlaceholder',
+                                )}
                             />
                             <InputError
                                 id="profile-last-name-error"

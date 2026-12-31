@@ -412,12 +412,19 @@ void test('the main-navbar workspace selector is rendered only when a workspace 
     );
 });
 
-void test('top navbar brand and profile controls use the Lenya identity and avatar-only account menu', () => {
+void test('top navbar brand and profile controls expose the Lenya identity and a visible localized account menu', () => {
     assert.match(appLogo, /className="lenya-app-logo-title">LENYA/);
-    assert.match(appLogo, /className="lenya-app-logo-subtitle">WORKSPACE OS/);
+    assert.match(
+        appLogo,
+        /className="lenya-app-logo-subtitle">\s*WORKSPACE OS\s*</,
+    );
+    assert.ok(appLogo.includes('<span className="sr-only">LENYA WORKSPACE OS</span>'));
     assert.doesNotMatch(appLogo, /usePage|\{name\}/);
     assert.match(topNavigation, /href="\/dashboard"/);
-    assert.match(topNavigation, /aria-label=\{auth\.user\.name\}/);
+    assert.match(
+        topNavigation,
+        /aria-label=\{\s*translate\(locale,\s*'navigation\.accountMenu'\)\s*\}/,
+    );
     const profileIndex = topNavigation.indexOf('className="lenya-nav-user');
     const notificationIndex = topNavigation.indexOf('<NotificationCenter />');
     assert.ok(profileIndex >= 0 && notificationIndex > profileIndex);
@@ -426,9 +433,8 @@ void test('top navbar brand and profile controls use the Lenya identity and avat
         topNavigation.indexOf('</DropdownMenuTrigger>', profileIndex),
     );
     assert.doesNotMatch(profileTrigger, /ChevronsUpDown/);
+    assert.ok(profileTrigger.includes('className="lenya-nav-user-label"'));
     assert.match(userInfo, /AvatarFallback className="rounded-full/);
-    assert.match(
-        navigationCss,
-        /\.lenya-nav-user > \.grid\s*\{\s*display:\s*none/,
-    );
+    assert.match(navigationCss, /\.lenya-nav-user > \.grid\s*\{\s*display:\s*none/);
+    assert.match(navigationCss, /\.lenya-nav-user-label\s*\{/);
 });

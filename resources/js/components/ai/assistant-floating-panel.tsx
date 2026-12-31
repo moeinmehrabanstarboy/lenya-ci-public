@@ -8,6 +8,7 @@ import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visua
 import type { AiExperienceMode, AiFlameExpression } from '@/lib/ai/types';
 
 import './assistant-floating-panel.css';
+import './liquid-glass-ai.css';
 
 const modes: Array<{ value: AiExperienceMode; label: string }> = [
     { value: 'text', label: 'متن' },
