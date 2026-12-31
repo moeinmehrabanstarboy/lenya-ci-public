@@ -14209,3 +14209,12 @@ NaN
 - Changed files: `resources/css/app-workspace-sidebar-glass.css`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, and this checkpoint.
 - Validation: exact-head CI for this refinement is pending. Local WAMP visual verification is still required for light/dark, expanded/collapsed, RTL/LTR, and scrolling.
 - Active branch remains `feature/lenya-transparent-liquid-glass-sidebar`; base is `development` at `56f1aad9d1b5781db64852e2523f1854fb11e5bb`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR or merge was created.
+
+## High-transparency sidebar glass refinement — 2026-12-31
+
+- Tuned the full sidebar shell to closely match the supplied transparent glass button reference: the light theme base surface is reduced to 8% and the dark theme base surface to 10%, with much softer highlight gradients so the underlying dashboard remains clearly visible through the rail.
+- Reduced the shell backdrop blur from 40px to 24px and increased saturation slightly; this preserves a soft frosted-glass effect without obscuring the backdrop.
+- Kept the prior wave-line removal, subtle edge reflections, inner specular border, and separate active-navigation treatment.
+- No navigation markup, links, permission logic, responsive behavior, or dashboard background was changed.
+- Updated the frontend contract to assert the lower-opacity glass surface. Exact-head CI and local WAMP visual confirmation remain pending.
+- Active branch: `feature/lenya-transparent-liquid-glass-sidebar`; base `development`: `56f1aad9d1b5781db64852e2523f1854fb11e5bb`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched. No PR or merge was created.
