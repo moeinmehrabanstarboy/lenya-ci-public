@@ -595,11 +595,11 @@ jobs:
           function mergeDataExchangeImportsLazily() {
             const registryPath = 'app/Services/DataExchange/ImportAdapterRegistry.php';
             let registry = fs.readFileSync(registryPath, 'utf8');
-            const exceptionImportAnchor = String.raw`use Illuminate\\Validation\\ValidationException;`;
+            const exceptionImportAnchor = String.raw`use Illuminate\Validation\ValidationException;`;
             if (!registry.includes(exceptionImportAnchor)) {
               throw new Error('ImportAdapterRegistry ValidationException import anchor is missing.');
             }
-            registry = registry.replace(exceptionImportAnchor, exceptionImportAnchor + '\\nuse UnexpectedValueException;');
+            registry = registry.replace(exceptionImportAnchor, exceptionImportAnchor + '\nuse UnexpectedValueException;');
             const classMarker = 'final class ImportAdapterRegistry\n{\n';
             if (registry.split(classMarker).length - 1 !== 1) {
               throw new Error('ImportAdapterRegistry class declaration is not unique.');
