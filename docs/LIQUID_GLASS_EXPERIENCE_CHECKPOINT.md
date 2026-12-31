@@ -240,3 +240,55 @@ Continue Stage 7 from the current `feature/lenya-liquid-glass-experience` ref wi
 ## Exact next action
 
 Poll exact-HEAD runs `52868184018`, `52868184146`, and `52868184021`; inspect complete logs for failures. Re-run UX131 against the latest branch HEAD after these checks, then complete AI browser and remaining cross-device/accessibility/performance checks. Investigate the BankReconciliationTest case on the same current revision before declaring backend validation complete. Keep `development` and `main` untouched; do not merge/rebase/cherry-pick/open a PR.
+
+
+## Latest continuation checkpoint — 2026-12-31 00:49 UTC
+
+### Git state
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active branch: `feature/lenya-liquid-glass-experience`.
+- Code HEAD before this checkpoint update: `2f46a780ad41878b589a94547243e9e9784275b4`.
+- Mission base / merge base: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`.
+- Latest observed `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Branch comparison: 98 commits ahead and 40 commits behind `development`; no rebase, merge, cherry-pick, PR creation or PR merge has been performed. `main` and `development` remain untouched by this mission.
+- Merge-preparation blocker: both branches changed `resources/css/app.css` and `docs/DEVELOPMENT_CHECKPOINT.md` since the common base. `development` also contains 40 later commits (including calendar Liquid Glass work). This feature branch must not be described as merge-ready until the two overlapping files and the 40-commit divergence are reconciled under explicit authorization.
+
+### Implementation completed / corrected in this continuation
+- Liquid Glass foundations, shared materials, responsive layers, application shell, dashboard, specialist workspaces, AI/Flame, landing and public pricing layers remain implemented from Stages 1–6.
+- Public landing and pricing gained role-specific semantic hooks and a dedicated `liquid-glass-marketing.css` layer, including mobile navigation, ecosystem surfaces, pricing cards, comparison and FAQ.
+- Shared user identity supports `showName`; the compact top-navigation avatar uses `showName={false}` so the button's accessible name is not contradicted by clipped visible text. Other `UserInfo` call sites retain their default visible name.
+- Logo text is hidden from assistive technology as visual decoration and a stable `sr-only` label supplies `LENYA WORKSPACE OS`.
+- Data Exchange record text now uses semantic foreground colors; payables aging and payroll employee tables are keyboard-scrollable labelled regions.
+- Ignore/restore bank transaction operations now lock the corresponding bank-account row inside the existing transaction before validating branch scope. This fixes the MySQL regression's explicit row-lock expectation without changing financial calculations or permission rules.
+- The formatter assertion using an over-escaped JSX closing-tag regex was replaced with literal string assertions. The Liquid Glass formatter artifact marker now uses a correctly written SHA line.
+
+### Verified test evidence
+- SQLite full Laravel suite on commit `66b0a4ee0aa54a70438087af533ce686516e9bf2`: passed, 2,426 tests, 28,390 assertions, 37 skipped.
+- SQLite purchase-receipt integrity tests: passed (6 tests, 56 assertions).
+- SQLite workflow regression tests: passed.
+- SQLite migration fresh / rollback / reapply sequence: passed.
+- The same overall `tests` workflow failed after those PHP checks at Oxfmt because the malformed Regex in `lenya-design-system.test.mjs` could not be parsed. The test was repaired in `7c64c751637acb8ef5282bb90fd7ed04aa8cd9f5`; workflow marker fix is `2f46a780ad41878b589a94547243e9e9784275b4`. Exact-HEAD TypeScript, frontend contracts and production build therefore remain unverified until the new queued run completes.
+- Security audit on `7c64c751637acb8ef5282bb90fd7ed04aa8cd9f5`: passed (Composer and npm audit).
+- Workspace/dashboard/pricing Playwright acceptance on `0be3ea14f90944d60f40b8d6cfe2f33997d872d7`: passed.
+- AI browser and approval lifecycle after the Flame storage-key v2 correction on `35a77e559ae791309a03da18dd52471a7c6c5536`: passed.
+- Docs browser acceptance on `235795aef87ecded2df8064b7bb8d0fffc794754`: passed.
+- Settings browser acceptance on `2deee4693994afab009f7328985331a81bfdb9d3`: passed.
+- Previous UX131 run on `62d77f455a05aefcd7a548f7c6e4eff0c01509fe`: all 131 pages mounted, zero browser/runtime errors, zero horizontal overflow and zero route guard failures, but 244 repeated Axe `label-content-name-mismatch` violations came from the compact user trigger. The avatar-only change is in `0be3ea14f90944d60f40b8d6cfe2f33997d872d7`; UX131 run `52872689063` is still in progress and must be inspected before accepting the fix.
+- MySQL 8.4 run `52872844677` on `7c64c751637acb8ef5282bb90fd7ed04aa8cd9f5`: migrations passed; full Laravel suite is still running. The three-step rollback/reapply remains pending after the full suite.
+- SQLite suite run `52873186604` at `2f46a780ad41878b589a94547243e9e9784275b4`: queued/pending at last poll.
+- No local clone/build/browser execution was available in this session; hosted GitHub Actions is the source of executable evidence.
+
+### Remaining blockers before merge review
+1. Obtain exact-current-HEAD Oxfmt success, TypeScript check, frontend contracts and production build.
+2. Complete MySQL 8.4 suite including the bank ignore/restore lock regression and migration rollback/reapply.
+3. Complete UX131 on the avatar-only trigger; address any remaining serious/critical Axe findings rather than suppressing them.
+4. Confirm browser acceptance for current code across mobile/tablet/desktop and LTR/RTL with both light/dark themes. Workspace, Docs, Settings and AI have prior successful runs at the SHAs above; rerun only if their source dependencies change.
+5. Finish performance/GPU/backdrop-filter/memory review and visual review of the remaining UI page inventory (the UX131 suite currently covers 131 real page components; the full 180-page visual inventory is not yet signed off).
+6. Resolve the 40-commit `development` divergence and overlapping `app.css` / `DEVELOPMENT_CHECKPOINT.md` changes only after explicit authorization for the required synchronization operation. Do not touch `main`.
+
+### Exact next action
+- Poll `tests` run `52873186604`, MySQL run `52872844677`, and UX131 run `52872689063`.
+- If Oxfmt succeeds, continue through TypeScript, frontend contracts and production build; if it fails, fix the reported source and rerun.
+- Inspect the UX131 artifact and verify that the 244 repeated user-trigger label violations are gone; fix remaining product issues and rerun.
+- Record final results and the final code SHA in both checkpoints. Keep all work on this branch; do not merge/rebase/cherry-pick/open a PR.
