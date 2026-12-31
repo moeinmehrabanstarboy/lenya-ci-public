@@ -13660,3 +13660,19 @@ NaN
 
 - Latest GitHub combined commit status for the exact code HEAD reported no status contexts. No PR is open.
 - Documentation-only checkpoint follow-up HEAD: recorded after the implementation validation refresh. The code-bearing commit remains `61441ce1d112720df2e839ec877daa6c9dadc626`.
+
+
+## Owner merge instruction — PR #209 opened, merge blocked on CI (2026-12-30)
+
+- The project owner explicitly instructed: "ادغام کن" (merge this work).
+- PR #209: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/209 — open, head `0b21fa5941540a8f54666723332ae15822be7db4`, base `development` at `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- The branch is 19 commits ahead and 0 behind the then-current `development` head. The PR is mergeable at the Git graph level.
+- Exact PR-head security audit run `52868966350`: **success**.
+- Exact PR-head main test workflow run `52868966315`: **in progress**; its quality job is still running the full SQLite PHPUnit suite. Frontend contracts and production build have not yet run in that job.
+- Separate unrelated PR checks:
+  - `assistant-2-validation` quality failed in existing, untouched `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs` (two `typescript(no-floating-promises)` errors); the affected file is not part of this PR.
+  - `assistant-2-validation` payment / `payment-gateway` Vandar failed; this PR changes no payment code, configuration, routes, or dependencies. No attempt was made to modify those unrelated areas.
+  - Other workflow checks were still running at this checkpoint.
+- Since exact-head tests have not completed and the PR check suite is not green, the merge was **not** performed. No check was bypassed.
+- `development` remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a` and `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next action: after the exact-head main test workflow finishes, inspect its result (especially static quality, frontend contract tests and build), refresh the PR head/base and final checks, then merge PR #209 into `development` using a merge commit only if the repository's CI/merge gate is satisfied.
