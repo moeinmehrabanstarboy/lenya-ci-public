@@ -14165,11 +14165,11 @@ NaN
 - Next: inspect exact-head CI, correct any formatter or test regressions, and hand off the branch for local light/dark, RTL/LTR, expanded/collapsed and scrolling review.
 
 
-## Sidebar glass formatter and exact-head validation pipeline — 2026-12-31
+## Sidebar exact-head validation pipeline — 2026-12-31
 
-- Current implementation parent: fc7d0548e44900f19c2b1c53337f299a7cbe882d on feature/lenya-transparent-liquid-glass-sidebar.
-- The tests workflow on the preceding commit confirmed the full SQLite PHPUnit suite, purchase receipt integrity suite, workflow regressions and migration rollback/re-apply all passed; static quality then stopped at Oxfmt because the branch-specific glass CSS and sidebar contract test needed canonical formatting. MySQL migrations passed but the full MySQL test suite was cancelled before completion.
-- Added .github/workflows/transparent-liquid-glass-sidebar-validation.yml, guarded to the single assigned feature branch. It formats and checks only the two sidebar-specific frontend files, executes the focused navigation contract, and dispatches the repository's full tests, MySQL and security workflows for the resulting exact branch head. A formatter commit, when needed, is limited to those two files and uses an exact-head guard.
-- No application behavior or navigation markup is changed by this pipeline. It does not target development or main.
-- Next: verify formatter job, then exact-head tests, MySQL, security, TypeScript, frontend contracts and production build. Browser/WAMP visual verification is still required on the owner machine.
-- main remains 0339f608ea3055254128e7008210a1311838a14d, untouched. No merge or PR.
+- Active branch: feature/lenya-transparent-liquid-glass-sidebar; previous application commit: fc7d0548e44900f19c2b1c53337f299a7cbe882d.
+- The full tests workflow on the previous source version confirmed SQLite PHPUnit, purchase receipt integrity, workflow regressions and migration rollback/re-apply succeeded. Static quality identified that the branch-specific CSS and frontend test needed canonical Oxfmt formatting. MySQL migrations passed, while the full MySQL suite was cancelled before completion.
+- A temporary branch-only workflow was added but did not trigger from this non-default branch, so it was superseded and removed. No work depends on it.
+- Updated the existing repository tests workflow to run its Liquid Glass formatter and TypeScript checks on this branch, with the correct development base SHA (56f1aad9d1b5781db64852e2523f1854fb11e5bb). The formatter commit job is restricted to the two approved Liquid Glass branches, checks the expected current HEAD, and dispatches exact-head tests, MySQL and security validation after formatting.
+- Next: verify the exact-head formatter output and focused contract; then review SQLite, TypeScript, frontend contracts, production build, MySQL and security results. Browser/WAMP visual review remains required.
+- feature/lenya-transparent-liquid-glass-sidebar remains separate from development. main remains 0339f608ea3055254128e7008210a1311838a14d, untouched. No merge or PR.

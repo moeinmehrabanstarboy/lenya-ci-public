@@ -370,9 +370,9 @@ jobs:
 
       - name: Format and validate Liquid Glass branch changes
         id: liquid_glass_format
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' || github.ref == 'refs/heads/feature/lenya-transparent-liquid-glass-sidebar') }}
         env:
-          LIQUID_GLASS_BASE_SHA: 64fc653eaccf9cd228c98ce4066a4f86be7f2de8
+          LIQUID_GLASS_BASE_SHA: ${{ github.ref == 'refs/heads/feature/lenya-transparent-liquid-glass-sidebar' && '56f1aad9d1b5781db64852e2523f1854fb11e5bb' || '64fc653eaccf9cd228c98ce4066a4f86be7f2de8' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -408,7 +408,7 @@ jobs:
           echo "needs_commit=$needs_commit" >> "$GITHUB_OUTPUT"
 
       - name: Upload canonical Liquid Glass formatter output
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience'
+        if: always() && github.event_name == 'push' && (github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' || github.ref == 'refs/heads/feature/lenya-transparent-liquid-glass-sidebar')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: liquid-glass-formatted-files-${{ github.run_id }}
@@ -420,7 +420,7 @@ jobs:
         run: php artisan wayfinder:generate --with-form
 
       - name: Validate Liquid Glass TypeScript
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' || github.ref == 'refs/heads/feature/lenya-transparent-liquid-glass-sidebar') }}
         run: npm run types:check
 
       - name: Run static quality checks
@@ -441,11 +441,12 @@ jobs:
   liquid-glass-format-commit:
     name: Commit verified Liquid Glass formatter output
     needs: quality
-    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' && needs.quality.outputs.liquid_glass_needs_commit == 'true' }}
+    if: ${{ always() && github.event_name == 'push' && (github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' || github.ref == 'refs/heads/feature/lenya-transparent-liquid-glass-sidebar') && needs.quality.outputs.liquid_glass_needs_commit == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
+      actions: write
     steps:
       - name: Checkout exact formatter base commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -462,11 +463,17 @@ jobs:
 
       - name: Apply and commit only against the exact branch head
         env:
-          EXPECTED_BRANCH: feature/lenya-liquid-glass-experience
+          EXPECTED_BRANCH: ${{ github.ref_name }}
           EXPECTED_EVENT_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
+          case "$EXPECTED_BRANCH" in
+            feature/lenya-liquid-glass-experience|feature/lenya-transparent-liquid-glass-sidebar) ;;
+            *) echo "Unexpected Liquid Glass target branch: $EXPECTED_BRANCH" >&2; exit 1 ;;
+          esac
 
           root="liquid-glass-format-output"
           test -s "$root/BASE_HEAD_SHA"
@@ -500,6 +507,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "style(liquid-glass): apply canonical formatter output"
           git push origin "HEAD:refs/heads/$EXPECTED_BRANCH"
+
+          gh workflow run tests.yml --repo "$GITHUB_REPOSITORY" --ref "$EXPECTED_BRANCH"
+          gh workflow run operations-mysql.yml --repo "$GITHUB_REPOSITORY" --ref "$EXPECTED_BRANCH"
+          gh workflow run security-audit.yml --repo "$GITHUB_REPOSITORY" --ref "$EXPECTED_BRANCH"
 
   assistant4-browser:
     if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10' || github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development') }}
