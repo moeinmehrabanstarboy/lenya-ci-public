@@ -171,7 +171,10 @@ final class DataExportService
         $exportResources = array_filter(
             $this->adapters->catalog(),
             function (array $resource, string $key) use ($role, $allowedBranchIds, $workspace): bool {
-                if (! app(DataExchangeModulePolicy::class)->canExportResource($workspace, $key, $resource['permission'])) {
+                fwrite(STDERR, '[export-dashboard] before '.$key.PHP_EOL);
+                $allowed = app(DataExchangeModulePolicy::class)->canExportResource($workspace, $key, $resource['permission']);
+                fwrite(STDERR, '[export-dashboard] after '.$key.' '.($allowed ? 'yes' : 'no').PHP_EOL);
+                if (! $allowed) {
                     return false;
                 }
 
