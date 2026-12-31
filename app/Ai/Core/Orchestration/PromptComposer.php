@@ -7,6 +7,7 @@ class PromptComposer
     /**
      * @param  array<int, array{role: string, content: string}>  $history
      * @param  array<string, mixed>  $context
+     * @param  array<int, array<string, mixed>>  $availableToolDefinitions
      * @return array<int, array{role: string, content: string}>
      */
     public function compose(array $history, string $input, array $context = [], array $availableToolDefinitions = []): array
@@ -352,6 +353,10 @@ class PromptComposer
             if (str_starts_with($key, 'workspace.members.')
                 || str_starts_with($key, 'workspace.audit.')) {
                 $available['اعضا و رویدادهای مجاز فضای کاری'] = true;
+            }
+
+            if ($key === 'workspace.create_report') {
+                $available['گزارش‌های فضای کاری'] = true;
             }
         }
 
