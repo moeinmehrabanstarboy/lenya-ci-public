@@ -279,6 +279,7 @@ final class DataExchangeWorkflowTest extends TestCase
         $traceStage('service-resolution-after');
         $traceStage('dashboard-finance-only-before');
         $exportDashboard = $exports->dashboard($workspace->getKey(), $owner);
+        $traceStage('dashboard-finance-only-after');
         $this->assertArrayHasKey('ledger', $exportDashboard['exportResources']);
         $this->assertArrayNotHasKey('sales', $exportDashboard['exportResources']);
         $this->assertArrayNotHasKey('purchases', $exportDashboard['exportResources']);
