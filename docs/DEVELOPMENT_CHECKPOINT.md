@@ -14245,3 +14245,13 @@ NaN
 - Updated the focused frontend contract to verify the exact requested CSS values and guard against reintroducing sidebar pseudo-element/bubble overlays.
 - Validation: exact-head CI is dispatched after these edits; local WAMP visual confirmation remains outstanding.
 - Active branch: `feature/lenya-transparent-liquid-glass-sidebar`. At the start of this refinement `development` was `72f4f5a7128399b387593a34221ca8d63e6fa0fe`; the feature branch had diverged from development. No rebase, merge, PR or reset was performed. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+## Distortion-based Liquid Glass sidebar — 2026-12-31
+
+- Discarded the prior bubble, CSS-glass card and layered gradient styling. Replaced the dedicated sidebar skin with the supplied distortion-based Liquid Glass treatment.
+- Added one hidden SVG filter definition inside the existing React navigation fragment: fractal noise at `0.025 0.025`, two octaves, seed `92`, Gaussian blur `2`, displacement scale `65`.
+- The sidebar now uses the sample's two pseudo layers: an almost transparent tint/inner-shadow layer and a backdrop layer with `blur(6px)` plus `filter: url(#lenya-glass-distortion)`. Nested controls use the sample's simple translucent button treatment.
+- Rebuilt the dedicated sidebar CSS skin while preserving navigation selectors, active state, permission-driven elements, collapse spacing, scroll behavior, focus indicators, reduced-transparency and reduced-motion handling.
+- Updated the focused frontend contract for the SVG filter definition and distortion pseudo layer.
+- Changed files: `resources/js/components/app-workspace-navigation.tsx`, `resources/css/app-workspace-sidebar-glass.css`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, and this checkpoint.
+- At start of this stage branch HEAD was `25d6dc5599fdc4b19c6d0418bb7550d53b75e257`; remote `development` was `72f4f5a7128399b387593a34221ca8d63e6fa0fe` and `main` was `0339f608ea3055254128e7008210a1311838a14d`. Feature branch is divergent from development; no rebase, merge, PR, or reset was performed. CI and local browser validation are pending.
