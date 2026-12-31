@@ -133,6 +133,10 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->whereNumber('reward')
         ->middleware('throttle:5,1')
         ->name('rewards.redemptions.store');
+    Route::post('/rewards/redemptions/{redemption}/activate', [PlatformMissionsController::class, 'activate'])
+        ->whereNumber('redemption')
+        ->middleware('throttle:5,1')
+        ->name('rewards.redemptions.activate');
     Route::middleware('entitlement.personal-finance')->group(function () {
         Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
         Route::get('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'index'])->name('personal-finance.accounts.index');

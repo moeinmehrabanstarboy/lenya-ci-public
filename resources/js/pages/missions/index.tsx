@@ -69,6 +69,9 @@ type Redemption = {
     status: string;
     starts_at: string | null;
     ends_at: string | null;
+    grant_status: string | null;
+    activated_at: string | null;
+    can_activate: boolean;
 };
 type MissionHistory = {
     id: number;
@@ -639,12 +642,62 @@ function RewardCard({ reward, balance }: { reward: Reward; balance: number }) {
                 </div>
                 {confirm && (
                     <p className="mt-3 text-xs text-muted-foreground">
-                        با تأیید، امتیاز لازم از موجودی شما کسر و دسترسی پاداش
-                        فعال می‌شود.
+                        با تأیید، امتیاز از موجودی شما کسر می‌شود. دسترسی ممکن است
+                        اکنون فعال، برای پایان دوره فعلی زمان‌بندی یا به‌صورت اعتبار ذخیره شود.
                     </p>
                 )}
             </CardContent>
         </Card>
+    );
+}
+
+function RedemptionRow({ item }: { item: Redemption }) {
+    const activation = useForm({});
+    const statusLabel =
+        item.status === 'active'
+            ? 'فعال'
+            : item.status === 'scheduled'
+              ? 'زمان‌بندی‌شده'
+              : item.status === 'voucher'
+                ? 'اعتبار ذخیره‌شده'
+                : item.status === 'expired'
+                  ? 'منقضی'
+                  : item.status;
+
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3 last:border-0">
+            <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{item.title || 'پاداش Lenya'}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                    {item.status === 'voucher'
+                        ? 'این اعتبار محفوظ است و هنوز روی پلن شخصی اعمال نشده است.'
+                        : item.status === 'scheduled'
+                          ? 'شروع پس از پایان دوره فعلی پلن شخصی'
+                          : item.activated_at
+                            ? 'فعال‌شده در ' + date(item.activated_at)
+                            : item.starts_at
+                              ? date(item.starts_at) + ' تا ' + date(item.ends_at)
+                              : '—'}
+                </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+                <span className="rounded-full bg-muted px-3 py-1 text-xs">{statusLabel}</span>
+                {item.can_activate && (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={activation.processing}
+                        onClick={() =>
+                            activation.post('/rewards/redemptions/' + item.id + '/activate', {
+                                preserveScroll: true,
+                            })
+                        }
+                    >
+                        {activation.processing ? 'در حال فعال‌سازی' : 'فعال‌سازی'}
+                    </Button>
+                )}
+            </div>
+        </div>
     );
 }
 
@@ -917,29 +970,7 @@ export default function MissionsIndex({
                         <CardContent className="space-y-3">
                             {redemptions.length ? (
                                 redemptions.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="flex items-center justify-between gap-3 border-b pb-3 last:border-0"
-                                    >
-                                        <div>
-                                            <p className="text-sm font-semibold">
-                                                {item.title || 'پاداش Lenya'}
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {item.starts_at
-                                                    ? date(item.starts_at)
-                                                    : '—'}{' '}
-                                                تا {date(item.ends_at)}
-                                            </p>
-                                        </div>
-                                        <span className="rounded-full bg-muted px-3 py-1 text-xs">
-                                            {item.status === 'active'
-                                                ? 'فعال'
-                                                : item.status === 'expired'
-                                                  ? 'منقضی'
-                                                  : item.status}
-                                        </span>
-                                    </div>
+                                    <RedemptionRow key={item.id} item={item} />
                                 ))
                             ) : (
                                 <p className="text-sm text-muted-foreground">

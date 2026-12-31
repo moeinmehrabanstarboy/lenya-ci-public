@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PlatformMission;
 use App\Models\PlatformReward;
+use App\Models\RewardRedemption;
 use App\Models\UserPointsLedger;
 use App\Services\PlatformMissions\MissionSubmissionService;
 use App\Services\PlatformMissions\PointsLedgerService;
@@ -122,7 +123,7 @@ final class PlatformMissionsController extends Controller
                 'id', 'entry_type', 'points_delta', 'balance_after', 'reason', 'expires_at', 'occurred_at',
             ])),
             'redemptions' => $user->rewardRedemptions()
-                ->with(['reward:id,title', 'grant:id,source_redemption_id,starts_at,ends_at,status'])
+                ->with(['reward:id,title', 'grant:id,source_redemption_id,starts_at,ends_at,status,activated_at'])
                 ->latest()
                 ->limit(30)
                 ->get()
@@ -134,6 +135,8 @@ final class PlatformMissionsController extends Controller
                     'starts_at' => $redemption->starts_at?->toIso8601String(),
                     'ends_at' => $redemption->ends_at?->toIso8601String(),
                     'grant_status' => $redemption->grant?->status,
+                    'activated_at' => $redemption->grant?->activated_at?->toIso8601String(),
+                    'can_activate' => $redemption->status === 'voucher',
                 ]),
             'redemptionKey' => (string) Str::uuid(),
         ]);
@@ -286,8 +289,25 @@ final class PlatformMissionsController extends Controller
             'idempotency_key' => ['required', 'string', 'min:12', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
-        $service->redeem($request->user(), $reward, $data['idempotency_key']);
+        $redemption = $service->redeem($request->user(), $reward, $data['idempotency_key']);
+        $message = match ($redemption->status) {
+            'scheduled' => 'پاداش شما پس از پایان دوره فعلی پلن شخصی زمان‌بندی شد.',
+            'voucher' => 'اعتبار پاداش ذخیره شد؛ هر زمان واجدشرایط بودید می‌توانید آن را فعال کنید.',
+            default => 'پاداش با موفقیت فعال شد.',
+        };
 
-        return back()->with('success', 'پاداش با موفقیت فعال شد.');
+        return back()->with('success', $message);
+    }
+
+    public function activate(Request $request, RewardRedemption $redemption, RewardRedemptionService $service): RedirectResponse
+    {
+        $activated = $service->activate($request->user(), $redemption);
+
+        return back()->with(
+            'success',
+            $activated->status === 'scheduled'
+                ? 'پاداش پس از پایان دوره فعلی پلن شخصی زمان‌بندی شد.'
+                : 'اعتبار پاداش با موفقیت فعال شد.',
+        );
     }
 }

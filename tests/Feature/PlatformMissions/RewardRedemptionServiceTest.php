@@ -131,8 +131,11 @@ class RewardRedemptionServiceTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->expectException(ValidationException::class);
-        $service->redeem($user, $secondReward, 'test:redemption:second-grant');
+        $second = $service->redeem($user, $secondReward, 'test:redemption:second-grant');
+        $this->assertSame('scheduled', $second->status);
+        $this->assertSame(1000, $points->balance($user));
+        $this->assertSame(2, SubscriptionRewardGrant::query()->count());
+        $this->assertTrue($second->starts_at->isFuture());
     }
 
     public function test_zero_per_user_limit_means_unlimited_redemptions(): void
@@ -156,25 +159,141 @@ class RewardRedemptionServiceTest extends TestCase
         ]);
     }
 
-    public function test_paid_business_plan_prevents_a_no_value_reward_redemption(): void
+    public function test_current_start_plan_schedules_a_full_thirty_day_extension(): void
     {
         [$user, $tenant, $reward] = $this->fixture();
         $points = app(PointsLedgerService::class);
-        $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:paid-plan-credit', 'test');
+        $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:start-extension-credit', 'test');
 
         $subscription = Subscription::withoutGlobalScopes()
             ->where('tenant_id', $tenant->getKey())
             ->firstOrFail();
-        $subscription->forceFill(['plan_id' => $reward->target_plan_id])->save();
+        $periodEnd = now()->addDays(12);
+        $subscription->forceFill([
+            'plan_id' => $reward->target_plan_id,
+            'ends_at' => $periodEnd,
+        ])->save();
 
-        try {
-            app(RewardRedemptionService::class)->redeem($user, $reward, 'test:redemption:paid-plan');
-            $this->fail('A user with an equal paid plan must not spend points on a redundant reward.');
-        } catch (ValidationException) {
-            $this->assertSame(1500, $points->balance($user));
-            $this->assertDatabaseCount('reward_redemptions', 0);
-            $this->assertDatabaseCount('subscription_reward_grants', 0);
-        }
+        $redemption = app(RewardRedemptionService::class)->redeem(
+            $user,
+            $reward,
+            'test:redemption:start-extension',
+        );
+        $grant = SubscriptionRewardGrant::query()
+            ->where('source_redemption_id', $redemption->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('scheduled', $redemption->status);
+        $this->assertSame('scheduled', $grant->status);
+        $this->assertSame($periodEnd->timestamp, $grant->effective_starts_at->timestamp);
+        $this->assertSame($periodEnd->copy()->addDays(30)->timestamp, $grant->effective_ends_at->timestamp);
+        $this->assertSame(500, $points->balance($user));
+
+        $this->travel(13)->days();
+        $this->artisan('platform-missions:activate-scheduled-reward-grants --limit=50')->assertExitCode(0);
+
+        $grant->refresh();
+        $redemption->refresh();
+        $this->assertSame('active', $grant->status);
+        $this->assertSame('active', $redemption->status);
+        $this->assertSame(now()->timestamp, $grant->activated_at->timestamp);
+        $this->assertSame(now()->addDays(30)->timestamp, $grant->effective_ends_at->timestamp);
+        $this->assertSame(500, $points->balance($user));
+    }
+
+    public function test_higher_personal_plan_keeps_reward_as_voucher_until_user_activates_it(): void
+    {
+        [$user, $tenant, $reward] = $this->fixture();
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:voucher-credit', 'test');
+
+        $higherPlan = Plan::query()->create([
+            'code' => 'higher-personal-'.str()->lower(str()->random(6)),
+            'name' => 'Higher Personal',
+            'tagline' => 'Higher Personal',
+            'level' => 40,
+            'is_active' => true,
+            'is_published' => true,
+            'sort_order' => 40,
+            'price_amount' => 0,
+            'yearly_price_amount' => 0,
+            'price_currency' => 'IRR',
+            'billing_interval' => 'monthly',
+            'tax_inclusive' => false,
+        ]);
+        $higherPlan->entitlements()->create([
+            'feature_key' => 'advanced_reports',
+            'value' => ['enabled' => true],
+        ]);
+
+        $subscription = Subscription::withoutGlobalScopes()->where('tenant_id', $tenant->getKey())->firstOrFail();
+        $subscription->forceFill(['plan_id' => $higherPlan->getKey()])->save();
+        $redemption = app(RewardRedemptionService::class)->redeem($user, $reward, 'test:redemption:voucher');
+        $grant = SubscriptionRewardGrant::query()->where('source_redemption_id', $redemption->getKey())->firstOrFail();
+
+        $this->assertSame('voucher', $redemption->status);
+        $this->assertSame('voucher', $grant->status);
+        $this->assertNull($grant->effective_starts_at);
+        $this->assertNull($grant->effective_ends_at);
+        $this->assertSame((int) $higherPlan->getKey(), (int) $subscription->fresh()->plan_id);
+        $this->assertSame(500, $points->balance($user));
+
+        $personalPlan = Plan::query()->where('code', 'personal')->firstOrFail();
+        $subscription->forceFill(['plan_id' => $personalPlan->getKey()])->save();
+
+        $activated = app(RewardRedemptionService::class)->activate($user, $redemption);
+        $grant->refresh();
+
+        $this->assertSame('active', $activated->status);
+        $this->assertSame('active', $grant->status);
+        $this->assertTrue($grant->effective_starts_at->isNow());
+        $this->assertSame(500, $points->balance($user));
+        $this->assertSame((int) $personalPlan->getKey(), (int) $subscription->fresh()->plan_id);
+    }
+
+    public function test_higher_commercial_tenant_subscription_does_not_change_personal_reward_eligibility(): void
+    {
+        [$user, $personalTenant, $reward] = $this->fixture();
+        $higherPlan = Plan::query()->create([
+            'code' => 'commercial-higher-'.str()->lower(str()->random(6)),
+            'name' => 'Commercial Higher',
+            'tagline' => 'Commercial Higher',
+            'level' => 50,
+            'is_active' => true,
+            'is_published' => true,
+            'sort_order' => 50,
+            'price_amount' => 0,
+            'yearly_price_amount' => 0,
+            'price_currency' => 'IRR',
+            'billing_interval' => 'monthly',
+            'tax_inclusive' => false,
+        ]);
+        $higherPlan->entitlements()->create([
+            'feature_key' => 'commercial_reporting',
+            'value' => ['enabled' => true],
+        ]);
+        $commercialTenant = Tenant::query()->create([
+            'name' => 'فضای تجاری مستقل',
+            'created_by' => $user->getKey(),
+            'personal_owner_id' => null,
+        ]);
+        $commercialSubscription = Subscription::withoutGlobalScopes()->create([
+            'tenant_id' => $commercialTenant->getKey(),
+            'plan_id' => $higherPlan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'starts_at' => now()->subMinute(),
+            'ends_at' => now()->addYear(),
+            'cancel_at_period_end' => false,
+        ]);
+        app(PointsLedgerService::class)->credit($user, 1000, 'اعتبار آزمایشی', 'test:reward:commercial-tenant', 'test');
+
+        $redemption = app(RewardRedemptionService::class)->redeem($user, $reward, 'test:redemption:commercial-tenant');
+
+        $this->assertSame('active', $redemption->status);
+        $this->assertSame((int) $higherPlan->getKey(), (int) $commercialSubscription->fresh()->plan_id);
+        $this->assertSame((int) $personalTenant->getKey(), (int) SubscriptionRewardGrant::query()
+            ->where('source_redemption_id', $redemption->getKey())
+            ->value('tenant_id'));
     }
 
     public function test_expired_reward_grant_is_removed_from_effective_entitlements(): void
@@ -276,9 +395,9 @@ class RewardRedemptionServiceTest extends TestCase
         ]);
         app(CurrentTenant::class)->set($tenant);
         $plan = Plan::query()->firstOrCreate(
-            ['code' => 'business'],
+            ['code' => 'start'],
             [
-                'name' => 'Business',
+                'name' => 'Start',
                 'level' => 20,
                 'is_active' => true,
                 'is_published' => true,
@@ -320,8 +439,8 @@ class RewardRedemptionServiceTest extends TestCase
         ]);
 
         $reward = PlatformReward::query()->create([
-            'code' => 'business-month-'.str()->random(8),
-            'title' => 'یک ماه پلن کسب‌وکار',
+            'code' => 'start-month-'.str()->random(8),
+            'title' => '۳۰ روز پلن Start',
             'reward_type' => 'temporary_plan',
             'target_plan_id' => $plan->getKey(),
             'points_cost' => 1000,
