@@ -127,7 +127,7 @@ Files changed include:
 4. Club XP, Platform Mission Points and Workspace Loyalty remain separate.
 5. Temporary Start grants never downgrade or rewrite the Personal Tenant base subscription; other commercial Tenants are out of scope.
 6. No payment capture, auto-renewal or actual financial transaction is part of Club activities.
-7. Engine currently remains single-answer until scenario/ruleset versioning and multi-step attempt persistence are implemented and tested.
+7. Multi-step scenario/ruleset snapshots and resumable attempts are now implemented on this branch. Exact-head backend/MySQL CI is still pending, so the engine is not yet marked acceptance-complete.
 8. No PR, merge or public release is authorized.
 
 ## 8. Next exact actions
@@ -137,3 +137,61 @@ Files changed include:
 3. Continue Stage 5: add immutable scenario/ruleset version snapshots and resumable multi-step attempt data to the existing game engine.
 4. Add migration, service/controller/UI and tests for multi-step progression before publishing more game content.
 5. Update checkpoint again after the game-engine stage and record exact CI/format/build results.
+
+
+## 9. Update — 2026-12-31 — Stage 5 delivered, verification pending
+
+### Latest feature branch
+- Current HEAD: `684ffecbca020dfe4fe4c28cea3be12f19950c74`.
+- Relative to `development`: 28 commits ahead, 34 commits behind. The 34 newer development commits are in the Liquid Glass calendar workstream and were reviewed as read-only; no synchronization, merge or rebase was performed.
+- `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416` (unchanged by this branch work).
+- `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- No PR, merge or public release was created.
+
+### Stage 5 — versioned and resumable multi-step game engine
+- Added migration `2026_12_30_163000_version_lenya_club_game_attempts.php` with scenario/ruleset version columns, per-attempt immutable snapshots, step index, response history and feedback.
+- Existing single-answer scenarios are migrated to one-step snapshots for compatibility.
+- `LenyaClubGameService` now snapshots scenario/ruleset content at attempt start; later admin edits cannot change an active attempt.
+- Wrong answers remain in attempt history without advancing the step. Correct answers advance one step at a time; XP and mission completion occur only after the final correct step.
+- Submit endpoint validates the expected step index. Replaying an identical recorded answer is idempotent; an old step request with a different answer is rejected.
+- Scenario admin accepts 2–12 uniquely keyed steps, validates options/correct answers, and increments scenario/ruleset versions on content/rule edits. Existing attempts keep their stored snapshots. Omitting the steps field during an update preserves the existing step list.
+- User UI displays step progress, retry feedback and explanations; form submission is bound to the step shown to the user.
+- Added backend and frontend contract tests for snapshots, multi-step progression, wrong-answer retry, duplicate/stale submit behavior and versioned admin editing.
+
+### Added educational scenario content
+- Migration `2026_12_30_164000_seed_multi_step_club_game_scenarios.php` adds four original scenarios (not transactions):
+  - Financial: cash reserve decision (3 steps).
+  - Financial: card-reader settlement reconciliation (4 steps).
+  - Inventory: reorder point with confirmed inbound stock (4 steps).
+  - Inventory: excess stock nearing expiry / FEFO (3 steps).
+- All scenarios use the existing financial and inventory game domains, carry server-owned answer keys and explanatory feedback, and provide no XP until the complete scenario is passed.
+- The admin scenario-count contract was updated from 6 to 10; seed content correctness is covered by a feature test.
+- Rollback refuses to delete the scenarios if a persisted attempt references them.
+
+### Latest commits after the previous checkpoint
+- `0884efd16d3b14d85fe3d6058cdcc8062224d856` — admin editor for multi-step scenarios.
+- `fc45a9c781b365722406a6d4e61f1cd5630f377e` — user progress and retry UI.
+- `ea5a3123bf6fe985fa7ca90d5df0f06fb65786f8` — version-edit and multi-step tests.
+- `e542922ed255a6c5cebb7825a63b019e323c67f7` — admin update and step validation fixes.
+- `b66ded0062f780c09ce3ac781023b9e0b005c442` — frontend contract wiring.
+- `503d096ff70f874a11f51f435dca1230ee9b8215` — immutable snapshots and step preservation.
+- `92d4bf2fde787aec959107fd31513f8d7fe0b813` — scenario editor layout normalization.
+- `e1a9418715b7d6efaee6dee15cf9f070c8be6775` — stable XP assertions.
+- `3214124b63c5ff2a1b1dab47987b3ced5cfd344e` — stale-step/idempotency protection.
+- `f20ed9f39f58e1be78db44b14b550a2c36fbe15a` — step-index binding in the form and route.
+- `f8cfa2140c3bf2686cbd2b968e7db6e381019ea8` — legacy single-step creation and omitted-step update fix.
+- `6c415b1e581f35ea581744e9b4b4cc6f191ab748` — admin and frontend contract coverage.
+- `684ffecbca020dfe4fe4c28cea3be12f19950c74` — four multi-step seed scenarios and feature-test count updates.
+
+### Exact-head CI at `684ffecbca020dfe4fe4c28cea3be12f19950c74`
+- Tests: run `52872503072`, pending.
+- MySQL operations: run `52872504114`, pending.
+- Dependency security audit: run `52872504559`, queued.
+- Older run `52872182300` (tests, head `6c415b1...`) and `52872182165` (MySQL, same head) were still running when checked. Their results do not validate the newer HEAD.
+- No local PHP/Pest, migration, TypeScript or production build commands were run in this environment. Do not report them as passed.
+
+### Next actions
+1. Poll exact-head CI run IDs above and retrieve failing job logs if a run fails.
+2. Fix only confirmed failures and rerun on the resulting exact HEAD.
+3. Continue the remaining Club content/admin/accessibility review after tests pass.
+4. Revisit synchronization with current `development` only after a separate explicit instruction; do not merge/rebase this branch automatically.

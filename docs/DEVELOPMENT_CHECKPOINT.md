@@ -13642,3 +13642,16 @@ NaN
 - Last implementation commits include `5da5a36daac4e2ef0a272d73bcd304a1ab683779`, `a0d6a5d53caf0f69c620dd63b697cd908e433647`, `e6976b51ed9433f548231428c7a95783112b94f2`, and `e12e0090188258090fb25447c273a6fc5908bc4e`.
 - Exact-head CI at `e12e0090...`: tests run `52870237246` pending; MySQL run `52870237247` in progress; dependency audit `52870237226` in progress. No local test/build/migration was run.
 - Next: poll actual CI conclusions, then implement versioned/resumable multi-step game attempts. Do not merge or publish.
+
+
+## Lenya Club — Stage 5 multi-step educational game engine checkpoint (2026-12-31)
+
+- Work remains isolated on `feature/lenya-club-complete-experience`; latest feature HEAD: `684ffecbca020dfe4fe4c28cea3be12f19950c74`.
+- Feature branch comparison at checkpoint: 28 commits ahead, 34 commits behind `development`.
+- `development` SHA: `54cf249b9dc224f629bd1161842a4693dd1ee416`; `main` SHA: `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was modified by this work.
+- Stage 5 delivered on the feature branch: scenario/ruleset version snapshots; migrated legacy one-step attempts; resumable multi-step progress; server-side step index validation; idempotent duplicate-answer replay; rejection of stale step answers; final-step-only XP; admin validation/version bump; user progress/retry UI.
+- Added four multi-step scenarios in finance/inventory: cash reserve, settlement reconciliation, inbound-stock reorder and perishable excess stock. All are educational simulations; no real transaction occurs.
+- Added backend and frontend contract coverage. Admin scenario count contract changed from 6 to 10.
+- CI exact HEAD `684ffecbca020dfe4fe4c28cea3be12f19950c74`: tests run `52872503072` pending; MySQL run `52872504114` pending; security audit run `52872504559` queued. No local tests or build were run.
+- Check detailed recovery record in `docs/CLUB_IMPLEMENTATION_CHECKPOINT.md`.
+- Next: poll exact-head CI, fix actual failures, then continue Club acceptance. No merge/rebase/PR authorized.
