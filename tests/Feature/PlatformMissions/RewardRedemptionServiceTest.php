@@ -252,6 +252,16 @@ class RewardRedemptionServiceTest extends TestCase
         $this->assertSame(now()->timestamp, $grant->activated_at->timestamp);
         $this->assertSame(now()->addDays(30)->timestamp, $grant->effective_ends_at->timestamp);
         $this->assertSame(500, $points->balance($user));
+
+        $this->assertFalse(
+            app(RewardRedemptionService::class)->activateDueScheduledGrant((int) $grant->getKey()),
+        );
+        $this->assertSame('active', $grant->fresh()->status);
+        $this->assertSame(1, DB::table('platform_mission_audit_events')
+            ->where('event_key', 'reward_grant.activated')
+            ->where('subject_id', $grant->getKey())
+            ->count());
+        $this->assertSame(500, $points->balance($user));
     }
 
     public function test_scheduled_start_grant_becomes_voucher_when_personal_plan_is_upgraded_before_activation(): void
