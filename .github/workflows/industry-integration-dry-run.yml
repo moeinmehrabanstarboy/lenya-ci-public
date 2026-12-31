@@ -1601,6 +1601,38 @@ jobs:
                 ],
               },
               {
+                path: 'app/Services/Procurement/WorkspaceProcurementService.php',
+                imports: ['use Illuminate\\Database\\Query\\Builder;'],
+                methods: [
+                  'reportExportData',
+                  'receiptInspectionExportData',
+                  'inspectReceiptItem',
+                  'resolveReceiptInspection',
+                  'consolidateToPurchaseOrder',
+                  'createDeliverySchedule',
+                  'transitionDeliverySchedule',
+                  'assertCostCenterReference',
+                ],
+              },
+              {
+                path: 'app/Http/Controllers/Workspaces/WorkspaceProcurementController.php',
+                imports: [
+                  'use App\\Support\\Operations\\Decimal;',
+                  'use Carbon\\CarbonImmutable;',
+                  'use Illuminate\\Validation\\ValidationException;',
+                  'use Symfony\\Component\\HttpFoundation\\StreamedResponse;',
+                ],
+                methods: [
+                  'exportRequests',
+                  'exportReceiptInspections',
+                  'inspectReceiptItem',
+                  'resolveReceiptInspection',
+                  'consolidateRequests',
+                  'storeDeliverySchedule',
+                  'transitionDeliverySchedule',
+                ],
+              },
+              {
                 path: 'app/Support/IndustryPacks/IndustryPackRegistry.php',
                 methods: ['all'],
               },
@@ -1643,14 +1675,18 @@ jobs:
               const feature = execFileSync('git', ['show', featureRef + ':' + group.path], { encoding: 'utf8' });
               for (const importLine of group.imports ?? []) {
                 if (target.includes(importLine)) continue;
-                const manifestImportPattern = /^use App\\Support\\IndustryPacks\\IndustryPackManifest;$/m;
-                if (!manifestImportPattern.test(target)) {
-                  throw new Error('Required Industry Pack import anchor is missing in ' + group.path);
+                const existingImports = [...target.matchAll(/^use [^;\\n]+;$/gm)];
+                if (existingImports.length === 0) {
+                  throw new Error('No namespace import block is available in ' + group.path);
                 }
-                target = target.replace(
-                  manifestImportPattern,
-                  (line) => importLine + '\n' + line,
-                );
+                const nextImport = existingImports.find((entry) => entry[0].localeCompare(importLine) > 0);
+                if (nextImport) {
+                  target = target.slice(0, nextImport.index) + importLine + '\n' + target.slice(nextImport.index);
+                } else {
+                  const lastImport = existingImports[existingImports.length - 1];
+                  const insertion = lastImport.index + lastImport[0].length;
+                  target = target.slice(0, insertion) + '\n' + importLine + target.slice(insertion);
+                }
               }
               for (const methodName of group.methods) {
                 const featureSpan = methodSpan(feature, methodName);
@@ -1832,6 +1868,37 @@ jobs:
           }
 
           mergeFeatureContributionCatalog();
+
+          function mergeFeatureProcurementRoutes() {
+            const path = 'routes/operations.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            const routeExpression = /^[ \t]*Route::(?:get|post|put|patch|delete)\([\s\S]*?->name\('(workspaces\.procurement\.[^']+)'\);/gm;
+            const sourceRoutes = [...feature.matchAll(routeExpression)].map((match) => ({ name: match[1], block: match[0].trimEnd() }));
+            const targetNames = new Set([...target.matchAll(/->name\('(workspaces\.procurement\.[^']+)'\);/g)].map((match) => match[1]));
+            const missingRoutes = sourceRoutes.filter((route) => !targetNames.has(route.name));
+            if (missingRoutes.length === 0) {
+              console.log('All feature Procurement routes already exist in the candidate.');
+              return;
+            }
+            const anchor = "->name('workspaces.procurement.requests.convert');";
+            const anchorIndex = target.indexOf(anchor);
+            if (anchorIndex < 0) throw new Error('Procurement route insertion anchor is missing from the candidate.');
+            const lineEnd = target.indexOf('\n', anchorIndex);
+            if (lineEnd < 0) throw new Error('Procurement route insertion line is incomplete.');
+            const insertion = '\n' + missingRoutes.map((route) => route.block).join('\n\n') + '\n';
+            target = target.slice(0, lineEnd + 1) + insertion + target.slice(lineEnd + 1);
+            const verifiedNames = new Set([...target.matchAll(/->name\('(workspaces\.procurement\.[^']+)'\);/g)].map((match) => match[1]));
+            const missingAfter = missingRoutes.filter((route) => !verifiedNames.has(route.name));
+            if (missingAfter.length > 0) throw new Error('Failed to add Procurement route(s): ' + missingAfter.map((route) => route.name).join(', '));
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Added feature-only Procurement routes: ' + missingRoutes.map((route) => route.name).join(', '));
+          }
+
+          mergeFeatureProcurementRoutes();
+
 
 
           function mergeFeatureWorkflowCatalog() {
