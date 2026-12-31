@@ -3620,3 +3620,14 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Current remote development observed before this correction: db86d1bdbf6af927fa37ce88879e00324702cd7e. main remains 0339f608ea3055254128e7008210a1311838a14d and untouched.
 - PR #174 remains open, draft and unmerged. Its history is significantly diverged from development; reconcile only through reviewed integration, not a blind force update. Owner explicitly authorized the requested integration attempt on 2026-12-31, subject to clean validation and conflict-free safe completion.
 - No local PHP/PHPUnit/MySQL/WAMP/browser tests were executed in this session.
+
+
+## Integration compatibility repair — 2026-12-31
+
+- Added a movement-ledger-backed branch-scoped projection for linked lot/serial evidence in the integration candidate. The projection aggregates signed movement allocations per immutable traceability identity, preserves expiry summaries and does not expose data from another branch.
+- Candidate tests now seed immutable traceability identities and signed movement allocations on the modern schema; the original legacy fixture path remains active on this branch's legacy schema.
+- Candidate integration skips superseded legacy traceability table/bridge migrations, adds missing product traceability policy fields, and creates the manual reservation allocation table against the current movement-ledger identity keys.
+- Disabled-account branch membership add/reactivate/transfer paths now preserve the expected AuthorizationException behavior when merged with development.
+- Candidate run 52991467243 passed PHP lint and the Industry Pack / workflow catalog unit and feature stages. It was cancelled during the Operations/Procurement/Data Exchange/Branch test stage to add explicit MySQL 8.4 migration plus two-migration rollback/reapply validation.
+- Current branch before this checkpoint: 2cf0543cd68a1b2f53d8395d873e9301bda8f3d3. Current development observed before the checkpoint: 2cb51fa33a9f9b8ce92dd30d1e6b4c7e2cbffe6b. Main remains 0339f608ea3055254128e7008210a1311838a14d.
+- No local PHP/PHPUnit/MySQL/WAMP/browser run is claimed. PR #174 remains open, Draft, unmerged pending exact-head CI and the guarded integration workflow.
