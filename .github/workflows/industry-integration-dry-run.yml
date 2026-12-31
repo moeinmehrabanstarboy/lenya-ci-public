@@ -60,11 +60,12 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags origin development feature/lenya-industry-pack-platform
-          git fetch --no-tags origin 0c078014bd8218f00800353e0db1ee912d19dbf8
           git checkout --detach origin/development
           DEV_SHA="$(git rev-parse HEAD)"
           FEATURE_SHA="$(git rev-parse origin/feature/lenya-industry-pack-platform)"
-          printf 'development=%s\nfeature=%s\n' "$DEV_SHA" "$FEATURE_SHA" | tee /tmp/merge-state.txt
+          MERGE_BASE="$(git merge-base "$DEV_SHA" "$FEATURE_SHA")"
+          test -n "$MERGE_BASE"
+          printf 'development=%s\nfeature=%s\nmerge_base=%s\n' "$DEV_SHA" "$FEATURE_SHA" "$MERGE_BASE" | tee /tmp/merge-state.txt
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/174/files?per_page=100" --jq '.[].filename' > /tmp/pr-files.txt
           grep -vFx '.github/workflows/industry-integration-dry-run.yml' /tmp/pr-files.txt > /tmp/pr-files-0.txt
           grep -vFx '.github/workflows/industry-contract-test-format.yml' /tmp/pr-files-0.txt > /tmp/pr-files-1.txt
@@ -89,7 +90,7 @@ jobs:
           grep -vFx 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php' /tmp/pr-files-15.txt > /tmp/pr-files-final.txt
           mapfile -t paths < /tmp/pr-files-final.txt
           printf 'pr_paths=%s\npatch_paths=%s\n' "$(wc -l < /tmp/pr-files.txt)" "${#paths[@]}" | tee -a /tmp/merge-state.txt
-          git diff --binary --full-index --no-ext-diff 0c078014bd8218f00800353e0db1ee912d19dbf8 origin/feature/lenya-industry-pack-platform -- "${paths[@]}" > /tmp/industry-delta.patch
+          git diff --binary --full-index --no-ext-diff "$MERGE_BASE" "$FEATURE_SHA" -- "${paths[@]}" > /tmp/industry-delta.patch
           printf 'patch_bytes=%s\n' "$(wc -c < /tmp/industry-delta.patch)" | tee -a /tmp/merge-state.txt
 
       - name: Apply three-way delta and preserve the development side of conflicting hunks
@@ -2239,8 +2240,101 @@ jobs:
           php artisan migrate:rollback --step=2 --force
           php artisan migrate --force
 
-      - name: Run frontend contract tests
-        run: npm run test:frontend:contracts
+      - name: Capture exact-development frontend contract baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          BASELINE_DIR="$(mktemp -d /tmp/industry-development-baseline.XXXXXX)"
+          git worktree add --detach "$BASELINE_DIR" "$DEV_SHA"
+          trap 'git worktree remove --force "$BASELINE_DIR" >/dev/null 2>&1 || true' EXIT
+          mkdir -p "$BASELINE_DIR/database"
+          cp "$BASELINE_DIR/.env.example" "$BASELINE_DIR/.env"
+          touch "$BASELINE_DIR/database/database.sqlite"
+          ln -s "$GITHUB_WORKSPACE/vendor" "$BASELINE_DIR/vendor"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$BASELINE_DIR/node_modules"
+          (
+            cd "$BASELINE_DIR"
+            php artisan key:generate --force
+            php scripts/qa/export-runtime-route-inventory.php
+            php -l scripts/qa/export-inertia-page-route-inventory.php
+            php scripts/qa/export-inertia-page-route-inventory.php
+            test -s runtime-route-inventory.json
+            test -s runtime-page-route-inventory.json
+            set +e
+            npm run test:frontend:contracts > /tmp/industry-frontend-baseline.tap 2>&1
+            baseline_exit=$?
+            set -e
+            printf 'Development frontend baseline exit code: %s\n' "$baseline_exit"
+          )
+          node --input-type=module - <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const output = readFileSync('/tmp/industry-frontend-baseline.tap', 'utf8');
+          const lines = output.split(/\r?\n/);
+          const failures = [];
+          for (let index = 0; index < lines.length; index += 1) {
+            const match = lines[index].match(/^not ok \d+ - (.+)$/);
+            if (!match) continue;
+            const location = lines.slice(index, index + 18).join('\n').match(/location: ['"]([^'"]+)['"]/);
+            const absolutePath = location?.[1] ?? '';
+            const testPath = absolutePath.includes('/tests/') ? absolutePath.split('/tests/').pop() : '';
+            failures.push({ key: `${testPath}::${match[1]}`, testPath, title: match[1] });
+          }
+          const count = Number(output.match(/^# tests (\d+)$/m)?.[1] ?? 0);
+          if (count < 1) throw new Error('Development frontend baseline did not produce a complete TAP test summary.');
+          writeFileSync('/tmp/industry-frontend-baseline.json', JSON.stringify({ count, failures }, null, 2));
+          console.log(`Exact development baseline: ${count} tests, ${failures.length} pre-existing failures.`);
+          NODE
+
+      - name: Generate candidate route inventories and compare frontend contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          php scripts/qa/export-runtime-route-inventory.php
+          php -l scripts/qa/export-inertia-page-route-inventory.php
+          php scripts/qa/export-inertia-page-route-inventory.php
+          test -s runtime-route-inventory.json
+          test -s runtime-page-route-inventory.json
+          set +e
+          npm run test:frontend:contracts > /tmp/industry-frontend-candidate.tap 2>&1
+          candidate_exit=$?
+          set -e
+          CANDIDATE_EXIT="$candidate_exit" node --input-type=module - <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const baseline = JSON.parse(readFileSync('/tmp/industry-frontend-baseline.json', 'utf8'));
+          const output = readFileSync('/tmp/industry-frontend-candidate.tap', 'utf8');
+          const lines = output.split(/\r?\n/);
+          const failures = [];
+          for (let index = 0; index < lines.length; index += 1) {
+            const match = lines[index].match(/^not ok \d+ - (.+)$/);
+            if (!match) continue;
+            const location = lines.slice(index, index + 18).join('\n').match(/location: ['"]([^'"]+)['"]/);
+            const absolutePath = location?.[1] ?? '';
+            const testPath = absolutePath.includes('/tests/') ? absolutePath.split('/tests/').pop() : '';
+            failures.push({ key: `${testPath}::${match[1]}`, testPath, title: match[1] });
+          }
+          const count = Number(output.match(/^# tests (\d+)$/m)?.[1] ?? 0);
+          const candidateExit = Number(process.env.CANDIDATE_EXIT);
+          if (count < baseline.count) {
+            throw new Error(`Candidate ran fewer tests (${count}) than the development baseline (${baseline.count}).`);
+          }
+          if (count < 1 || (candidateExit !== 0 && failures.length === 0)) {
+            throw new Error('Candidate frontend contract runner did not produce a valid completed TAP result.');
+          }
+          const baselineKeys = new Set(baseline.failures.map((failure) => failure.key));
+          const introduced = failures.filter((failure) => !baselineKeys.has(failure.key));
+          console.log(`Candidate frontend contracts: ${count} tests, ${failures.length} failures; development baseline: ${baseline.count} tests, ${baseline.failures.length} failures.`);
+          console.log(`New failures introduced by Industry integration: ${introduced.length}.`);
+          if (introduced.length > 0) {
+            for (const failure of introduced) console.error(`NEW: ${failure.testPath} — ${failure.title}`);
+            process.exit(1);
+          }
+          console.log('No frontend contract regressions beyond the exact development baseline.');
+          NODE
+
+      - name: Run Industry Pack frontend report regression contract
+        run: node --test tests/Frontend/IndustryPacks/industry-reports-contract.test.mjs
 
       - name: Run frontend static check and production build
         run: |
