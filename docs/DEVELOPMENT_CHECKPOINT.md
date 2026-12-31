@@ -14398,3 +14398,21 @@ NaN
 - Frontend Format run `53036681006` در وضعیت نهایی failure قرار گرفت، اما لاگ نشان می‌دهد Oxfmt تعداد ۲۲ مسیر را فرمت کرد و `vp fmt --check` صریحاً اعلام کرد همهٔ فایل‌های بررسی‌شده قالب‌بندی درست دارند. Runner commit محلی `eb9dd3f87` (دو فایل، یک درج و دو حذف) ساخت، ولی چون شاخه در حین اجرا از `518868fc` به Checkpoint commit `5c7122ed` جلو رفته بود، guard امنیتی workflow از push غیر fast-forward جلوگیری کرد. هیچ تغییر فرمت خودکاری به شاخه remote اضافه نشد.
 - Tests run `53036681009`: job کیفیت در صف و دو job مرورگر/صوت در حال اجرا؛ UX 131-page run `53036681022` و workspace browser run `53036681055` در حال اجرا؛ Settings Browser run `53036681091` در انتظار و هنوز jobی گزارش نکرده بود.
 - نتیجهٔ تست کامل، مرورگر، PHP و build نهایی هنوز قطعی نیست. فقط Security Audit موفق و مرحلهٔ بررسی قالب‌بندی (نه push خودکار آن) تأیید شده‌اند.
+
+
+## Adaptive Workspace UX — 2026-12-31
+
+- Working branch: `feature/lenya-adaptive-workspace-ux`.
+- Starting point: `development` at `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`.
+- Implementation commit: `1b0dcac6826a97b259afc27337a3b9222f5c099f`.
+- Replaced the shared form-card accordion presentation in `resources/js/components/workspaces/core/TaskDisclosure.tsx` with a compact workspace-launcher card. The launcher retains title, description, metadata, icon, separate header actions, keyboard trigger semantics, and the existing controlled/forced-open behavior for validation errors.
+- Launching a form now opens a focused, scrollable Dialog workspace with a frosted overlay, layered glass surface, responsive desktop width, and edge-to-edge mobile presentation. Existing form bodies and submit handlers are reused; no route, API, permission, database, or migration contract changed.
+- Added optional `overlayClassName` support to `resources/js/components/ui/dialog.tsx` so this launcher can request a softer glass overlay without changing the default appearance of other dialogs.
+- Kept `OrganizationSection` inline by explicitly setting `disableAutoCollapse`. Its inputs remain inside the parent onboarding form and are not moved into a portal; the existing default-open marker remains available for the onboarding presentation.
+- Updated `tests/Frontend/DesignSystem/task-disclosure.test.mjs` for dialog launch behavior, responsive sizing, scroll containment, glass overlay configuration, forced validation opening, and the onboarding form boundary.
+- Files changed: `resources/js/components/workspaces/core/TaskDisclosure.tsx`, `resources/js/components/ui/dialog.tsx`, `resources/js/components/workspaces/core/OrganizationSection.tsx`, `tests/Frontend/DesignSystem/task-disclosure.test.mjs`, and this checkpoint.
+- Local Node, TypeScript, Vite build, and browser execution are not available in this GitHub-only session; no local pass is claimed.
+- Exact implementation-head CI runs: tests `53045537543`, security audit `53045537546`, Operations MySQL `53045537704`. All were in progress at the last observation; no pass/fail result is claimed.
+- Browser acceptance still required: open/close and focus restoration, form state after close/reopen, inline validation errors, RTL/LTR, desktop and mobile sizing, long-content scrolling, keyboard-only navigation, and reduced-motion.
+- `main` was not modified. No merge, rebase, cherry-pick, or pull request was performed.
+- Next: inspect exact-head CI results, repair any evidence-backed failures, and extend the launcher pattern only to suitable standalone form cards. Preserve inline sections that belong to a parent form.
