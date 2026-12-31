@@ -13698,3 +13698,16 @@ NaN
 - Current Actions at checkpoint time: security audit `52866379626` success; tests `52866379584` quality job in progress; MySQL `52866379705` initializing; FAKAP `52866370583` in progress; Settings `52866370679` pending; UX131 `52866370546` in progress; AI `52866191040` in progress; Docs `52866198112` in progress. No unfinished browser or test run is marked passed.
 - Current observed development `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; current main `0339f608ea3055254128e7008210a1311838a14d`; feature branch is 66 ahead / 6 behind development. Neither base changed. No PR or merge.
 - Next: poll these exact runs, inspect evidence-backed failures, repair/rerun on the feature branch only, and refresh both mission checkpoints. Manual all-pages visual acceptance, LTR/RTL matrix, and GPU/performance review remain outstanding.
+
+## Liquid Glass Experience — current QA status — 2026-12-30
+
+- Latest code/test HEAD before checkpoint refresh: `235795aef87ecded2df8064b7bb8d0fffc794754`; feature branch is 78 commits ahead / 6 behind `development`.
+- Current `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified; no merge/rebase/cherry-pick/PR.
+- Exact-HEAD security audit `52868184048`: success. Exact-HEAD Docs browser `52868184021`: in progress. Exact-HEAD full tests `52868184018`: pending. Exact-HEAD MySQL 8.4 `52868184146`: in progress.
+- Settings browser `52867635581`: success on `2deee4693994afab009f7328985331a81bfdb9d3`. Workspace/dashboard/pricing browser `52866938331`: success on `7569448081003c7a1000c60186ed54c339a770f4`.
+- UX 131-page browser acceptance `52867642912` remains in progress on older commit `1827fc934a3ea350ed6091061ed1cdb091a5cd90`, not current HEAD.
+- An earlier partial MySQL run `52866807851` showed a failed `BankReconciliationTest::ignored bank transaction can be restored with complete audit history` case before cancellation; no completed run confirms its final state/root cause. Treat as open blocker until reproduced and explained.
+- Docs browser tests were hardened for Inertia hydration, persistent search locator through delayed navigation, saved theme, TOC and feedback. Commits: `cbf8e5ab352666e849a2a637218c8f0993eb2c3e`, `2269a2644cb62a3a4f05db68fa2ea246bdcf3c62`, `235795aef87ecded2df8064b7bb8d0fffc794754`.
+- Local clone/tests/build/browser remain unavailable due GitHub DNS resolution failure in this session. Hosted CI only; do not claim unrun checks succeeded.
+- Mission estimate: 80%; Stages 1–6 implemented, Stage 7 validation incomplete. Remaining: exact-HEAD suite outcomes, current-HEAD UX131, AI browser, LTR/RTL and device matrix, full accessibility, visual review of all 180 React pages, GPU/performance/memory.
+- Next: poll exact-HEAD Actions, investigate BankReconciliationTest, complete Docs/UX131/AI acceptance, and update `docs/LIQUID_GLASS_EXPERIENCE_CHECKPOINT.md` with verified results.
