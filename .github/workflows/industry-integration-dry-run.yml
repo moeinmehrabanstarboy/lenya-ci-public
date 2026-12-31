@@ -1806,7 +1806,7 @@ jobs:
                 [
                   '        } catch (AuthorizationException) {',
                   '        }',
-                ].join('\\n'),
+                ].join('\n'),
                 'add disabled-account contract',
               ],
             ]);
@@ -1821,7 +1821,7 @@ jobs:
                 [
                   '        } catch (AuthorizationException) {',
                   '        }',
-                ].join('\\n'),
+                ].join('\n'),
                 'reactivation disabled-account contract',
               ],
               [
@@ -1833,7 +1833,7 @@ jobs:
                 [
                   '        } catch (AuthorizationException) {',
                   '        }',
-                ].join('\\n'),
+                ].join('\n'),
                 'transfer disabled-account contract',
               ],
             ]);
