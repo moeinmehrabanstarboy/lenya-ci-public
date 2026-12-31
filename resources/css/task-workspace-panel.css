@@ -110,6 +110,10 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
 }
 
 .lenya-task-workspace-panel__legacy-content {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: 0.9rem;
     padding-inline: 0 !important;
 }
 
