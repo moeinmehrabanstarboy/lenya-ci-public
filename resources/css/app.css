@@ -173,7 +173,6 @@
     }
 }
 
-
 /* Shared, height-aware motion for Lenya's form disclosure cards. */
 @keyframes lenya-task-disclosure-open {
     from {
@@ -204,11 +203,13 @@
 }
 
 .lenya-task-disclosure__content[data-state='open'] {
-    animation: lenya-task-disclosure-open 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: lenya-task-disclosure-open 360ms cubic-bezier(0.22, 1, 0.36, 1)
+        both;
 }
 
 .lenya-task-disclosure__content[data-state='closed'] {
-    animation: lenya-task-disclosure-close 260ms cubic-bezier(0.4, 0, 0.2, 1) both;
+    animation: lenya-task-disclosure-close 260ms cubic-bezier(0.4, 0, 0.2, 1)
+        both;
 }
 
 .lenya-task-disclosure__trigger[data-state='open'] {
@@ -223,7 +224,8 @@
     transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.lenya-task-disclosure__trigger[data-state='open'] .lenya-task-disclosure__chevron {
+.lenya-task-disclosure__trigger[data-state='open']
+    .lenya-task-disclosure__chevron {
     transform: rotate(180deg);
 }
 
@@ -239,11 +241,14 @@
     }
 }
 
-
 /* Suppress pointer-only focus rings while retaining visible keyboard navigation focus. */
 @layer base {
-    :root[data-input-modality='pointer'] :where(a, button, input, select, textarea, [tabindex]):focus-visible,
-    :root[data-input-modality='pointer'] :where(a, button, input, select, textarea, [tabindex]):focus:not(:focus-visible) {
+    :root[data-input-modality='pointer']
+        :where(a, button, input, select, textarea, [tabindex]):focus-visible,
+    :root[data-input-modality='pointer']
+        :where(a, button, input, select, textarea, [tabindex]):focus:not(
+            :focus-visible
+        ) {
         outline: none !important;
         box-shadow: none !important;
     }

@@ -28,7 +28,12 @@ import {
 export const demoNotice =
     'داده‌ها و مبالغ این محیط کاملاً ساختگی‌اند. هیچ تراکنش، پرداخت، انتقال یا تغییری ذخیره نمی‌شود.';
 export const navItems = [
-    { href: '/personal-finance', label: 'نمای کلی', labelKey: 'personalFinance.navigation.overview', icon: LayoutDashboard },
+    {
+        href: '/personal-finance',
+        label: 'نمای کلی',
+        labelKey: 'personalFinance.navigation.overview',
+        icon: LayoutDashboard,
+    },
     {
         href: '/personal-finance/accounts',
         label: 'حساب‌ها و دارایی‌ها',
@@ -41,8 +46,18 @@ export const navItems = [
         labelKey: 'personalFinance.navigation.transactions',
         icon: ArrowLeftRight,
     },
-    { href: '/personal-finance/budgets', label: 'بودجه‌بندی', labelKey: 'personalFinance.navigation.budgets', icon: ListChecks },
-    { href: '/personal-finance/goals', label: 'اهداف پس‌انداز', labelKey: 'personalFinance.navigation.goals', icon: Goal },
+    {
+        href: '/personal-finance/budgets',
+        label: 'بودجه‌بندی',
+        labelKey: 'personalFinance.navigation.budgets',
+        icon: ListChecks,
+    },
+    {
+        href: '/personal-finance/goals',
+        label: 'اهداف پس‌انداز',
+        labelKey: 'personalFinance.navigation.goals',
+        icon: Goal,
+    },
     {
         href: '/personal-finance/recurring',
         label: 'تکرارشونده‌ها',
@@ -83,7 +98,13 @@ export function FinanceShell({
 
     return (
         <>
-            <Head title={title + ' | ' + translate(locale, 'personalFinance.shell.titleSuffix')} />
+            <Head
+                title={
+                    title +
+                    ' | ' +
+                    translate(locale, 'personalFinance.shell.titleSuffix')
+                }
+            />
             <main
                 dir={direction}
                 lang={locale}
@@ -97,12 +118,18 @@ export function FinanceShell({
                         <div>
                             <p className="font-bold">لنیا</p>
                             <p className="text-xs text-muted-foreground">
-                                {translate(locale, 'personalFinance.shell.brandSubtitle')}
+                                {translate(
+                                    locale,
+                                    'personalFinance.shell.brandSubtitle',
+                                )}
                             </p>
                         </div>
                     </div>
                     <nav
-                        aria-label={translate(locale, 'personalFinance.shell.navigationLabel')}
+                        aria-label={translate(
+                            locale,
+                            'personalFinance.shell.navigationLabel',
+                        )}
                         className="personal-finance-nav grid grid-cols-2 gap-1 rounded-2xl border p-2 sm:grid-cols-4 xl:grid-cols-1"
                     >
                         {navItems.map((item) => {
@@ -119,7 +146,9 @@ export function FinanceShell({
                                     }
                                 >
                                     <Icon className="size-4 shrink-0" />
-                                    <span>{translate(locale, item.labelKey)}</span>
+                                    <span>
+                                        {translate(locale, item.labelKey)}
+                                    </span>
                                 </Link>
                             );
                         })}
@@ -130,9 +159,19 @@ export function FinanceShell({
                     >
                         <div className="mb-2 flex items-center gap-2 font-medium text-foreground">
                             <CircleHelp className="size-4" />
-                            {translate(locale, live ? 'personalFinance.shell.connectedTitle' : 'personalFinance.shell.demoTitle')}
+                            {translate(
+                                locale,
+                                live
+                                    ? 'personalFinance.shell.connectedTitle'
+                                    : 'personalFinance.shell.demoTitle',
+                            )}
                         </div>
-                        {translate(locale, live ? 'personalFinance.shell.connectedDescription' : 'personalFinance.shell.demoDescription')}
+                        {translate(
+                            locale,
+                            live
+                                ? 'personalFinance.shell.connectedDescription'
+                                : 'personalFinance.shell.demoDescription',
+                        )}
                     </div>
                 </aside>
                 <section className="personal-finance-content min-w-0 space-y-6">
@@ -143,7 +182,12 @@ export function FinanceShell({
                                     {title}
                                 </h1>
                                 <Badge variant="outline">
-                                    {translate(locale, live ? 'personalFinance.shell.statusConnected' : 'personalFinance.shell.statusDemo')}
+                                    {translate(
+                                        locale,
+                                        live
+                                            ? 'personalFinance.shell.statusConnected'
+                                            : 'personalFinance.shell.statusDemo',
+                                    )}
                                 </Badge>
                             </div>
                             <p className="mt-2 text-sm text-muted-foreground">
@@ -161,12 +205,20 @@ export function FinanceShell({
                             role="note"
                             className="rounded-xl border border-dashed bg-muted/30 px-4 py-3 text-sm leading-6 text-muted-foreground"
                         >
-                            {translate(locale, 'personalFinance.shell.demoNotice')}
+                            {translate(
+                                locale,
+                                'personalFinance.shell.demoNotice',
+                            )}
                         </div>
                     )}
                     {children}
                     <footer className="personal-finance-footer border-t pt-4 text-xs leading-6 text-muted-foreground">
-                        {translate(locale, live ? 'personalFinance.shell.footerLive' : 'personalFinance.shell.footerDemo')}
+                        {translate(
+                            locale,
+                            live
+                                ? 'personalFinance.shell.footerLive'
+                                : 'personalFinance.shell.footerDemo',
+                        )}
                     </footer>
                 </section>
             </main>
@@ -257,7 +309,8 @@ export function SampleTable({
     empty?: string;
 }) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
-    const emptyLabel = empty ?? translate(locale, 'personalFinance.shell.tableEmpty');
+    const emptyLabel =
+        empty ?? translate(locale, 'personalFinance.shell.tableEmpty');
 
     return rows.length ? (
         <div className="overflow-x-auto rounded-xl border">
@@ -305,7 +358,8 @@ export function ProgressLine({
     label?: string;
 }) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
-    const accessibleLabel = label ?? translate(locale, 'personalFinance.shell.progressDefault');
+    const accessibleLabel =
+        label ?? translate(locale, 'personalFinance.shell.progressDefault');
     const bounded = Math.max(0, Math.min(100, value));
     return (
         <div
@@ -334,16 +388,21 @@ export function CashflowChart() {
         <div className="space-y-3">
             <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
                 <span className="flex items-center gap-2">
-                    <i className="size-2 rounded-full bg-primary" /> {translate(locale, 'personalFinance.shell.cashflowIncome')}
+                    <i className="size-2 rounded-full bg-primary" />{' '}
+                    {translate(locale, 'personalFinance.shell.cashflowIncome')}
                 </span>
                 <span className="flex items-center gap-2">
-                    <i className="size-2 rounded-full bg-amber-500" /> {translate(locale, 'personalFinance.shell.cashflowExpense')}
+                    <i className="size-2 rounded-full bg-amber-500" />{' '}
+                    {translate(locale, 'personalFinance.shell.cashflowExpense')}
                 </span>
             </div>
             <svg
                 viewBox="0 0 660 140"
                 role="img"
-                aria-label={translate(locale, 'personalFinance.shell.cashflowAria')}
+                aria-label={translate(
+                    locale,
+                    'personalFinance.shell.cashflowAria',
+                )}
                 className="h-44 w-full overflow-visible"
             >
                 {[25, 60, 95, 130].map((y) => (
@@ -377,9 +436,15 @@ export function CashflowChart() {
                 />
             </svg>
             <div className="flex justify-between text-[11px] text-muted-foreground">
-                <span>{translate(locale, 'personalFinance.shell.cashflowStart')}</span>
-                <span>{translate(locale, 'personalFinance.shell.cashflowMiddle')}</span>
-                <span>{translate(locale, 'personalFinance.shell.cashflowEnd')}</span>
+                <span>
+                    {translate(locale, 'personalFinance.shell.cashflowStart')}
+                </span>
+                <span>
+                    {translate(locale, 'personalFinance.shell.cashflowMiddle')}
+                </span>
+                <span>
+                    {translate(locale, 'personalFinance.shell.cashflowEnd')}
+                </span>
             </div>
         </div>
     );
@@ -489,7 +554,10 @@ export function DisabledAction({ children }: { children: ReactNode }) {
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
 
     return (
-        <Button disabled title={translate(locale, 'personalFinance.shell.disabledAction')}>
+        <Button
+            disabled
+            title={translate(locale, 'personalFinance.shell.disabledAction')}
+        >
             {children}
         </Button>
     );
