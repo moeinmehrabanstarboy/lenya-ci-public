@@ -31,7 +31,7 @@ class LenyaClubGameAdminTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('admin/growth/club/index')
-                ->has('gameScenarios', 6)
+                ->has('gameScenarios', 10)
                 ->where('settings.inventoryGameEnabled', true)
                 ->where('settings.financialGameEnabled', true));
 

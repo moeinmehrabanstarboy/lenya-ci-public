@@ -202,6 +202,34 @@ class LenyaClubGamesTest extends TestCase
         $this->assertDatabaseCount('user_mission_progress', 1);
     }
 
+    public function test_multi_step_financial_and_inventory_scenarios_are_seeded_with_complete_step_content(): void
+    {
+        $expected = [
+            'cash-reserve-decision-medium' => ['financial', 3, 65],
+            'settlement-reconciliation-advanced' => ['financial', 4, 75],
+            'confirmed-inbound-reorder-medium' => ['inventory', 4, 65],
+            'perishable-excess-stock-advanced' => ['inventory', 3, 75],
+        ];
+
+        foreach ($expected as $key => [$game, $stepsCount, $xpReward]) {
+            $scenario = LenyaClubGameScenario::query()
+                ->where('scenario_key', $key)
+                ->firstOrFail();
+
+            $this->assertSame($game, $scenario->game_key);
+            $this->assertSame($stepsCount, count($scenario->steps));
+            $this->assertSame($xpReward, (int) $scenario->xp_reward);
+            $this->assertSame($scenario->steps[0]['question'], $scenario->question);
+            $this->assertSame($scenario->steps[0]['correct_option'], $scenario->correct_option);
+
+            foreach ($scenario->steps as $step) {
+                $optionKeys = array_column($step['options'], 'key');
+                $this->assertContains($step['correct_option'], $optionKeys);
+                $this->assertNotEmpty($step['explanation']);
+            }
+        }
+    }
+
     public function test_disabled_account_cannot_start_or_submit_club_game_attempts(): void
     {
         $user = User::factory()->create();
