@@ -26,7 +26,7 @@ const organizationSection = read(
 );
 
 void test('shared task disclosure is an accessible card launcher with controlled dialog state', () => {
-    assert.match(disclosure, /<Dialog open=\{open\} onOpenChange=\{setOpen\}/);
+    assert.match(disclosure, /<Dialog modal=\{false\} open=\{open\} onOpenChange=\{setOpen\}/);
     assert.match(disclosure, /<DialogTrigger asChild>/);
     assert.match(disclosure, /<button\s+type="button"/);
     assert.match(disclosure, /<DialogContent/);
@@ -94,14 +94,24 @@ void test('focused workspace stays mounted across close and open while remaining
     assert.match(dialog, /<DialogOverlay forceMount=\{forceMount\} className=\{overlayClassName\} \/>/);
 });
 
-void test('focused task workspace uses a frosted overlay, bounded scroll area and mobile full-screen layout', () => {
-    assert.match(disclosure, /overlayClassName="bg-background\/55 backdrop-blur-lg/);
-    assert.match(disclosure, /max-h-\[calc\(100dvh-2rem\)\]/);
+void test('focused task workspace is centered in the available app area and scales to the viewport', () => {
+    assert.match(disclosure, /showOverlay=\{false\}/);
+    assert.match(disclosure, /dir=\{direction\}/);
     assert.match(disclosure, /overflow-y-auto overscroll-contain/);
-    assert.match(disclosure, /max-sm:h-\[100dvh\]/);
-    assert.match(disclosure, /sm:w-\[min\(72rem,calc\(100vw-3rem\)\)\]/);
+    assert.match(disclosure, /rounded-\[1\.5rem\]/);
+    assert.match(disclosure, /p-4 sm:p-5 lg:p-6/);
     assert.match(disclosure, /motion-reduce:animate-none/);
     assert.match(disclosure, /motion-reduce:transition-none/);
+    assert.match(workspacePanelCss, /--lenya-task-panel-sidebar-offset: 19rem/);
+    assert.match(workspacePanelCss, /--lenya-task-panel-header-offset: 6\.5rem/);
+    assert.match(workspacePanelCss, /width: min\([\s\S]*64rem/);
+    assert.match(workspacePanelCss, /height: min\(46rem, calc\(100dvh - 8rem\)\)/);
+    assert.match(workspacePanelCss, /translate: 0 -50% !important/);
+    assert.match(workspacePanelCss, /translate: 0 0 !important/);
+    assert.match(workspacePanelCss, /body:has\(\.lenya-workspace-shell\.is-sidebar-collapsed\)/);
+    assert.match(workspacePanelCss, /inset-block-end: calc\([\s\S]*safe-area-inset-bottom/);
+    assert.match(workspacePanelCss, /@media \(max-width: 640px\)/);
+    assert.match(workspacePanelCss, /z-index: 45/);
 });
 
 void test('form errors continue to open the focused workspace and native forms retain their existing source contract', () => {
