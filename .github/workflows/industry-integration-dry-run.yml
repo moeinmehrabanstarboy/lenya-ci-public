@@ -478,6 +478,89 @@ jobs:
             return { source: normalized, removed };
           }
 
+          function extractPhpBlock(source, marker, label) {
+            const start = source.indexOf(marker);
+            if (start < 0 || source.indexOf(marker, start + marker.length) >= 0) {
+              throw new Error('Expected exactly one source marker for ' + label);
+            }
+            const openingBrace = source.indexOf('{', start);
+            if (openingBrace < 0) throw new Error('Opening brace not found for ' + label);
+            let depth = 0;
+            let quote = null;
+            let escaped = false;
+            let lineComment = false;
+            let blockComment = false;
+            let closingBrace = -1;
+            for (let index = openingBrace; index < source.length; index += 1) {
+              const character = source[index];
+              const next = source[index + 1];
+              if (lineComment) {
+                if (character === '\n') lineComment = false;
+                continue;
+              }
+              if (blockComment) {
+                if (character === '*' && next === '/') {
+                  blockComment = false;
+                  index += 1;
+                }
+                continue;
+              }
+              if (quote !== null) {
+                if (escaped) {
+                  escaped = false;
+                  continue;
+                }
+                if (character === '\\') {
+                  escaped = true;
+                  continue;
+                }
+                if (character === quote) quote = null;
+                continue;
+              }
+              if (character === '/' && next === '/') {
+                lineComment = true;
+                index += 1;
+                continue;
+              }
+              if (character === '/' && next === '*') {
+                blockComment = true;
+                index += 1;
+                continue;
+              }
+              if (character === '#') {
+                lineComment = true;
+                continue;
+              }
+              if (character === "'" || character === '"' || character === String.fromCharCode(96)) {
+                quote = character;
+                continue;
+              }
+              if (character === '{') depth += 1;
+              if (character === '}') {
+                depth -= 1;
+                if (depth === 0) {
+                  closingBrace = index;
+                  break;
+                }
+              }
+            }
+            if (closingBrace < 0) throw new Error('Could not find matching closing brace for ' + label);
+            const lineStart = source.lastIndexOf('\n', openingBrace) + 1;
+            const lineEnd = source.indexOf('\n', closingBrace);
+            return source.slice(lineStart, lineEnd < 0 ? closingBrace + 1 : lineEnd);
+          }
+
+          function mutatePhpMethod(source, methodName, marker, transform, label) {
+            const span = methodSpan(source, methodName);
+            const method = source.slice(span.start, span.end);
+            const count = method.split(marker).length - 1;
+            if (count !== 1) {
+              throw new Error('Expected one ' + label + ' marker inside ' + methodName + '; found ' + count);
+            }
+            const updated = transform(method);
+            return source.slice(0, span.start) + updated + source.slice(span.end);
+          }
+
           function mergeEvolvedIndustryWorkflowMethods() {
             const servicePath = 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php';
             let serviceTarget = fs.readFileSync(servicePath, 'utf8');
@@ -492,6 +575,105 @@ jobs:
               serviceTarget = serviceTarget.slice(0, targetSpan.start) + featureMethod + '\n\n' + serviceTarget.slice(targetSpan.end);
               serviceReplaced.push(methodName);
             }
+            // Restore Auto Service part-request invariants without replacing
+            // development's newer insurance and delivery rules.
+            const partRequestReferenceMarker = "        if ($domain === 'auto_service' && $recordType === 'part_request') {";
+            const featureLinkedSpan = methodSpan(serviceFeature, 'assertLinkedRecordReferences');
+            const featureLinkedMethod = serviceFeature.slice(featureLinkedSpan.start, featureLinkedSpan.end);
+            const partRequestReferenceBlock = extractPhpBlock(
+              featureLinkedMethod,
+              partRequestReferenceMarker,
+              'Auto Service part-request reference validation'
+            );
+            serviceTarget = insertPhpBlockInMethod(
+              serviceTarget,
+              'assertLinkedRecordReferences',
+              "        if ($domain === 'insurance_agency' && $recordType === 'policy_record') {",
+              partRequestReferenceBlock,
+              'insurance policy guard boundary'
+            );
+
+            const storeAccessGuard = [
+              "            $this->assertAutoServicePartRequestStoreFieldsAccess(",
+              "                $tenant,",
+              "                $lockedWorkspace,",
+              "                $actor,",
+              "                $definition['key'],",
+              "                (string) $data['record_type'],",
+              "                is_array($rawDetails) ? $rawDetails : [],",
+              "            );",
+            ].join('\n');
+            serviceTarget = mutatePhpMethod(
+              serviceTarget,
+              'create',
+              "            $this->assertDistributionStopQuantities(",
+              (method) => method.replace(
+                "            $this->assertDistributionStopQuantities(",
+                storeAccessGuard + '\n            $this->assertDistributionStopQuantities('
+              ),
+              'Store access guard insertion'
+            );
+
+            const updateStoreAccessGuard = [
+              "            $this->assertAutoServicePartRequestStoreFieldsAccess(",
+              "                $tenant,",
+              "                $lockedWorkspace,",
+              "                $actor,",
+              "                $definition['key'],",
+              "                $lockedItem->record_type,",
+              "                $details,",
+              "            );",
+            ].join('\n');
+            serviceTarget = mutatePhpMethod(
+              serviceTarget,
+              'updateDetails',
+              "            $this->assertDistributionStopQuantities(",
+              (method) => method.replace(
+                "            $this->assertDistributionStopQuantities(",
+                updateStoreAccessGuard + '\n            $this->assertDistributionStopQuantities('
+              ),
+              'update Store access guard insertion'
+            );
+
+            const featureWindowSpan = methodSpan(serviceFeature, 'assertDetailsUpdateWindow');
+            const featureWindowMethod = serviceFeature.slice(featureWindowSpan.start, featureWindowSpan.end);
+            const partRequestWindowMarker = "        if ($item->domain_key === 'auto_service' && $item->record_type === 'part_request') {";
+            const partRequestWindowBlock = extractPhpBlock(
+              featureWindowMethod,
+              partRequestWindowMarker,
+              'Auto Service part-request edit window'
+            );
+            serviceTarget = insertPhpBlockInMethod(
+              serviceTarget,
+              'assertDetailsUpdateWindow',
+              "        if (IndustryWorkflowCatalog::allowedTransitions($item->domain_key, $item->record_type, $item->status) === []) {",
+              partRequestWindowBlock,
+              'terminal workflow edit window'
+            );
+
+            // Keep the persisted disabled-account actor guard from the feature.
+            const activeActorGuard = [
+              "        $actorQuery = DB::table('users')->where('id', $actor->getKey());",
+              "        if (DB::transactionLevel() > 0) {",
+              "            $actorQuery->lockForUpdate();",
+              "        }",
+              "        $actorRecord = $actorQuery->first(['disabled_at']);",
+              "        if (! $actorRecord || $actorRecord->disabled_at !== null) {",
+              "            throw new AuthorizationException('An active account is required to access industry workflows.');",
+              "        }",
+              "",
+            ].join('\n');
+            serviceTarget = mutatePhpMethod(
+              serviceTarget,
+              'context',
+              "        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {",
+              (method) => method.replace(
+                "        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {",
+                activeActorGuard + "        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {"
+              ),
+              'persisted actor guard insertion'
+            );
+
             if (serviceReplaced.length > 0) {
               fs.writeFileSync(servicePath, serviceTarget);
               execFileSync('git', ['add', servicePath], { stdio: 'inherit' });
