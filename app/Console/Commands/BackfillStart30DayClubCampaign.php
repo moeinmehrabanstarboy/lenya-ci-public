@@ -115,7 +115,7 @@ final class BackfillStart30DayClubCampaign extends Command
             return 0;
         }
 
-        $awards = 0;
+        $firstSourceId = null;
         $sources = DB::table($table)
             ->where('user_id', $user->getKey())
             ->select(['id', $occurredAtColumn])
@@ -123,16 +123,18 @@ final class BackfillStart30DayClubCampaign extends Command
             ->lazyById(100, 'id');
 
         foreach ($sources as $source) {
+            $firstSourceId ??= (int) $source->id;
             $this->recordHistoricalActivityDay(
                 $user,
                 $sourceType,
                 (int) $source->id,
                 $source->{$occurredAtColumn},
             );
-            $awards += $missions->evaluate($user, $eventKey, (int) $source->id);
         }
 
-        return $awards;
+        return $firstSourceId === null
+            ? 0
+            : $missions->evaluate($user, $eventKey, $firstSourceId);
     }
 
     private function backfillBusinessProfiles(User $user, MissionEvaluator $missions): int
@@ -142,7 +144,7 @@ final class BackfillStart30DayClubCampaign extends Command
             return 0;
         }
 
-        $awards = 0;
+        $firstWorkspaceId = null;
         $workspaces = DB::table('workspaces')
             ->join('workspace_user', function ($join): void {
                 $join->on('workspace_user.workspace_id', '=', 'workspaces.id')
@@ -159,16 +161,18 @@ final class BackfillStart30DayClubCampaign extends Command
             ->lazyById(100, 'workspaces.id', 'id');
 
         foreach ($workspaces as $workspace) {
+            $firstWorkspaceId ??= (int) $workspace->id;
             $this->recordHistoricalActivityDay(
                 $user,
                 'business_profile',
                 (int) $workspace->id,
                 $workspace->created_at,
             );
-            $awards += $missions->evaluate($user, 'club.business_profile.saved', (int) $workspace->id);
         }
 
-        return $awards;
+        return $firstWorkspaceId === null
+            ? 0
+            : $missions->evaluate($user, 'club.business_profile.saved', $firstWorkspaceId);
     }
 
     private function backfillSuccessfulGames(User $user, MissionEvaluator $missions): int
@@ -177,7 +181,8 @@ final class BackfillStart30DayClubCampaign extends Command
             return 0;
         }
 
-        $awards = 0;
+        $firstAttemptByGame = [];
+        $lastSuccessfulAttemptId = null;
         $attempts = DB::table('lenya_club_game_attempts')
             ->where('user_id', $user->getKey())
             ->where('status', 'completed')
@@ -187,29 +192,32 @@ final class BackfillStart30DayClubCampaign extends Command
             ->lazyById(100, 'id');
 
         foreach ($attempts as $attempt) {
+            $attemptId = (int) $attempt->id;
+            $lastSuccessfulAttemptId = $attemptId;
+            $firstAttemptByGame[(string) $attempt->game_key] ??= $attemptId;
+
             $this->recordHistoricalActivityDay(
                 $user,
                 'game',
-                (int) $attempt->id,
+                $attemptId,
                 $attempt->completed_at ?: $attempt->started_at,
             );
-
-            $eventKey = match ((string) $attempt->game_key) {
-                'financial' => 'club.game.financial_succeeded',
-                'inventory' => 'club.game.inventory_succeeded',
-                default => null,
-            };
-
-            if ($eventKey !== null) {
-                $awards += $missions->evaluate($user, $eventKey, (int) $attempt->id);
-            }
-
-            // This mission checks the user's full successful attempt history
-            // and awards only after the third verified result.
-            $awards += $missions->evaluate($user, 'club.game.succeeded', (int) $attempt->id);
         }
 
-        return $awards;
+        foreach ([
+            'financial' => 'club.game.financial_succeeded',
+            'inventory' => 'club.game.inventory_succeeded',
+        ] as $gameKey => $eventKey) {
+            if (isset($firstAttemptByGame[$gameKey])) {
+                $missions->evaluate($user, $eventKey, $firstAttemptByGame[$gameKey]);
+            }
+        }
+
+        // One verified source is enough: the evaluator checks the full historical
+        // attempt count and completes this once-only mission only at three successes.
+        return $lastSuccessfulAttemptId === null
+            ? 0
+            : $missions->evaluate($user, 'club.game.succeeded', $lastSuccessfulAttemptId);
     }
 
     private function backfillLearningGuide(User $user, MissionEvaluator $missions): int
@@ -247,6 +255,7 @@ final class BackfillStart30DayClubCampaign extends Command
             return 0;
         }
 
+        $firstSourceAuditEventId = null;
         $activities = DB::table('user_activity_events')
             ->where('user_id', $user->getKey())
             ->where(function ($query): void {
@@ -258,13 +267,13 @@ final class BackfillStart30DayClubCampaign extends Command
             ->orderBy('id')
             ->lazyById(100, 'id');
 
-        $awards = 0;
         foreach ($activities as $activity) {
             $sourceAuditEventId = (int) $activity->source_audit_event_id;
             if ($sourceAuditEventId < 1) {
                 continue;
             }
 
+            $firstSourceAuditEventId ??= $sourceAuditEventId;
             $this->recordHistoricalActivityDay(
                 $user,
                 'module',
@@ -272,10 +281,11 @@ final class BackfillStart30DayClubCampaign extends Command
                 $activity->occurred_at,
                 (string) $activity->activity_date,
             );
-            $awards += $missions->evaluate($user, 'club.first_module_activity', $sourceAuditEventId);
         }
 
-        return $awards;
+        return $firstSourceAuditEventId === null
+            ? 0
+            : $missions->evaluate($user, 'club.first_module_activity', $firstSourceAuditEventId);
     }
 
     private function recordHistoricalActivityDay(
