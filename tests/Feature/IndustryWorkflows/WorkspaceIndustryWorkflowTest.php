@@ -1693,7 +1693,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'order_reference' => 'ORDER-STORE-PERMISSION-001',
             ],
         ]);
+        fwrite(STDERR, "INDUSTRY_DIAG_AUTHORIZED_PAGE_BEFORE\n");
         $authorizedPage = $service->pageData($workspace, $branch, $owner);
+        fwrite(STDERR, "INDUSTRY_DIAG_AUTHORIZED_PAGE_AFTER\n");
         $authorizedStopRow = collect($authorizedPage['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertSame('1000.0000', $authorizedStopRow['collectionSummary']['totalAmount']);
         $this->assertSame('250.0000', $authorizedStopRow['collectionSummary']['receivedAmount']);
