@@ -271,6 +271,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup PHP
@@ -373,10 +374,13 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags origin "$LIQUID_GLASS_BASE_SHA"
-          mapfile -t changed_files < <(
-            git diff --name-only --diff-filter=ACMR "$LIQUID_GLASS_BASE_SHA"...HEAD -- \
-              '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html'
-          )
+          git merge-base "$LIQUID_GLASS_BASE_SHA" HEAD >/dev/null
+          changed_files_output="$(git diff --name-only --diff-filter=ACMR "$LIQUID_GLASS_BASE_SHA"...HEAD -- \
+            '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html')"
+          changed_files=()
+          if [ -n "$changed_files_output" ]; then
+            mapfile -t changed_files <<< "$changed_files_output"
+          fi
 
           if [ "${#changed_files[@]}" -gt 0 ]; then
             ./node_modules/.bin/vp fmt --check "${changed_files[@]}"
