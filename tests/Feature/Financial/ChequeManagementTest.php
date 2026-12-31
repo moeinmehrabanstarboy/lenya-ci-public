@@ -1525,6 +1525,7 @@ class ChequeManagementTest extends TestCase
 
         $this->assertNotNull($reconciliationItem);
         $this->assertSame((int) $payment->journal_entry_id, (int) $reconciliationItem->journal_entry_id);
+        // SQLite may normalize decimal strings by dropping trailing zeroes.
         $this->assertEqualsWithDelta(440.0, (float) $reconciliationItem->amount, 0.0001);
 
         app(FinancialDocumentService::class)->matchBankTransactionToCheque(
