@@ -14363,3 +14363,15 @@ NaN
 - Source-level checks before commit: shortcut count = 106; sidebar glass CSS contains no sticky geometry; the development desktop sidebar remains fixed; sidebar filter ID occurs once; CSS brace balance passes; navbar context border utility removed.
 - Local Node/PHP/build and WAMP browser execution were not available in this remote session. Owner-side visual acceptance remains pending.
 - Latest development integration commit: `ae8a96bd3bd93f6223374977a733ddc202180cd2`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+
+### Post-merge validation refresh — 2026-12-31
+
+- Frontend format workflow `53030455034` passed on merge source `ae8a96bd3bd93f6223374977a733ddc202180cd2`. Oxfmt checked 26 paths and committed formatting-only cleanup of four files as `24a936f85bc4cd24e3fecc74eeb61f260180a4d5`; this commit is part of development history.
+- Security audit workflow `53030523941` passed on the formatted source SHA `24a936f85bc4cd24e3fecc74eeb61f260180a4d5`.
+- Settings RTL/responsive browser workflow `53030455079` passed on merge commit `ae8a96bd3bd93f6223374977a733ddc202180cd2`.
+- Workspace browser workflow `53030455048` passed on merge commit `ae8a96bd3bd93f6223374977a733ddc202180cd2`.
+- UX 131-page browser workflow `53030455093` was still in progress at last poll.
+- Full Tests workflow `53030455009` was still running on merge commit `ae8a96bd3bd93f6223374977a733ddc202180cd2`; a follow-up workflow dispatch `53030517734` for formatted SHA `24a936f85bc4cd24e3fecc74eeb61f260180a4d5` was queued.
+- The first push-triggered MySQL run `53030455174` was cancelled during PHP setup; the migration step then could not run because Composer's vendor autoload had not been installed. It is not evidence of a migration regression. Follow-up MySQL run `53030520641` for the formatted SHA was in progress.
+- Latest branch HEAD when this note was authored: `b464d8ff3aaae90f91af90ebd298853612ffb89c` (Checkpoint-only commit after formatter commit). Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
