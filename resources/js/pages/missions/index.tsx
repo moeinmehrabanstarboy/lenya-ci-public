@@ -652,8 +652,9 @@ function RewardCard({ reward, balance }: { reward: Reward; balance: number }) {
                 </div>
                 {confirm && (
                     <p className="mt-3 text-xs text-muted-foreground">
-                        با تأیید، امتیاز از موجودی شما کسر می‌شود. دسترسی ممکن است
-                        اکنون فعال، برای پایان دوره فعلی زمان‌بندی یا به‌صورت اعتبار ذخیره شود.
+                        با تأیید، امتیاز از موجودی شما کسر می‌شود. دسترسی ممکن
+                        است اکنون فعال، برای پایان دوره فعلی زمان‌بندی یا به‌صورت
+                        اعتبار ذخیره شود.
                     </p>
                 )}
             </CardContent>
@@ -677,7 +678,9 @@ function RedemptionRow({ item }: { item: Redemption }) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3 last:border-0">
             <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{item.title || 'پاداش Lenya'}</p>
+                <p className="text-sm font-semibold">
+                    {item.title || 'پاداش Lenya'}
+                </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                     {item.status === 'voucher'
                         ? 'این اعتبار محفوظ است و هنوز روی پلن شخصی اعمال نشده است.'
@@ -686,21 +689,28 @@ function RedemptionRow({ item }: { item: Redemption }) {
                           : item.activated_at
                             ? 'فعال‌شده در ' + date(item.activated_at)
                             : item.starts_at
-                              ? date(item.starts_at) + ' تا ' + date(item.ends_at)
+                              ? date(item.starts_at) +
+                                ' تا ' +
+                                date(item.ends_at)
                               : '—'}
                 </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-                <span className="rounded-full bg-muted px-3 py-1 text-xs">{statusLabel}</span>
+                <span className="rounded-full bg-muted px-3 py-1 text-xs">
+                    {statusLabel}
+                </span>
                 {item.can_activate && (
                     <Button
                         size="sm"
                         variant="outline"
                         disabled={activation.processing}
                         onClick={() =>
-                            activation.post('/rewards/redemptions/' + item.id + '/activate', {
-                                preserveScroll: true,
-                            })
+                            activation.post(
+                                '/rewards/redemptions/' + item.id + '/activate',
+                                {
+                                    preserveScroll: true,
+                                },
+                            )
                         }
                     >
                         {activation.processing ? 'در حال فعال‌سازی' : 'فعال‌سازی'}
@@ -725,9 +735,14 @@ export default function MissionsIndex({
     const campaignEarned = campaignMissions
         .filter((mission) => mission.status === 'completed')
         .reduce((total, mission) => total + mission.points_reward, 0);
-    const campaignGoal = campaignMissions[0]?.requirements?.campaign_goal_points || 1000;
-    const campaignMaximum = campaignMissions[0]?.requirements?.campaign_max_points || 1300;
-    const campaignProgress = Math.min(100, Math.round((campaignEarned / campaignGoal) * 100));
+    const campaignGoal =
+        campaignMissions[0]?.requirements?.campaign_goal_points || 1000;
+    const campaignMaximum =
+        campaignMissions[0]?.requirements?.campaign_max_points || 1300;
+    const campaignProgress = Math.min(
+        100,
+        Math.round((campaignEarned / campaignGoal) * 100),
+    );
 
     return (
         <>
@@ -775,21 +790,36 @@ export default function MissionsIndex({
                     >
                         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                             <div className="max-w-2xl">
-                                <p className="text-xs font-bold text-primary">مسیر ویژه Lenya Club</p>
-                                <h2 id="start-30d-campaign-title" className="mt-2 text-xl font-black sm:text-2xl">
+                                <p className="text-xs font-bold text-primary">
+                                    مسیر ویژه Lenya Club
+                                </p>
+                                <h2
+                                    id="start-30d-campaign-title"
+                                    className="mt-2 text-xl font-black sm:text-2xl"
+                                >
                                     دریافت ۳۰ روز پلن Start
                                 </h2>
                                 <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                    با تکمیل مأموریت‌های واقعی به ۱۰۰۰ امتیاز برس. این مسیر ضرب‌الاجل یا ورود روزانه اجباری ندارد؛ امتیازهای کسب‌شده طبق سیاست عمومی انقضای امتیاز اعتبار دارند و تاریخ هر امتیاز در کیف امتیاز دیده می‌شود.
+                                    با تکمیل مأموریت‌های واقعی به ۱۰۰۰ امتیاز
+                                    برس. این مسیر ضرب‌الاجل یا ورود روزانه اجباری
+                                    ندارد؛ امتیازهای کسب‌شده طبق سیاست عمومی
+                                    انقضای امتیاز اعتبار دارند و تاریخ هر امتیاز
+                                    در کیف امتیاز دیده می‌شود.
                                 </p>
                             </div>
                             <div className="shrink-0 rounded-2xl border bg-background/75 px-5 py-4 text-right">
-                                <p className="text-xs text-muted-foreground">امتیاز مسیر</p>
+                                <p className="text-xs text-muted-foreground">
+                                    امتیاز مسیر
+                                </p>
                                 <p className="mt-1 text-2xl font-black tabular-nums">
                                     {number(campaignEarned)}
-                                    <span className="mx-1 text-sm font-semibold text-muted-foreground">/ {number(campaignGoal)}</span>
+                                    <span className="mx-1 text-sm font-semibold text-muted-foreground">
+                                        / {number(campaignGoal)}
+                                    </span>
                                 </p>
-                                <p className="mt-1 text-xs text-muted-foreground">حداکثر قابل کسب: {number(campaignMaximum)}</p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    حداکثر قابل کسب: {number(campaignMaximum)}
+                                </p>
                             </div>
                         </div>
                         <div
@@ -798,7 +828,10 @@ export default function MissionsIndex({
                             aria-label="پیشرفت مسیر ۳۰ روز پلن Start"
                             aria-valuemin={0}
                             aria-valuemax={campaignGoal}
-                            aria-valuenow={Math.min(campaignEarned, campaignGoal)}
+                            aria-valuenow={Math.min(
+                                campaignEarned,
+                                campaignGoal,
+                            )}
                         >
                             <div
                                 className="h-full rounded-full bg-primary transition-[width] duration-700 motion-reduce:transition-none"
@@ -806,8 +839,16 @@ export default function MissionsIndex({
                             />
                         </div>
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                            <span>{number(Math.max(0, campaignGoal - campaignEarned))} امتیاز تا هدف اصلی</span>
-                            <span>مأموریت‌های اختیاری را می‌توانی در صورت نداشتن دسترسی رد کنی.</span>
+                            <span>
+                                {number(
+                                    Math.max(0, campaignGoal - campaignEarned),
+                                )}{' '}
+                                امتیاز تا هدف اصلی
+                            </span>
+                            <span>
+                                مأموریت‌های اختیاری را می‌توانی در صورت نداشتن
+                                دسترسی رد کنی.
+                            </span>
                         </div>
                     </section>
                 )}

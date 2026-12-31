@@ -55,15 +55,17 @@ type GameScenario = {
     description: string;
     question: string;
     scenarioData: Record<string, unknown>;
-    steps: {
-        key: string;
-        title: string;
-        question: string;
-        scenario_data: Record<string, unknown>;
-        options: { key: string; label: string }[];
-        correct_option: string;
-        explanation: string;
-    }[] | null;
+    steps:
+        | {
+              key: string;
+              title: string;
+              question: string;
+              scenario_data: Record<string, unknown>;
+              options: { key: string; label: string }[];
+              correct_option: string;
+              explanation: string;
+          }[]
+        | null;
     scenarioVersion: number;
     rulesetVersion: number;
     options: { key: string; label: string }[];
@@ -383,7 +385,9 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
         description: scenario.description,
         question: scenario.question,
         scenario_data: JSON.stringify(scenario.scenarioData, null, 2),
-        steps: scenario.steps?.length ? JSON.stringify(scenario.steps, null, 2) : '',
+        steps: scenario.steps?.length
+            ? JSON.stringify(scenario.steps, null, 2)
+            : '',
         options: JSON.stringify(scenario.options, null, 2),
         correct_option: scenario.correctOption,
         explanation: scenario.explanation,
@@ -404,9 +408,13 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                 <div>
                     <p className="font-bold">{scenario.title}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                        {scenario.gameKey === 'inventory' ? 'چالش انبار' : 'هوش مالی'}{' '}
-                        · {scenario.key} · {scenario.attemptsCount.toLocaleString('fa-IR')} اجرا
-                        · نسخه {scenario.scenarioVersion} · قواعد {scenario.rulesetVersion}
+                        {scenario.gameKey === 'inventory'
+                            ? 'چالش انبار'
+                            : 'هوش مالی'}{' '}
+                        · {scenario.key} ·{' '}
+                        {scenario.attemptsCount.toLocaleString('fa-IR')} اجرا ·
+                        نسخه {scenario.scenarioVersion} · قواعد{' '}
+                        {scenario.rulesetVersion}
                     </p>
                 </div>
                 <label className="flex items-center gap-2 text-xs font-semibold">
@@ -509,7 +517,8 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                     />
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
-                    مراحل چندگانه (JSON Array؛ برای سناریوی تک‌مرحله‌ای خالی بماند)
+                    مراحل چندگانه (JSON Array؛ برای سناریوی تک‌مرحله‌ای خالی
+                    بماند)
                     <textarea
                         rows={7}
                         dir="ltr"
@@ -521,9 +530,9 @@ function GameScenarioEditor({ scenario }: { scenario: GameScenario }) {
                         placeholder='[{"key":"step-1","title":"مرحله اول","question":"...","scenario_data":{},"options":[{"key":"a","label":"..."},{"key":"b","label":"..."}],"correct_option":"a","explanation":"..."}]'
                     />
                     <span className="text-xs leading-6 text-muted-foreground">
-                        هر مرحله باید key، title، question، scenario_data، options،
-                        correct_option و explanation داشته باشد. بین ۲ تا ۱۲ مرحله
-                        پذیرفته می‌شود.
+                        هر مرحله باید key، title، question، scenario_data،
+                        options، correct_option و explanation داشته باشد. بین ۲
+                        تا ۱۲ مرحله پذیرفته می‌شود.
                     </span>
                 </label>
                 <label className="grid gap-1 text-sm sm:col-span-2">
@@ -781,27 +790,51 @@ export default function LenyaClubAdmin({
                                     گزارش مسیر ۳۰ روز پلن Start
                                 </CardTitle>
                                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                    آمار تجمیعی مشارکت، تکمیل مأموریت‌ها و وضعیت جایزه؛ اطلاعات هویتی کاربران در این گزارش نمایش داده نمی‌شود.
+                                    آمار تجمیعی مشارکت، تکمیل مأموریت‌ها و وضعیت
+                                    جایزه؛ اطلاعات هویتی کاربران در این گزارش
+                                    نمایش داده نمی‌شود.
                                 </p>
                             </div>
                             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                                 {[
-                                    { label: 'مشارکت‌کنندگان مسیر', value: campaign.participants },
-                                    { label: 'کاربران دارای مأموریت تکمیل‌شده', value: campaign.participantsWithCompletedMission },
-                                    { label: 'امتیاز توزیع‌شده در مسیر', value: campaign.pointsAwarded },
-                                    { label: 'مأموریت‌های مسیر', value: campaign.missionCount },
+                                    {
+                                        label: 'مشارکت‌کنندگان مسیر',
+                                        value: campaign.participants,
+                                    },
+                                    {
+                                        label: 'کاربران دارای مأموریت تکمیل‌شده',
+                                        value: campaign.participantsWithCompletedMission,
+                                    },
+                                    {
+                                        label: 'امتیاز توزیع‌شده در مسیر',
+                                        value: campaign.pointsAwarded,
+                                    },
+                                    {
+                                        label: 'مأموریت‌های مسیر',
+                                        value: campaign.missionCount,
+                                    },
                                 ].map((item) => (
-                                    <div key={item.label} className="rounded-xl border bg-muted/20 p-3">
-                                        <p className="text-xs text-muted-foreground">{item.label}</p>
-                                        <p className="mt-1 text-xl font-black tabular-nums">{number(item.value)}</p>
+                                    <div
+                                        key={item.label}
+                                        className="rounded-xl border bg-muted/20 p-3"
+                                    >
+                                        <p className="text-xs text-muted-foreground">
+                                            {item.label}
+                                        </p>
+                                        <p className="mt-1 text-xl font-black tabular-nums">
+                                            {number(item.value)}
+                                        </p>
                                     </div>
                                 ))}
                             </div>
                             <div className="space-y-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                                    <span className="font-semibold">پیشرفت امتیازهای توزیع‌شده نسبت به هدف</span>
+                                    <span className="font-semibold">
+                                        پیشرفت امتیازهای توزیع‌شده نسبت به هدف
+                                    </span>
                                     <span className="font-black tabular-nums">
-                                        {number(campaign.pointsAwarded)} / {number(campaign.goalPoints)}
+                                        {number(campaign.pointsAwarded)} /{' '}
+                                        {number(campaign.goalPoints)}
                                     </span>
                                 </div>
                                 <div
@@ -810,15 +843,33 @@ export default function LenyaClubAdmin({
                                     aria-label="پیشرفت امتیازهای توزیع‌شده مسیر Start"
                                     aria-valuemin={0}
                                     aria-valuemax={campaign.goalPoints}
-                                    aria-valuenow={Math.min(campaign.pointsAwarded, campaign.goalPoints)}
+                                    aria-valuenow={Math.min(
+                                        campaign.pointsAwarded,
+                                        campaign.goalPoints,
+                                    )}
                                 >
                                     <div
                                         className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
-                                        style={{ width: Math.min(100, Math.round((campaign.pointsAwarded / Math.max(1, campaign.goalPoints)) * 100)) + '%' }}
+                                        style={{
+                                            width:
+                                                Math.min(
+                                                    100,
+                                                    Math.round(
+                                                        (campaign.pointsAwarded /
+                                                            Math.max(
+                                                                1,
+                                                                campaign.goalPoints,
+                                                            )) *
+                                                            100,
+                                                    ),
+                                                ) + '%',
+                                        }}
                                     />
                                 </div>
                                 <p className="text-xs text-muted-foreground">
-                                    سقف امتیاز قابل کسب: {number(campaign.maxPoints)} · هدف جایزه: {number(campaign.goalPoints)}
+                                    سقف امتیاز قابل کسب:{' '}
+                                    {number(campaign.maxPoints)} · هدف جایزه:{' '}
+                                    {number(campaign.goalPoints)}
                                 </p>
                             </div>
                         </CardHeader>
@@ -827,26 +878,55 @@ export default function LenyaClubAdmin({
                                 <table className="w-full min-w-[680px] text-sm">
                                     <thead>
                                         <tr className="border-b text-right text-xs text-muted-foreground">
-                                            <th className="px-3 py-2 font-medium">مأموریت</th>
-                                            <th className="px-3 py-2 font-medium">امتیاز</th>
-                                            <th className="px-3 py-2 font-medium">شرکت‌کنندگان</th>
-                                            <th className="px-3 py-2 font-medium">تکمیل‌شده</th>
-                                            <th className="px-3 py-2 font-medium">در انتظار بررسی</th>
+                                            <th className="px-3 py-2 font-medium">
+                                                مأموریت
+                                            </th>
+                                            <th className="px-3 py-2 font-medium">
+                                                امتیاز
+                                            </th>
+                                            <th className="px-3 py-2 font-medium">
+                                                شرکت‌کنندگان
+                                            </th>
+                                            <th className="px-3 py-2 font-medium">
+                                                تکمیل‌شده
+                                            </th>
+                                            <th className="px-3 py-2 font-medium">
+                                                در انتظار بررسی
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {campaign.missions.map((mission) => (
-                                            <tr key={mission.id} className="border-b last:border-0">
+                                            <tr
+                                                key={mission.id}
+                                                className="border-b last:border-0"
+                                            >
                                                 <td className="px-3 py-3">
-                                                    <span className="font-semibold">{mission.title}</span>
+                                                    <span className="font-semibold">
+                                                        {mission.title}
+                                                    </span>
                                                     {mission.optional && (
-                                                        <span className="mr-2 rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">اختیاری</span>
+                                                        <span className="mr-2 rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">
+                                                            اختیاری
+                                                        </span>
                                                     )}
                                                 </td>
-                                                <td className="px-3 py-3 tabular-nums">{number(mission.pointsReward)}</td>
-                                                <td className="px-3 py-3 tabular-nums">{number(mission.participants)}</td>
-                                                <td className="px-3 py-3 tabular-nums">{number(mission.completed)}</td>
-                                                <td className="px-3 py-3 tabular-nums">{number(mission.submitted)}</td>
+                                                <td className="px-3 py-3 tabular-nums">
+                                                    {number(
+                                                        mission.pointsReward,
+                                                    )}
+                                                </td>
+                                                <td className="px-3 py-3 tabular-nums">
+                                                    {number(
+                                                        mission.participants,
+                                                    )}
+                                                </td>
+                                                <td className="px-3 py-3 tabular-nums">
+                                                    {number(mission.completed)}
+                                                </td>
+                                                <td className="px-3 py-3 tabular-nums">
+                                                    {number(mission.submitted)}
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -854,20 +934,88 @@ export default function LenyaClubAdmin({
                             </div>
                             <div className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
                                 <div>
-                                    <p className="font-semibold">جایزه: {campaign.reward.title ?? '۳۰ روز پلن Start'}</p>
+                                    <p className="font-semibold">
+                                        جایزه:{' '}
+                                        {campaign.reward.title ??
+                                            '۳۰ روز پلن Start'}
+                                    </p>
                                     <p className="mt-1 text-xs text-muted-foreground">
-                                        {number(campaign.reward.pointsCost)} امتیاز · {number(campaign.reward.durationDays)} روز
+                                        {number(campaign.reward.pointsCost)}{' '}
+                                        امتیاز ·{' '}
+                                        {number(campaign.reward.durationDays)}{' '}
+                                        روز
                                     </p>
                                 </div>
                                 <div className="grid grid-cols-2 gap-2 text-xs">
-                                    <p>دریافت فعال: <strong className="tabular-nums">{number(campaign.reward.redemptions.active)}</strong></p>
-                                    <p>دریافت زمان‌بندی‌شده: <strong className="tabular-nums">{number(campaign.reward.redemptions.scheduled)}</strong></p>
-                                    <p>اعتبار آماده فعال‌سازی: <strong className="tabular-nums">{number(campaign.reward.redemptions.voucher)}</strong></p>
-                                    <p>سایر دریافت‌ها: <strong className="tabular-nums">{number(campaign.reward.redemptions.other)}</strong></p>
-                                    <p>Grant فعال: <strong className="tabular-nums">{number(campaign.reward.grants.active)}</strong></p>
-                                    <p>Grant زمان‌بندی‌شده: <strong className="tabular-nums">{number(campaign.reward.grants.scheduled)}</strong></p>
-                                    <p>Grant آماده فعال‌سازی: <strong className="tabular-nums">{number(campaign.reward.grants.voucher)}</strong></p>
-                                    <p>سایر Grantها: <strong className="tabular-nums">{number(campaign.reward.grants.other)}</strong></p>
+                                    <p>
+                                        دریافت فعال:{' '}
+                                        <strong className="tabular-nums">
+                                            {number(
+                                                campaign.reward.redemptions
+                                                    .active,
+                                            )}
+                                        </strong>
+                                    </p>
+                                    <p>
+                                        دریافت زمان‌بندی‌شده:{' '}
+                                        <strong className="tabular-nums">
+                                            {number(
+                                                campaign.reward.redemptions
+                                                    .scheduled,
+                                            )}
+                                        </strong>
+                                    </p>
+                                    <p>
+                                        اعتبار آماده فعال‌سازی:{' '}
+                                        <strong className="tabular-nums">
+                                            {number(
+                                                campaign.reward.redemptions
+                                                    .voucher,
+                                            )}
+                                        </strong>
+                                    </p>
+                                    <p>
+                                        سایر دریافت‌ها:{' '}
+                                        <strong className="tabular-nums">
+                                            {number(
+                                                campaign.reward.redemptions
+                                                    .other,
+                                            )}
+                                        </strong>
+                                    </p>
+                                    <p>
+                                        Grant فعال:{' '}
+                                        <strong className="tabular-nums">
+                                            {number(
+                                                campaign.reward.grants.active,
+                                            )}
+                                        </strong>
+                                    </p>
+                                    <p>
+                                        Grant زمان‌بندی‌شده:{' '}
+                                        <strong className="tabular-nums">
+                                            {number(
+                                                campaign.reward.grants
+                                                    .scheduled,
+                                            )}
+                                        </strong>
+                                    </p>
+                                    <p>
+                                        Grant آماده فعال‌سازی:{' '}
+                                        <strong className="tabular-nums">
+                                            {number(
+                                                campaign.reward.grants.voucher,
+                                            )}
+                                        </strong>
+                                    </p>
+                                    <p>
+                                        سایر Grantها:{' '}
+                                        <strong className="tabular-nums">
+                                            {number(
+                                                campaign.reward.grants.other,
+                                            )}
+                                        </strong>
+                                    </p>
                                 </div>
                             </div>
                         </CardContent>
@@ -890,14 +1038,14 @@ export default function LenyaClubAdmin({
                                     <div className="min-w-0">
                                         <p className="text-sm font-semibold">
                                             {eventLabels[event.eventKey] ??
-                        event.eventKey}
+                                                event.eventKey}
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             مدیر #{number(event.actorUserId)} ·{' '}
                                             {event.subjectType ?? 'رویداد'}
                                             {event.subjectId
-                        ? ' #' + number(event.subjectId)
-                        : ''}
+                                                ? ' #' + number(event.subjectId)
+                                                : ''}
                                         </p>
                                     </div>
                                     <time className="shrink-0 text-xs text-muted-foreground">
@@ -943,8 +1091,8 @@ export default function LenyaClubAdmin({
                                         value={newLevel.data.key}
                                         onChange={(event) =>
                                             newLevel.setData(
-                        'key',
-                        event.target.value,
+                                                'key',
+                                                event.target.value,
                                             )
                                         }
                                     />
@@ -957,8 +1105,8 @@ export default function LenyaClubAdmin({
                                         value={newLevel.data.title}
                                         onChange={(event) =>
                                             newLevel.setData(
-                        'title',
-                        event.target.value,
+                                                'title',
+                                                event.target.value,
                                             )
                                         }
                                     />
@@ -973,8 +1121,8 @@ export default function LenyaClubAdmin({
                                         value={newLevel.data.min_xp}
                                         onChange={(event) =>
                                             newLevel.setData(
-                        'min_xp',
-                        event.target.value,
+                                                'min_xp',
+                                                event.target.value,
                                             )
                                         }
                                     />
@@ -1021,8 +1169,8 @@ export default function LenyaClubAdmin({
                                         checked={settingForm.data.enabled}
                                         onChange={(event) =>
                                             settingForm.setData(
-                        'enabled',
-                        event.target.checked,
+                                                'enabled',
+                                                event.target.checked,
                                             )
                                         }
                                     />{' '}
@@ -1035,80 +1183,80 @@ export default function LenyaClubAdmin({
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         <label className="flex items-center gap-2 text-sm">
                                             <input
-                        type="checkbox"
-                        checked={
-                            settingForm.data
-                                .flame_lab_enabled
-                        }
-                        onChange={(event) =>
-                            settingForm.setData(
-                                'flame_lab_enabled',
-                                event.target.checked,
-                            )
-                        }
+                                                type="checkbox"
+                                                checked={
+                                                    settingForm.data
+                                                        .flame_lab_enabled
+                                                }
+                                                onChange={(event) =>
+                                                    settingForm.setData(
+                                                        'flame_lab_enabled',
+                                                        event.target.checked,
+                                                    )
+                                                }
                                             />{' '}
                                             آزمایشگاه شعله
                                         </label>
                                         <label className="flex items-center gap-2 text-sm">
                                             <input
-                        type="checkbox"
-                        checked={
-                            settingForm.data.qr_enabled
-                        }
-                        onChange={(event) =>
-                            settingForm.setData(
-                                'qr_enabled',
-                                event.target.checked,
-                            )
-                        }
+                                                type="checkbox"
+                                                checked={
+                                                    settingForm.data.qr_enabled
+                                                }
+                                                onChange={(event) =>
+                                                    settingForm.setData(
+                                                        'qr_enabled',
+                                                        event.target.checked,
+                                                    )
+                                                }
                                             />{' '}
                                             سازنده QR
                                         </label>
                                         <label className="flex items-center gap-2 text-sm">
                                             <input
-                        type="checkbox"
-                        checked={
-                            settingForm.data
-                                .poster_enabled
-                        }
-                        onChange={(event) =>
-                            settingForm.setData(
-                                'poster_enabled',
-                                event.target.checked,
-                            )
-                        }
+                                                type="checkbox"
+                                                checked={
+                                                    settingForm.data
+                                                        .poster_enabled
+                                                }
+                                                onChange={(event) =>
+                                                    settingForm.setData(
+                                                        'poster_enabled',
+                                                        event.target.checked,
+                                                    )
+                                                }
                                             />{' '}
                                             استودیوی پوستر
                                         </label>
                                         <label className="flex items-center gap-2 text-sm">
                                             <input
-                        type="checkbox"
-                        checked={
-                            settingForm.data
-                                .inventory_game_enabled
-                        }
-                        onChange={(event) =>
-                            settingForm.setData(
-                                'inventory_game_enabled',
-                                event.target.checked,
-                            )
-                        }
+                                                type="checkbox"
+                                                checked={
+                                                    settingForm.data
+                                                        .inventory_game_enabled
+                                                }
+                                                onChange={(event) =>
+                                                    settingForm.setData(
+                                                        'inventory_game_enabled',
+                                                        event.target.checked,
+                                                    )
+                                                }
                                             />{' '}
                                             چالش انبار
                                         </label>
                                         <label className="flex items-center gap-2 text-sm">
                                             <input
-                        type="checkbox"
-                        checked={
-                            settingForm.data
-                                .financial_game_enabled
-                        }
-                        onChange={(event) =>
-                            settingForm.setData(
-                                'financial_game_enabled',
-                                event.target.checked,
-                            )
-                        }
+                                                type="checkbox"
+                                                checked={
+                                                    settingForm.data
+                                                        .financial_game_enabled
+                                                }
+                                                onChange={(event) =>
+                                                    settingForm.setData(
+                                                        'financial_game_enabled',
+                                                        event.target.checked,
+                                                    )
+                                                }
                                             />{' '}
                                             هوش مالی
                                         </label>
@@ -1126,12 +1274,12 @@ export default function LenyaClubAdmin({
                                         className="h-11 w-full rounded-lg border bg-background px-3"
                                         value={
                                             settingForm.data
-                        .daily_flame_lab_limit
+                                                .daily_flame_lab_limit
                                         }
                                         onChange={(event) =>
                                             settingForm.setData(
-                        'daily_flame_lab_limit',
-                        event.target.value,
+                                                'daily_flame_lab_limit',
+                                                event.target.value,
                                             )
                                         }
                                     />
@@ -1146,8 +1294,8 @@ export default function LenyaClubAdmin({
                                         value={settingForm.data.daily_xp_cap}
                                         onChange={(event) =>
                                             settingForm.setData(
-                        'daily_xp_cap',
-                        event.target.value,
+                                                'daily_xp_cap',
+                                                event.target.value,
                                             )
                                         }
                                     />
@@ -1162,8 +1310,8 @@ export default function LenyaClubAdmin({
                                         value={settingForm.data.weekly_xp_cap}
                                         onChange={(event) =>
                                             settingForm.setData(
-                        'weekly_xp_cap',
-                        event.target.value,
+                                                'weekly_xp_cap',
+                                                event.target.value,
                                             )
                                         }
                                     />
@@ -1221,8 +1369,8 @@ export default function LenyaClubAdmin({
                                         value={newBadge.data.key}
                                         onChange={(event) =>
                                             newBadge.setData(
-                        'key',
-                        event.target.value,
+                                                'key',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1236,8 +1384,8 @@ export default function LenyaClubAdmin({
                                         value={newBadge.data.title}
                                         onChange={(event) =>
                                             newBadge.setData(
-                        'title',
-                        event.target.value,
+                                                'title',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1250,8 +1398,8 @@ export default function LenyaClubAdmin({
                                         value={newBadge.data.icon}
                                         onChange={(event) =>
                                             newBadge.setData(
-                        'icon',
-                        event.target.value,
+                                                'icon',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1266,8 +1414,8 @@ export default function LenyaClubAdmin({
                                         value={newBadge.data.criteria}
                                         onChange={(event) =>
                                             newBadge.setData(
-                        'criteria',
-                        event.target.value,
+                                                'criteria',
+                                                event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3 font-mono text-xs"
@@ -1281,8 +1429,8 @@ export default function LenyaClubAdmin({
                                         value={newBadge.data.description}
                                         onChange={(event) =>
                                             newBadge.setData(
-                        'description',
-                        event.target.value,
+                                                'description',
+                                                event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3"
@@ -1342,7 +1490,7 @@ export default function LenyaClubAdmin({
                                         '/admin/growth/club/game-scenarios',
                                         {
                                             onSuccess: () =>
-                        newScenario.reset(),
+                                                newScenario.reset(),
                                         },
                                     );
                                 }}
@@ -1358,8 +1506,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.scenario_key}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'scenario_key',
-                        event.target.value,
+                                                'scenario_key',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1372,10 +1520,10 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.game_key}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'game_key',
-                        event.target.value as
-                            | 'inventory'
-                            | 'financial',
+                                                'game_key',
+                                                event.target.value as
+                                                    | 'inventory'
+                                                    | 'financial',
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1394,11 +1542,11 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.difficulty}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'difficulty',
-                        event.target.value as
-                            | 'easy'
-                            | 'medium'
-                            | 'advanced',
+                                                'difficulty',
+                                                event.target.value as
+                                                    | 'easy'
+                                                    | 'medium'
+                                                    | 'advanced',
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1419,8 +1567,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.xp_reward}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'xp_reward',
-                        event.target.value,
+                                                'xp_reward',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1433,8 +1581,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.title}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'title',
-                        event.target.value,
+                                                'title',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1448,8 +1596,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.description}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'description',
-                        event.target.value,
+                                                'description',
+                                                event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3"
@@ -1463,8 +1611,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.question}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'question',
-                        event.target.value,
+                                                'question',
+                                                event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3 leading-7"
@@ -1479,8 +1627,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.scenario_data}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'scenario_data',
-                        event.target.value,
+                                                'scenario_data',
+                                                event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3 font-mono text-xs"
@@ -1495,27 +1643,33 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.options}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'options',
-                        event.target.value,
+                                                'options',
+                                                event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3 font-mono text-xs"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm sm:col-span-2">
-                                    مراحل چندگانه (JSON Array؛ برای سناریوی تک‌مرحله‌ای خالی بماند)
+                                    مراحل چندگانه (JSON Array؛ برای سناریوی
+                                    تک‌مرحله‌ای خالی بماند)
                                     <textarea
                                         rows={7}
                                         dir="ltr"
                                         value={newScenario.data.steps}
                                         onChange={(event) =>
-                                            newScenario.setData('steps', event.target.value)
+                                            newScenario.setData(
+                                                'steps',
+                                                event.target.value,
+                                            )
                                         }
                                         className="rounded-lg border bg-background p-3 font-mono text-xs"
                                         placeholder='[{"key":"step-1","title":"مرحله اول","question":"...","scenario_data":{},"options":[{"key":"a","label":"..."},{"key":"b","label":"..."}],"correct_option":"a","explanation":"..."}]'
                                     />
                                     <span className="text-xs leading-6 text-muted-foreground">
-                                        ۲ تا ۱۲ مرحله با پاسخ و توضیح مستقل. ارسال آرایه خالی یا فیلد خالی به معنی سناریوی تک‌مرحله‌ای فعلی است.
+                                        ۲ تا ۱۲ مرحله با پاسخ و توضیح مستقل.
+                                        ارسال آرایه خالی یا فیلد خالی به معنی
+                                        سناریوی تک‌مرحله‌ای فعلی است.
                                     </span>
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -1525,8 +1679,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.correct_option}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'correct_option',
-                        event.target.value,
+                                                'correct_option',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1541,8 +1695,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.sort_order}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'sort_order',
-                        event.target.value,
+                                                'sort_order',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1556,8 +1710,8 @@ export default function LenyaClubAdmin({
                                         value={newScenario.data.explanation}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'explanation',
-                        event.target.value,
+                                                'explanation',
+                                                event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3 leading-7"
@@ -1569,8 +1723,8 @@ export default function LenyaClubAdmin({
                                         checked={newScenario.data.is_active}
                                         onChange={(event) =>
                                             newScenario.setData(
-                        'is_active',
-                        event.target.checked,
+                                                'is_active',
+                                                event.target.checked,
                                             )
                                         }
                                     />{' '}
@@ -1619,7 +1773,7 @@ export default function LenyaClubAdmin({
                                         '/admin/growth/club/poster-templates',
                                         {
                                             onSuccess: () =>
-                        newTemplate.reset(),
+                                                newTemplate.reset(),
                                         },
                                     );
                                 }}
@@ -1635,8 +1789,8 @@ export default function LenyaClubAdmin({
                                         value={newTemplate.data.key}
                                         onChange={(event) =>
                                             newTemplate.setData(
-                        'key',
-                        event.target.value,
+                                                'key',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1650,8 +1804,8 @@ export default function LenyaClubAdmin({
                                         value={newTemplate.data.title}
                                         onChange={(event) =>
                                             newTemplate.setData(
-                        'title',
-                        event.target.value,
+                                                'title',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 rounded-lg border bg-background px-3"
@@ -1664,8 +1818,8 @@ export default function LenyaClubAdmin({
                                         value={newTemplate.data.accent_color}
                                         onChange={(event) =>
                                             newTemplate.setData(
-                        'accent_color',
-                        event.target.value,
+                                                'accent_color',
+                                                event.target.value,
                                             )
                                         }
                                         className="h-11 w-full rounded-lg border bg-background p-1"
@@ -1679,8 +1833,8 @@ export default function LenyaClubAdmin({
                                         value={newTemplate.data.description}
                                         onChange={(event) =>
                                             newTemplate.setData(
-                        'description',
-                        event.target.value,
+                                                'description',
+                                                event.target.value,
                                             )
                                         }
                                         className="rounded-lg border bg-background p-3"

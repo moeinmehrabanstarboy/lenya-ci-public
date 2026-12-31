@@ -28,11 +28,25 @@ void test('legacy successful attempts retain their completion record during snap
         'database/migrations/2026_12_30_163000_version_lenya_club_game_attempts.php',
     );
 
-    assert.ok(migration.includes("'lenya_club_game_attempts.status as attempt_status'"));
-    assert.ok(migration.includes("'lenya_club_game_attempts.answer_code as attempt_answer_code'"));
-    assert.ok(migration.includes("$wasSuccessfullyCompleted"));
-    assert.ok(migration.includes("'current_step_index' => $wasSuccessfullyCompleted ? 1 : 0"));
-    assert.ok(migration.includes("'step_responses' => json_encode($legacyResponses"));
+    assert.ok(
+        migration.includes(
+            "'lenya_club_game_attempts.status as attempt_status'",
+        ),
+    );
+    assert.ok(
+        migration.includes(
+            "'lenya_club_game_attempts.answer_code as attempt_answer_code'",
+        ),
+    );
+    assert.ok(migration.includes('$wasSuccessfullyCompleted'));
+    assert.ok(
+        migration.includes(
+            "'current_step_index' => $wasSuccessfullyCompleted ? 1 : 0",
+        ),
+    );
+    assert.ok(
+        migration.includes("'step_responses' => json_encode($legacyResponses"),
+    );
 });
 
 void test('multi-step game attempts retain wrong answers, resume and award only on final success', () => {
@@ -42,8 +56,8 @@ void test('multi-step game attempts retain wrong answers, resume and award only 
 
     assert.ok(service.includes("'step_responses' => $responses"));
     assert.ok(service.includes("'current_step_index' => $nextStepIndex"));
-    assert.ok(service.includes("if (! $isCorrect)"));
-    assert.ok(service.includes("if ($isFinalStep)"));
+    assert.ok(service.includes('if (! $isCorrect)'));
+    assert.ok(service.includes('if ($isFinalStep)'));
     assert.ok(service.includes("->record($user, 'game'"));
     assert.ok(model.includes("'step_feedback' => 'array'"));
     assert.ok(page.includes('stepFeedback.correct'));
@@ -53,13 +67,19 @@ void test('multi-step game attempts retain wrong answers, resume and award only 
 });
 
 void test('Flame Lab uses one server-owned private conversation and no client-side quota reservation', () => {
-    const controller = read('app/Http/Controllers/LenyaClubFlameLabController.php');
+    const controller = read(
+        'app/Http/Controllers/LenyaClubFlameLabController.php',
+    );
     const page = read('resources/js/pages/club/flame/index.tsx');
     const assistant = read('resources/js/components/ai/assistant-chat.tsx');
     const routes = read('routes/web.php');
 
     assert.ok(controller.includes("['club_context' => 'flame_lab']"));
-    assert.ok(controller.includes("'conversationId' => (string) $conversation->getKey()"));
+    assert.ok(
+        controller.includes(
+            "'conversationId' => (string) $conversation->getKey()",
+        ),
+    );
     assert.ok(page.includes('initialConversationId={conversationId}'));
     assert.ok(page.includes('lockConversation'));
     assert.ok(page.includes("fetch('/club/flame/quota'"));
@@ -73,21 +93,31 @@ void test('Flame Lab uses one server-owned private conversation and no client-si
 
 void test('stale step requests are rejected or safely replayed using the submitted step index', () => {
     const service = read('app/Services/LenyaClub/LenyaClubGameService.php');
-    const controller = read('app/Http/Controllers/LenyaClubGamesController.php');
+    const controller = read(
+        'app/Http/Controllers/LenyaClubGamesController.php',
+    );
     const page = read('resources/js/pages/club/games/attempt.tsx');
 
     assert.ok(service.includes('?int $expectedStepIndex = null'));
     assert.ok(service.includes('$expectedStepIndex !== $stepIndex'));
     assert.ok(service.includes('$wasAlreadyRecorded'));
-    assert.ok(controller.includes("'step_index' => ['required', 'integer', 'min:0', 'max:11']"));
-    assert.ok(controller.includes("$data['answer_code'], (int) $data['step_index']"));
+    assert.ok(
+        controller.includes(
+            "'step_index' => ['required', 'integer', 'min:0', 'max:11']",
+        ),
+    );
+    assert.ok(
+        controller.includes("$data['answer_code'], (int) $data['step_index']"),
+    );
     assert.ok(page.includes('step_index: attempt.currentStepIndex'));
     assert.ok(page.includes("onSuccess: () => form.reset('answer_code')"));
     assert.ok(page.includes('form.transform((data) => ({'));
 });
 
 void test('Club admin exposes aggregate Start campaign participation and reward lifecycle without user identities', () => {
-    const controller = read('app/Http/Controllers/Growth/LenyaClubAdminController.php');
+    const controller = read(
+        'app/Http/Controllers/Growth/LenyaClubAdminController.php',
+    );
     const page = read('resources/js/pages/admin/growth/club/index.tsx');
 
     assert.ok(controller.includes("'campaign' => $campaignReport"));
@@ -95,13 +125,21 @@ void test('Club admin exposes aggregate Start campaign participation and reward 
     assert.ok(controller.includes('participantsWithCompletedMission'));
     assert.ok(controller.includes('campaignPointsAwarded'));
     assert.ok(controller.includes("DB::table('user_points_ledger')"));
-    assert.ok(controller.includes("->where('source_type', 'platform_mission')"));
+    assert.ok(
+        controller.includes("->where('source_type', 'platform_mission')"),
+    );
     assert.ok(controller.includes("->where('entry_type', 'mission_award')"));
     assert.ok(controller.includes("->sum('points_delta')"));
     assert.ok(controller.includes("->withCount('attempts')"));
     assert.ok(controller.includes("->withCount('posters')"));
-    assert.ok(controller.includes("'attemptsCount' => (int) $scenario->attempts_count"));
-    assert.ok(controller.includes("'postersCount' => (int) $template->posters_count"));
+    assert.ok(
+        controller.includes(
+            "'attemptsCount' => (int) $scenario->attempts_count",
+        ),
+    );
+    assert.ok(
+        controller.includes("'postersCount' => (int) $template->posters_count"),
+    );
     assert.ok(controller.includes("where('code', 'start-30d-route-v1')"));
     assert.ok(controller.includes("'grants' => ["));
     assert.ok(page.includes('گزارش مسیر ۳۰ روز پلن Start'));
@@ -113,16 +151,20 @@ void test('Club admin exposes aggregate Start campaign participation and reward 
 });
 
 void test('scenario creation starts without a previous scenario and updates preserve omitted step definitions', () => {
-    const admin = read('app/Http/Controllers/Growth/LenyaClubAdminController.php');
+    const admin = read(
+        'app/Http/Controllers/Growth/LenyaClubAdminController.php',
+    );
     const storeStart = admin.indexOf('public function storeGameScenario');
     const updateStart = admin.indexOf('public function updateGameScenario');
-    const validatorStart = admin.indexOf('private function validateScenarioSteps');
+    const validatorStart = admin.indexOf(
+        'private function validateScenarioSteps',
+    );
     const store = admin.slice(storeStart, updateStart);
     const update = admin.slice(updateStart, validatorStart);
 
     assert.ok(store.includes("$steps = filled($data['steps'] ?? null)"));
     assert.ok(!store.includes('$scenario->steps'));
-    assert.ok(update.includes(": $scenario->steps;"));
+    assert.ok(update.includes(': $scenario->steps;'));
 });
 
 void test('admin scenario edits increment versions and expose validated multi-step JSON without changing old attempts', () => {
@@ -132,10 +174,16 @@ void test('admin scenario edits increment versions and expose validated multi-st
     const page = read('resources/js/pages/admin/growth/club/index.tsx');
     const scenarios = read('app/Models/LenyaClubGameScenario.php');
 
-    assert.ok(admin.includes("'scenario_version' => $previousScenarioVersion +"));
+    assert.ok(
+        admin.includes("'scenario_version' => $previousScenarioVersion +"),
+    );
     assert.ok(admin.includes("'ruleset_version' => $previousRulesetVersion +"));
     assert.ok(admin.includes('private function validateScenarioSteps'));
-    assert.ok(admin.includes("'steps' => ['nullable', 'string', 'max:60000', 'json']"));
+    assert.ok(
+        admin.includes(
+            "'steps' => ['nullable', 'string', 'max:60000', 'json']",
+        ),
+    );
     assert.ok(page.includes('مراحل چندگانه (JSON Array'));
     assert.ok(page.includes('نسخه {scenario.scenarioVersion}'));
     assert.ok(!page.includes('disabled={hasAttempts}'));

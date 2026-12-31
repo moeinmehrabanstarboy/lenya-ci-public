@@ -171,7 +171,11 @@ export default function AssistantChat({
                 return null;
             }
 
-            const answer = await chat.sendVoiceMessage(content, onDelta, onComplete);
+            const answer = await chat.sendVoiceMessage(
+                content,
+                onDelta,
+                onComplete,
+            );
             await onAfterSend?.();
 
             return answer;
@@ -275,7 +279,8 @@ export default function AssistantChat({
         if (
             !promptRequest ||
             (lockPrivateScope && chat.scope !== 'private') ||
-            (initialConversationId && chat.activeConversationId !== initialConversationId)
+            (initialConversationId &&
+                chat.activeConversationId !== initialConversationId)
         ) {
             return;
         }
@@ -858,7 +863,10 @@ export default function AssistantChat({
                                     aria-label="گفتگوی جدید"
                                     title="گفتگوی جدید"
                                 >
-                                    <Plus aria-hidden="true" className="size-4" />
+                                    <Plus
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
                                 </button>
                             ) : null}
                         </div>
@@ -936,7 +944,10 @@ export default function AssistantChat({
                                 title="گفتگوهای قبلی"
                                 className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
                             >
-                                <History aria-hidden="true" className="size-4" />
+                                <History
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             </button>
                         ) : null}
                         <button
@@ -1447,7 +1458,14 @@ export default function AssistantChat({
 
                         <AssistantComposer
                             sending={chat.sending}
-                            disabled={chat.loading || Boolean(initialConversationId && chat.activeConversationId !== initialConversationId)}
+                            disabled={
+                                chat.loading ||
+                                Boolean(
+                                    initialConversationId &&
+                                    chat.activeConversationId !==
+                                        initialConversationId,
+                                )
+                            }
                             onSubmit={handleSend}
                             onVoiceSubmit={handleVoiceSend}
                             onBeforeVoiceSubmit={onBeforeSend}
