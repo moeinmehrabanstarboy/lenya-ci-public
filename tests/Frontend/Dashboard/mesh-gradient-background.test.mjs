@@ -15,9 +15,12 @@ const packageLock = JSON.parse(read('package-lock.json'));
 
 void test('the Paper mesh is mounted once at the authenticated shell for the dashboard route', () => {
     assert.match(appShell, /DashboardMeshGradient/);
-    assert.ok(appShell.includes("page.url.split(/[?#]/, 1)[0]"));
+    assert.ok(appShell.includes('page.url.split(/[?#]/, 1)[0]'));
     assert.ok(appShell.includes("=== '/dashboard'"));
-    assert.match(appShell, /data-dashboard-background=\{[\s\S]*?showDashboardBackground/);
+    assert.match(
+        appShell,
+        /data-dashboard-background=\{[\s\S]*?showDashboardBackground/,
+    );
     assert.match(
         appShell,
         /<DashboardMeshGradient settings=\{dashboardBackground\} \/>/,
@@ -48,8 +51,14 @@ void test('the viewport layer spans the screen and stays behind the full app she
         styles,
         /\.lenya-app-shell\[data-dashboard-background='true'\] \.lenya-workspace-main,[\s\S]*?\.lenya-app-content\s*\{[\s\S]*?background-color:\s*transparent;/,
     );
-    assert.match(styles, /\.dashboard-experience\s*\{[\s\S]*?background:\s*transparent;/);
-    assert.doesNotMatch(styles, /\.dashboard-experience > \.dashboard-mesh-gradient/);
+    assert.match(
+        styles,
+        /\.dashboard-experience\s*\{[\s\S]*?background:\s*transparent;/,
+    );
+    assert.doesNotMatch(
+        styles,
+        /\.dashboard-experience > \.dashboard-mesh-gradient/,
+    );
 });
 
 void test('mesh colors follow the active light or dark appearance', () => {

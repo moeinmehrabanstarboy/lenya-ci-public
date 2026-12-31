@@ -647,7 +647,6 @@
     background-color: transparent;
 }
 
-
 .dashboard-mesh-gradient canvas {
     display: block;
     width: 100% !important;
@@ -663,22 +662,38 @@
     background:
         radial-gradient(
             52rem 36rem at 10% 12%,
-            color-mix(in srgb, var(--dashboard-mesh-color-1, #60a5fa) 42%, transparent),
+            color-mix(
+                in srgb,
+                var(--dashboard-mesh-color-1, #60a5fa) 42%,
+                transparent
+            ),
             transparent 72%
         ),
         radial-gradient(
             48rem 34rem at 88% 18%,
-            color-mix(in srgb, var(--dashboard-mesh-color-2, #2dd4bf) 38%, transparent),
+            color-mix(
+                in srgb,
+                var(--dashboard-mesh-color-2, #2dd4bf) 38%,
+                transparent
+            ),
             transparent 70%
         ),
         radial-gradient(
             44rem 32rem at 54% 92%,
-            color-mix(in srgb, var(--dashboard-mesh-color-3, #a78bfa) 34%, transparent),
+            color-mix(
+                in srgb,
+                var(--dashboard-mesh-color-3, #a78bfa) 34%,
+                transparent
+            ),
             transparent 74%
         ),
         radial-gradient(
             38rem 28rem at 82% 86%,
-            color-mix(in srgb, var(--dashboard-mesh-color-4, #e879f9) 22%, transparent),
+            color-mix(
+                in srgb,
+                var(--dashboard-mesh-color-4, #e879f9) 22%,
+                transparent
+            ),
             transparent 74%
         );
 }
@@ -686,10 +701,42 @@
 .dashboard-mesh-gradient[data-theme='dark'] .dashboard-mesh-gradient__fallback {
     filter: saturate(1.35);
     background:
-        radial-gradient(52rem 36rem at 10% 12%, color-mix(in srgb, var(--dashboard-mesh-color-1, #60a5fa) 54%, #071326), transparent 72%),
-        radial-gradient(48rem 34rem at 88% 18%, color-mix(in srgb, var(--dashboard-mesh-color-2, #2dd4bf) 48%, #071326), transparent 70%),
-        radial-gradient(44rem 32rem at 54% 92%, color-mix(in srgb, var(--dashboard-mesh-color-3, #a78bfa) 46%, #071326), transparent 74%),
-        radial-gradient(38rem 28rem at 82% 86%, color-mix(in srgb, var(--dashboard-mesh-color-4, #e879f9) 38%, #071326), transparent 74%);
+        radial-gradient(
+            52rem 36rem at 10% 12%,
+            color-mix(
+                in srgb,
+                var(--dashboard-mesh-color-1, #60a5fa) 54%,
+                #071326
+            ),
+            transparent 72%
+        ),
+        radial-gradient(
+            48rem 34rem at 88% 18%,
+            color-mix(
+                in srgb,
+                var(--dashboard-mesh-color-2, #2dd4bf) 48%,
+                #071326
+            ),
+            transparent 70%
+        ),
+        radial-gradient(
+            44rem 32rem at 54% 92%,
+            color-mix(
+                in srgb,
+                var(--dashboard-mesh-color-3, #a78bfa) 46%,
+                #071326
+            ),
+            transparent 74%
+        ),
+        radial-gradient(
+            38rem 28rem at 82% 86%,
+            color-mix(
+                in srgb,
+                var(--dashboard-mesh-color-4, #e879f9) 38%,
+                #071326
+            ),
+            transparent 74%
+        );
 }
 
 .dashboard-mesh-gradient__wash {
@@ -732,7 +779,6 @@
         opacity: 0.76;
     }
 }
-
 
 /* Platform-admin preview uses the same component and visual surface as the dashboard. */
 .admin-background-preview {
