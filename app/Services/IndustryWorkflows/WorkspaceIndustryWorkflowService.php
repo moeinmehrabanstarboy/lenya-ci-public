@@ -8671,6 +8671,17 @@ final class WorkspaceIndustryWorkflowService
         array $linkedProductsById,
         bool $canViewOperations,
     ): array {
+        // The feature's earlier schema and the newer development schema use
+        // different physical identity and expiry column names.
+        $lotIdentityColumn = Schema::hasColumn('operations_inventory_traceability_units', 'lot_code')
+            ? 'lot_code'
+            : 'lot_number';
+        $expiryColumn = Schema::hasColumn('operations_inventory_traceability_units', 'expiry_ai')
+            ? 'expiry_ai'
+            : 'expires_on';
+        $kindColumn = Schema::hasColumn('operations_inventory_traceability_units', 'kind')
+            ? 'kind'
+            : 'tracking_mode';
         $traceabilityAllocations = static function () {
             if (Schema::hasTable('operations_inventory_traceability_events')) {
                 return DB::table('operations_inventory_traceability_events as ledger_events')
@@ -8794,7 +8805,7 @@ final class WorkspaceIndustryWorkflowService
                     })
                     ->where('trace_units.tenant_id', $tenant->getKey())
                     ->where('trace_units.workspace_id', $lockedWorkspace->getKey())
-                    ->where('trace_units.kind', 'lot')
+                    ->where('trace_units.'.$kindColumn, 'lot')
                     ->whereIn(
                         'trace_units.product_id',
                         array_values(array_unique(array_column($lotPairs, 'productId'))),
@@ -8803,15 +8814,15 @@ final class WorkspaceIndustryWorkflowService
                         foreach ($lotPairs as $pair) {
                             $query->orWhere(function ($pairQuery) use ($pair): void {
                                 $pairQuery->where('trace_units.product_id', $pair['productId'])
-                                    ->whereRaw('LOWER(trace_units.lot_code) = ?', [$pair['normalizedLot']]);
+                                    ->whereRaw('LOWER(TRIM(trace_units.'.$lotIdentityColumn.')) = ?', [$pair['normalizedLot']]);
                             });
                         }
                     })
                     ->get(array_merge([
                         'trace_units.id as traceability_unit_id',
                         'trace_units.product_id',
-                        'trace_units.lot_code',
-                        'trace_units.expiry_ai',
+                        DB::raw('trace_units.'.$lotIdentityColumn.' as lot_code'),
+                        DB::raw('trace_units.'.$expiryColumn.' as expiry_value'),
                         'trace_allocations.quantity as allocated_quantity',
                         'trace_allocations.event_type',
                         'trace_movements.quantity as movement_quantity',
@@ -8838,13 +8849,17 @@ final class WorkspaceIndustryWorkflowService
 
                     if (! isset($traceRows[$pairKey]['units'][$unitId])) {
                         $expiry = null;
-                        $encodedExpiry = $record->expiry_ai;
+                        $encodedExpiry = $record->expiry_value;
 
-                        if (is_string($encodedExpiry) && preg_match('/^\d{6}$/', $encodedExpiry) === 1) {
+                        if (is_string($encodedExpiry) && trim($encodedExpiry) !== '') {
                             try {
-                                $parsedExpiry = CarbonImmutable::createFromFormat('!ymd', $encodedExpiry);
-                                $expiry = $parsedExpiry === false ? null : $parsedExpiry->toDateString();
-                            } catch (\Throwable) {
+                                if (preg_match('/^\\d{6}$/', $encodedExpiry) === 1) {
+                                    $parsedExpiry = CarbonImmutable::createFromFormat('!ymd', $encodedExpiry);
+                                    $expiry = $parsedExpiry === false ? null : $parsedExpiry->toDateString();
+                                } else {
+                                    $expiry = CarbonImmutable::parse($encodedExpiry)->toDateString();
+                                }
+                            } catch (\\Throwable) {
                                 $expiry = null;
                             }
                         }
