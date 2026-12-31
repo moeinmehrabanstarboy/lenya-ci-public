@@ -447,6 +447,28 @@ class RewardRedemptionServiceTest extends TestCase
         $this->assertSame('expired', $grant->fresh()->status);
         $this->assertSame('expired', RewardRedemption::query()->findOrFail($redemption->getKey())->status);
         $this->assertSame(0, app(EntitlementService::class)->snapshotForTenant($tenant)['features']['business_workspaces']['limit']);
+        $this->assertSame(
+            (int) Plan::query()->where('code', 'personal')->value('id'),
+            (int) Subscription::withoutGlobalScopes()->where('tenant_id', $tenant->getKey())->value('plan_id'),
+        );
+        $this->assertSame(500, app(PointsLedgerService::class)->balance($user));
+        $this->assertDatabaseHas('platform_mission_audit_events', [
+            'subject_user_id' => $user->getKey(),
+            'event_key' => 'reward_grant.expired',
+            'subject_type' => SubscriptionRewardGrant::class,
+            'subject_id' => $grant->getKey(),
+        ]);
+
+        $this->artisan('platform-missions:expire-reward-grants --limit=50')
+            ->assertExitCode(0);
+
+        $this->assertSame('expired', $grant->fresh()->status);
+        $this->assertSame('expired', RewardRedemption::query()->findOrFail($redemption->getKey())->status);
+        $this->assertSame(1, DB::table('platform_mission_audit_events')
+            ->where('event_key', 'reward_grant.expired')
+            ->where('subject_id', $grant->getKey())
+            ->count());
+        $this->assertSame(500, app(PointsLedgerService::class)->balance($user));
     }
 
     public function test_reward_can_grant_any_active_plan_with_valid_entitlements(): void
