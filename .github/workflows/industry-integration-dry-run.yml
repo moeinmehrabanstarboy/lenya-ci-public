@@ -1778,6 +1778,73 @@ jobs:
 
           mergeDisabledBranchAccountGuards();
 
+          function alignDisabledBranchMembershipTests() {
+            const path = 'tests/Feature/Workspaces/BranchMembershipTest.php';
+            let target = fs.readFileSync(path, 'utf8');
+
+            function replaceInMethod(methodName, replacements) {
+              const span = methodSpan(target, methodName);
+              let method = target.slice(span.start, span.end);
+
+              for (const [before, after, label] of replacements) {
+                if (method.split(before).length !== 2) {
+                  throw new Error('Expected one legacy disabled-account assertion in ' + methodName + ': ' + label);
+                }
+                method = method.replace(before, after);
+              }
+
+              target = target.slice(0, span.start) + method + target.slice(span.end);
+            }
+
+            replaceInMethod('test_disabled_main_account_cannot_be_added_to_a_branch', [
+              [
+                [
+                  "        } catch (ValidationException $exception) {",
+                  "            $this->assertArrayHasKey('user_id', $exception->errors());",
+                  '        }',
+                ].join('\n'),
+                '        } catch (AuthorizationException) {',
+                'add disabled-account contract',
+              ],
+            ]);
+
+            replaceInMethod('test_disabled_main_account_cannot_reactivate_or_transfer_branch_membership', [
+              [
+                [
+                  '        } catch (ValidationException $exception) {',
+                  "            $this->assertArrayHasKey('status', $exception->errors());",
+                  '        }',
+                ].join('\n'),
+                '        } catch (AuthorizationException) {',
+                'reactivation disabled-account contract',
+              ],
+              [
+                [
+                  '        } catch (ValidationException $exception) {',
+                  "            $this->assertArrayHasKey('member', $exception->errors());",
+                  '        }',
+                ].join('\n'),
+                '        } catch (AuthorizationException) {',
+                'transfer disabled-account contract',
+              ],
+            ]);
+
+            if (! target.includes('use Illuminate\\\\Auth\\\\Access\\\\AuthorizationException;')) {
+              const importAnchor = 'use Illuminate\\\\Foundation\\\\Testing\\\\RefreshDatabase;';
+              if (target.split(importAnchor).length !== 2) {
+                throw new Error('Could not insert AuthorizationException import into BranchMembershipTest.');
+              }
+              target = target.replace(importAnchor, 'use Illuminate\\\\Auth\\\\Access\\\\AuthorizationException;\\\\n' + importAnchor);
+            }
+
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Aligned legacy development BranchMembership expectations with the feature authorization contract.');
+          }
+
+          alignDisabledBranchMembershipTests();
+
           function mergeFeatureContributionCatalog() {
             const path = 'app/Support/IndustryPacks/IndustryPackContributionCatalog.php';
             let target = fs.readFileSync(path, 'utf8');
