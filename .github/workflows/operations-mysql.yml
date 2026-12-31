@@ -99,6 +99,11 @@ jobs:
       - name: Run complete Laravel suite against MySQL 8.4
         run: php artisan test
 
+      - name: Identify failed shared operations test with TestDox
+        if: ${{ failure() }}
+        continue-on-error: true
+        run: php artisan test tests/Feature/Operations/SharedOperationsServiceTest.php --testdox
+
       - name: Verify latest MySQL migrations roll back and reapply
         # Do not mutate a database after a newer push cancelled the test process.
         # Ordinary test failures still run this migration lifecycle check.
