@@ -503,3 +503,53 @@ void test('command center clear-search action meets the 44px touch target', () =
     assert.ok(buttonStart >= 0 && buttonEnd > actionIndex);
     assert.match(button, /className="mt-4 min-h-11"/);
 });
+
+
+void test('desktop workspace sidebar remains viewport-pinned and scrolls without smooth-wheel lag', () => {
+    assert.match(
+        workspaceSidebarCss,
+        /@media \(min-width: 1280px\)[\s\S]*?\.lenya-workspace-sidebar\s*\{[\s\S]*?position:\s*fixed/,
+    );
+    assert.match(
+        workspaceSidebarCss,
+        /\.lenya-workspace-sidebar\s*\{[\s\S]*?inset-block:\s*0[\s\S]*?height:\s*100dvh/,
+    );
+    assert.match(
+        workspaceSidebarCss,
+        /\.lenya-workspace-sidebar-nav\s*\{[\s\S]*?overflow-y:\s*auto[\s\S]*?scroll-behavior:\s*auto !important/,
+    );
+    assert.match(
+        workspaceSidebarCss,
+        /grid-template-columns 240ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/,
+    );
+    assert.match(
+        workspaceSidebarCss,
+        /transition:\s*width 240ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/,
+    );
+    assert.match(
+        workspaceSidebarCss,
+        /\.lenya-workspace-nav-item:not\(\.is-active\)[\s\S]*?color:\s*rgba\(255, 255, 255, 0\.96\)/,
+    );
+    assert.match(
+        workspaceSidebarCss,
+        /\.lenya-workspace-nav-group-label strong[\s\S]*?color:\s*rgba\(255, 255, 255, 0\.96\)/,
+    );
+});
+
+void test('top navigation and page-context surfaces use independent SVG distortion profiles', () => {
+    assert.match(topNav, /id="lenya-nav-distortion"/);
+    assert.match(topNav, /baseFrequency="0\.008 0\.008"/);
+    assert.match(topNav, /scale="150"/);
+    assert.match(topNav, /id="lenya-context-distortion"/);
+    assert.match(topNav, /baseFrequency="0\.015 0\.015"/);
+    assert.match(topNav, /scale="95"/);
+    assert.match(
+        appNavigationCss,
+        /\.lenya-app-nav-main::after[\s\S]*?backdrop-filter:\s*blur\(15px\)[\s\S]*?filter:\s*url\(#lenya-nav-distortion\)/,
+    );
+    assert.match(
+        appNavigationCss,
+        /\.lenya-app-nav-context > div::after[\s\S]*?backdrop-filter:\s*blur\(10px\)[\s\S]*?filter:\s*url\(#lenya-context-distortion\)/,
+    );
+    assert.match(appNavigationCss, /prefers-reduced-transparency:\s*reduce/);
+});
