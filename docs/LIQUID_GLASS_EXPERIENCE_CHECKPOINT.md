@@ -5,8 +5,9 @@
 - Working branch: `feature/lenya-liquid-glass-experience`
 - Branch base / latest observed `origin/development` at mission start: `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`
 - Latest observed `main` at mission start: `0339f608ea3055254128e7008210a1311838a14d` (not modified).
-- Current branch HEAD: `d6ecba06ddb2a4874c5b7e441ab9d23059135415` (test-only correction for SQLite decimal normalization; latest product implementation commit remains `e51d9389758102bd077d7c28938a45fd50321bb9`).
-- Latest verified compare against current `development`: 46 commits ahead, 6 behind. The mission branch was created directly from base `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`; no synchronization was attempted.
+- Current branch HEAD: `8b5f9a5908541c905c30bc12a12fb759277cd882` (latest test/contract correction for scrollable glass Dialog/Sheet surfaces).
+- Latest observed `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d` (unchanged).
+- Current compare: 66 commits ahead and 6 behind current `development`; original mission base remains `64fc653eaccf9cd228c98ce4066a4f86be7f2de8`. No synchronization, merge, rebase or cherry-pick was performed.
 
 ## Mission status
 
@@ -179,3 +180,46 @@ Continue Stage 7 from the current `feature/lenya-liquid-glass-experience` ref wi
 - Browser visual acceptance, RTL/LTR, Light/Dark, desktop/tablet/mobile, touch/keyboard, screen reader, WCAG 2.2 AA, performance/GPU and memory checks remain outstanding.
 - Current development: 0304f2c805c1b399cf6a7bb1fc02e967c5869e9a; current main: 0339f608ea3055254128e7008210a1311838a14d. Feature branch is 46 ahead / 6 behind current development. Neither base branch has been changed or synchronized.
 - Exact next action: poll runs 52864895954, 52864896013, and 52864896088; inspect failed steps, correct only verified issues on this feature branch, then update both checkpoints with final outcomes. Do not merge or rebase.
+
+
+## Stage 6 extension — marketing and pricing (2026-12-30)
+
+- Added `resources/css/liquid-glass-marketing.css` (545 lines) and loaded it from `resources/css/app.css`.
+- Applied separate marketing material roles to the landing header/navigation, hero/CTA surfaces, mobile navigation, public plans/cards, plan comparison, FAQ disclosure panels and trust/feature surfaces; maintained the existing content and plan data contracts.
+- Updated `resources/js/pages/plans/public.tsx` with semantic styling hooks for the public FAQ and plan surfaces; no price calculation, billing interval, subscription state, plan permission or registration behavior changed.
+- Added marketing/pricing regression assertions in `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`; later assertion correction ensures the reduced-motion media query is tested as a literal source fragment.
+- Stage 6 marketing commits: `68fa497148ef388380e560bec5029a8b4209b4c8`, `d44814b429c347f8cd386c0ea4635495967ea200`, `c3b0a085b1597d8f5c719b556232f44c6840c8a2`, `ce0dc373e956b36f2a6a654e0d9470ac47c530ad`.
+- Branch-specific browser QA activation commits: `82cf6559196aff268c0204b6bf173639dcad6da4`, `765f3c8596bd2a51e5ac69a3a2a6bfc8ea1dcf4d`, `fe115515ee112adafa677da6c354a08f309499f9`, `184d4c6645174d5ee834ab2006df04e877e2057c`, `6dbfe8933b6341b7d9c246872fd7f92c4146c6d5`, `aafec065ea8216b8762905604d6d72b0892970b2`.
+- Five existing read-only/QA workflow groups were enabled for this mission branch only: 131-page Axe/keyboard acceptance, Settings browser, Workspace/Dashboard/Pricing browser, Docs browser and AI browser. UX131 concurrency is branch-specific. We did not enable the Faki/PWA workflow because it contained auto-format/push behavior targeting another branch.
+
+## Stage 7 — browser QA findings and evidence-backed corrections (2026-12-30)
+
+- First browser results exposed the following:
+  - FAKAP run `52865553483`: 9/11 subtests passed. Axe found the dashboard brand link's accessible name omitted visible `LENYA WORKSPACE OS`; the compact-sidebar locator used an outdated label.
+  - Docs run `52865559611`: 6/7 subtests passed; first navigation to `/docs` timed out while waiting for `DOMContentLoaded`; later Docs scenarios passed.
+  - AI run `52865566151`: 13/14 subtests passed. The test looked for localStorage key `lenya.ai.flame-launcher.position.v1`, while the current launcher implementation uses `...position.v2`.
+  - Settings run `52865545946`: 9/12 subtests passed. Long confirmation dialogs clipped their footer actions because the shared glass dialog/sheet surface used `overflow:hidden`.
+- Corrected only verified issues:
+  - `resources/js/components/app-top-navigation.tsx`: accessible name now contains the visible brand text before the translated dashboard action. Commit `d2f04edcc60b3ed0f29dca84cc4977ce1bd5ede7`.
+  - `tests/Browser/Fakap/fakap.browser.test.mjs`: updated the stale collapse-button locator to the real accessible label `جمع‌کردن سایدبار`. Commit `78eab9d04fb20b5ae00653a533248e50c41c4fd0`.
+  - `tests/Browser/Assistant4/assistant4.browser.test.mjs`: updated the launcher-position key assertion from v1 to v2, matching current production code. Commit `35a77e559ae791309a03da18dd52471a7c6c5536`.
+  - `tests/Browser/Docs/docs.browser.test.mjs`: navigation now waits for initial response commit and then explicitly waits for visible `.lenya-docs` shell, so slow DOM resource completion does not mask shell availability. Commit `d3d1bbcca85d29b3cf5653dc3b30f266983d2bef`.
+  - `resources/css/liquid-glass-components.css`: Dialog and Sheet surfaces now have viewport-bounded max-height, vertical scrolling, overscroll containment and stable scrollbar gutter; reflection pseudo-elements retain rounded corners. Commit `aed8edfd4429da81d861441c56689a0900d80b98`.
+  - `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`: added contract checks for overlay scrollability and viewport bounds. Commit `8b5f9a5908541c905c30bc12a12fb759277cd882`.
+- Latest exact branch HEAD: `8b5f9a5908541c905c30bc12a12fb759277cd882`. Current observed `development`: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`; current `main`: `0339f608ea3055254128e7008210a1311838a14d`; compare 66 ahead / 6 behind. No merge, sync, rebase, cherry-pick or PR.
+- CI status at last poll:
+  - Dependency audit `52866379626`: **success** (Composer and npm audit).
+  - Core tests/quality `52866379584`: in progress; quality job had started, Oxfmt/TypeScript/frontend contracts/build still to complete; separate legacy format job is intentionally skipped because it is restricted to two unrelated Assistant 4 PR heads. Liquid Glass branch-specific Oxfmt and TypeScript checks run inside quality.
+  - MySQL 8.4 `52866379705`: in progress during service container initialization; full migrations/test suite not yet reported.
+  - Workspace/Dashboard/Pricing browser rerun `52866370583`: in progress.
+  - Settings browser rerun `52866370679`: pending.
+  - UX131 page acceptance `52866370546`: in progress.
+  - AI browser rerun `52866191040`: in progress.
+  - Docs browser rerun `52866198112`: in progress.
+  - Earlier failed runs remain failed and are recorded as superseded; no success is claimed until the replacement run completes.
+- Local test/build execution remains blocked by DNS resolution when trying to clone GitHub. Hosted GitHub Actions provide the current test evidence; no local Node/PHP/TypeScript/Oxfmt/Vite run is claimed.
+- Full visual acceptance for all 180 React pages, manual desktop/tablet/mobile matrix, LTR matrix, WCAG contrast/screen-reader review beyond Axe smoke, GPU/memory/performance review remain outstanding.
+
+## Exact next action
+
+Poll exact current-head runs `52866379584`, `52866379705`, `52866379626` and browser reruns `52866370583`, `52866370679`, `52866370546`, `52866191040`, `52866198112`. Inspect any new failed steps and logs, fix only evidence-backed regressions on this feature branch, rerun affected checks and record exact outcomes. Keep `development` and `main` untouched; do not merge/rebase/cherry-pick/open a PR.
