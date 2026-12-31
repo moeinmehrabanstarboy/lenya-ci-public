@@ -1675,16 +1675,24 @@ jobs:
               const feature = execFileSync('git', ['show', featureRef + ':' + group.path], { encoding: 'utf8' });
               for (const importLine of group.imports ?? []) {
                 if (target.includes(importLine)) continue;
-                const existingImports = [...target.matchAll(/^use [^;\\n]+;$/gm)];
-                if (existingImports.length === 0) {
-                  throw new Error('No namespace import block is available in ' + group.path);
+                const importLines = target.split('\n').map((line, index) => ({ line, index }))
+                  .filter((entry) => entry.line.startsWith('use ') && entry.line.endsWith(';'));
+                if (importLines.length === 0) {
+                  const namespaceLine = target.match(/^namespace [^;]+;$/m);
+                  if (!namespaceLine || namespaceLine.index === undefined) {
+                    throw new Error('Namespace declaration is missing in ' + group.path);
+                  }
+                  const insertion = namespaceLine.index + namespaceLine[0].length;
+                  target = target.slice(0, insertion) + '\n\n' + importLine + target.slice(insertion);
+                  continue;
                 }
-                const nextImport = existingImports.find((entry) => entry[0].localeCompare(importLine) > 0);
+                const nextImport = importLines.find((entry) => entry.line.localeCompare(importLine) > 0);
                 if (nextImport) {
-                  target = target.slice(0, nextImport.index) + importLine + '\n' + target.slice(nextImport.index);
+                  const lineStart = target.lastIndexOf('\n', nextImport.index) + 1;
+                  target = target.slice(0, lineStart) + importLine + '\n' + target.slice(lineStart);
                 } else {
-                  const lastImport = existingImports[existingImports.length - 1];
-                  const insertion = lastImport.index + lastImport[0].length;
+                  const lastImport = importLines[importLines.length - 1];
+                  const insertion = lastImport.index + lastImport.line.length;
                   target = target.slice(0, insertion) + '\n' + importLine + target.slice(insertion);
                 }
               }
