@@ -1693,26 +1693,20 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'order_reference' => 'ORDER-STORE-PERMISSION-001',
             ],
         ]);
-        fwrite(STDERR, "INDUSTRY_DIAG_AUTHORIZED_PAGE_BEFORE\n");
         $authorizedPage = $service->pageData($workspace, $branch, $owner);
-        fwrite(STDERR, "INDUSTRY_DIAG_AUTHORIZED_PAGE_AFTER\n");
-        fwrite(STDERR, "INDUSTRY_DIAG_AFTER_AUTHORIZED_ROW\n");
         $authorizedStopRow = collect($authorizedPage['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertSame('1000.0000', $authorizedStopRow['collectionSummary']['totalAmount']);
         $this->assertSame('250.0000', $authorizedStopRow['collectionSummary']['receivedAmount']);
         $this->assertSame('750.0000', $authorizedStopRow['collectionSummary']['remainingAmount']);
         $this->assertSame('EUR', $authorizedStopRow['collectionSummary']['currency']);
         $this->assertSame('partially_paid', $authorizedStopRow['collectionSummary']['status']);
-        fwrite(STDERR, "INDUSTRY_DIAG_AUTHORIZED_ASSERTIONS_DONE\n");
 
         // Collection figures are displayed only for a journal-backed, same-branch
         // receivable whose monetary balance and status agree with one another.
         DB::table('financial_receivables')->where('id', $receivableId)->update([
             'journal_entry_id' => null,
         ]);
-        fwrite(STDERR, "INDUSTRY_DIAG_WITHOUT_JOURNAL_BEFORE\n");
         $withoutJournal = $service->pageData($workspace, $branch, $owner);
-        fwrite(STDERR, "INDUSTRY_DIAG_WITHOUT_JOURNAL_AFTER\n");
         $withoutJournalStop = collect($withoutJournal['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertNull($withoutJournalStop['collectionSummary']);
 
@@ -1735,9 +1729,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         DB::table('financial_receivables')->where('id', $receivableId)->update([
             'journal_entry_id' => $wrongBranchJournalId,
         ]);
-        fwrite(STDERR, "INDUSTRY_DIAG_WRONG_JOURNAL_BEFORE\n");
         $wrongBranchJournal = $service->pageData($workspace, $branch, $owner);
-        fwrite(STDERR, "INDUSTRY_DIAG_WRONG_JOURNAL_AFTER\n");
         $wrongBranchJournalStop = collect($wrongBranchJournal['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertNull($wrongBranchJournalStop['collectionSummary']);
 
@@ -1747,9 +1739,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         DB::table('financial_receivables')->where('id', $receivableId)->update([
             'received_amount' => '1001.0000',
         ]);
-        fwrite(STDERR, "INDUSTRY_DIAG_OVER_RECEIVED_BEFORE\n");
         $overReceived = $service->pageData($workspace, $branch, $owner);
-        fwrite(STDERR, "INDUSTRY_DIAG_OVER_RECEIVED_AFTER\n");
         $overReceivedStop = collect($overReceived['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertNull($overReceivedStop['collectionSummary']);
 
@@ -1757,9 +1747,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'received_amount' => '250.0000',
             'status' => 'open',
         ]);
-        fwrite(STDERR, "INDUSTRY_DIAG_INCONSISTENT_STATUS_BEFORE\n");
         $inconsistentStatus = $service->pageData($workspace, $branch, $owner);
-        fwrite(STDERR, "INDUSTRY_DIAG_INCONSISTENT_STATUS_AFTER\n");
         $inconsistentStatusStop = collect($inconsistentStatus['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertNull($inconsistentStatusStop['collectionSummary']);
 
@@ -1767,7 +1755,6 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'status' => 'partially_paid',
         ]);
 
-        fwrite(STDERR, "INDUSTRY_DIAG_RUN_TRANSITION_BEFORE\n");
         $planned = $service->transition(
             $workspace,
             $branch,
@@ -1777,20 +1764,15 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             1,
             'industry-workflow.distribution-store-permission.run-planned.0001',
         );
-        fwrite(STDERR, "INDUSTRY_DIAG_RUN_TRANSITION_AFTER\n");
 
-        fwrite(STDERR, "INDUSTRY_DIAG_AUTH_CSV_GET_BEFORE\n");
         $authorizedWorkflowCsv = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.industry-workflows.reports.export', [
                 'workspace' => $workspace->getKey(),
                 'branch' => $branch->getKey(),
             ]));
-        fwrite(STDERR, "INDUSTRY_DIAG_AUTH_CSV_GET_AFTER\n");
         $authorizedWorkflowCsv->assertOk();
-        fwrite(STDERR, "INDUSTRY_DIAG_AUTH_CSV_ASSERT_OK\n");
         $authorizedWorkflowCsvContent = $authorizedWorkflowCsv->streamedContent();
-        fwrite(STDERR, "INDUSTRY_DIAG_AUTH_CSV_STREAMED\n");
         $this->assertStringContainsString('ORDER-STORE-PERMISSION-001', $authorizedWorkflowCsvContent);
         app(CurrentTenant::class)->set($tenant);
 
@@ -1811,9 +1793,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $visibleDefinition['record_types']['delivery_run']['fields'],
         );
 
-        fwrite(STDERR, "INDUSTRY_DIAG_RESTRICTED_PAGE_BEFORE\n");
         $workflowPage = $service->pageData($workspace, $branch, $owner);
-        fwrite(STDERR, "INDUSTRY_DIAG_RESTRICTED_PAGE_AFTER\n");
         $workflowReport = $service->reportData($workspace, $branch, $owner);
         $this->assertFalse($workflowReport['distributionFulfilment']['canViewStoreOrders']);
         $this->assertNull($workflowReport['distributionFulfilment']['linkedStopCount']);
@@ -1957,9 +1937,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->where('user_id', $owner->getKey())
             ->update(['role' => $storeOnlyRole, 'updated_at' => now()]);
 
-        fwrite(STDERR, "INDUSTRY_DIAG_STORE_ONLY_BEFORE\n");
         $storeOnlyPage = $service->pageData($workspace, $branch, $owner);
-        fwrite(STDERR, "INDUSTRY_DIAG_STORE_ONLY_AFTER\n");
         $storeOnlyStopRow = collect($storeOnlyPage['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertNotNull($storeOnlyStopRow);
         $this->assertNotNull($storeOnlyStopRow['deliveryLines']);
@@ -1987,9 +1965,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->where('user_id', $owner->getKey())
             ->update(['role' => $financeOnlyRole, 'updated_at' => now()]);
 
-        fwrite(STDERR, "INDUSTRY_DIAG_FINANCE_ONLY_BEFORE\n");
         $financeOnlyPage = $service->pageData($workspace, $branch, $owner);
-        fwrite(STDERR, "INDUSTRY_DIAG_FINANCE_ONLY_AFTER\n");
         $financeOnlyStopRow = collect($financeOnlyPage['items'])->firstWhere('id', (int) $stop->getKey());
         $this->assertNotNull($financeOnlyStopRow);
         $this->assertNull($financeOnlyStopRow['deliveryLines']);
