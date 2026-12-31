@@ -5,9 +5,11 @@ import type { User } from '@/types';
 export function UserInfo({
     user,
     showEmail = false,
+    showName = true,
 }: {
     user: User;
     showEmail?: boolean;
+    showName?: boolean;
 }) {
     const getInitials = useInitials();
 
