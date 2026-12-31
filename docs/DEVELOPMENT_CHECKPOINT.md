@@ -14033,3 +14033,13 @@ NaN
 - Main remains untouched at `0339f608ea3055254128e7008210a1311838a14d`. No merge, rebase, force-push, database or permission changes were performed.
 - Next: verify Actions for the post-fix development commit, then run `npm run test:frontend:contracts`, `npm run types:check`, `npm run build` and inspect `/dashboard` on local WAMP.
 
+
+
+## Dashboard full-screen background — CI follow-up (2026-12-31)
+
+- Latest checkpointed code/test base before CI note: `caca892ab5d1ad4a27ead73afdf6eb959bcb376f`; dashboard mission checkpoint updated in `docs/DASHBOARD-BACKGROUND-ADMIN-CHECKPOINT.md`.
+- Frontend format workflow `52979186705`: success. Security audit workflow `52979186840`: success.
+- MySQL workflow `52979186732`: MySQL 8.4 migrations passed; complete Laravel suite was still running and migration rollback/reapply was pending at last poll.
+- Tests workflow `52979186761`: pending and no jobs returned at last poll.
+- Frontend contracts, TypeScript, Vite build and browser/WAMP rendering remain unverified. Do not claim these passed until fresh results are available.
+- `main` last verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
