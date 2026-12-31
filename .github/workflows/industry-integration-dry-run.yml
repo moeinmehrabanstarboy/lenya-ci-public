@@ -1174,6 +1174,10 @@ jobs:
             tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
 
           php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            --filter=test_auto_service_part_requests_reserve_and_consume_canonical_store_stock_on_transition \
+            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
+
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
             tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
 
       - name: Run Operations, Procurement, Data Exchange and Branch tests
