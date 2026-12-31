@@ -12,6 +12,7 @@ class EnsureAccountIsActive
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+        fwrite(STDERR, 'TRACE EnsureAccountIsActive '.$request->path()."\n");
 
         if ($user?->disabled_at !== null) {
             Auth::guard('web')->logout();
