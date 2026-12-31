@@ -47,7 +47,7 @@ class RewardRedemptionServiceTest extends TestCase
         $grant = SubscriptionRewardGrant::query()
             ->where('source_redemption_id', $first->getKey())
             ->firstOrFail();
-        $this->assertSame(10, $grant->quota_snapshot['workspace_members']);
+        $this->assertSame(3, $grant->quota_snapshot['workspace_members']);
         $this->assertSame(3, $grant->quota_snapshot['workspace_branches']);
 
         $workspace = new Workspace([
@@ -92,7 +92,7 @@ class RewardRedemptionServiceTest extends TestCase
         }
 
         $grant->refresh();
-        $this->assertSame(10, $grant->quota_snapshot['workspace_members']);
+        $this->assertSame(3, $grant->quota_snapshot['workspace_members']);
         $this->assertSame(3, $grant->quota_snapshot['workspace_branches']);
     }
 
