@@ -61,64 +61,14 @@ final class DataExchangeWorkflowTest extends TestCase
             'parties',
             $key,
         );
-    }    public function test_disabled_account_cannot_upload_import_through_service(): void
+    public function test_disabled_account_cannot_upload_import_through_service(): void
     {
-        fwrite(STDERR, "DATA_IMPORT_DIAG_SETUP_BEFORE\n");
         [$owner, , $workspace] = $this->business('Disabled Import owner');
-        fwrite(STDERR, "DATA_IMPORT_DIAG_SETUP_AFTER\n");
         $owner->forceFill(['disabled_at' => now()])->save();
-        fwrite(STDERR, "DATA_IMPORT_DIAG_DISABLED_SAVED\n");
 
         $this->expectException(AuthorizationException::class);
-        fwrite(STDERR, "DATA_IMPORT_DIAG_UPLOAD_BEFORE\n");
 
-        $dependencies = [
-            'App\\Support\\Tenancy\\CurrentTenant',
-            'App\\Support\\Workspaces\\WorkspacePermission',
-            'App\\Services\\DataExchange\\PartyImportAdapter',
-            'App\\Services\\DataExchange\\FinancialCategoryImportAdapter',
-            'App\\Services\\DataExchange\\FinancialAccountImportAdapter',
-            'App\\Support\\Financial\\FinancialAccountAuthorization',
-            'App\\Services\\FixedAssets\\WorkspaceFixedAssetService',
-            'App\\Services\\DataExchange\\FixedAssetImportAdapter',
-            'App\\Services\\DataExchange\\FinancialBalanceItemImportAdapter',
-            'App\\Services\\DataExchange\\FinancialBudgetImportAdapter',
-            'App\\Services\\DataExchange\\FinancialExchangeRateImportAdapter',
-            'App\\Services\\DataExchange\\CostCenterImportAdapter',
-            'App\\Services\\DataExchange\\ProductImportAdapter',
-            'App\\Services\\DataExchange\\LoyaltyMemberImportAdapter',
-            'App\\Services\\DataExchange\\SalesOrderDraftImportAdapter',
-            'App\\Services\\DataExchange\\PurchaseOrderDraftImportAdapter',
-            'App\\Services\\DataExchange\\WarehouseImportAdapter',
-            'App\\Services\\DataExchange\\PriceListImportAdapter',
-            'App\\Services\\DataExchange\\ImportAdapterRegistry',
-            'App\\Services\\DataExchange\\SpreadsheetReader',
-            'App\\Services\\DataExchange\\SpreadsheetWriter',
-            'App\\Services\\Operations\\SharedOperationsService',
-            'App\\Support\\Workspaces\\WorkspaceWideAccess',
-            'App\\Services\\Storage\\TenantStorageQuotaService',
-        ];
-        foreach ($dependencies as $index => $dependency) {
-            fwrite(STDERR, 'DATA_IMPORT_DEP_BEFORE_' . ($index + 1) . ':' . $dependency . "\\n");
-            if ($dependency === 'App\\Services\\FixedAssets\\WorkspaceFixedAssetService') {
-                fwrite(STDERR, 'DATA_IMPORT_FIXED_ASSET_CLASS_EXISTS_BEFORE' . PHP_EOL);
-                $classExists = class_exists($dependency);
-                fwrite(STDERR, 'DATA_IMPORT_FIXED_ASSET_CLASS_EXISTS_AFTER:' . ($classExists ? 'yes' : 'no') . PHP_EOL);
-                $reflection = new \ReflectionClass($dependency);
-                fwrite(STDERR, 'DATA_IMPORT_FIXED_ASSET_REFLECTION_AFTER:' . $reflection->getName() . PHP_EOL);
-                $manual = new \App\Services\FixedAssets\WorkspaceFixedAssetService(
-                    app(\App\Support\Tenancy\CurrentTenant::class),
-                    app(\App\Support\Financial\FinancialAccountAuthorization::class),
-                );
-                fwrite(STDERR, 'DATA_IMPORT_FIXED_ASSET_MANUAL_AFTER' . PHP_EOL);
-            }
-            app($dependency);
-            fwrite(STDERR, 'DATA_IMPORT_DEP_AFTER_' . ($index + 1) . "\\n");
-        }
-        fwrite(STDERR, "DATA_IMPORT_DIAG_RESOLVE_BEFORE\n");
-        $importService = app(DataImportService::class);
-        fwrite(STDERR, "DATA_IMPORT_DIAG_RESOLVE_AFTER\n");
-        $importService->upload(
+        app(DataImportService::class)->upload(
             (int) $workspace->getKey(),
             $owner,
             UploadedFile::fake()->createWithContent(
@@ -128,7 +78,9 @@ final class DataExchangeWorkflowTest extends TestCase
             'parties',
             'disabled-import-owner-upload-0001',
         );
-    }    public function test_disabled_account_cannot_create_export_through_service(): void
+    }
+
+    public function test_disabled_account_cannot_create_export_through_service(): void
     {
         [$owner, , $workspace] = $this->business('Disabled Export owner');
         $owner->forceFill(['disabled_at' => now()])->save();
