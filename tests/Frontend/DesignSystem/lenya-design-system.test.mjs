@@ -83,6 +83,10 @@ const navigationCss = readFileSync(
     fromRoot('../../../resources/css/app-navigation.css'),
     'utf8',
 );
+const localeMessages = readFileSync(
+    fromRoot('../../../resources/js/lib/locale.ts'),
+    'utf8',
+);
 const navigationComponent = readFileSync(
     fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
     'utf8',
@@ -1099,6 +1103,18 @@ void test('navigation, identity triggers and long tables preserve accessible nam
     assert.match(
         navigationComponent,
         /<UserInfo\s+user=\{auth\.user\}\s+showName=\{false\}\s*\/>/,
+    );
+    assert.match(
+        navigationComponent,
+        /aria-label=\{translate\(locale, 'navigation\.accountMenu'\)\}/,
+    );
+    assert.ok(navigationComponent.includes('className="lenya-nav-user-label"'));
+    assert.match(navigationCss, /\.lenya-nav-user--labelled/);
+    assert.match(navigationCss, /:root\.dark \.lenya-page-actions-trigger/);
+    assert.equal(
+        (localeMessages.match(/'navigation\.accountMenu'\s*:/g) ?? []).length,
+        5,
+        'The visible account menu name must be localized in all five locales.',
     );
 
     assert.ok(
