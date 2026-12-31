@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import type { AppVariant } from '@/types';
 import ContextualHelp from '@/components/contextual-help';
+
 type Props = {
     children: ReactNode;
     variant?: AppVariant;
