@@ -13749,11 +13749,11 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
 
         if ($unit !== null && (int) $unit->warehouse_id === $warehouseId) {
             $nextRemaining = $isOutbound
-                ? \\App\\Support\\Operations\\Decimal::subtract((string) $unit->remaining_quantity, $allocationQuantity)
-                : \\App\\Support\\Operations\\Decimal::add((string) $unit->remaining_quantity, $allocationQuantity);
+                ? \App\Support\Operations\Decimal::subtract((string) $unit->remaining_quantity, $allocationQuantity)
+                : \App\Support\Operations\Decimal::add((string) $unit->remaining_quantity, $allocationQuantity);
             $nextReceived = $isOutbound
                 ? (string) $unit->received_quantity
-                : \\App\\Support\\Operations\\Decimal::add((string) $unit->received_quantity, $allocationQuantity);
+                : \App\Support\Operations\Decimal::add((string) $unit->received_quantity, $allocationQuantity);
 
             DB::table('operations_inventory_traceability_units')
                 ->where('tenant_id', $tenantId)
@@ -13766,6 +13766,4 @@ $supplierId = (int) DB::table('operations_parties')->insertGetId([
                 ]);
         }
     }
-
-
 }
