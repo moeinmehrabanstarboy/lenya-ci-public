@@ -65,6 +65,11 @@ return new class extends Migration
             ->join('lenya_club_game_scenarios', 'lenya_club_game_scenarios.id', '=', 'lenya_club_game_attempts.scenario_id')
             ->select([
                 'lenya_club_game_attempts.id as attempt_id',
+                'lenya_club_game_attempts.status as attempt_status',
+                'lenya_club_game_attempts.answer_code as attempt_answer_code',
+                'lenya_club_game_attempts.is_correct as attempt_is_correct',
+                'lenya_club_game_attempts.completed_at as attempt_completed_at',
+                'lenya_club_game_attempts.created_at as attempt_created_at',
                 'lenya_club_game_scenarios.game_key',
                 'lenya_club_game_scenarios.scenario_key',
                 'lenya_club_game_scenarios.title',
@@ -117,14 +122,25 @@ return new class extends Migration
                         'steps' => $configuredSteps ?: $legacyStep,
                     ];
 
+                    $wasSuccessfullyCompleted = $attempt->attempt_status === 'completed'
+                        && (bool) $attempt->attempt_is_correct === true;
+                    $legacyResponses = $wasSuccessfullyCompleted ? [[
+                        'step_index' => 0,
+                        'step_key' => 'step-1',
+                        'answer_code' => (string) $attempt->attempt_answer_code,
+                        'is_correct' => true,
+                        'attempt_number' => 1,
+                        'answered_at' => (string) ($attempt->attempt_completed_at ?: $attempt->attempt_created_at),
+                    ]] : [];
+
                     DB::table('lenya_club_game_attempts')
                         ->where('id', $attempt->attempt_id)
                         ->update([
                             'scenario_version_snapshot' => $snapshot['scenarioVersion'],
                             'ruleset_version_snapshot' => $snapshot['rulesetVersion'],
                             'scenario_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-                            'current_step_index' => 0,
-                            'step_responses' => json_encode([], JSON_THROW_ON_ERROR),
+                            'current_step_index' => $wasSuccessfullyCompleted ? 1 : 0,
+                            'step_responses' => json_encode($legacyResponses, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                         ]);
                 }
             });

@@ -23,6 +23,18 @@ void test('game attempts preserve scenario and ruleset snapshots at start', () =
     assert.ok(migration.includes('ruleset_version_snapshot'));
 });
 
+void test('legacy successful attempts retain their completion record during snapshot migration', () => {
+    const migration = read(
+        'database/migrations/2026_12_30_163000_version_lenya_club_game_attempts.php',
+    );
+
+    assert.ok(migration.includes("'lenya_club_game_attempts.status as attempt_status'"));
+    assert.ok(migration.includes("'lenya_club_game_attempts.answer_code as attempt_answer_code'"));
+    assert.ok(migration.includes("$wasSuccessfullyCompleted"));
+    assert.ok(migration.includes("'current_step_index' => $wasSuccessfullyCompleted ? 1 : 0"));
+    assert.ok(migration.includes("'step_responses' => json_encode($legacyResponses"));
+});
+
 void test('multi-step game attempts retain wrong answers, resume and award only on final success', () => {
     const service = read('app/Services/LenyaClub/LenyaClubGameService.php');
     const page = read('resources/js/pages/club/games/attempt.tsx');
