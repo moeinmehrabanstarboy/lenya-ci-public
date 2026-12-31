@@ -380,7 +380,7 @@ class SharedOperationsServiceTest extends TestCase
 
         $traceProduct = $this->product($owner, $workspace, 'BRANCH-TRACE-SKU', 'lot');
 
-        foreach ([
+        $traceFixtures = [
             [
                 'warehouse_id' => $warehouseA,
                 'idempotency_key' => 'branch-scope-trace-a',
@@ -393,7 +393,13 @@ class SharedOperationsServiceTest extends TestCase
                 'lot_code' => 'LOT-HIDDEN-C',
                 'quantity' => '7.0000',
             ],
-        ] as $traceFixture) {
+        ];
+        $traceMovements = [];
+
+        // Post every opening movement before attaching the first immutable lot
+        // identity: later adjustments for a product with traceability history
+        // must themselves carry traceability data.
+        foreach ($traceFixtures as $traceFixture) {
             app(SharedOperationsService::class)->adjustInventory($workspace->getKey(), $owner, [
                 'product_id' => $traceProduct,
                 'warehouse_id' => $traceFixture['warehouse_id'],
@@ -410,6 +416,13 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('idempotency_key', $traceFixture['idempotency_key'])
                 ->firstOrFail();
 
+            $traceMovements[] = [
+                ...$traceFixture,
+                'movement_id' => (int) $movement->id,
+            ];
+        }
+
+        foreach ($traceMovements as $traceFixture) {
             // Development stores traceability as immutable unit identities linked
             // to the exact posted movement, rather than legacy lot_number inputs.
             $traceabilityUnitId = (int) DB::table('operations_inventory_traceability_units')->insertGetId([
@@ -434,7 +447,7 @@ class SharedOperationsServiceTest extends TestCase
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'product_id' => $traceProduct,
-                'movement_id' => $movement->id,
+                'movement_id' => $traceFixture['movement_id'],
                 'traceability_unit_id' => $traceabilityUnitId,
                 'quantity' => $traceFixture['quantity'],
                 'created_by' => $owner->getKey(),
