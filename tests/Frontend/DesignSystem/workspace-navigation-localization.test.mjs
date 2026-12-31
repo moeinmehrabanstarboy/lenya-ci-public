@@ -18,6 +18,7 @@ const workspaceNav = readFileSync(
 );
 const appNavigationCss = read('resources/css/app-navigation.css');
 const workspaceSidebarCss = read('resources/css/app-workspace-sidebar.css');
+const workspaceSidebarGlassCss = read('resources/css/app-workspace-sidebar-glass.css');
 const locale = readFileSync(
     fromRoot('../../../resources/js/lib/locale.ts'),
     'utf8',
@@ -28,7 +29,7 @@ void test('all workspace shortcut and group titles exist in all supported locale
         topNav,
         /function shortcut\([\s\S]*?locale: unknown,[\s\S]*?titleKey: string/,
     );
-    assert.equal((topNav.match(/shortcut\(\s*locale,/g) ?? []).length, 105);
+    assert.equal((topNav.match(/shortcut\(\s*locale,/g) ?? []).length, 106);
     assert.match(
         topNav,
         /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/,
@@ -299,8 +300,30 @@ void test('pinned, recent and frequently used shortcuts stay permission-aware an
         workspaceNav,
         /\.filter\(\(item\) => !isActive\(item\.href\)\)/,
     );
-    assert.match(workspaceNav, /handleShortcutNavigation/);
-    assert.doesNotMatch(workspaceNav, /recordNavigationShortcutUse/);
+    const regularNavigationStart = workspaceNav.indexOf(
+        'function handleShortcutNavigation',
+    );
+    const pinnedNavigationStart = workspaceNav.indexOf(
+        'function handlePinnedShortcutClick',
+        regularNavigationStart,
+    );
+    const toggleGroupStart = workspaceNav.indexOf(
+        'function toggleGroup',
+        pinnedNavigationStart,
+    );
+    assert.ok(
+        regularNavigationStart >= 0 &&
+            pinnedNavigationStart > regularNavigationStart &&
+            toggleGroupStart > pinnedNavigationStart,
+    );
+    assert.doesNotMatch(
+        workspaceNav.slice(regularNavigationStart, pinnedNavigationStart),
+        /recordNavigationShortcutUse/,
+    );
+    assert.match(
+        workspaceNav.slice(pinnedNavigationStart, toggleGroupStart),
+        /recordNavigationShortcutUse\(item\.href\)/,
+    );
 
     assert.match(service, /NAVIGATION_MAX_PINNED = 12/);
     assert.match(service, /NAVIGATION_MAX_RECENT = 8/);
@@ -552,4 +575,57 @@ void test('top navigation and page-context surfaces use independent SVG distorti
         /\.lenya-app-nav-context > div::after[\s\S]*?backdrop-filter:\s*blur\(10px\)[\s\S]*?filter:\s*url\(#lenya-context-distortion\)/,
     );
     assert.match(appNavigationCss, /prefers-reduced-transparency:\s*reduce/);
+});
+
+
+void test('workspace navigation uses a transparent Liquid Glass surface while preserving its existing capabilities', () => {
+    assert.match(workspaceNav, /buildShortcutGroups\(activeWorkspace, canCreateWorkspace, locale\)/);
+    assert.match(workspaceNav, /navigationPreferences\.pinned/);
+    assert.match(workspaceNav, /navigationPreferences\.recent/);
+    assert.match(workspaceNav, /availableWorkspaces\.map/);
+    assert.match(workspaceNav, /PLATFORM_ADMIN_LINKS\.map/);
+    assert.match(workspaceNav, /WorkspaceBranchSetupDialog/);
+    assert.match(workspaceNav, /onOpenCommandCenter/);
+    assert.match(workspaceSidebarGlassCss, /backdrop-filter:\s*blur\(6px\)/);
+    assert.match(workspaceSidebarGlassCss, /\.lenya-workspace-nav-item\.is-active/);
+    assert.match(workspaceSidebarGlassCss, /scrollbar-width:\s*none/);
+    assert.match(workspaceSidebarGlassCss, /prefers-reduced-transparency:\s*reduce/);
+    assert.match(workspaceSidebarGlassCss, /prefers-contrast:\s*more/);
+    assert.match(workspaceSidebarGlassCss, /prefers-reduced-motion:\s*reduce/);
+    assert.doesNotMatch(workspaceSidebarGlassCss, /position:\s*sticky/);
+    assert.match(
+        workspaceSidebarCss,
+        /@media \(min-width: 1280px\)[\s\S]*?\.lenya-workspace-sidebar\s*\{[\s\S]*?position:\s*fixed/,
+    );
+});
+
+void test('workspace sidebar distortion filter uses the approved SVG noise profile', () => {
+    assert.match(workspaceNav, /id="lenya-glass-distortion"/);
+    assert.match(workspaceNav, /baseFrequency="0\.025 0\.025"/);
+    assert.match(workspaceNav, /numOctaves="2"/);
+    assert.match(workspaceNav, /seed="92"/);
+    assert.match(workspaceNav, /stdDeviation="2"/);
+    assert.match(workspaceNav, /scale="65"/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-sidebar::before\s*\{[\s\S]*?inset 0 0 12px -2px rgba\(255, 255, 255, 0\.7\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?backdrop-filter:\s*blur\(6px\)[\s\S]*?filter:\s*url\(#lenya-glass-distortion\)/,
+    );
+});
+
+void test('floating navigation surfaces keep spacing, rounded edges and clean separators', () => {
+    assert.match(
+        appNavigationCss,
+        /\.lenya-app-nav > \.lenya-app-nav-main\s*\{[\s\S]*?width:\s*calc\(100% - clamp\([\s\S]*?margin:\s*0\.7rem auto 0[\s\S]*?border-radius:\s*26px/,
+    );
+    assert.match(
+        appNavigationCss,
+        /\.lenya-app-nav-context > div\s*\{[\s\S]*?margin:\s*0\.3rem auto 0\.55rem[\s\S]*?border-block-color:\s*transparent !important[\s\S]*?border-radius:\s*24px/,
+    );
+    assert.match(topNav, /'lenya-app-nav-context' \+/);
+    assert.doesNotMatch(topNav, /lenya-app-nav-context border-t border-border\/50/);
+    assert.match(appNavigationCss, /prefers-reduced-motion:\s*reduce/);
 });

@@ -2121,7 +2121,7 @@ export function AppTopNavigation({
 
             <div
                 className={
-                    'lenya-app-nav-context border-t border-border/50' +
+                    'lenya-app-nav-context' +
                     (pageContextHeader
                         ? ' lenya-app-nav-context--has-page-header'
                         : '')

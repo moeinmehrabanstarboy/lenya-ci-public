@@ -14336,3 +14336,20 @@ NaN
 - MySQL run 53027407634 for the same code head: in progress at the MySQL 8.4 migration step.
 - Frontend formatter run 53027407641: Oxfmt formatted 22 frontend paths and its follow-up format check reported all matched files correct. The workflow then declined to push its one-file formatting commit because development advanced from `973488db7` to `3b961d9` while it was running; no formatter write was pushed.
 - No local WAMP/browser tests were run in this environment. The next owner-side check should use the exact desktop viewport and verify the bottom scroll edge, wheel/touch scrolling, collapse animation, RTL/LTR, white inactive labels, and the two SVG distortion surfaces.
+
+
+## Sidebar Liquid Glass integration and floating navigation refinement — 2026-12-31
+
+- Explicit user authorization received to integrate `feature/lenya-transparent-liquid-glass-sidebar` into `development`.
+- Source branch HEAD: `07625e4325a920d4f79e67e7ca50642c08440fbe`; destination before integration: `70461ee90b84674760312f39c13c66a0344515d7`; merge base: `56f1aad9d1b5781db64852e2523f1854fb11e5bb`.
+- Reconciled the feature's dedicated distortion-based Liquid Glass skin into the latest workspace navigation without importing its obsolete desktop `position: sticky` / inset margins / calculated height. The newer development viewport-pinned `position: fixed`, full-height rail, internal-only navigation scrolling and 240ms width synchronization remain authoritative.
+- Mounted the sidebar's unique SVG displacement filter (noise `0.025 0.025`, two octaves, seed 92, blur 2, scale 65) and loaded the new `app-workspace-sidebar-glass.css` layer. Existing navigation permissions, links, workspace switching, pinned/recent destinations, active state, responsive behavior and touch targets remain owned by the existing component.
+- Added a transparent rail surface with inset specular edge, subtle translucent control surfaces, active-state contrast, reduced-transparency/contrast/motion handling and a no-backdrop-filter fallback.
+- Updated the workspace navigation regression contract: corrected the current shortcut count to 106 and scoped shortcut-use recording checks to the regular/pinned handlers so valid pinned usage is preserved. Added coverage for glass/filter contracts and protection of the fixed desktop geometry.
+- Refined the top navigation into an inset floating Liquid Glass surface: horizontal breathing room and a 0.7rem top offset, 26px radius, restrained shadow/specular edge and a subtle 220ms lift. The page-context surface beneath it now has its own horizontal inset, vertical spacing, 24px radius and restrained 220ms motion.
+- Removed the outer navbar's bottom separator and the context wrapper's top border utility; removed the context surface's top/bottom border strokes while retaining quiet side definition. Existing independent navbar distortion filters (top bar scale 150 / blur 15px; context scale 95 / blur 10px) remain unchanged.
+- Mobile uses narrower 1rem side gutters and smaller radii; reduced-motion disables the lift/transitions. No routes, application permissions, backend behavior, persistence, migrations or database state are changed.
+- The old feature-only workflow formatter/commit automation is intentionally not copied into development; it was branch-specific scaffolding with write access to its source ref, while development keeps its current canonical test workflow.
+- Files changed: `resources/css/app-workspace-sidebar-glass.css`, `resources/js/components/app-workspace-navigation.tsx`, `resources/css/app-navigation.css`, `resources/js/components/app-top-navigation.tsx`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, and this checkpoint.
+- Validation at commit preparation: source-level assertions verified the latest development references, unique filter definitions, 106 shortcut entries, fixed sidebar preservation, absence of sticky sidebar geometry, and context border utility removal. Remote exact-head CI and local WAMP/browser validation remain outstanding; do not claim them as passes.
+- main remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.

@@ -1,0 +1,433 @@
+/*
+ * Lenya workspace sidebar — distortion-based Liquid Glass.
+ * The visual treatment follows the supplied SVG filter + pseudo-layer sample.
+ * Navigation structure and behavior remain owned by app-workspace-navigation.tsx.
+ */
+
+.lenya-glass-filter-defs {
+    position: absolute;
+    z-index: -2;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.lenya-workspace-sidebar {
+    overflow: hidden;
+    border: 0;
+    border-radius: 28px;
+    background: transparent;
+    box-shadow: 0 0 21px -8px rgba(255, 255, 255, 0.3);
+    isolation: isolate;
+    color: var(--lenya-color-content);
+}
+
+.lenya-workspace-sidebar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 28px;
+    box-shadow: inset 0 0 12px -2px rgba(255, 255, 255, 0.7);
+    background-color: rgba(255, 255, 255, 0);
+    pointer-events: none;
+}
+
+.lenya-workspace-sidebar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 28px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    filter: url(#lenya-glass-distortion);
+    -webkit-filter: url(#lenya-glass-distortion);
+    isolation: isolate;
+    pointer-events: none;
+}
+
+.lenya-workspace-sidebar > *:not(.lenya-glass-filter-defs) {
+    position: relative;
+    z-index: 10;
+}
+
+.lenya-workspace-sidebar-brand {
+    min-height: 4.25rem;
+    padding: 0.65rem 0.75rem 0.35rem;
+}
+
+.lenya-workspace-sidebar-toggle {
+    min-height: 2.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.lenya-workspace-sidebar-toggle:hover {
+    border-color: rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.lenya-workspace-context {
+    min-height: 4.35rem;
+    margin: 0.15rem 0.7rem 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.lenya-workspace-context-mark {
+    border: 2px solid #3b82f6;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+}
+
+.lenya-workspace-context-state {
+    border: 1px solid color-mix(in srgb, var(--lenya-color-success) 35%, transparent);
+    background: color-mix(in srgb, var(--lenya-color-success) 12%, transparent);
+}
+
+.lenya-workspace-nav-overview {
+    padding-inline: 0.75rem;
+}
+
+.lenya-workspace-command-trigger {
+    min-height: 2.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease;
+}
+
+.lenya-workspace-command-trigger:hover {
+    border-color: rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.lenya-workspace-command-trigger kbd {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.4rem;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.lenya-workspace-sidebar-nav {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 0.35rem 0.65rem 0.85rem;
+}
+
+.lenya-workspace-sidebar-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.lenya-workspace-announcement-link {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.lenya-workspace-pinned-section {
+    padding-block: 0.15rem 0.5rem;
+}
+
+.lenya-workspace-pinned-heading {
+    min-height: 1.7rem;
+    padding-inline: 0.55rem;
+}
+
+.lenya-workspace-pinned-heading strong {
+    letter-spacing: 0.015em;
+}
+
+.lenya-workspace-nav-group {
+    border: 1px solid transparent;
+    border-radius: 0.9rem;
+    background: transparent;
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease;
+}
+
+.lenya-workspace-nav-group.is-current {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.lenya-workspace-nav-group-trigger {
+    min-height: 2.95rem;
+    border-radius: 0.75rem;
+}
+
+.lenya-workspace-nav-group-trigger:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.lenya-workspace-nav-group-icon {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.65rem;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+}
+
+.lenya-workspace-nav-group.is-current .lenya-workspace-nav-group-icon,
+.lenya-workspace-nav-group-trigger[data-active='true']
+    .lenya-workspace-nav-group-icon {
+    border-color: rgba(59, 130, 246, 0.55);
+    background: rgba(59, 130, 246, 0.12);
+    color: #3b82f6;
+}
+
+.lenya-workspace-nav-group-count {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.lenya-workspace-nav-items {
+    padding-block-end: 0.55rem;
+}
+
+.lenya-workspace-nav-item {
+    min-height: 2.8rem;
+    border: 1px solid transparent;
+    border-radius: 0.7rem;
+    background: transparent;
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        color 180ms ease,
+        box-shadow 180ms ease,
+        transform 180ms ease;
+}
+
+.lenya-workspace-nav-item:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--lenya-color-content);
+}
+
+.lenya-workspace-nav-item.is-active,
+.lenya-workspace-nav-item[aria-current='page'] {
+    border-color: rgba(255, 255, 255, 0.36);
+    border-inline-start: 2px solid #3b82f6;
+    background: rgba(255, 255, 255, 0.2);
+    color: var(--lenya-color-content);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    font-weight: 800;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.lenya-workspace-nav-item.is-active::before,
+.lenya-workspace-nav-item[aria-current='page']::before {
+    content: '';
+    inset-inline-start: 0.32rem;
+    width: 0.16rem;
+    border-radius: 999px;
+    background: #3b82f6;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.35);
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed
+    .lenya-workspace-nav-item.is-active::before,
+.lenya-workspace-shell.is-sidebar-collapsed
+    .lenya-workspace-nav-item[aria-current='page']::before {
+    content: none;
+}
+
+.lenya-workspace-nav-item-current,
+.lenya-workspace-admin-current {
+    border: 1px solid rgba(59, 130, 246, 0.26);
+    background: rgba(59, 130, 246, 0.1);
+    box-shadow: none;
+}
+
+.lenya-workspace-admin-nav {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.lenya-workspace-admin-nav-item {
+    min-height: 2.8rem;
+    border-radius: 0.7rem;
+    background: transparent;
+}
+
+.lenya-workspace-admin-nav-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.lenya-workspace-admin-nav-item.is-active {
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.lenya-workspace-access-section {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.lenya-workspace-access-item {
+    min-height: 3.2rem;
+    border-radius: 0.7rem;
+}
+
+.lenya-workspace-access-item:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.lenya-workspace-access-item[data-active='true'] {
+    border-color: rgba(59, 130, 246, 0.38);
+    background: rgba(59, 130, 246, 0.12);
+}
+
+.lenya-workspace-access-icon {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.65rem;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.lenya-workspace-sidebar-footer {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.lenya-workspace-footer-icon {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.lenya-workspace-footer-caption {
+    border-top-color: rgba(255, 255, 255, 0.2);
+}
+
+.lenya-workspace-sidebar :where(a, button):focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-context,
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-sidebar-footer {
+    margin-inline: 0.38rem;
+    padding-inline: 0.3rem;
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-sidebar-nav {
+    padding-inline: 0.38rem;
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-group {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+.dark .lenya-workspace-context,
+[data-theme='dark'] .lenya-workspace-context,
+.dark .lenya-workspace-command-trigger,
+[data-theme='dark'] .lenya-workspace-command-trigger,
+.dark .lenya-workspace-announcement-link,
+[data-theme='dark'] .lenya-workspace-announcement-link,
+.dark .lenya-workspace-admin-nav,
+[data-theme='dark'] .lenya-workspace-admin-nav,
+.dark .lenya-workspace-access-section,
+[data-theme='dark'] .lenya-workspace-access-section,
+.dark .lenya-workspace-sidebar-footer,
+[data-theme='dark'] .lenya-workspace-sidebar-footer {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .lenya-workspace-sidebar::after {
+        filter: none;
+        -webkit-filter: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .lenya-workspace-sidebar {
+        background: rgba(255, 255, 255, 0.1);
+    }
+}
+
+@media (prefers-contrast: more) {
+    .lenya-workspace-sidebar,
+    .lenya-workspace-context,
+    .lenya-workspace-command-trigger,
+    .lenya-workspace-nav-group.is-current,
+    .lenya-workspace-nav-item.is-active,
+    .lenya-workspace-nav-item[aria-current='page'],
+    .lenya-workspace-admin-nav,
+    .lenya-workspace-access-section,
+    .lenya-workspace-sidebar-footer {
+        border-color: rgba(255, 255, 255, 0.5);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-workspace-sidebar,
+    .lenya-workspace-sidebar *,
+    .lenya-workspace-sidebar *::before,
+    .lenya-workspace-sidebar *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
+
+@supports not (backdrop-filter: blur(1px)) {
+    .lenya-workspace-sidebar::after {
+        filter: none;
+        -webkit-filter: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .lenya-workspace-sidebar,
+    .lenya-workspace-context,
+    .lenya-workspace-command-trigger,
+    .lenya-workspace-announcement-link,
+    .lenya-workspace-admin-nav,
+    .lenya-workspace-access-section,
+    .lenya-workspace-sidebar-footer {
+        background: rgba(255, 255, 255, 0.12);
+    }
+}
