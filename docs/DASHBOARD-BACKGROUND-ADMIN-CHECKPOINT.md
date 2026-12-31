@@ -74,3 +74,14 @@ A platform-admin-only dashboard background manager for the Paper Mesh Gradient. 
 - The dashboard background is again limited to the dashboard content area while the full-shell version is redesigned; do not claim viewport-wide coverage at this checkpoint.
 - Follow-up validation required: exact-commit TypeScript, frontend contracts, Vite production build and WAMP browser inspection. The previous full-shell CI was still pending and is not acceptance evidence.
 - All changes remain on `development`; `main` is untouched.
+
+
+## Styling recovery — exact baseline restored (2026-12-31)
+
+- Restored `resources/js/components/app-shell.tsx` to its pre-integration content (blob `b787e53291a1f902f0e91f15c43c920f85e70f5b`).
+- Restored the authenticated app chrome stylesheet `resources/css/liquid-glass-shell.css` to its previous blob `c86e7f8b58898e89138f0f45a9c096697c323ef6`, and dashboard stylesheet `resources/css/liquid-glass-dashboard.css` to `312793e420f6800a3b106ff6bc1817be138322bd`.
+- Restored `resources/js/components/app-content.tsx` to blob `7c23dd0bac0667ce4caa8f94660aef6cc1e14511`; dashboard-specific outer padding, max-width, and rounded-frame overrides were removed.
+- Restored page-scoped shader rendering in `resources/js/pages/dashboard.tsx`. The full-viewport AppShell integration is deferred.
+- Focused mesh contract was updated and manually formatted. Oxfmt workflow `52980747481` succeeded for the source-test revision; security audit `52980747485` succeeded. Full tests, TypeScript, Vite build and browser visual acceptance remain pending.
+- Recovery commit sequence: `ff0fe9a412d9f94998b2d76fd7d788c6ce05452d`, `6872f6896ea592412a6e653a191336a854926ece`, `629608b34473e4bf744eb081b359db82025a4b4d`, `1df63ae27f1299703a38da28ca014ac0d494d090`, `3a9685100ffdef6a0f935e4496c3303ad308047e`, `759c8f7fd938e1384da867a2afa25fe6f23403e8`, `dd18be8a7193ed732d577210e9069d293e65f32f`, `628c8ef1e2f37320b3a73e7831eb483815ffea13`, `9b0fc27f36bc8c453f0d65aa3ef038b5406fbc0c`, `7eafeec5e8d8a740ba94bfde66ed7308af16e854`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase, or release.
