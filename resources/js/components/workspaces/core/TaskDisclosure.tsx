@@ -1,4 +1,4 @@
-import { ArrowRight, ClipboardList } from 'lucide-react';
+import { ArrowRight, ClipboardList, X } from 'lucide-react';
 import { usePage } from '@inertiajs/react';
 import {
     useEffect,
@@ -9,6 +9,7 @@ import {
 
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
     DialogHeader,
@@ -16,7 +17,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { localeDirection, normalizeLocale } from '@/lib/locale';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 import '../../../../css/task-workspace-panel.css';
 
@@ -51,6 +52,7 @@ export default function TaskDisclosure({
     // Only validation recovery is allowed to open the focused workspace automatically.
     const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const direction = localeDirection(locale);
+    const closeLabel = translate(locale, 'common.close');
     const [open, setOpen] = useState(forceOpen);
     const supportingText =
         description ?? 'برای مدیریت این بخش، وارد فضای کاری اختصاصی شوید.';
@@ -123,9 +125,12 @@ export default function TaskDisclosure({
                 dir={direction}
                 forceMount
                 showOverlay={false}
-                className="lenya-task-workspace-panel data-[state=closed]:hidden flex min-h-0 flex-col gap-0 overflow-hidden rounded-[1.5rem] border-border/70 bg-card/95 p-0 shadow-2xl ring-1 ring-border/60 backdrop-blur-2xl duration-200 motion-reduce:animate-none motion-reduce:transition-none"
+                customPosition
+                hideCloseButton
+                className="lenya-task-workspace-panel__viewport data-[state=closed]:hidden motion-reduce:animate-none motion-reduce:transition-none"
             >
-                <div className="shrink-0 border-b border-border/60 bg-gradient-to-br from-background/95 via-card/90 to-primary/[0.04] px-4 py-4 pe-14 sm:px-6 sm:py-5">
+                <div className="lenya-task-workspace-panel relative flex min-h-0 min-w-0 flex-col overflow-hidden">
+                <div className="relative shrink-0 border-b border-border/60 bg-gradient-to-br from-background/95 via-card/95 to-primary/[0.07] px-4 py-4 pe-16 sm:px-6 sm:py-5">
                     <div className="flex min-w-0 items-start gap-4">
                         <span
                             aria-hidden="true"
@@ -150,6 +155,13 @@ export default function TaskDisclosure({
                         </DialogHeader>
                     </div>
                 </div>
+                <DialogClose
+                    aria-label={closeLabel}
+                    title={closeLabel}
+                    className="lenya-task-workspace-panel__close absolute end-4 top-4 z-10 inline-flex size-10 items-center justify-center rounded-xl border border-border/70 bg-background/75 text-muted-foreground shadow-sm backdrop-blur-md transition-[background-color,border-color,color,transform] duration-200 hover:border-border hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
+                >
+                    <X aria-hidden="true" className="size-4" />
+                </DialogClose>
                 <div
                     className={cn(
                         'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 lg:p-6',
@@ -157,6 +169,7 @@ export default function TaskDisclosure({
                     )}
                 >
                     {children}
+                </div>
                 </div>
             </DialogContent>
         </Dialog>
