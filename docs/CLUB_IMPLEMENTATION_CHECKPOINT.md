@@ -413,3 +413,44 @@ Files changed include:
 3. Finish responsive, RTL/LTR, accessibility, keyboard and reduced-motion acceptance, then record owner-side WAMP/browser results separately.
 4. Run all project-defined focused tests, frontend contracts, type check and production build before handoff.
 5. Keep this branch isolated; no integration is authorized.
+
+## 16. Update — 2026-12-31 — Disabled-account protection for point debits
+
+### Delivered
+- Implementation commit: `78de7a913ed6af77a200d0daca4956a4068378d0` (`fix(missions): block point debits for disabled users`).
+- `PointsLedgerService::debit` now locks and checks the authoritative user row, rejecting disabled accounts before checking idempotent replay or writing any allocation/debit entries.
+- `PlatformMissionsAdminController::adjustPoints` now independently rejects disabled target accounts before any existing-operation replay. Thus both manual credit and manual debit to disabled accounts are blocked and no audit event is written for rejected adjustments.
+- Added regression tests for direct service debit rejection and the negative admin adjustment endpoint, asserting no ledger transaction or audit event is created.
+- This complements the previous commit's central disabled-account credit check; both incoming and outgoing Platform Mission Points operations are now guarded. Club XP remains a distinct ledger and Workspace Loyalty remains separate.
+- No migration or new file was introduced.
+
+### Exact file changes
+- `app/Services/PlatformMissions/PointsLedgerService.php`
+- `app/Http/Controllers/Growth/PlatformMissionsAdminController.php`
+- `tests/Feature/PlatformMissions/PointsLedgerServiceTest.php`
+- `tests/Feature/PlatformMissions/PlatformMissionsAdminAdjustPointsTest.php`
+
+### Git state
+- Feature branch: `feature/lenya-club-complete-experience`.
+- Latest code/test commit: `78de7a913ed6af77a200d0daca4956a4068378d0`.
+- Checkpoint parent before this update: `78de7a913ed6af77a200d0daca4956a4068378d0`.
+- Feature vs read-only `origin/development`: `48` ahead / `34` behind.
+- Read-only `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416`.
+- Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge/rebase/cherry-pick, PR or release. Both protected branches remain unchanged.
+
+### Validation
+- Exact-head Actions for `78de7a913ed6af77a200d0daca4956a4068378d0`:
+  - Security audit `52936275835`: queued.
+  - Tests `52936275909`: pending.
+  - MySQL operations `52936275813`: pending.
+- No local PHP/Node/TypeScript/build commands were run in this connector-only session. No results are marked passed.
+- The previous exact-head security run on `9d525483...` succeeded, but it does not validate this commit.
+- Manual Windows/WAMP browser acceptance remains outstanding; see `docs/checkpoints/LENYA_CLUB_LOCAL_ACCEPTANCE.md`.
+
+### Next actions
+1. Poll and inspect exact-head security, tests and MySQL runs for `78de7a9...`; fix only confirmed failures.
+2. Finish review of mission/XP concurrency, campaign backfill and grant expiry edge cases.
+3. Review RTL/LTR, keyboard/focus, screen-reader, reduced-motion and mobile acceptance; browser/WAMP acceptance must be run by an environment that can execute the app.
+4. Run exact project commands for focused PHP tests, frontend contracts, type check and build in CI or local checkout before delivery.
+5. Keep all remaining work on this feature branch; do not merge or open a PR without separate explicit permission.

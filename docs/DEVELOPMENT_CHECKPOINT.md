@@ -13710,3 +13710,14 @@ NaN
 - Latest feature test commit is 46 ahead / 34 behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was changed.
 - No exact-head GitHub Actions were returned for `9d525483...` at checkpoint capture. Earlier workflows on `654cf52...` were pending/in progress and do not validate the latest guard. No local PHP/Node/TypeScript/build checks were run.
 - Next: ensure CI starts for exact latest test commit, inspect outcomes, then complete remaining race, audit and accessibility acceptance. No PR/merge/rebase/release.
+
+## Lenya Club — disabled-account point debit hardening (2026-12-31)
+
+- Dedicated feature branch: `feature/lenya-club-complete-experience`.
+- Latest implementation/test commit: `78de7a913ed6af77a200d0daca4956a4068378d0`.
+- `PointsLedgerService::debit` now rejects disabled users after locking the database user row and before idempotency replay or creating allocations.
+- Admin manual points adjustment independently rejects disabled targets before replay; direct service and admin negative-adjustment regression tests assert there is no new points ledger or audit event.
+- Previous hardening commits also deny Platform Mission Points credit to disabled users (central service + positive admin adjustment), and cover XP, rewards and achievements for disabled users.
+- Exact-head Actions on `78de7a9...`: security audit `52936275835` queued; tests `52936275909` pending; MySQL operations `52936275813` pending. No local PHP, Node, TypeScript or production build has been executed.
+- The feature branch remains isolated and is `48` ahead / `34` behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`. Read-only `main` is `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
+- Next: verify exact-head Actions, complete remaining reward/mission concurrency review and accessibility acceptance; retain local Windows/WAMP smoke testing as outstanding until executed. No PR, merge, rebase, cherry-pick or release.
