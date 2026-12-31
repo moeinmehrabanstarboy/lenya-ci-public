@@ -112,8 +112,9 @@ export default function TaskDisclosure({
             </div>
 
             <DialogContent
-                overlayClassName="bg-background/55 backdrop-blur-lg"
-                className="flex h-[min(88dvh,56rem)] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-none flex-col gap-0 overflow-hidden rounded-[1.75rem] border-border/70 bg-card/90 p-0 shadow-2xl ring-1 ring-white/10 backdrop-blur-2xl duration-200 sm:w-[min(72rem,calc(100vw-3rem))] sm:max-w-none max-sm:inset-0 max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none"
+                forceMount
+                overlayClassName="bg-background/55 backdrop-blur-lg data-[state=closed]:hidden motion-reduce:animate-none motion-reduce:transition-none"
+                className="data-[state=closed]:hidden flex h-[min(88dvh,56rem)] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-none flex-col gap-0 overflow-hidden rounded-[1.75rem] border-border/70 bg-card/90 p-0 shadow-2xl ring-1 ring-white/10 backdrop-blur-2xl duration-200 motion-reduce:animate-none motion-reduce:transition-none sm:w-[min(72rem,calc(100vw-3rem))] sm:max-w-none max-sm:inset-0 max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none"
             >
                 <div className="shrink-0 border-b border-border/60 bg-gradient-to-br from-background/95 via-card/90 to-primary/[0.04] px-5 py-5 pe-16 sm:px-7 sm:py-6">
                     <div className="flex min-w-0 items-start gap-4">

@@ -35,14 +35,21 @@ void test('shared task disclosure is an accessible card launcher with controlled
     assert.doesNotMatch(disclosure, /Collapsible(?:Content|Trigger)?/);
 });
 
-void test('focused task workspace uses a frosted overlay, bounded scroll area and mobile full-screen layout', () => {
+void test('focused workspace stays mounted across close and open while remaining hidden from layout when closed', () => {
+    assert.match(disclosure, /<DialogContent\s+forceMount/);
+    assert.match(disclosure, /data-\[state=closed\]:hidden/);
+    assert.match(dialog, /forceMount=\{forceMount\}/);
     assert.match(dialog, /overlayClassName\?: string/);
-    assert.match(dialog, /<DialogOverlay className=\{overlayClassName\} \/>/);
-    assert.match(disclosure, /overlayClassName="bg-background\/55 backdrop-blur-lg"/);
+    assert.match(dialog, /<DialogOverlay forceMount=\{forceMount\} className=\{overlayClassName\} \/>/);
+});
+
+void test('focused task workspace uses a frosted overlay, bounded scroll area and mobile full-screen layout', () => {
+    assert.match(disclosure, /overlayClassName="bg-background\/55 backdrop-blur-lg/);
     assert.match(disclosure, /max-h-\[calc\(100dvh-2rem\)\]/);
     assert.match(disclosure, /overflow-y-auto overscroll-contain/);
     assert.match(disclosure, /max-sm:h-\[100dvh\]/);
     assert.match(disclosure, /sm:w-\[min\(72rem,calc\(100vw-3rem\)\)\]/);
+    assert.match(disclosure, /motion-reduce:animate-none/);
     assert.match(disclosure, /motion-reduce:transition-none/);
 });
 
