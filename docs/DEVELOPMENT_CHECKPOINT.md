@@ -14472,3 +14472,10 @@ NaN
 - Previous branch HEAD: `f5b84fa93b2c2f1bc324d866cfccbd475833c1f7`. This change remains on `feature/lenya-adaptive-workspace-ux`; `development` and `main` were not modified.
 - Previous exact-head CI: security audit succeeded. Full tests failed at a time-sensitive payroll contract validation (“effective date must be after organization today”), while MySQL remained in progress at its last check. These results are not validation of the current commit.
 - Next: run exact-head security/tests/MySQL and verify the non-modal panel with mouse wheel, trackpad/touch scroll, sidebar group toggle/navigation, RTL/LTR, collapsed rail and mobile dock. Local browser is not available in this session; do not claim visual pass.
+
+
+### Panel positioning cascade hardening — 2026-12-31
+
+- Replaced the stylesheet import with the project-standard relative import from the component directory.
+- Made the panel's logical insets explicitly important so they override the shared Dialog's inherited physical `top/left/translate` utility classes regardless of CSS emission order; desktop, collapsed-sidebar, and mobile dock-safe insets now all have deterministic precedence.
+- No changes to the non-modal interaction contract.

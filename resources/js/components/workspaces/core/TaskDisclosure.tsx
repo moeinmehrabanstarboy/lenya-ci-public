@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 
-import '@/../css/task-workspace-panel.css';
+import '../../../../css/task-workspace-panel.css';
 
 type TaskDisclosureProps = {
     title: ReactNode;

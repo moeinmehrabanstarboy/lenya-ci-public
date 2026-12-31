@@ -1,9 +1,10 @@
 /* Non-modal task workspace: keep the persistent shell interactive and the document scrollable. */
 .lenya-task-workspace-panel {
     position: fixed !important;
-    inset-block: 6.5rem 1rem;
-    inset-inline-start: 19rem;
-    inset-inline-end: 1rem;
+    inset-block-start: 6.5rem !important;
+    inset-block-end: 1rem !important;
+    inset-inline-start: 19rem !important;
+    inset-inline-end: 1rem !important;
     z-index: 40 !important;
     width: auto !important;
     max-width: none !important;
@@ -17,16 +18,16 @@
 
 body:has(.lenya-workspace-shell.is-sidebar-collapsed)
     .lenya-task-workspace-panel {
-    inset-inline-start: 6rem;
+    inset-inline-start: 6rem !important;
 }
 
 @media (max-width: 1279px) {
     .lenya-task-workspace-panel {
-        inset-block-start: 5.75rem;
+        inset-block-start: 5.75rem !important;
         inset-block-end: calc(
             5.5rem + env(safe-area-inset-bottom) + 0.75rem
-        );
-        inset-inline: 0.75rem;
+        ) !important;
+        inset-inline: 0.75rem !important;
         border-radius: 1.5rem;
     }
 }
@@ -34,7 +35,7 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
 @media (max-height: 640px) and (min-width: 1280px) {
     .lenya-task-workspace-panel {
         inset-block-start: 5.75rem;
-        inset-block-end: 0.75rem;
+        inset-block-end: 0.75rem !important;
     }
 }
 
