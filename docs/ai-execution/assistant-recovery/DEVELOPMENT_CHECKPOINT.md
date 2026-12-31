@@ -3,7 +3,7 @@
 **Updated:** 2026-12-31  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `feature/lenya-assistant-recovery-experience`  
-**Current HEAD before checkpoint update:** `69b0b422e0da9ac09f1bd46f53455a4b40446c58`  
+**Current implementation HEAD before checkpoint update:** `e238c21aeaf7195e967521438813fc305b214e74`  
 **Base branch:** `development`  
 **Base SHA:** `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`  
 **Current development HEAD:** `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`
@@ -123,3 +123,46 @@
 - Operations-MySQL run `53054367714`: in progress at last check.
 - Security-audit run `53054367690`: in progress at last check.
 - Local and owner's WAMP browser tests have not yet been run on this latest HEAD.
+
+
+## Continued recovery work — 2026-12-31
+
+### Additional CI-driven fixes
+
+- [x] Registered `FlameServiceProvider` in `bootstrap/providers.php`. It was present in the repository but not loaded by Laravel, so `flame.express` never entered the authorized tool catalog. This explains the CI regression where the model-visible tool list did not contain the avatar expression tool.
+- [x] Changed tool selection to place definitions matching the detected request domain ahead of fallback write tools. This prevents a generic collection of write schemas from consuming the 12-tool request budget before the requested `workspace.branch.create` or `workspace.create_report` tool can be sent.
+- [x] Added explicit supplier/party intent mapping to `operations.party.*`, separate from inventory/store intent.
+- [x] Removed the broad cross-domain reservation tool selection. A hotel reservation/report query now receives the hotel vertical tools instead of unrelated restaurant and gaming tool schemas.
+- [x] Removed broad cross-domain report-tool injection when a request already identifies a domain. Finance, Store, Hotel, Restaurant, Gaming, Projects and Payroll use their corresponding domain prefixes.
+- [x] Updated the multi-action regression prompt to explicitly name the branch and supplier domains, keeping multi-domain preview support while no longer relying on a domain-ambiguous request to infer arbitrary writes.
+- [x] Confirmed by source-level selection simulation that the hotel reservation report prompt includes the hospitality period-report guidance and remains within the 9,000-character system prompt limit.
+
+### Most recent CI observations
+
+Earlier CI at `7f1b82641dca753041bc4226d5fe0355b99753e0` still failed with:
+- unknown/unavailable `workspace.branch.create` and `workspace.create_report` selection when the tool cap was consumed by generic write definitions;
+- missing `flame.express` because `FlameServiceProvider` was not registered;
+- the multi-action regression's domain-ambiguous sample;
+- Payroll test issues unrelated to the assistant recovery changes.
+
+Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
+- Tests run `53055585303`: pending at last check (job not allocated yet).
+- Operations-MySQL run `53055585260`: in progress; container initialization had started.
+- Security-audit run `53055585235`: in progress.
+- No current-head test conclusion is claimed until these runs finish.
+- Local PHP/WAMP execution and live Ollama verification remain pending because the local WAMP environment is controlled by the owner.
+
+### Changed files in this continuation
+
+- `bootstrap/providers.php`
+- `app/Ai/Core/Orchestration/Orchestrator.php`
+- `app/Ai/Core/Orchestration/PromptComposer.php`
+- `tests/Feature/Ai/MultiActionPreviewOrchestrationTest.php`
+- this checkpoint
+
+### Current handoff
+
+1. Re-check the three CI runs above; inspect logs for any remaining failure and fix only evidence-backed regressions.
+2. On WAMP, pull this feature branch and send `سلام`, `چه کارهایی می‌توانی انجام بدهی؟`, a hotel-reservation report request, a finance/inventory read request, and a branch-plus-supplier preview request.
+3. Confirm generic greeting/capability requests send zero tool schemas, domain requests send only matched schemas, and writes remain approval-gated.
+4. Do not merge this branch without separate explicit authorization.
