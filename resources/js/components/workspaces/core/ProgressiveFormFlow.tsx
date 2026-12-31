@@ -1,0 +1,590 @@
+import {
+    Children,
+    cloneElement,
+    isValidElement,
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type FormEventHandler,
+    type ReactElement,
+    type ReactNode,
+} from 'react';
+import { usePage } from '@inertiajs/react';
+import { ArrowLeft, ArrowRight, Check, ListChecks } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { localeDirection, normalizeLocale } from '@/lib/locale';
+import { cn } from '@/lib/utils';
+
+type ElementProps = {
+    children?: ReactNode;
+    className?: string;
+    id?: string;
+    htmlFor?: string;
+    name?: string;
+    type?: string;
+    value?: unknown;
+    defaultValue?: unknown;
+    placeholder?: string;
+    displayName?: string;
+};
+
+type FieldStep = {
+    index: number;
+    label: string;
+};
+
+type PageProps = {
+    locale?: string;
+};
+
+function propsOf(node: ReactNode): ElementProps {
+    return isValidElement(node) ? (node.props as ElementProps) : {};
+}
+
+function componentName(node: ReactNode): string {
+    if (!isValidElement(node) || typeof node.type === 'string') return '';
+
+    const type = node.type as { displayName?: string; name?: string };
+    return type.displayName ?? type.name ?? '';
+}
+
+function plainText(node: ReactNode): string {
+    if (node === null || node === undefined || typeof node === 'boolean') {
+        return '';
+    }
+    if (typeof node === 'string' || typeof node === 'number') {
+        return String(node);
+    }
+    if (Array.isArray(node)) return node.map(plainText).join(' ');
+
+    if (isValidElement(node)) return plainText(propsOf(node).children);
+    return '';
+}
+
+function isControl(node: ReactNode): boolean {
+    if (!isValidElement(node)) return false;
+
+    const name = componentName(node);
+    if (
+        /^(Input|Textarea|SelectTrigger|Checkbox|Switch|RadioGroup|Combobox|DatePicker|DateInput|TimeInput|Autocomplete)$/.test(
+            name,
+        )
+    ) {
+        return true;
+    }
+
+    if (typeof node.type !== 'string') return false;
+    const type = node.type.toLowerCase();
+    if (type === 'input') {
+        const inputType = (propsOf(node).type ?? 'text').toLowerCase();
+        return !['hidden', 'submit', 'button', 'reset', 'image'].includes(
+            inputType,
+        );
+    }
+
+    return ['select', 'textarea'].includes(type);
+}
+
+function countControls(node: ReactNode): number {
+    if (!isValidElement(node)) {
+        return Array.isArray(node)
+            ? node.reduce((total, child) => total + countControls(child), 0)
+            : 0;
+    }
+
+    if (isControl(node)) return 1;
+    return Children.toArray(propsOf(node).children).reduce(
+        (total, child) => total + countControls(child),
+        0,
+    );
+}
+
+function findLabel(node: ReactNode): string | null {
+    if (!isValidElement(node)) return null;
+
+    const name = componentName(node);
+    const isLabel =
+        (typeof node.type === 'string' &&
+            node.type.toLowerCase() === 'label') ||
+        /^(Label|FormLabel)$/.test(name);
+
+    if (isLabel) {
+        const text = plainText(propsOf(node).children)
+            .replace(/\s*[*＊]\s*$/, '')
+            .trim();
+        if (text) return text;
+    }
+
+    for (const child of Children.toArray(propsOf(node).children)) {
+        const label = findLabel(child);
+        if (label) return label;
+    }
+
+    return null;
+}
+
+function findPlaceholder(node: ReactNode): string | null {
+    if (!isValidElement(node)) return null;
+
+    const placeholder = propsOf(node).placeholder;
+    if (typeof placeholder === 'string' && placeholder.trim()) {
+        return placeholder.trim();
+    }
+
+    for (const child of Children.toArray(propsOf(node).children)) {
+        const value = findPlaceholder(child);
+        if (value) return value;
+    }
+
+    return null;
+}
+
+function isFieldGroup(node: ReactNode): boolean {
+    if (!isValidElement(node) || propsOf(node).children === undefined) {
+        return false;
+    }
+
+    const isContainer =
+        (typeof node.type === 'string' &&
+            ['div', 'fieldset', 'section', 'label'].includes(
+                node.type.toLowerCase(),
+            )) || /FormField/.test(componentName(node));
+
+    return (
+        isContainer &&
+        countControls(node) === 1 &&
+        findLabel(node) !== null &&
+        !containsSubmit(node)
+    );
+}
+
+function isSubmitButton(node: ReactNode): boolean {
+    if (!isValidElement(node)) return false;
+
+    const name = componentName(node);
+    const type = propsOf(node).type;
+    if (typeof node.type === 'string' && node.type.toLowerCase() === 'button') {
+        return type === 'submit' || type === undefined;
+    }
+
+    return name === 'Button' && (type === 'submit' || type === undefined);
+}
+
+function containsSubmit(node: ReactNode): boolean {
+    if (!isValidElement(node)) return false;
+    if (isSubmitButton(node)) return true;
+
+    return Children.toArray(propsOf(node).children).some(containsSubmit);
+}
+
+function collectFields(children: ReactNode): FieldStep[] {
+    const fields: FieldStep[] = [];
+
+    function visit(node: ReactNode) {
+        if (!isValidElement(node)) {
+            if (Array.isArray(node)) node.forEach(visit);
+            return;
+        }
+
+        if (isFieldGroup(node)) {
+            const index = fields.length;
+            fields.push({
+                index,
+                label:
+                    findLabel(node) ??
+                    findPlaceholder(node) ??
+                    `مقدار ${index + 1}`,
+            });
+            return;
+        }
+
+        Children.toArray(propsOf(node).children).forEach(visit);
+    }
+
+    Children.toArray(children).forEach(visit);
+    return fields;
+}
+
+function renderProgressiveChildren(
+    node: ReactNode,
+    activeStep: number,
+    fieldCount: number,
+    index: { value: number },
+    onValueChange: FormEventHandler<HTMLDivElement>,
+    setRef: (step: number, element: HTMLDivElement | null) => void,
+): ReactNode {
+    if (!isValidElement(node)) {
+        if (Array.isArray(node)) {
+            return node.map((child, childIndex) => (
+                <span key={childIndex}>
+                    {renderProgressiveChildren(
+                        child,
+                        activeStep,
+                        fieldCount,
+                        index,
+                        onValueChange,
+                        setRef,
+                    )}
+                </span>
+            ));
+        }
+        return node;
+    }
+
+    if (isFieldGroup(node)) {
+        const step = index.value++;
+        return (
+            <div
+                key={node.key ?? `progressive-field-${step}`}
+                ref={(element) => setRef(step, element)}
+                data-progressive-field={step}
+                hidden={step !== activeStep}
+                className="lenya-progressive-form__field"
+                onInput={onValueChange}
+                onChange={onValueChange}
+            >
+                {node}
+            </div>
+        );
+    }
+
+    if (containsSubmit(node) && countControls(node) === 0) {
+        return (
+            <div
+                key={node.key ?? 'progressive-form-actions'}
+                data-progressive-actions
+                hidden={activeStep !== fieldCount - 1}
+                className="lenya-progressive-form__actions"
+            >
+                {node}
+            </div>
+        );
+    }
+
+    const children = propsOf(node).children;
+    if (children === undefined) return node;
+
+    return cloneElement(
+        node as ReactElement<{ children?: ReactNode }>,
+        undefined,
+        renderProgressiveChildren(
+            children,
+            activeStep,
+            fieldCount,
+            index,
+            onValueChange,
+            setRef,
+        ),
+    );
+}
+
+function readFieldValue(element: HTMLDivElement | null): string {
+    if (!element) return '';
+
+    const controls = Array.from(
+        element.querySelectorAll<
+            HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+        >('input:not([type="hidden"]), textarea, select'),
+    );
+
+    const nativeValues = controls
+        .map((control) => {
+            if (control instanceof HTMLInputElement) {
+                if (control.type === 'password') {
+                    return control.value ? '••••••' : '';
+                }
+                if (control.type === 'checkbox' || control.type === 'radio') {
+                    if (!control.checked) return '';
+                    return control.value || 'انتخاب شده';
+                }
+            }
+
+            if (control instanceof HTMLSelectElement) {
+                return Array.from(control.selectedOptions)
+                    .map((option) => option.textContent?.trim() ?? '')
+                    .filter(Boolean)
+                    .join('، ');
+            }
+
+            return control.value.trim();
+        })
+        .filter(Boolean);
+
+    if (nativeValues.length) return nativeValues.join('، ');
+
+    const selectedValue = element.querySelector<HTMLElement>(
+        '[data-slot="select-value"]:not([data-placeholder])',
+    );
+    if (selectedValue?.textContent?.trim()) {
+        return selectedValue.textContent.trim();
+    }
+
+    const combo = element.querySelector<HTMLElement>(
+        '[role="combobox"]:not([data-placeholder])',
+    );
+    return combo?.textContent?.trim() ?? '';
+}
+
+export default function ProgressiveFormFlow({
+    children,
+}: {
+    children: ReactNode;
+}) {
+    const locale = normalizeLocale(usePage<PageProps>().props.locale);
+    const direction = localeDirection(locale);
+    const fields = collectFields(children);
+    const [activeStep, setActiveStep] = useState(0);
+    const [values, setValues] = useState<Record<number, string>>({});
+    const fieldRefs = useRef(new Map<number, HTMLDivElement>());
+    const flowRef = useRef<HTMLDivElement>(null);
+
+    const setFieldRef = useCallback(
+        (step: number, element: HTMLDivElement | null) => {
+            if (element) fieldRefs.current.set(step, element);
+            else fieldRefs.current.delete(step);
+        },
+        [],
+    );
+
+    const refreshValues = useCallback(() => {
+        setValues((current) => {
+            const next = { ...current };
+            fieldRefs.current.forEach((element, step) => {
+                next[step] = readFieldValue(element);
+            });
+            return next;
+        });
+    }, []);
+
+    useEffect(() => {
+        if (fields.length === 0) return;
+
+        const observer = new MutationObserver(refreshValues);
+        fieldRefs.current.forEach((element) => {
+            observer.observe(element, {
+                childList: true,
+                subtree: true,
+                characterData: true,
+                attributes: true,
+                attributeFilter: ['aria-invalid', 'data-state'],
+            });
+        });
+        refreshValues();
+
+        return () => observer.disconnect();
+    }, [fields.length, refreshValues]);
+
+    useEffect(() => {
+        const invalidStep = fields.find((field) => {
+            const element = fieldRefs.current.get(field.index);
+            return Boolean(
+                element?.querySelector(
+                    '[aria-invalid="true"], [data-invalid="true"], :invalid',
+                ),
+            );
+        });
+
+        if (invalidStep) setActiveStep(invalidStep.index);
+    }, [fields.length]);
+
+    if (fields.length < 2) return <>{children}</>;
+
+    const lastStep = fields.length - 1;
+    const progress = ((activeStep + 1) / fields.length) * 100;
+    const hasSubmitAction = containsSubmit(children);
+
+    function validateCurrentStep(): boolean {
+        const current = fieldRefs.current.get(activeStep);
+        if (!current) return true;
+
+        const customInvalid = current.querySelector<HTMLElement>(
+            '[aria-invalid="true"], [data-invalid="true"]',
+        );
+        const nativeInvalid = current.querySelector<
+            HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+        >('input:invalid, select:invalid, textarea:invalid');
+
+        const invalid = customInvalid ?? nativeInvalid;
+        if (invalid) {
+            invalid.focus();
+            if (nativeInvalid && nativeInvalid === invalid) {
+                nativeInvalid.reportValidity();
+            }
+            return false;
+        }
+
+        return true;
+    }
+
+    function goNext() {
+        refreshValues();
+        if (!validateCurrentStep()) return;
+        setActiveStep((step) => Math.min(step + 1, lastStep));
+    }
+
+    function goPrevious() {
+        refreshValues();
+        setActiveStep((step) => Math.max(step - 1, 0));
+    }
+
+    const renderedChildren = renderProgressiveChildren(
+        children,
+        activeStep,
+        fields.length,
+        { value: 0 },
+        refreshValues as FormEventHandler<HTMLDivElement>,
+        setFieldRef,
+    );
+
+    return (
+        <div
+            ref={flowRef}
+            dir={direction}
+            className="lenya-progressive-form"
+            data-progressive-form
+        >
+            <section className="lenya-progressive-form__main">
+                <header className="lenya-progressive-form__header">
+                    <div className="lenya-progressive-form__heading">
+                        <span className="lenya-progressive-form__eyebrow">
+                            مرحله {activeStep + 1} از {fields.length}
+                        </span>
+                        <h3>اطلاعات را مرحله‌به‌مرحله وارد کنید</h3>
+                        <p>
+                            هر بار فقط یک مقدار را تکمیل کنید؛ اطلاعات قبلی
+                            کنار فرم باقی می‌مانند و هر زمان خواستید قابل
+                            ویرایش هستند.
+                        </p>
+                    </div>
+                    <div
+                        className="lenya-progressive-form__progress"
+                        role="progressbar"
+                        aria-valuemin={1}
+                        aria-valuemax={fields.length}
+                        aria-valuenow={activeStep + 1}
+                        aria-label="پیشرفت تکمیل فرم"
+                    >
+                        <span style={{ width: `${progress}%` }} />
+                    </div>
+                    <div className="lenya-progressive-form__step-label">
+                        <span>مقدار بعدی</span>
+                        <strong>{fields[activeStep]?.label}</strong>
+                    </div>
+                </header>
+
+                <div className="lenya-progressive-form__fields">
+                    {renderedChildren}
+                </div>
+
+                <footer className="lenya-progressive-form__navigation">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={activeStep === 0}
+                        onClick={goPrevious}
+                        className="lenya-progressive-form__back"
+                    >
+                        <ArrowRight
+                            aria-hidden="true"
+                            className="size-4 rtl:rotate-180"
+                        />
+                        مرحله قبل
+                    </Button>
+                    {activeStep < lastStep ? (
+                        <Button
+                            type="button"
+                            onClick={goNext}
+                            className="lenya-progressive-form__next"
+                        >
+                            ثبت مقدار و ادامه
+                            <ArrowLeft
+                                aria-hidden="true"
+                                className="size-4 rtl:rotate-180"
+                            />
+                        </Button>
+                    ) : (
+                        <div className="lenya-progressive-form__ready" role="status">
+                            <Check aria-hidden="true" className="size-4" />
+                            همه مقادیر آماده ثبت هستند
+                            {!hasSubmitAction ? (
+                                <Button type="submit">
+                                    ثبت اطلاعات
+                                </Button>
+                            ) : null}
+                        </div>
+                    )}
+                </footer>
+            </section>
+
+            <aside className="lenya-progressive-form__summary">
+                <header className="lenya-progressive-form__summary-header">
+                    <span className="lenya-progressive-form__summary-icon">
+                        <ListChecks aria-hidden="true" className="size-4" />
+                    </span>
+                    <div>
+                        <h4>مقادیر ثبت‌شده</h4>
+                        <p>
+                            {Object.values(values).filter(Boolean).length} از{' '}
+                            {fields.length} مقدار
+                        </p>
+                    </div>
+                </header>
+                <ol className="lenya-progressive-form__summary-list">
+                    {fields.map((field) => {
+                        const value = values[field.index] ?? '';
+                        const visited = field.index <= activeStep;
+                        const complete = Boolean(value.trim());
+
+                        return (
+                            <li
+                                key={field.index}
+                                className={cn(
+                                    'lenya-progressive-form__summary-item',
+                                    field.index === activeStep &&
+                                        'is-current',
+                                    complete && 'is-complete',
+                                    !visited && 'is-pending',
+                                )}
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveStep(field.index)}
+                                    aria-current={
+                                        field.index === activeStep
+                                            ? 'step'
+                                            : undefined
+                                    }
+                                >
+                                    <span className="lenya-progressive-form__summary-index">
+                                        {complete ? (
+                                            <Check
+                                                aria-hidden="true"
+                                                className="size-3"
+                                            />
+                                        ) : (
+                                            field.index + 1
+                                        )}
+                                    </span>
+                                    <span className="lenya-progressive-form__summary-copy">
+                                        <strong>{field.label}</strong>
+                                        <span>
+                                            {visited
+                                                ? value || 'هنوز مقداری وارد نشده'
+                                                : 'در انتظار تکمیل'}
+                                        </span>
+                                    </span>
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ol>
+                <p className="lenya-progressive-form__summary-hint">
+                    برای اصلاح هر مقدار، مورد موردنظر را از این فهرست انتخاب
+                    کنید.
+                </p>
+            </aside>
+        </div>
+    );
+}
