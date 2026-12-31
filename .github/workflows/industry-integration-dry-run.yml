@@ -830,6 +830,10 @@ jobs:
             tests/Feature/IndustryPacks/WorkspaceIndustryPackManagementTest.php
 
           php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            --filter=test_distribution_order_link_requires_store_view_permission_in_addition_to_workflow_management \
+            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
+
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
             tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
 
       - name: Run Operations, Procurement, Data Exchange and Branch tests
