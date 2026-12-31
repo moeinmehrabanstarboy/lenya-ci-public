@@ -6,6 +6,7 @@ import {
     type ReactNode,
 } from 'react';
 
+import ProgressiveFormFlow from '@/components/workspaces/core/ProgressiveFormFlow';
 import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
 import { cn } from '@/lib/utils';
 
@@ -138,6 +139,19 @@ function renderDisclosureBody(node: ReactNode): ReactNode {
     if (!isValidElement(node)) return node;
 
     const contentProps = propsOf(node);
+    if (
+        typeof node.type === 'string' &&
+        node.type.toLowerCase() === 'form'
+    ) {
+        return cloneElement(
+            node,
+            undefined,
+            <ProgressiveFormFlow>
+                {renderDisclosureBody(contentProps.children)}
+            </ProgressiveFormFlow>,
+        );
+    }
+
     if (componentName(node) === 'CardContent') {
         return (
             <div
