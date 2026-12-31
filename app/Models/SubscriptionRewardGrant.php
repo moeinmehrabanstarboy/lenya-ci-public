@@ -10,7 +10,8 @@ class SubscriptionRewardGrant extends Model
 {
     protected $fillable = [
         'tenant_id', 'user_id', 'plan_id', 'source_redemption_id', 'entitlement_snapshot', 'quota_snapshot',
-        'starts_at', 'ends_at', 'status', 'revoked_at',
+        'starts_at', 'ends_at', 'effective_starts_at', 'effective_ends_at', 'activated_at',
+        'duration_days_snapshot', 'status', 'revoked_at',
     ];
 
     protected function casts(): array
@@ -20,6 +21,10 @@ class SubscriptionRewardGrant extends Model
             'quota_snapshot' => 'array',
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
+            'effective_starts_at' => 'immutable_datetime',
+            'effective_ends_at' => 'immutable_datetime',
+            'activated_at' => 'immutable_datetime',
+            'duration_days_snapshot' => 'integer',
             'revoked_at' => 'immutable_datetime',
         ];
     }

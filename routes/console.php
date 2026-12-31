@@ -776,3 +776,12 @@ Schedule::command('intelligence:prune-events')
 Schedule::command('growth:tracking-prune-events')
     ->dailyAt('03:25')
     ->withoutOverlapping(60);
+
+
+Schedule::command('platform-missions:activate-scheduled-reward-grants --limit=200')
+    ->everyMinute()
+    ->withoutOverlapping(2);
+
+Schedule::command('platform-missions:expire-reward-grants --limit=500')
+    ->hourly()
+    ->withoutOverlapping(10);

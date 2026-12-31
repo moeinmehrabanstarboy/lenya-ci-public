@@ -476,9 +476,11 @@ class EntitlementService
         $query = SubscriptionRewardGrant::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('status', 'active')
-            ->where('starts_at', '<=', now())
-            ->where('ends_at', '>', now())
-            ->orderByDesc('ends_at');
+            ->whereNotNull('effective_starts_at')
+            ->whereNotNull('effective_ends_at')
+            ->where('effective_starts_at', '<=', now())
+            ->where('effective_ends_at', '>', now())
+            ->orderByDesc('effective_ends_at');
 
         if ($lock) {
             $query->lockForUpdate();

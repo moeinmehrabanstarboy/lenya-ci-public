@@ -19,7 +19,8 @@ final class ExpirePlatformRewardGrants extends Command
         $limit = max(1, min(2000, (int) $this->option('limit')));
         $candidateIds = SubscriptionRewardGrant::query()
             ->where('status', 'active')
-            ->where('ends_at', '<=', now())
+            ->whereNotNull('effective_ends_at')
+            ->where('effective_ends_at', '<=', now())
             ->orderBy('id')
             ->limit($limit)
             ->pluck('id');
@@ -32,7 +33,8 @@ final class ExpirePlatformRewardGrants extends Command
                     ->lockForUpdate()
                     ->first();
 
-                if (! $grant || $grant->status !== 'active' || $grant->ends_at->isFuture()) {
+                if (! $grant || $grant->status !== 'active'
+                    || $grant->effective_ends_at === null || $grant->effective_ends_at->isFuture()) {
                     return;
                 }
 
