@@ -14163,3 +14163,13 @@ NaN
 - Validation status: source/test updates are committed below; remote CI must validate Oxfmt, frontend contracts, TypeScript and build on the resulting commit. No local browser/WAMP preview is available in this session; the final visual check still requires the user's local app.
 - development remains the base branch and was not changed. main remains 0339f608ea3055254128e7008210a1311838a14d, untouched. No PR or merge was created.
 - Next: inspect exact-head CI, correct any formatter or test regressions, and hand off the branch for local light/dark, RTL/LTR, expanded/collapsed and scrolling review.
+
+
+## Sidebar glass formatter and exact-head validation pipeline — 2026-12-31
+
+- Current implementation parent: fc7d0548e44900f19c2b1c53337f299a7cbe882d on feature/lenya-transparent-liquid-glass-sidebar.
+- The tests workflow on the preceding commit confirmed the full SQLite PHPUnit suite, purchase receipt integrity suite, workflow regressions and migration rollback/re-apply all passed; static quality then stopped at Oxfmt because the branch-specific glass CSS and sidebar contract test needed canonical formatting. MySQL migrations passed but the full MySQL test suite was cancelled before completion.
+- Added .github/workflows/transparent-liquid-glass-sidebar-validation.yml, guarded to the single assigned feature branch. It formats and checks only the two sidebar-specific frontend files, executes the focused navigation contract, and dispatches the repository's full tests, MySQL and security workflows for the resulting exact branch head. A formatter commit, when needed, is limited to those two files and uses an exact-head guard.
+- No application behavior or navigation markup is changed by this pipeline. It does not target development or main.
+- Next: verify formatter job, then exact-head tests, MySQL, security, TypeScript, frontend contracts and production build. Browser/WAMP visual verification is still required on the owner machine.
+- main remains 0339f608ea3055254128e7008210a1311838a14d, untouched. No merge or PR.
