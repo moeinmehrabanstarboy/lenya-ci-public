@@ -136,7 +136,6 @@ final class DataExchangeWorkflowTest extends TestCase
 
         [$owner, $tenant, $workspace] = $this->business('Disabled export owner');
         $workspaceId = (int) $workspace->getKey();
-        $traceStage('service-resolution-before');
         $exports = app(DataExportService::class);
         $exportId = $exports->create(
             $workspaceId,
@@ -249,8 +248,8 @@ final class DataExchangeWorkflowTest extends TestCase
         Storage::fake('local');
         Bus::fake();
 
-        $traceStage('business-fixture-ready');
         [$owner, $tenant, $workspace] = $this->business('Data Exchange module entitlement');
+        $traceStage('business-fixture-ready');
 
         $restrictedPlan = Plan::query()->create([
             'code' => 'test-data-exchange-finance-only',
@@ -275,7 +274,9 @@ final class DataExchangeWorkflowTest extends TestCase
             'plan_id' => $restrictedPlan->getKey(),
         ]);
 
+        $traceStage('service-resolution-before');
         $exports = app(DataExportService::class);
+        $traceStage('service-resolution-after');
         $traceStage('dashboard-finance-only-before');
         $exportDashboard = $exports->dashboard($workspace->getKey(), $owner);
         $this->assertArrayHasKey('ledger', $exportDashboard['exportResources']);
@@ -332,8 +333,8 @@ final class DataExchangeWorkflowTest extends TestCase
             'data-exchange-sales-module-entitlement-0001',
         );
         $traceStage('sales-export-build-before');
-        $traceStage('sales-export-build-after');
         $exports->build($salesExportId);
+        $traceStage('sales-export-build-after');
         app(CurrentTenant::class)->set($tenant);
         $traceStage('sales-export-read-after-build');
         $salesExport = DB::table('data_exports')->where('id', $salesExportId)->firstOrFail();
