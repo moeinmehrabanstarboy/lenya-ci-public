@@ -3641,3 +3641,14 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Latest comparison: 2,345 commits ahead / 7,538 behind; diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. PR #174 remains open, Draft, unmerged.
 - Exact-head validation run `53003789400` was queued at checkpoint time. No passing result is claimed for this commit yet; no local PHP/PHPUnit/MySQL/WAMP/browser tests were run in this session.
 - Next: verify the candidate's isolated Operations, Procurement, Data Exchange and Branch suites, MySQL 8.4 migration/rollback/reapply, frontend checks/build and security audit. The workflow only creates and non-force-pushes a two-parent merge to `development` after every candidate check succeeds and both remote SHAs remain unchanged. No rebase, force-push or direct manual update was performed.
+
+
+## Procurement inspection CSV precision repair — 2026-12-31
+
+- Latest candidate dry run exposed a SQLite-vs-MySQL decimal rendering mismatch: the receipt inspection export emitted `0.25` on SQLite while the fixed-scale quantity contract and regression expected `0.2500`.
+- Updated `WorkspaceProcurementController::exportReceiptInspections()` to normalize both received and discrepancy quantities with the exact `App\\Support\\Operations\\Decimal::add(value, '0')` helper before CSV escaping. This preserves the four-decimal scale without floating-point formatting.
+- Added a regression assertion that the receipt quantity appears as `1.0000`; the discrepancy assertion continues to require `0.2500`.
+- Code commits: `6f555e1db764940d4c2e049ec1421f7823b52a6a` and `01b44055e95aef1f46607fd32cd88f5f3fb86917`. Exact-head CI is pending; no passing result is claimed.
+- Last observed refs before this repair: feature `db5e56aaccdebb52bd8224ad2a1f7040db3044c1`, development `021df961579f29c3eaf1c9b566e9632f2dd379ff`, main `0339f608ea3055254128e7008210a1311838a14d`. The feature/development histories are still diverged (2,347 ahead / 7,632 behind at that observation). Main remains untouched. No merge, rebase or force-push has occurred.
+- Owner explicitly authorized this integration attempt. The guarded workflow is the only permitted integration route; it validates a candidate against the current development SHA and refuses to push if either tested ref advances.
+- Remaining after this repair: exact-head candidate tests, Operations/MySQL suite, MySQL 8.4 migration rollback/reapply, frontend contracts/build and security audit. WAMP/browser and manufacturer evidence acceptance remain owner-side gates.
