@@ -697,3 +697,37 @@ Files changed include:
 3. Run frontend contracts, TypeScript, static checks, OpenAPI lint and production build; inspect any exact failures before claiming readiness.
 4. Finish Club admin permission/audit and responsive, RTL/LTR, keyboard, screen-reader and reduced-motion checks; keep WAMP acceptance pending until actually executed.
 5. Keep this dedicated feature branch isolated. No merge, rebase, cherry-pick, PR or release is authorized by this status update.
+
+
+## 23. Update — 2026-12-31 — Reward quota expectation correction and merge-readiness review
+
+### Delivered
+- Application/test commit: `82945b4e743d39d47e53200028b0acddc40468a1`.
+- Fixed the exact CI regression in `tests/Feature/PlatformMissions/RewardRedemptionServiceTest.php`: the workspace-member quota assertion now expects `3`, matching both the issued immutable grant snapshot and the adjacent branch-quota assertion. The entitlement resolver correctly reads the issued snapshot; production quota logic and plan catalogue values were not changed.
+- Exact-head dependency security audit run `52989540428`: **success**.
+- Exact-head SQLite/quality run `52989540589`: still **in progress** at checkpoint capture; full SQLite PHPUnit suite was running. Frontend contracts, type generation, static checks and production build had not started.
+- Exact-head MySQL 8.4 run `52989540423`: still **in progress** at checkpoint capture; MySQL migrations completed successfully and the full Laravel suite was running. Migration rollback/reapply had not started for this head.
+- Previous code-head evidence is not carried forward as a pass: the preceding `4a43c1c...` SQLite and MySQL runs both failed only at the stale quota assertion. The successful security audit and MySQL migration rollback/reapply at that older head do not replace exact-head validation.
+
+### Merge-readiness review (read-only)
+- Feature HEAD: `82945b4e743d39d47e53200028b0acddc40468a1`.
+- `development`: `2cb51fa33a9f9b8ce92dd30d1e6b4c7e2cbffe6b`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare against `development`: **77 commits ahead / 216 behind; diverged**. Merge base: `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`.
+- Comparing each branch from the merge base shows 60 feature-changed paths and 79 development-changed paths, with four overlapping paths:
+  1. `app/Services/Financial/FinancialDocumentService.php`: both branches add the same bank-account `lockForUpdate()` safeguard.
+  2. `tests/Feature/Financial/ChequeManagementTest.php`: both branches make the same SQLite-tolerant decimal assertions.
+  3. `package.json`: both branches edit `test:frontend:contracts`. The feature branch includes the Lenya Club game contract; development includes its two newer dashboard/background contracts. This script needs a deliberate union when integrating, alongside the corresponding test files.
+  4. `docs/DEVELOPMENT_CHECKPOINT.md`: both branches append to the large historical checkpoint; a manual append-preserving reconciliation will be needed.
+- No PR was opened. No merge, rebase, cherry-pick, push to `development`, or write to `main` was performed.
+
+### Remaining release blockers
+1. Obtain completed exact-head SQLite and MySQL results; fix only confirmed failures and rerun on the resulting code head.
+2. Complete frontend contracts, TypeScript/static checks, OpenAPI lint and production build.
+3. Complete authenticated browser review for the Club flows, including responsive widths, RTL/LTR, keyboard and screen-reader behavior, focus visibility and reduced motion. These checks were not executable in this connector-only session.
+4. Complete owner-side Windows/WAMP acceptance using the safe procedure in `docs/checkpoints/LENYA_CLUB_LOCAL_ACCEPTANCE.md`; do not reset or refresh the existing database.
+5. Prepare a reviewed integration plan for the 216-commit divergence and the four overlapping paths. Do not merge/rebase or open a PR without explicit authorization.
+
+### Status
+- Engineering implementation estimate remains **81%** pending the above evidence; this is not a release-readiness percentage.
+- The branch is **not yet declared merge-ready**. Keep it isolated until exact-head CI and outstanding acceptance evidence are complete.
+- `development` and `main` remain read-only; no integration occurred.
