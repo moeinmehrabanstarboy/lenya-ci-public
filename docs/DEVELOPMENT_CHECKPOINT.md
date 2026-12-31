@@ -14085,3 +14085,15 @@ NaN
 - No application source changes were made for this investigation. Local visual verification remains blocked because this session cannot inspect the user's localhost or generated `public/hot` / `public/build` files.
 - Next diagnostic: inspect whether `public/hot` exists and whether its Vite URL serves `resources/css/app.css`; otherwise inspect `public/build/manifest.json` and test the exact CSS URLs emitted by `http://127.0.0.1:8000/`. Do not change CSS source until the asset response identifies the failure.
 - Verified pre-checkpoint-update HEAD: `development` `e789f3ea75e04abec4bdda129b9acbee589ca25a`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+
+
+## WAMP root-page CSS outage — confirmed local diagnosis (2026-12-31)
+
+- User ran the local diagnostic on branch `development`, local HEAD abbreviated `e789f3ea7`.
+- `public/hot` exists and contains `http://[::1]:5173`; requesting `/resources/css/app.css` from that Vite origin fails with connection refused/unavailable.
+- The root page returns HTTP 200 but emits stylesheet URLs to `http://[::1]:5173/resources/css/app.css`, `landing.css`, and `landing-experience.css`, all unreachable.
+- `public/build/manifest.json` exists and all three CSS files referenced in the manifest exist: `assets/app-_L8yIjMy.css`, `assets/landing-BIXJb1Uz.css`, and `assets/landing-experience-DTTOUkDe.css`.
+- Confirmed root cause: stale `public/hot` forces Laravel Vite into dev-server mode while the recorded server is unavailable; the already-built production assets are bypassed.
+- Safe local remediation supplied: move `public/hot` to a timestamped backup (not delete), then hard-refresh. Laravel should fall back to the existing build manifest; no rebuild, dependency install, CSS edits, or database migration is required for this diagnosis.
+- Follow-up verification: inspect the root HTML to confirm stylesheet URLs now reference `/build/assets/*.css`, then request those URLs and expect HTTP 200 with CSS content type.
+- No application source files changed. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; only `development` is targeted.
