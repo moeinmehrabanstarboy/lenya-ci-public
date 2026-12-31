@@ -33,9 +33,7 @@ import {
 import '../../css/dashboard-experience.css';
 import '../../css/dashboard-profile.css';
 
-import DashboardMeshGradient, {
-    type DashboardBackgroundSettings,
-} from '@/components/dashboard/mesh-gradient-background';
+import type { DashboardBackgroundSettings } from '@/components/dashboard/mesh-gradient-background';
 
 import UserActivityCalendar from '@/components/UserActivityCalendar';
 import ProgressiveOnboardingChecklist from '@/components/progressive-onboarding-checklist';
@@ -1029,7 +1027,6 @@ export default function Dashboard() {
         achievements,
         mostActiveWorkspaces,
         dashboardInsights,
-        dashboardBackground,
         locale: localePreference,
         uxPreferences,
     } = usePage<DashboardProps>().props;
@@ -1487,7 +1484,6 @@ export default function Dashboard() {
                         : 'comfortable'
                 }
             >
-                <DashboardMeshGradient settings={dashboardBackground} />
                 <section
                     aria-label={translate(
                         locale,

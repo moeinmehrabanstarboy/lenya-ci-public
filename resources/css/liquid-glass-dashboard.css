@@ -2,26 +2,7 @@
 .dashboard-experience {
     position: relative;
     isolation: isolate;
-    background:
-        radial-gradient(
-            48rem 30rem at 0% 0%,
-            color-mix(
-                in srgb,
-                var(--lenya-glass-ambient-cyan) 62%,
-                transparent
-            ),
-            transparent 74%
-        ),
-        radial-gradient(
-            44rem 32rem at 100% 12%,
-            color-mix(
-                in srgb,
-                var(--lenya-glass-ambient-violet) 54%,
-                transparent
-            ),
-            transparent 74%
-        );
-    background-repeat: no-repeat;
+    background: transparent;
 }
 
 .dashboard-experience .dashboard-hero {
@@ -638,27 +619,34 @@
     }
 }
 
-/* Paper Mesh Gradient — visible atmospheric layer behind dashboard glass. */
-.dashboard-experience {
+/* Paper Mesh Gradient — one viewport-wide layer behind the authenticated dashboard shell. */
+.lenya-app-shell[data-dashboard-background='true'] {
     position: relative;
     isolation: isolate;
+    background: transparent;
 }
 
-.dashboard-experience > .dashboard-mesh-gradient {
-    position: absolute;
+.lenya-app-shell[data-dashboard-background='true'] > .dashboard-mesh-gradient {
+    position: fixed;
     z-index: 0;
     inset: 0;
     overflow: hidden;
-    border-radius: inherit;
-    opacity: 1;
+    border-radius: 0;
     pointer-events: none;
     contain: paint;
 }
 
-.dashboard-experience > :not(.dashboard-mesh-gradient) {
+.lenya-app-shell[data-dashboard-background='true'] .lenya-workspace-shell {
     position: relative;
     z-index: 1;
+    background-color: transparent;
 }
+
+.lenya-app-shell[data-dashboard-background='true'] .lenya-workspace-main,
+.lenya-app-shell[data-dashboard-background='true'] .lenya-app-content {
+    background-color: transparent;
+}
+
 
 .dashboard-mesh-gradient canvas {
     display: block;
