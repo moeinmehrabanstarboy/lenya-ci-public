@@ -1106,7 +1106,7 @@ void test('navigation, identity triggers and long tables preserve accessible nam
     );
     assert.match(
         navigationComponent,
-        /aria-label=\{translate\(locale, 'navigation\.accountMenu'\)\}/,
+        /aria-label\s*=\s*\{\s*translate\(\s*locale,\s*'navigation\.accountMenu'\s*\)\s*\}/,
     );
     assert.ok(navigationComponent.includes('className="lenya-nav-user-label"'));
     assert.match(navigationCss, /\.lenya-nav-user--labelled/);
