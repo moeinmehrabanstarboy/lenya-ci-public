@@ -65,6 +65,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.settings.edit', $workspace));
         fwrite(STDERR, "WORKSPACE-ROUTE-2 settings response: ".$settingsResponse->getStatusCode()."\n");
+        app(CurrentTenant::class)->set($tenant);
         $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
         fwrite(STDERR, "BIND-TRACE-1 before scoped lookup\n");
         $resolvedWorkspace = Workspace::query()->whereKey($workspace->getKey())->firstOrFail();
