@@ -111,6 +111,8 @@ void test('focused workspace is visually centered on laptop screens without over
     assert.match(workspacePanelCss, /--lenya-task-panel-sidebar-width: 4\.75rem/);
     assert.match(workspacePanelCss, /width: min\([\s\S]*56rem[\s\S]*100vw[\s\S]*2\.5rem/);
     assert.match(workspacePanelCss, /width: min\(64rem, 100%\)/);
+    assert.match(workspacePanelCss, /justify-content: center/);
+    assert.match(workspacePanelCss, /\.lenya-task-workspace-panel__legacy-content[\s\S]*padding-inline: 0 !important/);
     assert.match(workspacePanelCss, /height: min\(46rem, 100%\)/);
     assert.match(workspacePanelCss, /border-radius: 1\.5rem/);
     assert.match(workspacePanelCss, /backdrop-filter: blur\(26px\) saturate\(150%\)/);
@@ -132,6 +134,17 @@ void test('workspace forms use one scroll surface and compact aligned controls',
     assert.match(workspacePanelCss, /gap: 0\.4rem/);
     assert.match(workspacePanelCss, /align-items: start/);
     assert.match(disclosure, /lenya-task-workspace-panel__content/);
+});
+void test('workspace controls use consistent compact dimensions and single-column field rhythm', () => {
+    assert.match(businessTaskCard, /lenya-task-workspace-panel__legacy-content/);
+    assert.match(workspacePanelCss, /min-height: 2\.5rem !important/);
+    assert.match(workspacePanelCss, /height: 2\.5rem !important/);
+    assert.match(workspacePanelCss, /min-height: 5\.25rem !important/);
+    assert.match(workspacePanelCss, /font-size: 0\.84rem/);
+    assert.match(workspacePanelCss, /line-height: 1\.5/);
+    assert.match(workspacePanelCss, /gap: 0\.4rem/);
+    assert.match(workspacePanelCss, /row-gap: 0\.9rem/);
+    assert.match(workspacePanelCss, /scrollbar-gutter: stable/);
 });
 void test('custom Dialog positioning excludes its default physical centering utilities', () => {
     assert.match(dialog, /customPosition\s*\?\s*"fixed z-50"/);
