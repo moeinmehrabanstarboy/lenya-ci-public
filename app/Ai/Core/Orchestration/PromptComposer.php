@@ -207,7 +207,7 @@ class PromptComposer
     ): array
     {
         $always = [
-            0, 1, 2, 3, 4, 14, 15, 37, 38, 39, 48, 49, 50, 51, 68, 77,
+            0, 1, 2, 3, 4, 14, 38, 39, 50, 51, 68, 77,
         ];
 
         $topics = [
@@ -222,11 +222,11 @@ class PromptComposer
             '/webhook|sms|text message|api token|توکن|وب.?هوک|پیامک|کلید api/iu' => [28, 29, 30],
             '/growth|campaign|lead|marketing|کمپین|سرنخ|بازاریابی|رشد کسب.?و.?کار/iu' => [31],
             '/branch report|branch|شعبه|گزارش شعب/iu' => [32],
-            '/store|inventory|stock|product|purchase order|sales order|sale|sales|فروشگاه|انبار|موجودی|کالا|محصول|فروش|فروشی|درآمد فروش|سفارش خرید|سفارش فروش/iu' => [33, 34, 76],
-            '/hotel|hospitality|room|folio|housekeeping|هتل|اتاق|مهمان|فولیو|خانه.?داری|پذیرش/iu' => [40, 41, 42, 45, 46, 69],
-            '/restaurant|table|menu|modifier|kitchen|رستوران|میز|منو|غذا|آشپزخانه|سفارش رستوران/iu' => [40, 43, 47, 69],
-            '/gaming|game center|station|waitlist|گیم|گیمینگ|بازی|کافینت|ایستگاه بازی|صف انتظار/iu' => [40, 44, 69],
-            '/project|پروژه|پیشرفت پروژه|برنامه زمان.?بندی پروژه/iu' => [36, 70],
+            '/store|inventory|stock|product|purchase order|sales order|sale|sales|فروشگاه|انبار|موجودی|کالا|محصول|فروش|فروشی|درآمد فروش|سفارش خرید|سفارش فروش/iu' => [33, 34, 48, 76],
+            '/hotel|hospitality|room|folio|housekeeping|هتل|اتاق|مهمان|فولیو|خانه.?داری|پذیرش/iu' => [40, 41, 42, 45, 46, 48, 49, 69],
+            '/restaurant|table|menu|modifier|kitchen|رستوران|میز|منو|غذا|آشپزخانه|سفارش رستوران/iu' => [40, 43, 47, 48, 49, 69],
+            '/gaming|game center|station|waitlist|گیم|گیمینگ|بازی|کافینت|ایستگاه بازی|صف انتظار/iu' => [40, 44, 48, 49, 69],
+            '/project|پروژه|پیشرفت پروژه|برنامه زمان.?بندی پروژه/iu' => [36, 48, 70],
             '/workflow|sequence|گردش.?کار|فرایند چندمرحله.?ای|مراحل وابسته/iu' => [71],
             '/manufactur|production|bom|work center|تولید|ساخت محصول|کارگاه|خط تولید|مواد اولیه|سفارش تولید/iu' => [72, 75, 69],
             '/payroll|salary|wage|employee|staff|attendance|hr|حقوق|دستمزد|فیش حقوق|کارمند|پرسنل|حضور و غیاب|مرخصی/iu' => [73, 74],
@@ -237,6 +237,21 @@ class PromptComposer
         ];
 
         $selected = array_fill_keys($always, true);
+
+        if (preg_match(
+            '/what can you do|what are your capabilities|how can you help|چه کارهایی می‌توانی|چه کاری می‌توانی|چه کمکی می‌توانی|قابلیت‌های دستیار|توانایی‌های دستیار/iu',
+            $input,
+        ) === 1) {
+            $selected[15] = true;
+        }
+
+        if (preg_match('/\b(?:and|both|across|compare)\b|هم‌زمان|همزمان|ترکیب|مقایسه/iu', $input) === 1) {
+            $selected[37] = true;
+        }
+
+        if (preg_match('/report|reports|گزارش|رکورد|جزئیات|فهرست|لیست|وضعیت/iu', $input) === 1) {
+            $selected[48] = true;
+        }
 
         foreach ($topics as $pattern => $indexes) {
             if (preg_match($pattern, $input) !== 1) {
