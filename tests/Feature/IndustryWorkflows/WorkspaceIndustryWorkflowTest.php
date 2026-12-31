@@ -11183,8 +11183,8 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertSame($productId, (int) $wrongQuantityFixture->product_id);
         $this->assertSame($manufacturingProductSku, $wrongQuantityFixture->sku);
         $this->assertSame('محصول مرجع کارگاه', $wrongQuantityFixture->name);
-        $this->assertSame('90.0000', $wrongQuantityFixture->planned_quantity);
-        $this->assertSame('95.0000', $wrongQuantityFixture->produced_quantity);
+        $this->assertSame(0, \App\Support\Operations\Decimal::compare((string) $wrongQuantityFixture->planned_quantity, '90.0000'));
+        $this->assertSame(0, \App\Support\Operations\Decimal::compare((string) $wrongQuantityFixture->produced_quantity, '95.0000'));
 
         $service = app(WorkspaceIndustryWorkflowService::class);
         $job = $service->create($workspace, $branch, $owner, [
