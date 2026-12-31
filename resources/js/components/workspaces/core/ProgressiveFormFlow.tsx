@@ -337,7 +337,6 @@ export default function ProgressiveFormFlow({
     const [activeStep, setActiveStep] = useState(0);
     const [values, setValues] = useState<Record<number, string>>({});
     const fieldRefs = useRef(new Map<number, HTMLDivElement>());
-    const flowRef = useRef<HTMLDivElement>(null);
 
     const setFieldRef = useCallback(
         (step: number, element: HTMLDivElement | null) => {
@@ -386,6 +385,10 @@ export default function ProgressiveFormFlow({
         });
 
         if (invalidStep) setActiveStep(invalidStep.index);
+    }, [children, fields.length]);
+
+    useEffect(() => {
+        setActiveStep((step) => Math.min(step, Math.max(fields.length - 1, 0)));
     }, [fields.length]);
 
     if (fields.length < 2) return <>{children}</>;
@@ -439,7 +442,6 @@ export default function ProgressiveFormFlow({
 
     return (
         <div
-            ref={flowRef}
             dir={direction}
             className="lenya-progressive-form"
             data-progressive-form
@@ -549,6 +551,7 @@ export default function ProgressiveFormFlow({
                             >
                                 <button
                                     type="button"
+                                    disabled={!visited}
                                     onClick={() => setActiveStep(field.index)}
                                     aria-current={
                                         field.index === activeStep
