@@ -1,0 +1,56 @@
+# Lenya Club — architecture and campaign contract
+
+## Domain boundaries
+
+- **Club XP** is owned by the global User and recorded only in \`lenya_club_xp_ledger\`. It controls levels, achievements and profile progression.
+- **Platform Mission Points** are owned by the global User and recorded in \`user_points_ledger\`. They are consumed by reward redemption.
+- **Workspace Loyalty** remains scoped to a Workspace/Tenant/customer and is not used by Club or Platform Missions.
+
+## Existing components reused
+
+- Club profile/XP/levels/badges: \`LenyaClubExperienceService\`, \`LenyaClubAchievementService\`, \`LenyaClubXpLedger\`, \`LenyaClubLevel\`, \`LenyaClubBadge\`, \`LenyaClubUserBadge\`.
+- Games: \`LenyaClubGameService\`, \`LenyaClubGameScenario\`, \`LenyaClubGameAttempt\`.
+- QR and Poster: existing personal, user-owned persistence and controllers.
+- Missions and rewards: \`MissionEvaluator\`, \`PointsLedgerService\`, \`RewardRedemptionService\`, \`PlatformMission\`, \`PlatformReward\`, \`RewardRedemption\`, \`SubscriptionRewardGrant\`.
+- Admin access remains behind \`EnsureGrowthPlatformAdmin\`.
+
+## Verified campaign events
+
+The following events are server-owned and must be satisfied by persisted user-owned records or trusted lifecycle facts:
+
+- \`auth.email_verified\`, \`user.profile_completed\`: persisted account verification/profile state; existing accounts can be backfilled.
+- \`club.learning_guide.completed\`: server-checked guide answers and a unique user/version completion row.
+- \`club.game.financial_succeeded\`, \`club.game.inventory_succeeded\`, \`club.game.succeeded\`: successful attempts persisted by the game engine; the extra-scenario mission requires at least three distinct successful attempts.
+- \`club.business_profile.saved\`: an owned business Workspace with a persisted selected \`workspace_profile\`.
+- \`club.qr.saved\`, \`club.poster.saved\`: successfully persisted personal tool outputs.
+- \`club.first_module_activity\`: an audit-backed, allowed module event already present in \`user_activity_events\`.
+- \`club.meaningful_activity\`: at least three distinct local calendar dates with verified source activities.
+
+Client payloads cannot choose event keys, mission points, XP amounts, user IDs or owners. Event missions are once-per-user and the evaluator is idempotent.
+
+## Start 30-day route v1
+
+- Campaign key/reward code: \`start-30d-route-v1\`.
+- Goal: 1000 Platform Mission Points.
+- Maximum earnable total: 1300 points across 12 milestones.
+- Prize: one 30-day Start grant, redeemable once per user, on the user's Personal Tenant only.
+- Mission tasks: verified email (100), profile (100), interactive guide (100), financial game (150), inventory game (150), selected business profile (100), QR saved (100), poster saved (100), first real module action (100), three meaningful activity dates (150), structured feedback (50), extra successful game scenario (100).
+- Workspace/profile/module-dependent tasks are optional when access is unavailable. The 3-day task is not a daily login streak; a break does not erase prior progress.
+- No registration-only award is seeded. Existing-user backfill is a repeatable command and credits only proven email/profile facts.
+- No purchase, payment capture or auto-renewal is involved in this prize.
+
+## Reward lifecycle
+
+- Personal Tenant on Personal tier: grant can activate immediately.
+- Personal Tenant already on Start with a period end: grant is scheduled after the current period for a full 30-day duration.
+- Higher Personal tier: points can be redeemed into a retained voucher; activation is a later explicit user action after eligibility changes.
+- Other commercial Tenants are never read or changed by this reward.
+- Entitlement and quota snapshots are immutable; base subscriptions are never overwritten or downgraded.
+- Scheduled grants are re-evaluated at their due time; active grant expiry removes only the temporary grant.
+
+## Current implementation notes
+
+- The existing grant and mission systems are reused; no replacement points ledger or Loyalty table is introduced.
+- Club game scenarios are still single-answer and are not yet a multi-stage versioned engine. That remains a separate acceptance milestone.
+- Historical QR/poster/game activity is not silently fabricated or credited by the legacy-account backfill. Only persisted current tool completions create new activity-day records.
+- Run focused PlatformMissions/LenyaClub tests, \`npm run types:check\`, \`npm run test:frontend:contracts\`, and \`npm run build\` on a local clone/CI before merge consideration.

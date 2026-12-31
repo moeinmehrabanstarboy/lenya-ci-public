@@ -147,14 +147,13 @@ return new class extends Migration
             }
         }
 
-        DB::table('platform_missions')->whereIn('code', $codes)->delete();
-        DB::table('platform_rewards')->where('code', self::CAMPAIGN)->delete();
-
         if (Schema::hasTable('lenya_club_learning_guide_completions')
             && DB::table('lenya_club_learning_guide_completions')->exists()) {
             throw new RuntimeException('Cannot remove the learning guide completion history during rollback.');
         }
 
+        DB::table('platform_missions')->whereIn('code', $codes)->delete();
+        DB::table('platform_rewards')->where('code', self::CAMPAIGN)->delete();
         Schema::dropIfExists('lenya_club_learning_guide_completions');
 
         // xp_reward is retained because it is now a supported platform mission
