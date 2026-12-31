@@ -1674,27 +1674,24 @@ jobs:
               let target = fs.readFileSync(group.path, 'utf8');
               const feature = execFileSync('git', ['show', featureRef + ':' + group.path], { encoding: 'utf8' });
               for (const importLine of group.imports ?? []) {
-                if (target.includes(importLine)) continue;
-                const importLines = target.split('\n').map((line, index) => ({ line, index }))
+                const lines = target.split('\n');
+                if (lines.includes(importLine)) continue;
+                const importIndexes = lines
+                  .map((line, index) => ({ line, index }))
                   .filter((entry) => entry.line.startsWith('use ') && entry.line.endsWith(';'));
-                if (importLines.length === 0) {
-                  const namespaceLine = target.match(/^namespace [^;]+;$/m);
-                  if (!namespaceLine || namespaceLine.index === undefined) {
-                    throw new Error('Namespace declaration is missing in ' + group.path);
-                  }
-                  const insertion = namespaceLine.index + namespaceLine[0].length;
-                  target = target.slice(0, insertion) + '\n\n' + importLine + target.slice(insertion);
-                  continue;
-                }
-                const nextImport = importLines.find((entry) => entry.line.localeCompare(importLine) > 0);
-                if (nextImport) {
-                  const lineStart = target.lastIndexOf('\n', nextImport.index) + 1;
-                  target = target.slice(0, lineStart) + importLine + '\n' + target.slice(lineStart);
+                if (importIndexes.length === 0) {
+                  const namespaceIndex = lines.findIndex((line) => /^namespace [^;]+;$/.test(line));
+                  if (namespaceIndex < 0) throw new Error('Namespace declaration is missing in ' + group.path);
+                  lines.splice(namespaceIndex + 1, 0, '', importLine);
                 } else {
-                  const lastImport = importLines[importLines.length - 1];
-                  const insertion = lastImport.index + lastImport.line.length;
-                  target = target.slice(0, insertion) + '\n' + importLine + target.slice(insertion);
+                  const nextImport = importIndexes.find((entry) => entry.line.localeCompare(importLine) > 0);
+                  if (nextImport) {
+                    lines.splice(nextImport.index, 0, importLine);
+                  } else {
+                    lines.splice(importIndexes[importIndexes.length - 1].index + 1, 0, importLine);
+                  }
                 }
+                target = lines.join('\n');
               }
               for (const methodName of group.methods) {
                 const featureSpan = methodSpan(feature, methodName);
