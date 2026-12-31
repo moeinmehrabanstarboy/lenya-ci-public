@@ -573,3 +573,33 @@ Files changed include:
 4. Finish accessible browser acceptance at 375/768/1440px, RTL/LTR, keyboard, screen reader and reduced-motion; record actual owner-side WAMP acceptance separately.
 5. Run the final full PHPUnit/MySQL/SQLite suites, frontend contracts, type check and production build before any delivery decision.
 6. Keep the branch isolated; no merge or PR without explicit permission.
+
+## 19. Update — 2026-12-31 — Resumable and ownership-safe legacy backfill regression
+
+### Delivered
+- Test commit: `57ec7a650a515bc5951cd938a961498d31d90101` (`test(missions): cover resumable safe legacy backfill`).
+- Added a regression that processes legacy accounts in bounded `--limit` batches and resumes from an explicit `--after` user ID.
+- The first batch contains a different user than the QR owner and earns no points; the resumed batch awards only the actual QR owner.
+- A disabled account with its own persisted QR is not processed or credited, and an additional resumed run does not create more ledger or activity-day rows.
+- The larger Backfill evidence fixture remains in place for all 12 Start campaign milestones, original timestamps, 1300 maximum points, and repeat-run idempotency.
+- No production source, migration or campaign reward changed in this test-only commit.
+
+### Exact validation
+- Latest app/test commit: `57ec7a650a515bc5951cd938a961498d31d90101`.
+- MySQL 8.4 workflow run `52940616695`: `queued` / `no conclusion yet` at checkpoint capture. No test result is claimed until the run finishes.
+- The previous HEAD `80f4598...` security audit `52940183596` succeeded; it predates this test-only commit and is not a security result for the exact current HEAD.
+- Exact-head tests workflow had not yet appeared in the Actions query at checkpoint capture.
+- Local PHP/Node/TypeScript/build commands were not run in this connector session.
+
+### Git state
+- Branch: `feature/lenya-club-complete-experience`.
+- Current application/test HEAD: `57ec7a650a515bc5951cd938a961498d31d90101`.
+- Feature comparison: `63` ahead / `34` behind read-only `development`.
+- Read-only `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- No base branch was changed; no merge, rebase, cherry-pick, PR or release.
+
+### Next actions
+1. Wait for exact-head MySQL and quality workflows, inspect test output and correct only confirmed failures.
+2. Add any remaining invalid-source/date and partial-batch regression cases only where the source contract requires them.
+3. Complete the reward expiry/activation concurrency and Club admin/accessibility acceptance review.
+4. Keep browser/WAMP acceptance as pending until it is run in an executable local environment; retain the feature branch in isolation.

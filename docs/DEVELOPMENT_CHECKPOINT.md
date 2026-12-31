@@ -13752,3 +13752,12 @@ NaN
 - Exact-head CI `80f4598...`: security audit `52940183596` succeeded; MySQL `52940183581` was running migrations after successful PHP setup/dependency install; tests `52940183693` pending. Do not mark the full test suite or frontend build passed.
 - Feature comparison: `61` ahead / `34` behind read-only `development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch was modified. No merge/rebase/cherry-pick/PR/release.
 - Next: resolve exact-head CI, add remaining boundary tests for legacy backfill and reward lifecycle, then complete browser/accessibility acceptance.
+
+## Lenya Club — resumable legacy backfill regression checkpoint (2026-12-31)
+
+- Feature branch: `feature/lenya-club-complete-experience`; latest app/test HEAD `57ec7a650a515bc5951cd938a961498d31d90101`.
+- Added regression for `--limit` + `--after` cursor recovery, strict QR source ownership (no points assigned to a different user), and skipping disabled users even when they own persisted tool records.
+- Prior comprehensive backfill test covers all 12 Start milestones, source ownership, original source dates/timezone, 1300 point cap and idempotent reruns. Guide completion uses the same verified activity recorder for live and historical records.
+- Exact-head MySQL workflow `52940616695` was pending at checkpoint capture; exact-head test workflow not yet returned. No local PHP/Node/TypeScript/build was executed.
+- Feature is `63` ahead / `34` behind read-only `development` `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither base branch changed. No PR/merge/rebase/cherry-pick/release.
+- Next: inspect exact-head CI, then finish reward expiry/concurrency and accessibility acceptance.
