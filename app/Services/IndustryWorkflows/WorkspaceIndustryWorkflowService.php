@@ -8738,19 +8738,41 @@ final class WorkspaceIndustryWorkflowService
             }
 
             if ($lotPairs !== []) {
-                $traceRecords = DB::table('operations_inventory_traceability_units as trace_units')
-                    ->join('operations_inventory_movement_traceability as trace_allocations', function ($join): void {
-                        $join->on('trace_allocations.traceability_unit_id', '=', 'trace_units.id')
-                            ->on('trace_allocations.tenant_id', '=', 'trace_units.tenant_id')
-                            ->on('trace_allocations.workspace_id', '=', 'trace_units.workspace_id')
-                            ->on('trace_allocations.product_id', '=', 'trace_units.product_id');
-                    })
-                    ->join('operations_inventory_movements as trace_movements', function ($join): void {
-                        $join->on('trace_movements.id', '=', 'trace_allocations.movement_id')
-                            ->on('trace_movements.tenant_id', '=', 'trace_allocations.tenant_id')
-                            ->on('trace_movements.workspace_id', '=', 'trace_allocations.workspace_id')
-                            ->on('trace_movements.product_id', '=', 'trace_allocations.product_id');
-                    })
+                $traceQuery = DB::table('operations_inventory_traceability_units as trace_units');
+
+                if (\Illuminate\Support\Facades\Schema::hasTable('operations_inventory_traceability_events')) {
+                    // Modern traceability is event-ledger based. Read immutable allocations for lot identities;
+                    // the legacy movement-allocation bridge is not authoritative.
+                    $traceQuery
+                        ->join('operations_inventory_traceability_events as trace_allocations', function ($join): void {
+                            $join->on('trace_allocations.traceability_unit_id', '=', 'trace_units.id')
+                                ->on('trace_allocations.tenant_id', '=', 'trace_units.tenant_id')
+                                ->on('trace_allocations.workspace_id', '=', 'trace_units.workspace_id');
+                        })
+                        ->join('operations_inventory_movements as trace_movements', function ($join): void {
+                            $join->on('trace_movements.id', '=', 'trace_allocations.inventory_movement_id')
+                                ->on('trace_movements.tenant_id', '=', 'trace_allocations.tenant_id')
+                                ->on('trace_movements.workspace_id', '=', 'trace_allocations.workspace_id')
+                                ->on('trace_movements.product_id', '=', 'trace_units.product_id');
+                        });
+                } else {
+                    // Backward compatibility for workspaces that have not adopted the immutable ledger.
+                    $traceQuery
+                        ->join('operations_inventory_movement_traceability as trace_allocations', function ($join): void {
+                            $join->on('trace_allocations.traceability_unit_id', '=', 'trace_units.id')
+                                ->on('trace_allocations.tenant_id', '=', 'trace_units.tenant_id')
+                                ->on('trace_allocations.workspace_id', '=', 'trace_units.workspace_id')
+                                ->on('trace_allocations.product_id', '=', 'trace_units.product_id');
+                        })
+                        ->join('operations_inventory_movements as trace_movements', function ($join): void {
+                            $join->on('trace_movements.id', '=', 'trace_allocations.movement_id')
+                                ->on('trace_movements.tenant_id', '=', 'trace_allocations.tenant_id')
+                                ->on('trace_movements.workspace_id', '=', 'trace_allocations.workspace_id')
+                                ->on('trace_movements.product_id', '=', 'trace_allocations.product_id');
+                        });
+                }
+
+                $traceRecords = $traceQuery
                     ->join('operations_warehouses as trace_warehouses', function ($join) use ($lockedBranch): void {
                         $join->on('trace_warehouses.id', '=', 'trace_movements.warehouse_id')
                             ->on('trace_warehouses.tenant_id', '=', 'trace_movements.tenant_id')
@@ -8934,19 +8956,41 @@ final class WorkspaceIndustryWorkflowService
             }
 
             if ($serialPairs !== []) {
-                $serialRecords = DB::table('operations_inventory_traceability_units as trace_units')
-                    ->join('operations_inventory_movement_traceability as trace_allocations', function ($join): void {
-                        $join->on('trace_allocations.traceability_unit_id', '=', 'trace_units.id')
-                            ->on('trace_allocations.tenant_id', '=', 'trace_units.tenant_id')
-                            ->on('trace_allocations.workspace_id', '=', 'trace_units.workspace_id')
-                            ->on('trace_allocations.product_id', '=', 'trace_units.product_id');
-                    })
-                    ->join('operations_inventory_movements as trace_movements', function ($join): void {
-                        $join->on('trace_movements.id', '=', 'trace_allocations.movement_id')
-                            ->on('trace_movements.tenant_id', '=', 'trace_allocations.tenant_id')
-                            ->on('trace_movements.workspace_id', '=', 'trace_allocations.workspace_id')
-                            ->on('trace_movements.product_id', '=', 'trace_allocations.product_id');
-                    })
+                $traceQuery = DB::table('operations_inventory_traceability_units as trace_units');
+
+                if (\Illuminate\Support\Facades\Schema::hasTable('operations_inventory_traceability_events')) {
+                    // Modern traceability is event-ledger based. Read immutable allocations for serial identities;
+                    // the legacy movement-allocation bridge is not authoritative.
+                    $traceQuery
+                        ->join('operations_inventory_traceability_events as trace_allocations', function ($join): void {
+                            $join->on('trace_allocations.traceability_unit_id', '=', 'trace_units.id')
+                                ->on('trace_allocations.tenant_id', '=', 'trace_units.tenant_id')
+                                ->on('trace_allocations.workspace_id', '=', 'trace_units.workspace_id');
+                        })
+                        ->join('operations_inventory_movements as trace_movements', function ($join): void {
+                            $join->on('trace_movements.id', '=', 'trace_allocations.inventory_movement_id')
+                                ->on('trace_movements.tenant_id', '=', 'trace_allocations.tenant_id')
+                                ->on('trace_movements.workspace_id', '=', 'trace_allocations.workspace_id')
+                                ->on('trace_movements.product_id', '=', 'trace_units.product_id');
+                        });
+                } else {
+                    // Backward compatibility for workspaces that have not adopted the immutable ledger.
+                    $traceQuery
+                        ->join('operations_inventory_movement_traceability as trace_allocations', function ($join): void {
+                            $join->on('trace_allocations.traceability_unit_id', '=', 'trace_units.id')
+                                ->on('trace_allocations.tenant_id', '=', 'trace_units.tenant_id')
+                                ->on('trace_allocations.workspace_id', '=', 'trace_units.workspace_id')
+                                ->on('trace_allocations.product_id', '=', 'trace_units.product_id');
+                        })
+                        ->join('operations_inventory_movements as trace_movements', function ($join): void {
+                            $join->on('trace_movements.id', '=', 'trace_allocations.movement_id')
+                                ->on('trace_movements.tenant_id', '=', 'trace_allocations.tenant_id')
+                                ->on('trace_movements.workspace_id', '=', 'trace_allocations.workspace_id')
+                                ->on('trace_movements.product_id', '=', 'trace_allocations.product_id');
+                        });
+                }
+
+                $serialRecords = $traceQuery
                     ->join('operations_warehouses as trace_warehouses', function ($join) use ($lockedBranch): void {
                         $join->on('trace_warehouses.id', '=', 'trace_movements.warehouse_id')
                             ->on('trace_warehouses.tenant_id', '=', 'trace_movements.tenant_id')
