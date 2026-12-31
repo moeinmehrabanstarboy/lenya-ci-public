@@ -472,7 +472,11 @@ class Orchestrator
             '/branch report|branch|شعبه|گزارش شعب/iu' => ['workspace.branch.'],
             '/supplier|vendor|party|طرف حساب|تأمین.?کننده|مشتری/iu' => ['operations.party.'],
             '/store|inventory|stock|product|فروشگاه|انبار|موجودی|کالا|محصول|سفارش خرید|سفارش فروش|فروش کالا/iu' => [
-                'operations.',
+                'operations.inventory.',
+                'operations.product.',
+                'operations.purchase.',
+                'operations.sale.',
+                'operations.warehouse.',
                 'store.',
                 'workspace.inventory.',
             ],
@@ -536,7 +540,7 @@ class Orchestrator
 
             if ($key === 'forms.draft.create' && $requestsWrite) {
                 $formDefinitions[] = $definition;
-            } elseif ($matchesPrefix) {
+            } elseif ($matchesPrefix && ($requestsWrite || ! $isWriteDefinition)) {
                 $matchedDefinitions[] = $definition;
             } elseif ($requestsWrite && $isWriteDefinition) {
                 $fallbackWriteDefinitions[] = $definition;
