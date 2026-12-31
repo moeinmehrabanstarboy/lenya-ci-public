@@ -15,28 +15,29 @@ const shellStyles = read('resources/css/liquid-glass-shell.css');
 const packageJson = JSON.parse(read('package.json'));
 const packageLock = JSON.parse(read('package-lock.json'));
 
-void test('the Paper mesh shader is mounted only as a decorative dashboard backdrop', () => {
+void test('the Paper mesh shader is mounted once at the dashboard application shell', () => {
+    assert.match(
+        appShell,
+        /import DashboardMeshGradient,\s*\{[\s\S]*?DashboardBackgroundSettings/,
+    );
+    assert.match(
+        appShell,
+        /<DashboardMeshGradient settings=\{dashboardBackground\} \/>/,
+    );
+    assert.match(appShell, /has-dashboard-background/);
+    assert.doesNotMatch(dashboard, /<DashboardMeshGradient/);
     assert.match(
         dashboard,
-        /import DashboardMeshGradient from '@\/components\/dashboard\/mesh-gradient-background';/,
+        /className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"/,
     );
-    assert.match(
-        dashboard,
-        /className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"[\s\S]*?<DashboardMeshGradient \/>/,
-    );
-    assert.match(component, /import\('@paper-design\/shaders-react'\)/);
-    assert.match(component, /aria-hidden="true"/);
-    assert.match(
-        styles,
-        /\.dashboard-mesh-gradient\s*\{[\s\S]*?pointer-events:\s*none;/,
-    );
+    assert.match(appContent, /isDashboardRoute = currentPath/);
+    assert.match(appContent, /max-w-none/);
 });
 
 void test('mesh colors follow the active light or dark appearance', () => {
     assert.match(component, /new MutationObserver\(syncEnvironment\)/);
     assert.match(component, /classList\.contains\('dark'\)/);
     assert.match(component, /data-theme=\{theme\}/);
-    assert.match(component, /theme === 'dark' \? DARK_COLORS : LIGHT_COLORS/);
     assert.match(styles, /data-theme='dark'/);
 });
 
@@ -90,12 +91,12 @@ void test('the mesh gradient has a visible fallback before and after the shader 
 
 void test('the mesh layer fills the viewport below the complete dashboard shell', () => {
     assert.match(
-        styles,
-        /\.dashboard-experience > \.dashboard-mesh-gradient\s*\{[\s\S]*?z-index:\s*0;/,
+        shellStyles,
+        /\.lenya-app-shell\.has-dashboard-background > \.dashboard-mesh-gradient\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?z-index:\s*0;/,
     );
     assert.match(
-        styles,
-        /\.dashboard-experience > :not\(\.dashboard-mesh-gradient\)\s*\{[\s\S]*?z-index:\s*1;/,
+        shellStyles,
+        /\.lenya-app-shell\.has-dashboard-background \.lenya-workspace-shell\s*\{[\s\S]*?z-index:\s*1;/,
     );
     assert.match(
         styles,
@@ -104,10 +105,21 @@ void test('the mesh layer fills the viewport below the complete dashboard shell'
     assert.match(styles, /pointer-events:\s*none/);
 });
 
-
 void test('dashboard navigation, breadcrumb, sidebar, and main have no opaque canvas', () => {
-    assert.match(shellStyles, /has-dashboard-background \\.lenya-app-nav\\s*\\{[\\s\\S]*?background:\\s*transparent;/);
-    assert.match(shellStyles, /has-dashboard-background \\.lenya-app-nav-context-inner--page\\s*\\{[\\s\\S]*?background:\\s*transparent;/);
-    assert.match(shellStyles, /has-dashboard-background \\.lenya-workspace-sidebar\\s*\\{[\\s\\S]*?background:\\s*transparent;/);
-    assert.match(shellStyles, /has-dashboard-background \\.lenya-app-content\\.is-dashboard-route\\s*\\{[\\s\\S]*?max-width:\\s*none;[\\s\\S]*?padding:\\s*0;/);
+    assert.match(
+        shellStyles,
+        /has-dashboard-background \.lenya-app-nav\s*\{[\s\S]*?background:\s*transparent;/,
+    );
+    assert.match(
+        shellStyles,
+        /has-dashboard-background \.lenya-app-nav-context-inner--page\s*\{[\s\S]*?background:\s*transparent;/,
+    );
+    assert.match(
+        shellStyles,
+        /has-dashboard-background \.lenya-workspace-sidebar\s*\{[\s\S]*?background:\s*transparent;/,
+    );
+    assert.match(
+        shellStyles,
+        /has-dashboard-background \.lenya-app-content\.is-dashboard-route\s*\{[\s\S]*?max-width:\s*none;[\s\S]*?padding:\s*0;/,
+    );
 });
