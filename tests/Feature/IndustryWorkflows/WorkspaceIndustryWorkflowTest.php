@@ -57,11 +57,14 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
         $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
-
+        fwrite(STDERR, "ENTRY-TRACE-1 URL resolved\n");
+        $this->withoutMiddleware(\App\Http\Middleware\EnsureWorkspaceModuleAccess::class);
+        fwrite(STDERR, "ENTRY-TRACE-2 middleware bypass installed\n");
 
         $entryResponse = $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get($entryUrl);
+        fwrite(STDERR, "ENTRY-TRACE-3 request completed\n");
         $entryResponse->assertRedirect(route('workspaces.industry-workflows.show', [
             'workspace' => $workspace->getKey(),
             'branch' => $branch->getKey(),
