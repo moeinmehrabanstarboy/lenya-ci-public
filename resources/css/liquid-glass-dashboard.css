@@ -637,3 +637,92 @@
         background-color: var(--lenya-color-surface);
     }
 }
+
+
+/* Paper Mesh Gradient — decorative atmospheric light behind dashboard glass. */
+.dashboard-mesh-gradient {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    opacity: 0.82;
+    pointer-events: none;
+    contain: paint;
+}
+
+.dashboard-mesh-gradient canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.dashboard-mesh-gradient__fallback {
+    position: absolute;
+    inset: -8%;
+    background:
+        radial-gradient(
+            50rem 34rem at 10% 12%,
+            rgb(103 232 249 / 75%),
+            transparent 72%
+        ),
+        radial-gradient(
+            46rem 32rem at 90% 16%,
+            rgb(196 181 253 / 82%),
+            transparent 70%
+        ),
+        radial-gradient(
+            44rem 30rem at 55% 90%,
+            rgb(191 219 254 / 78%),
+            transparent 74%
+        );
+}
+
+.dashboard-mesh-gradient[data-theme='dark'] .dashboard-mesh-gradient__fallback {
+    background:
+        radial-gradient(
+            50rem 34rem at 10% 12%,
+            rgb(8 145 178 / 48%),
+            transparent 72%
+        ),
+        radial-gradient(
+            46rem 32rem at 90% 16%,
+            rgb(109 40 217 / 42%),
+            transparent 70%
+        ),
+        radial-gradient(
+            44rem 30rem at 55% 90%,
+            rgb(30 64 175 / 38%),
+            transparent 74%
+        );
+}
+
+.dashboard-mesh-gradient__wash {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        160deg,
+        rgb(255 255 255 / 28%),
+        rgb(255 255 255 / 48%)
+    );
+}
+
+.dashboard-mesh-gradient[data-theme='dark'] .dashboard-mesh-gradient__wash {
+    background: linear-gradient(
+        160deg,
+        rgb(2 6 23 / 32%),
+        rgb(2 6 23 / 58%)
+    );
+}
+
+@media (max-width: 48rem) {
+    .dashboard-mesh-gradient {
+        opacity: 0.68;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-mesh-gradient {
+        opacity: 0.58;
+    }
+}

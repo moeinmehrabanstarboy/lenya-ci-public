@@ -33,6 +33,8 @@ import {
 import '../../css/dashboard-experience.css';
 import '../../css/dashboard-profile.css';
 
+import DashboardMeshGradient from '@/components/dashboard/mesh-gradient-background';
+
 import UserActivityCalendar from '@/components/UserActivityCalendar';
 import ProgressiveOnboardingChecklist from '@/components/progressive-onboarding-checklist';
 import DashboardLayoutBuilder, {
@@ -1481,6 +1483,7 @@ export default function Dashboard() {
                         : 'comfortable'
                 }
             >
+                <DashboardMeshGradient />
                 <section
                     aria-label={translate(
                         locale,

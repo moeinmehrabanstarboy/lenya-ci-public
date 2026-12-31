@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { resolve } from 'node:path';
+
+const read = (path) => readFileSync(resolve(process.cwd(), path), 'utf8');
+const dashboard = read('resources/js/pages/dashboard.tsx');
+const component = read(
+    'resources/js/components/dashboard/mesh-gradient-background.tsx',
+);
+const styles = read('resources/css/liquid-glass-dashboard.css');
+const packageJson = JSON.parse(read('package.json'));
+const packageLock = JSON.parse(read('package-lock.json'));
+
+void test('the Paper mesh shader is mounted only as a decorative dashboard backdrop', () => {
+    assert.match(
+        dashboard,
+        /import DashboardMeshGradient from '@\/components\/dashboard\/mesh-gradient-background';/,
+    );
+    assert.match(
+        dashboard,
+        /className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"[\s\S]*?<DashboardMeshGradient \/>/,
+    );
+    assert.match(component, /import\('@paper-design\/shaders-react'\)/);
+    assert.match(component, /aria-hidden="true"/);
+    assert.match(
+        styles,
+        /\.dashboard-mesh-gradient\s*\{[\s\S]*?pointer-events:\s*none;/,
+    );
+});
+
+void test('mesh colors follow the active light or dark appearance', () => {
+    assert.match(component, /new MutationObserver\(syncEnvironment\)/);
+    assert.match(component, /classList\.contains\('dark'\)/);
+    assert.match(component, /data-theme=\{theme\}/);
+    assert.match(component, /theme === 'dark' \? DARK_COLORS : LIGHT_COLORS/);
+    assert.match(styles, /data-theme='dark'/);
+});
+
+void test('reduced motion and pixel limits are respected by the shader', () => {
+    assert.match(component, /prefers-reduced-motion: reduce/);
+    assert.match(component, /speed=\{reducedMotion \? 0 : 0\.16\}/);
+    assert.match(component, /maxPixelCount=\{1_800_000\}/);
+    assert.match(component, /minPixelRatio=\{1\}/);
+    assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
+});
+
+void test('the installed shader version is pinned and consistent in the npm lockfile', () => {
+    const version = '0.0.78';
+    const reactShader = packageLock.packages['node_modules/@paper-design/shaders-react'];
+    const coreShader = packageLock.packages['node_modules/@paper-design/shaders'];
+
+    assert.equal(packageJson.dependencies['@paper-design/shaders-react'], version);
+    assert.equal(packageLock.packages[''].dependencies['@paper-design/shaders-react'], version);
+    assert.equal(reactShader.version, version);
+    assert.equal(coreShader.version, version);
+    assert.equal(reactShader.dependencies['@paper-design/shaders'], version);
+    assert.ok(reactShader.integrity);
+    assert.ok(coreShader.integrity);
+    assert.ok(
+        packageJson.scripts['test:frontend:contracts'].includes(
+            'tests/Frontend/Dashboard/mesh-gradient-background.test.mjs',
+        ),
+    );
+});
