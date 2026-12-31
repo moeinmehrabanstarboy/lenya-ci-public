@@ -17,6 +17,10 @@ final class PlatformMissionActivityRecorderTest extends TestCase
 
     public function test_qr_mission_requires_a_persisted_resource_owned_by_the_user(): void
     {
+        PlatformMission::query()
+            ->where('event_key', 'club.qr.saved')
+            ->update(['status' => PlatformMission::STATUS_DRAFT]);
+
         $owner = User::factory()->create();
         $otherUser = User::factory()->create();
 
@@ -96,6 +100,10 @@ final class PlatformMissionActivityRecorderTest extends TestCase
 
     public function test_three_meaningful_calendar_days_complete_the_once_only_mission_without_a_streak(): void
     {
+        PlatformMission::query()
+            ->where('event_key', 'club.meaningful_activity')
+            ->update(['status' => PlatformMission::STATUS_DRAFT]);
+
         $user = User::factory()->create();
         PlatformMission::query()->create([
             'code' => 'three-meaningful-days',

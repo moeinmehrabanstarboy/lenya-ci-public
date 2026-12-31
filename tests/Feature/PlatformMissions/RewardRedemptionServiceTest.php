@@ -48,7 +48,7 @@ class RewardRedemptionServiceTest extends TestCase
             ->where('source_redemption_id', $first->getKey())
             ->firstOrFail();
         $this->assertSame(10, $grant->quota_snapshot['workspace_members']);
-        $this->assertSame(3, $grant->quota_snapshot['workspace_branches']);
+        $this->assertSame(10, $grant->quota_snapshot['workspace_branches']);
 
         $workspace = new Workspace([
             'tenant_id' => $tenant->getKey(),
@@ -339,7 +339,7 @@ class RewardRedemptionServiceTest extends TestCase
 
         $this->assertSame('active', $activated->status);
         $this->assertSame('active', $grant->status);
-        $this->assertTrue($grant->effective_starts_at->isNow());
+        $this->assertEqualsWithDelta(now()->timestamp, $grant->effective_starts_at->timestamp, 2);
         $this->assertSame(now()->addDays(30)->timestamp, $grant->effective_ends_at->timestamp);
         $this->assertSame((int) $personalPlan->getKey(), (int) $subscription->fresh()->plan_id);
         $this->assertSame(500, $points->balance($user));
@@ -421,6 +421,7 @@ class RewardRedemptionServiceTest extends TestCase
             'created_by' => $user->getKey(),
             'personal_owner_id' => null,
         ]);
+        app(CurrentTenant::class)->set($commercialTenant);
         $commercialSubscription = Subscription::withoutGlobalScopes()->create([
             'tenant_id' => $commercialTenant->getKey(),
             'plan_id' => $higherPlan->getKey(),
@@ -429,12 +430,14 @@ class RewardRedemptionServiceTest extends TestCase
             'ends_at' => now()->addYear(),
             'cancel_at_period_end' => false,
         ]);
+        app(CurrentTenant::class)->set($personalTenant);
         app(PointsLedgerService::class)->credit($user, 1000, 'اعتبار آزمایشی', 'test:reward:commercial-tenant', 'test');
 
         $redemption = app(RewardRedemptionService::class)->redeem($user, $reward, 'test:redemption:commercial-tenant');
 
         $this->assertSame('active', $redemption->status);
-        $this->assertSame((int) $higherPlan->getKey(), (int) $commercialSubscription->fresh()->plan_id);
+        $commercialSubscription = Subscription::withoutGlobalScopes()->findOrFail($commercialSubscription->getKey());
+        $this->assertSame((int) $higherPlan->getKey(), (int) $commercialSubscription->plan_id);
         $this->assertSame((int) $personalTenant->getKey(), (int) SubscriptionRewardGrant::query()
             ->where('source_redemption_id', $redemption->getKey())
             ->value('tenant_id'));

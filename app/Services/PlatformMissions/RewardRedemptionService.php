@@ -10,7 +10,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionRewardGrant;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Carbon;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 

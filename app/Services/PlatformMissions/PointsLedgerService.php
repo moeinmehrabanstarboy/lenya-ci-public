@@ -4,6 +4,7 @@ namespace App\Services\PlatformMissions;
 
 use App\Models\User;
 use App\Models\UserPointsLedger;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;

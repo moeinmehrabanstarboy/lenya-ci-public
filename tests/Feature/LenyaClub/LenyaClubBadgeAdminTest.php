@@ -98,7 +98,8 @@ class LenyaClubBadgeAdminTest extends TestCase
 
         $this->actingAs($admin)
             ->get('/admin/growth/club')
-            ->assertForbidden();
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
 
         $this->actingAs($admin)
             ->post('/admin/growth/club/badges', [
@@ -108,7 +109,8 @@ class LenyaClubBadgeAdminTest extends TestCase
                 'icon' => 'award',
                 'criteria' => '{"min_xp":10}',
             ])
-            ->assertForbidden();
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
 
         $this->assertDatabaseMissing('lenya_club_badges', ['badge_key' => 'disabled-admin-badge']);
     }

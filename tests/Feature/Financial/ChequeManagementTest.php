@@ -1525,7 +1525,7 @@ class ChequeManagementTest extends TestCase
 
         $this->assertNotNull($reconciliationItem);
         $this->assertSame((int) $payment->journal_entry_id, (int) $reconciliationItem->journal_entry_id);
-        $this->assertSame('440.0000', (string) $reconciliationItem->amount);
+        $this->assertEqualsWithDelta(440.0, (float) $reconciliationItem->amount, 0.0001);
 
         app(FinancialDocumentService::class)->matchBankTransactionToCheque(
             (int) $workspace->getKey(),
@@ -1759,7 +1759,7 @@ class ChequeManagementTest extends TestCase
 
         $this->assertNotNull($reconciliationItem);
         $this->assertSame((int) $payment->journal_entry_id, (int) $reconciliationItem->journal_entry_id);
-        $this->assertSame('550.0000', (string) $reconciliationItem->amount);
+        $this->assertEqualsWithDelta(550.0, (float) $reconciliationItem->amount, 0.0001);
 
         $documents->matchBankTransactionToCheque(
             (int) $workspace->getKey(),

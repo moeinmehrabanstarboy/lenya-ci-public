@@ -20,14 +20,21 @@ class LenyaClubGamesTest extends TestCase
         $games = app(LenyaClubGameService::class);
         $attempt = $games->start($user, 'inventory');
 
-        $correctOption = (string) $attempt->scenario->correct_option;
-        $first = $games->submit($user, $attempt, $correctOption);
-        $retry = $games->submit($user, $first, 'not-the-same-answer');
+        $completed = $attempt;
+        foreach ($attempt->scenario_snapshot['steps'] as $stepIndex => $step) {
+            $completed = $games->submit(
+                $user,
+                $completed,
+                (string) $step['correctOption'],
+                (int) $stepIndex,
+            );
+        }
+        $retry = $games->submit($user, $completed, 'not-the-same-answer');
 
-        $this->assertSame('completed', $first->status);
-        $this->assertTrue((bool) $first->is_correct);
-        $this->assertSame($first->getKey(), $retry->getKey());
-        $this->assertSame((int) $first->xp_awarded, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertSame('completed', $completed->status);
+        $this->assertTrue((bool) $completed->is_correct);
+        $this->assertSame($completed->getKey(), $retry->getKey());
+        $this->assertSame((int) $completed->xp_awarded, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
         $this->assertDatabaseCount('lenya_club_game_attempts', 1);
         $this->assertDatabaseCount('lenya_club_xp_ledger', 1);
     }
@@ -37,10 +44,11 @@ class LenyaClubGamesTest extends TestCase
         $user = User::factory()->create();
         $games = app(LenyaClubGameService::class);
         $attempt = $games->start($user, 'financial');
-        $wrongOption = collect($attempt->scenario->options)
-            ->first(fn (array $option): bool => $option['key'] !== $attempt->scenario->correct_option)['key'];
+        $firstStep = $attempt->scenario_snapshot['steps'][0];
+        $wrongOption = collect($firstStep['options'])
+            ->first(fn (array $option): bool => $option['key'] !== $firstStep['correctOption'])['key'];
 
-        $first = $games->submit($user, $attempt, $wrongOption);
+        $first = $games->submit($user, $attempt, $wrongOption, 0);
 
         $this->assertSame('in_progress', $first->status);
         $this->assertNull($first->is_correct);
@@ -51,8 +59,18 @@ class LenyaClubGamesTest extends TestCase
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
         $this->assertDatabaseCount('lenya_club_xp_ledger', 0);
 
-        $expectedXp = (int) $attempt->scenario->xp_reward;
-        $completed = $games->submit($user, $first, (string) $attempt->scenario->correct_option);
+        $expectedXp = (int) $attempt->scenario_snapshot['xpReward'];
+        $completed = $first;
+        while ($completed->status !== 'completed') {
+            $stepIndex = (int) $completed->current_step_index;
+            $step = $completed->scenario_snapshot['steps'][$stepIndex];
+            $completed = $games->submit(
+                $user,
+                $completed,
+                (string) $step['correctOption'],
+                $stepIndex,
+            );
+        }
 
         $this->assertSame('completed', $completed->status);
         $this->assertTrue((bool) $completed->is_correct);

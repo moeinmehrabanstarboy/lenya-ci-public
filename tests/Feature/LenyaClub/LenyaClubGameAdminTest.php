@@ -42,6 +42,7 @@ class LenyaClubGameAdminTest extends TestCase
                 'target_value' => 1,
                 'status' => 'completed',
                 'completed_at' => now(),
+                'submitted_at' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -52,6 +53,7 @@ class LenyaClubGameAdminTest extends TestCase
                 'progress_value' => 0,
                 'target_value' => 1,
                 'status' => 'submitted',
+                'completed_at' => null,
                 'submitted_at' => now(),
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -174,6 +176,7 @@ class LenyaClubGameAdminTest extends TestCase
         DB::table('lenya_club_game_scenarios')
             ->where('game_key', 'inventory')
             ->update(['is_active' => false]);
+        $scenario->refresh();
         $scenario->forceFill(['is_active' => true])->save();
 
         $user = User::factory()->create();
