@@ -62,4 +62,29 @@ class PlatformMissionsAdminAdjustPointsTest extends TestCase
         $this->assertSame(100, app(PointsLedgerService::class)->balance($user));
         $this->assertDatabaseCount('platform_mission_audit_events', 1);
     }
+
+    public function test_admin_cannot_credit_a_disabled_account(): void
+    {
+        $admin = User::factory()->create();
+        $user = User::factory()->create();
+        $user->forceFill(['disabled_at' => now()])->save();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/missions/users/'.$user->getKey().'/points', [
+                'points' => 100,
+                'reason' => 'اعتبار حساب غیرفعال',
+                'operation_key' => 'admin-adjust:disabled-user-0001',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('user_points_ledger', [
+            'user_id' => $user->getKey(),
+            'operation_key' => 'admin-adjust:disabled-user-0001',
+        ]);
+        $this->assertDatabaseMissing('platform_mission_audit_events', [
+            'subject_user_id' => $user->getKey(),
+            'event_key' => 'points.manually_adjusted',
+        ]);
+    }
 }
