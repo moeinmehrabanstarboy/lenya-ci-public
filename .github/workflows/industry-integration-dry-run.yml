@@ -1601,6 +1601,10 @@ jobs:
                 ],
               },
               {
+                path: 'app/Support/IndustryPacks/IndustryPackRegistry.php',
+                methods: ['all'],
+              },
+              {
                 path: 'tests/Unit/IndustryPacks/IndustryPackRegistryTest.php',
                 imports: ['use App\\Support\\IndustryPacks\\IndustryPackContributionCatalog;'],
                 methods: [
@@ -1670,6 +1674,165 @@ jobs:
           }
 
           mergeFeatureRegressionMethods();
+
+          function mergeFeatureContributionCatalog() {
+            const path = 'app/Support/IndustryPacks/IndustryPackContributionCatalog.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+
+            function matchingBracket(source, openIndex) {
+              let depth = 0;
+              let quote = null;
+              let escaped = false;
+              for (let index = openIndex; index < source.length; index += 1) {
+                const char = source[index];
+                if (quote !== null) {
+                  if (escaped) { escaped = false; continue; }
+                  if (char === '\\') { escaped = true; continue; }
+                  if (char === quote) quote = null;
+                  continue;
+                }
+                if (char === "'" || char === '"') { quote = char; continue; }
+                if (char === '[') depth += 1;
+                if (char === ']') {
+                  depth -= 1;
+                  if (depth === 0) return index;
+                }
+              }
+              throw new Error('Unbalanced Industry Pack contribution array.');
+            }
+
+            function constantSpan(source, name) {
+              const marker = 'private const ' + name + ' = [';
+              const start = source.indexOf(marker);
+              if (start < 0) throw new Error('Missing contribution constant: ' + name);
+              const open = source.indexOf('[', start);
+              return { start, open, close: matchingBracket(source, open) };
+            }
+
+            function valuesInArray(source, open, close) {
+              const values = [];
+              const expression = /'((?:\\\\.|[^'\\\\])*)'/g;
+              const body = source.slice(open + 1, close);
+              let match;
+              while ((match = expression.exec(body)) !== null) values.push(match[1]);
+              return values;
+            }
+
+            function appendMissingValues(source, open, close, featureValues) {
+              const existing = new Set(valuesInArray(source, open, close));
+              const missing = [...new Set(featureValues)].filter((value) => !existing.has(value));
+              if (missing.length === 0) return { source, added: 0 };
+
+              const lineStart = source.lastIndexOf('\n', close - 1) + 1;
+              const closeLinePrefix = source.slice(lineStart, close);
+              const closeIndent = (closeLinePrefix.match(/^[ \t]*/) ?? [''])[0];
+              const itemIndent = closeIndent + '    ';
+              const originalBody = source.slice(open + 1, close);
+              const trimmedBody = originalBody.trimEnd();
+              const needsComma = trimmedBody.length > 0 && !trimmedBody.endsWith(',');
+              const addition = (needsComma ? ',' : '') + '\n'
+                + missing.map((value) => itemIndent + "'" + value + "',").join('\n')
+                + '\n' + closeIndent;
+              return {
+                source: source.slice(0, open + 1) + trimmedBody + addition + source.slice(close),
+                added: missing.length,
+              };
+            }
+
+            function topLevelArrays(block, indent) {
+              const arrays = [];
+              const expression = new RegExp('^[ \\\\t]{' + indent + "}'([^']+)'[ \\\\t]*=>[ \\\\t]*\\\\[", 'gm');
+              let match;
+              while ((match = expression.exec(block)) !== null) {
+                const open = block.indexOf('[', match.index);
+                arrays.push({ key: match[1], open, close: matchingBracket(block, open) });
+              }
+              return arrays;
+            }
+
+            function moduleEntries(source) {
+              const span = constantSpan(source, 'MODULES');
+              const block = source.slice(span.open + 1, span.close);
+              const entries = [];
+              const expression = /^[ \t]{8}'([^']+)'[ \t]*=>[ \t]*\[/gm;
+              let match;
+              while ((match = expression.exec(block)) !== null) {
+                const open = block.indexOf('[', match.index);
+                entries.push({
+                  key: match[1],
+                  start: span.open + 1 + match.index,
+                  open: span.open + 1 + open,
+                  close: span.open + 1 + matchingBracket(block, open),
+                });
+              }
+              return { span, entries };
+            }
+
+            function mergeNestedArrays(targetBlock, featureBlock) {
+              let merged = targetBlock;
+              for (const featureArray of topLevelArrays(featureBlock, 12)) {
+                const current = topLevelArrays(merged, 12).find((array) => array.key === featureArray.key);
+                if (!current) throw new Error('Missing Industry Pack module array: ' + featureArray.key);
+                const featureValues = valuesInArray(featureBlock, featureArray.open, featureArray.close);
+                const result = appendMissingValues(merged, current.open, current.close, featureValues);
+                merged = result.source;
+              }
+              return merged;
+            }
+
+            let moduleAdds = 0;
+            const featureModules = moduleEntries(feature).entries;
+            for (const featureEntry of featureModules) {
+              const featureSpan = moduleEntries(feature).entries.find((entry) => entry.key === featureEntry.key);
+              const featureInfo = moduleEntries(feature).span;
+              const featureModuleBlock = feature.slice(featureEntry.start, featureEntry.close + 1);
+              const currentEntries = moduleEntries(target).entries;
+              const currentEntry = currentEntries.find((entry) => entry.key === featureEntry.key);
+
+              if (!currentEntry) {
+                const span = constantSpan(target, 'MODULES');
+                const preceding = target.slice(span.open + 1, span.close).trimEnd();
+                const comma = preceding.length > 0 && !preceding.endsWith(',') ? ',' : '';
+                target = target.slice(0, span.close) + comma + '\n' + featureModuleBlock.trim() + ',\n        ' + target.slice(span.close);
+                moduleAdds += 1;
+                continue;
+              }
+
+              const targetBlock = target.slice(currentEntry.start, currentEntry.close + 1);
+              const mergedBlock = mergeNestedArrays(targetBlock, featureModuleBlock);
+              if (mergedBlock !== targetBlock) {
+                target = target.slice(0, currentEntry.start) + mergedBlock + target.slice(currentEntry.close + 1);
+                moduleAdds += 1;
+              }
+            }
+
+            const featureBusiness = constantSpan(feature, 'BUSINESS_WIDE');
+            const targetBusiness = constantSpan(target, 'BUSINESS_WIDE');
+            let targetBusinessBlock = target.slice(targetBusiness.start, targetBusiness.close + 1);
+            const featureBusinessBlock = feature.slice(featureBusiness.start, featureBusiness.close + 1);
+            for (const featureArray of topLevelArrays(featureBusinessBlock, 8)) {
+              const current = topLevelArrays(targetBusinessBlock, 8).find((array) => array.key === featureArray.key);
+              if (!current) throw new Error('Missing BUSINESS_WIDE contribution list: ' + featureArray.key);
+              const result = appendMissingValues(
+                targetBusinessBlock,
+                current.open,
+                current.close,
+                valuesInArray(featureBusinessBlock, featureArray.open, featureArray.close),
+              );
+              targetBusinessBlock = result.source;
+            }
+
+            const freshBusinessSpan = constantSpan(target, 'BUSINESS_WIDE');
+            target = target.slice(0, freshBusinessSpan.start) + targetBusinessBlock + target.slice(freshBusinessSpan.close + 1);
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Merged Industry Pack contribution catalogue, preserving current development entries; updated modules: ' + moduleAdds + '.');
+          }
+
+          mergeFeatureContributionCatalog();
+
 
           function mergeFeatureWorkflowCatalog() {
             const path = 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php';
