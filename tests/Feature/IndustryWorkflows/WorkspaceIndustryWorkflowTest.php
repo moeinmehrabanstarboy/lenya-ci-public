@@ -1259,6 +1259,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         $this->assertDatabaseCount('industry_workflow_items', 2);
         $this->assertDatabaseCount('industry_workflow_events', 3);
     }
+
     public function test_auto_service_planned_orders_require_a_complete_slot_and_an_assigned_resource(): void
     {
         [$owner, , $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
