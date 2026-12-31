@@ -415,40 +415,80 @@ jobs:
             return { start, end: next ? declarationStart(source, next.index) : classClose + 1 };
           }
 
-          function mergeEvolvedIndustryWorkflowMethods() {
-            const targets = [
-              {
-                path: 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php',
-                methods: ['assertScheduleAvailability', 'pageData', 'transition', 'assertDeliveryTransition', 'assertOccupationalTransition'],
-              },
-              {
-                path: 'app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php',
-                methods: ['exportReport'],
-              },
-            ];
-            const replaced = [];
-            for (const targetSpec of targets) {
-              const path = targetSpec.path;
-              let target = fs.readFileSync(path, 'utf8');
-              const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
-              const pathReplaced = [];
-              for (const methodName of targetSpec.methods) {
-                const targetSpan = methodSpan(target, methodName);
-                const featureSpan = methodSpan(feature, methodName);
-                const featureMethod = feature.slice(featureSpan.start, featureSpan.end).trim();
-                const currentMethod = target.slice(targetSpan.start, targetSpan.end).trim();
-                if (currentMethod === featureMethod) continue;
-                target = target.slice(0, targetSpan.start) + featureMethod + '\n\n' + target.slice(targetSpan.end);
-                pathReplaced.push(methodName);
-                replaced.push(path + '::' + methodName);
-              }
-              if (pathReplaced.length > 0) {
-                fs.writeFileSync(path, target);
-                execFileSync('git', ['add', path], { stdio: 'inherit' });
-                execFileSync('php', ['-l', path], { stdio: 'inherit' });
-              }
+          function methodSpans(source, methodName) {
+            const declarationPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+            const matches = [...source.matchAll(declarationPattern)].filter((match) => match[1] === methodName);
+            const nextPatternSource = '^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*[A-Za-z_][A-Za-z0-9_]*\s*\(';
+            const classClose = source.lastIndexOf('\n}');
+            if (classClose < 0) throw new Error('Class closing brace not found while replacing ' + methodName);
+            return matches.map((current) => {
+              const nextPattern = new RegExp(nextPatternSource, 'gm');
+              nextPattern.lastIndex = current.index + current[0].length;
+              const next = nextPattern.exec(source);
+              return {
+                start: declarationStart(source, current.index),
+                end: next ? declarationStart(source, next.index) : classClose + 1,
+              };
+            });
+          }
+
+          function replaceEveryMethodWithFeatureVersion(target, feature, methodName) {
+            const featureSpans = methodSpans(feature, methodName);
+            if (featureSpans.length !== 1) {
+              throw new Error('Expected exactly one feature declaration for ' + methodName + '; found ' + featureSpans.length);
             }
-            console.log('Industry evolved methods replaced: ' + (replaced.join(', ') || 'none'));
+            const targetSpans = methodSpans(target, methodName).sort((a, b) => a.start - b.start);
+            const featureMethod = feature.slice(featureSpans[0].start, featureSpans[0].end).trim();
+            if (targetSpans.length === 0) {
+              const classClose = target.lastIndexOf('\n}');
+              if (classClose < 0) throw new Error('Could not insert feature method ' + methodName);
+              return target.slice(0, classClose + 1) + '\n\n' + featureMethod + '\n' + target.slice(classClose + 1);
+            }
+            const output = [];
+            let cursor = 0;
+            targetSpans.forEach((span, index) => {
+              if (span.start < cursor || span.end < span.start) {
+                throw new Error('Overlapping target method spans for ' + methodName);
+              }
+              output.push(target.slice(cursor, span.start));
+              if (index === 0) output.push(featureMethod + '\n\n');
+              cursor = span.end;
+            });
+            output.push(target.slice(cursor));
+            return output.join('');
+          }
+
+          function mergeEvolvedIndustryWorkflowMethods() {
+            const servicePath = 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php';
+            let serviceTarget = fs.readFileSync(servicePath, 'utf8');
+            const serviceFeature = execFileSync('git', ['show', featureRef + ':' + servicePath], { encoding: 'utf8' });
+            const serviceReplaced = [];
+            for (const methodName of ['assertScheduleAvailability', 'pageData', 'transition', 'assertDeliveryTransition', 'assertOccupationalTransition']) {
+              const targetSpan = methodSpan(serviceTarget, methodName);
+              const featureSpan = methodSpan(serviceFeature, methodName);
+              const featureMethod = serviceFeature.slice(featureSpan.start, featureSpan.end).trim();
+              const currentMethod = serviceTarget.slice(targetSpan.start, targetSpan.end).trim();
+              if (currentMethod === featureMethod) continue;
+              serviceTarget = serviceTarget.slice(0, targetSpan.start) + featureMethod + '\n\n' + serviceTarget.slice(targetSpan.end);
+              serviceReplaced.push(methodName);
+            }
+            if (serviceReplaced.length > 0) {
+              fs.writeFileSync(servicePath, serviceTarget);
+              execFileSync('git', ['add', servicePath], { stdio: 'inherit' });
+              execFileSync('php', ['-l', servicePath], { stdio: 'inherit' });
+            }
+
+            const controllerPath = 'app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php';
+            const controllerTarget = fs.readFileSync(controllerPath, 'utf8');
+            const controllerFeature = execFileSync('git', ['show', featureRef + ':' + controllerPath], { encoding: 'utf8' });
+            const controllerMethod = replaceEveryMethodWithFeatureVersion(controllerTarget, controllerFeature, 'exportReport');
+            if (controllerMethod !== controllerTarget) {
+              fs.writeFileSync(controllerPath, controllerMethod);
+              execFileSync('git', ['add', controllerPath], { stdio: 'inherit' });
+              execFileSync('php', ['-l', controllerPath], { stdio: 'inherit' });
+            }
+            console.log('Industry service methods replaced: ' + (serviceReplaced.join(', ') || 'none'));
+            console.log('Controller exportReport declarations normalized: ' + methodSpans(controllerTarget, 'exportReport').length + ' -> 1');
           }
 
           mergeEvolvedIndustryWorkflowMethods();
