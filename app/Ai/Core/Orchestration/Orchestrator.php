@@ -453,7 +453,7 @@ class Orchestrator
 
         $groups = [
             '/knowledge|document|source|upload|file|دانش|سند|مدرک|فایل|بارگذاری|آپلود/iu' => ['workspace.knowledge.'],
-            '/workspace settings|organization|tenant|فضای کاری|فضای کسب|سازمان|مشخصات مجموعه|تنظیمات فضا/iu' => [
+            '/workspace settings|organization|tenant|فضای کاری|فضای کسب|سازمان|مشخصات مجموعه|تنظیمات فضا|branch|شعبه/iu' => [
                 'workspace.settings.',
                 'workspace.organization.',
                 'workspace.branch.',
@@ -470,7 +470,12 @@ class Orchestrator
             '/webhook|sms|text message|api token|توکن|وب.?هوک|پیامک|کلید api/iu' => ['integrations.'],
             '/growth|campaign|lead|marketing|کمپین|سرنخ|بازاریابی|رشد کسب.?و.?کار/iu' => ['growth.'],
             '/branch report|branch|شعبه|گزارش شعب/iu' => ['workspace.branch.'],
-            '/store|inventory|stock|product|purchase order|sales order|فروشگاه|انبار|موجودی|کالا|محصول|سفارش خرید|سفارش فروش|فروش کالا/iu' => ['store.', 'operations.', 'workspace.inventory.'],
+            '/supplier|vendor|party|طرف حساب|تأمین.?کننده|مشتری|فروشگاه|انبار|موجودی|کالا|محصول|سفارش خرید|سفارش فروش|فروش کالا/iu' => [
+                'operations.party.',
+                'operations.',
+                'store.',
+                'workspace.inventory.',
+            ],
             '/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu' => [
                 'finance.report.',
                 'projects.dashboard.',
@@ -488,19 +493,6 @@ class Orchestrator
             '/hotel|hospitality|room|folio|housekeeping|هتل|اتاق|مهمان|فولیو|خانه.?داری|پذیرش/iu' => ['hospitality.', 'vertical.'],
             '/restaurant|table|menu|modifier|kitchen|رستوران|میز|منو|غذا|آشپزخانه|سفارش رستوران/iu' => ['restaurant.', 'vertical.'],
             '/gaming|game center|station|waitlist|گیم|گیمینگ|بازی|کافینت|ایستگاه بازی|صف انتظار/iu' => ['gaming.', 'vertical.'],
-            '/reservation|booking|رزرو|رزرواسیون|ظرفیت اتاق|ظرفیت میز/iu' => [
-                'restaurant.reservations.',
-                'restaurant.reservation.',
-                'restaurant.table.availability.',
-                'hospitality.availability.',
-                'hospitality.calendar.availability.',
-                'gaming.station.availability.',
-                'vertical.records.',
-                'vertical.report.',
-                'hospitality.reports.',
-                'restaurant.reports.',
-                'gaming.reports.',
-            ],
             '/project|پروژه|پیشرفت پروژه|برنامه زمان.?بندی پروژه/iu' => ['projects.'],
             '/workflow|sequence|گردش.?کار|فرایند چندمرحله.?ای|مراحل وابسته/iu' => ['workflow.'],
             '/manufactur|production|bom|work center|تولید|ساخت محصول|کارگاه|خط تولید|مواد اولیه|سفارش تولید/iu' => ['manufacturing.'],
@@ -518,30 +510,26 @@ class Orchestrator
         ];
 
         $prefixes = [];
-
         if ($requestsWrite) {
-            // Form drafts collect missing data without executing a business operation.
+            // Form drafts collect missing fields without executing a business operation.
             $prefixes[] = 'forms.';
         }
 
         foreach ($groups as $pattern => $groupPrefixes) {
-            if (preg_match($pattern, $input) !== 1) {
-                continue;
+            if (preg_match($pattern, $input) === 1) {
+                array_push($prefixes, ...$groupPrefixes);
             }
-
-            array_push($prefixes, ...$groupPrefixes);
         }
 
-        $isReportRequest = preg_match('/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu', $input) === 1;
-        if ($isReportRequest) {
+        if (preg_match('/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu', $input) === 1) {
             $prefixes[] = 'workspace.create_report';
         }
 
         $prefixes = array_values(array_unique($prefixes));
+        $matchedDefinitions = [];
+        $formDefinitions = [];
+        $fallbackWriteDefinitions = [];
 
-        $prefixes = array_values(array_unique($prefixes));
-
-        $selected = [];
         foreach ($definitions as $definition) {
             $key = (string) ($definition['key'] ?? '');
             $matchesPrefix = false;
@@ -556,35 +544,21 @@ class Orchestrator
             $isWriteDefinition = ($definition['operation'] ?? null) === 'write'
                 || (bool) ($definition['requires_approval'] ?? false);
 
-            if ($matchesPrefix || ($requestsWrite && $isWriteDefinition)) {
-                $selected[] = $definition;
+            if ($key === 'forms.draft.create' && $requestsWrite) {
+                $formDefinitions[] = $definition;
+            } elseif ($matchesPrefix) {
+                $matchedDefinitions[] = $definition;
+            } elseif ($requestsWrite && $isWriteDefinition) {
+                $fallbackWriteDefinitions[] = $definition;
             }
         }
 
-        if ($selected === []) {
-            return [];
-        }
-
-        usort($selected, static function (array $left, array $right) use ($requestsWrite): int {
-            $leftKey = (string) ($left['key'] ?? '');
-            $rightKey = (string) ($right['key'] ?? '');
-
-            // Prefer the universal non-executing form draft before domain writes.
-            $leftFormPriority = $requestsWrite ? (int) ($leftKey !== 'forms.draft.create') : 0;
-            $rightFormPriority = $requestsWrite ? (int) ($rightKey !== 'forms.draft.create') : 0;
-
-            if ($leftFormPriority !== $rightFormPriority) {
-                return $leftFormPriority <=> $rightFormPriority;
-            }
-
-            $leftIsWrite = ($left['operation'] ?? null) === 'write' || ($left['requires_approval'] ?? false);
-            $rightIsWrite = ($right['operation'] ?? null) === 'write' || ($right['requires_approval'] ?? false);
-
-            $leftPriority = $requestsWrite ? (int) ! $leftIsWrite : (int) $leftIsWrite;
-            $rightPriority = $requestsWrite ? (int) ! $rightIsWrite : (int) $rightIsWrite;
-
-            return $leftPriority <=> $rightPriority;
-        });
+        // Exact domain matches must not be crowded out by unrelated write schemas.
+        $selected = array_merge(
+            $matchedDefinitions,
+            $formDefinitions,
+            $fallbackWriteDefinitions,
+        );
 
         $maximum = max(1, min(24, (int) config('ai.runtime.max_tools_per_request', 12)));
 
