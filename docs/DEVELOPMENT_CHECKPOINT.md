@@ -13723,3 +13723,17 @@ NaN
 - The 131-page browser inventory had previously shown 131/131 mounted, zero runtime errors, zero horizontal overflow, zero route-guard failures, but 244 repeated Axe label-content-name violations from the compact user trigger. The avatar-only trigger fix is included in `0be3ea14`; recheck its in-progress UX131 run before closure.
 - Remaining: current-head Oxfmt, TypeScript, contracts, production build, MySQL suite and rollback/reapply, 131-page Axe rerun, remaining device/theme review, full 180-page visual review, GPU/performance/memory review. No local execution was available; hosted Actions only.
 - Continue on the mission branch; do not change `main`, and do not perform any integration operation without explicit permission.
+
+
+## Liquid Glass mission continuation — 2026-12-31
+
+- Branch `feature/lenya-liquid-glass-experience`; latest code/test HEAD at checkpoint: `1f8934b828c696725301553608dd7dbb85f0edf6`.
+- Current `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416`; `main`: `0339f608ea3055254128e7008210a1311838a14d` (untouched).
+- Branch compares 122 ahead / 40 behind development; overlapping paths: `docs/DEVELOPMENT_CHECKPOINT.md`, `resources/css/app.css`, `tests/Frontend/SPA/navigation-contract.test.mjs`. No sync or integration operation was performed.
+- Security audit for exact HEAD run `52935411643`: success. Dashboard/pricing/Workspace browser run `52934537724` on prior source-equivalent HEAD `c07aa36b`: success.
+- MySQL 8.4 at `cc7cfee`: 2,423 passed, 3 skipped, 27,956 assertions; migrations and rollback/reapply passed. SQLite, Oxfmt, TypeScript, Static Quality and OpenAPI lint also passed at `cc7cfee`.
+- Frontend contracts at `cc7cfee`: 941/1,005 passed, 64 failed; production build was skipped. Mission-touched assertion bugs have been corrected and must be verified by exact-HEAD run `52935411653` (pending at checkpoint time).
+- Five-mode UX131 browser acceptance run `52935411677` is in progress on exact HEAD `1f8934b`; it checks 131 pages in desktop RTL/light, desktop LTR/dark, mobile LTR/dark, mobile RTL/light and tablet RTL/light. MySQL run `52935411689` is also in progress on exact HEAD.
+- Remaining: exact-HEAD SQLite/frontend contracts/build, MySQL 8.4/rollback, five-mode Axe artifact inspection, full 180-page visual review, and GPU/performance/memory assessment. Mission estimate 85%; not merge-ready.
+- No local runtime execution was available; hosted Actions only. Continue on the mission branch. Do not merge, rebase, cherry-pick, open a PR or modify `main` without explicit authorization.
+- Exact next action: poll `52935411653`, `52935411677`, `52935411689`, repair verified failures, complete build/accessibility/performance review, then refresh this checkpoint. Never claim pending or skipped jobs as successful.
