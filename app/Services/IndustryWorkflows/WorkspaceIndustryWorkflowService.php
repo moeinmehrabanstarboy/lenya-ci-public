@@ -8853,13 +8853,13 @@ final class WorkspaceIndustryWorkflowService
 
                         if (is_string($encodedExpiry) && trim($encodedExpiry) !== '') {
                             try {
-                                if (preg_match('/^\\d{6}$/', $encodedExpiry) === 1) {
+                                if (preg_match('/^\d{6}$/', $encodedExpiry) === 1) {
                                     $parsedExpiry = CarbonImmutable::createFromFormat('!ymd', $encodedExpiry);
                                     $expiry = $parsedExpiry === false ? null : $parsedExpiry->toDateString();
                                 } else {
                                     $expiry = CarbonImmutable::parse($encodedExpiry)->toDateString();
                                 }
-                            } catch (\\Throwable) {
+                            } catch (\Throwable) {
                                 $expiry = null;
                             }
                         }
