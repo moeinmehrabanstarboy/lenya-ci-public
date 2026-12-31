@@ -1,0 +1,105 @@
+name: calendar-liquid-glass-validation
+
+on:
+  push:
+    branches:
+      - feature/lenya-calendar-liquid-glass
+    paths:
+      - '.github/workflows/calendar-liquid-glass-validation.yml'
+      - 'resources/css/app.css'
+      - 'resources/css/calendar-liquid-glass.css'
+      - 'resources/js/components/ui/persian-date-picker.tsx'
+      - 'resources/js/components/verticals/personal-finance/finance-kit.tsx'
+      - 'resources/js/pages/verticals/personal-finance/calendar/index.tsx'
+      - 'tests/Frontend/PersianCalendar/component-contract.test.mjs'
+      - 'tests/Frontend/UserActivity/activity-calendar-contract.test.mjs'
+      - 'tests/Frontend/PersonalFinance/contract.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'composer.json'
+      - 'composer.lock'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - '.github/workflows/calendar-liquid-glass-validation.yml'
+      - 'resources/css/app.css'
+      - 'resources/css/calendar-liquid-glass.css'
+      - 'resources/js/components/ui/persian-date-picker.tsx'
+      - 'resources/js/components/verticals/personal-finance/finance-kit.tsx'
+      - 'resources/js/pages/verticals/personal-finance/calendar/index.tsx'
+      - 'tests/Frontend/PersianCalendar/component-contract.test.mjs'
+      - 'tests/Frontend/UserActivity/activity-calendar-contract.test.mjs'
+      - 'tests/Frontend/PersonalFinance/contract.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'composer.json'
+      - 'composer.lock'
+
+concurrency:
+  group: calendar-liquid-glass-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  calendar-validation:
+    name: Calendar contracts, formatting and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact PR revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          extensions: intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Generate Wayfinder definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Check formatting for changed calendar files
+        run: |
+          ./node_modules/.bin/vp fmt --check \
+            resources/css/app.css \
+            resources/css/calendar-liquid-glass.css \
+            resources/js/components/ui/persian-date-picker.tsx \
+            resources/js/components/verticals/personal-finance/finance-kit.tsx \
+            resources/js/pages/verticals/personal-finance/calendar/index.tsx \
+            tests/Frontend/PersianCalendar/component-contract.test.mjs \
+            tests/Frontend/UserActivity/activity-calendar-contract.test.mjs \
+            tests/Frontend/PersonalFinance/contract.test.mjs
+
+      - name: Run focused calendar contracts
+        run: |
+          node --test \
+            tests/Frontend/PersianCalendar/component-contract.test.mjs \
+            tests/Frontend/UserActivity/activity-calendar-contract.test.mjs \
+            tests/Frontend/PersonalFinance/contract.test.mjs
+
+      - name: Build production frontend
+        run: npm run build
