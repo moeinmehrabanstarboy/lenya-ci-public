@@ -62,6 +62,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         fwrite(STDERR, "WFDBG 00a before docs request\n");
         $docsResponse = $this->get('/docs');
         fwrite(STDERR, "WFDBG 00b docs response: ".$docsResponse->getStatusCode()."\n");
+        fwrite(STDERR, "WFDBG 00c before dashboard request\n");
+        $dashboardResponse = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('dashboard'));
+        fwrite(STDERR, "WFDBG 00d dashboard response: ".$dashboardResponse->getStatusCode()."\n");
         $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
         fwrite(STDERR, "WFDBG 01a entry URL resolved: ".$entryUrl."\n");
 
