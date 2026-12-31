@@ -984,7 +984,25 @@ jobs:
               if (method.split(assertion).length - 1 !== 1) {
                 throw new Error('Prepare actor authorization anchor is not unique.');
               }
-              let updated = method.replace(assertion, '$actor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);');
+              let updated = method;
+              const contextAnchor = [
+                '        $this->currentTenant->set($tenant);',
+                '',
+                '        try {',
+              ].join('\n');
+              if (updated.split(contextAnchor).length - 1 !== 1) {
+                throw new Error('Prepare current-tenant authorization boundary is not unique.');
+              }
+              updated = updated.replace(contextAnchor, [
+                '        $this->currentTenant->set($tenant);',
+                '        $authorizationCheckStarted = false;',
+                '',
+                '        try {',
+              ].join('\n'));
+              updated = updated.replace(
+                assertion,
+                '$actor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);\n            $authorizationCheckStarted = true;',
+              );
 
               const storeCall = '$this->storePreparedRows($tenant, $workspace, $importId,';
               if (updated.split(storeCall).length - 1 !== 2) {
@@ -1022,7 +1040,7 @@ jobs:
                 earlyAuthorizationReturn,
                 [
                   'if ($exception instanceof AuthorizationException) {',
-                  '                throw $exception;',
+                  '                return;',
                   '            }',
                 ].join('\n')
               );
@@ -1041,6 +1059,9 @@ jobs:
                 [
                   'if ($exception instanceof AuthorizationException) {',
                   '                $this->markFailed($importId, $processingToken);',
+                  '                if (! $authorizationCheckStarted) {',
+                  '                    return;',
+                  '                }',
                   '                throw $exception;',
                   '            }',
                 ].join('\n')
@@ -1061,8 +1082,23 @@ jobs:
                 [
                   '$adapter = $this->adapters->get((string) $import->resource_key);',
                   '$actor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);',
+                  '$authorizationCheckStarted = true;',
                 ].join('\n            ')
               );
+              const contextAnchor = [
+                '        $this->currentTenant->set($tenant);',
+                '',
+                '        try {',
+              ].join('\n');
+              if (updated.split(contextAnchor).length - 1 !== 1) {
+                throw new Error('Process current-tenant authorization boundary is not unique.');
+              }
+              updated = updated.replace(contextAnchor, [
+                '        $this->currentTenant->set($tenant);',
+                '        $authorizationCheckStarted = false;',
+                '',
+                '        try {',
+              ].join('\n'));
 
               const rowAdapterCheck = /(\n)([ \t]*)\$this->assertAdapterPermission\(\$adapter, \$tenant, \$workspace, \$actor\);/g;
               const rowAdapterMatches = [...updated.matchAll(rowAdapterCheck)];
@@ -1097,7 +1133,7 @@ jobs:
               }
               updated = updated.replace(earlyAuthorizationReturn, [
                 'if ($exception instanceof AuthorizationException) {',
-                '                throw $exception;',
+                '                return;',
                 '            }',
               ].join('\n'));
 
@@ -1113,6 +1149,9 @@ jobs:
               updated = updated.replace(authorizationCatch, [
                 'if ($exception instanceof AuthorizationException) {',
                 '                $this->markFailed($importId, $processingToken);',
+                '                if (! $authorizationCheckStarted) {',
+                '                    return;',
+                '                }',
                 '                throw $exception;',
                 '            }',
               ].join('\n'));
