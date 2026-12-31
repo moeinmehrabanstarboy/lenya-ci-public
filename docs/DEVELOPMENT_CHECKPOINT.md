@@ -14299,3 +14299,19 @@ NaN
 - Exact-head security audit `52942191786` succeeded. MySQL run `52942190635`: dependencies and migrations succeeded; full Laravel suite in progress, rollback/reapply pending. Tests run `52942192139` pending. Prior HEAD `0f132...` MySQL migrations and rollback/reapply succeeded, but full suite was cancelled when the branch advanced; its SQLite full suite remains in progress. No local test/build executed.
 - Feature is `71` ahead / `179` behind read-only `development` `85232b00b27f2f0c0ce1d33640f80582ddea91a7`; read-only `main` is `0339f608ea3055254128e7008210a1311838a14d`. No branch synchronization or integration occurred.
 - Next: finish exact-head CI, resolve only actual failures, complete manual accessibility/browser acceptance, keep branch isolated.
+
+## Lenya Club — PR #211 merged to development (2026-12-31)
+
+- Merge authorization: explicit user instruction in this session. Standard GitHub merge completed; no branch-protection bypass was used.
+- PR: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/211
+- Source branch: feature/lenya-club-complete-experience at SHA 216d410ed3bbdb9ab3a92700511c931e448abd4c.
+- Destination before merge: development at SHA 56f1aad9d1b5781db64852e2523f1854fb11e5bb.
+- Merge commit / development immediately after merge: 021df961579f29c3eaf1c9b566e9632f2dd379ff.
+- main remains at SHA 0339f608ea3055254128e7008210a1311838a14d; it was not changed.
+- Security audit on the candidate: success (53003563842 push; 53003571339 PR). Scanner browser: success (53003571224).
+- Tests workflow: failed at frontend contract tests after PHP suite, purchase receipt tests, workflow regression tests, SQLite migration rollback/reapply, static quality and OpenAPI lint completed successfully. It reported 58 frontend contract failures; comparison with the preceding development run found 54 shared failures and four Club/branch-only failures. Remaining focused failures include the Live Voice prop assertion, Club attempt success callback assertion, scheduled-redemption admin localization assertion, and missing Start route no-deadline/points-expiry copy assertion. Do not report frontend contracts as green.
+- MySQL 8.4 workflow: failed one assertion in PlatformBackgroundSettingsTest (dashboard background speed was 0.16, expected 0.73). The same assertion failed on the immediately preceding development CI run 52993065032 at pre-merge development commit 9035b7e61770c53163a3a5046059e83963bba979; treat as an existing development issue, not a Club-specific regression.
+- Other independent PR checks reported failures in payment formatting, Assistant 3 formatting, Docs browser timeouts, and authenticated desktop screenshot setup; these are outside the Club change and are not represented as passes.
+- Composer security fix is included: spomky-labs/cbor-php is locked to patched 3.5.2 (signed upstream tag commit 803cc0592deae69340e0f1834fc60a5b1252ddc0).
+- WAMP owner acceptance and authenticated manual Club browser/accessibility review remain outstanding. Keep release readiness blocked until the four branch-only contract issues are resolved, baseline CI failures are triaged, fresh post-merge CI is reviewed, and local acceptance is recorded.
+- No destructive database command, release, or change to main was performed.
