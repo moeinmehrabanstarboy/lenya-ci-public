@@ -3610,3 +3610,13 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Parent 13a75dcb923b113f40f6757fffb80b1ac7ac55e3: Security Audit SUCCESS; Industry Validation SUCCESS (focused SQLite, focused MySQL 8.4 with migration rollback/reapply, PHP/static, frontend contracts, OpenAPI and production build). Operations MySQL full Laravel suite was still running; general tests workflow was pending. An older general-test rerun on 6597b4c remains in progress and is not evidence for the current HEAD. This follow-up requires new exact-head CI.
 - No local PHP/Pint/Composer/Node/MySQL/WAMP/browser tests are claimed. Governance: development was last observed as e6b70867d148b38d74e01a991060037eb10350fb; main remains 0339f608ea3055254128e7008210a1311838a14d. Neither was changed. PR #174 remains open, Draft, unmerged; branch history is diverged (2,128 ahead / 4,786 behind). No merge, rebase or force-push.
 - Remaining owner acceptance gates: WAMP RTL/responsive/keyboard/focus/accessibility walkthrough; authoritative manufacturer manuals and edition-to-kit eligibility; approved legal/accounting/privacy/provider contracts; and a separately authorized history reconciliation plan before integration.
+
+
+## PHPUnit syntax correction — 2026-12-31
+
+- Fixed the missing closing brace in tests/Feature/DataExchange/DataExchangeWorkflowTest.php::uploadPartyImport(). The next test method is now correctly declared at class scope.
+- The exact-head CI for the preceding commit failed in the full SQLite PHPUnit suite and the Industry integration dry run because PHP reported "syntax error, unexpected token public" at this location. The MySQL full-suite job also failed; its exact failure is being rechecked after this correction.
+- Correction commit: 406be1dec315aff7b399b2bbe5ec71653dbf8b04. Exact-head validation is pending; no passing result is claimed yet.
+- Current remote development observed before this correction: db86d1bdbf6af927fa37ce88879e00324702cd7e. main remains 0339f608ea3055254128e7008210a1311838a14d and untouched.
+- PR #174 remains open, draft and unmerged. Its history is significantly diverged from development; reconcile only through reviewed integration, not a blind force update. Owner explicitly authorized the requested integration attempt on 2026-12-31, subject to clean validation and conflict-free safe completion.
+- No local PHP/PHPUnit/MySQL/WAMP/browser tests were executed in this session.
