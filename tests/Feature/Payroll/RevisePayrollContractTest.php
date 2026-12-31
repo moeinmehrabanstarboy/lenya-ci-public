@@ -30,6 +30,8 @@ class RevisePayrollContractTest extends TestCase
     {
         [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('Payroll cost center revision');
         app(CurrentTenant::class)->set($tenant);
+        $effectiveOn = now('UTC')->addDays(2)->toDateString();
+        $previousEndsOn = \\Carbon\\CarbonImmutable::parse($effectiveOn, 'UTC')->subDay()->toDateString();
 
         $employee = app(CreatePayrollEmployee::class)->execute($workspace, $owner, [
             'employee_code' => 'EMP-COST-REV-001',
@@ -74,13 +76,13 @@ class RevisePayrollContractTest extends TestCase
             $owner,
             (int) $previous->getKey(),
             [
-                'effective_on' => '2027-01-01',
+                'effective_on' => $effectiveOn,
                 'reason' => 'انتقال هزینه پرسنل به مرکز هزینه جدید',
                 'contract_number' => 'PAY-COST-REV-NEW',
                 'employment_type' => 'permanent',
                 'job_title' => 'کارشناس ارشد',
                 'department_name' => 'عملیات مالی',
-                'starts_on' => '2027-01-01',
+                'starts_on' => $effectiveOn,
                 'ends_on' => null,
                 'pay_frequency' => 'monthly',
                 'base_salary' => '120000',
@@ -97,10 +99,10 @@ class RevisePayrollContractTest extends TestCase
             ->where('contract_number', 'PAY-COST-REV-NEW')
             ->firstOrFail();
 
-        $this->assertSame('2026-12-31', $previous->ends_on?->toDateString());
+        $this->assertSame($previousEndsOn, $previous->ends_on?->toDateString());
         $this->assertSame((int) $previousCenter->getKey(), (int) $previous->cost_center_id);
         $this->assertSame('active', $replacement->status);
-        $this->assertSame('2027-01-01', $replacement->starts_on->toDateString());
+        $this->assertSame($effectiveOn, $replacement->starts_on->toDateString());
         $this->assertSame((int) $replacementCenter->getKey(), (int) $replacement->cost_center_id);
         $this->assertSame('عملیات مالی', $replacement->department_name);
         $this->assertSame('42.0000', $replacement->weekly_working_hours);
