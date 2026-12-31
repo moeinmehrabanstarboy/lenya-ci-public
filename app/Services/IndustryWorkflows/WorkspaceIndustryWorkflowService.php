@@ -25,6 +25,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -4909,7 +4910,7 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /**
-     * @param array<string,mixed> $details
+     * @param  array<string,mixed>  $details
      */
     private function assertAutoServiceResourceAvailability(
         Tenant $tenant,
@@ -5058,7 +5059,7 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /**
-     * @param array<int,mixed> $windows
+     * @param  array<int,mixed>  $windows
      */
     private function autoServiceWindowContains(
         mixed $windows,
@@ -5095,7 +5096,7 @@ final class WorkspaceIndustryWorkflowService
     }
 
     /**
-     * @param array<int,mixed> $windows
+     * @param  array<int,mixed>  $windows
      * @return list<array{start_time:string,end_time:string}>
      */
     private function normalizeAutoServiceShiftWindows(
@@ -5178,7 +5179,7 @@ final class WorkspaceIndustryWorkflowService
      * Create a branch-owned workshop resource. Its calendar remains disabled
      * until seven explicit weekday entries have been saved.
      *
-     * @param array<string,mixed> $data
+     * @param  array<string,mixed>  $data
      */
     public function createAutoServiceResource(
         Workspace $workspace,
@@ -5282,7 +5283,7 @@ final class WorkspaceIndustryWorkflowService
      * Configure seven explicit weekly operating days and preserve every future
      * booking that already depends on the selected resource.
      *
-     * @param array<string,mixed> $data
+     * @param  array<string,mixed>  $data
      */
     public function configureAutoServiceResourceCalendar(
         Workspace $workspace,
@@ -8652,7 +8653,6 @@ final class WorkspaceIndustryWorkflowService
         ]);
     }
 
-
     /**
      * Read linked lot and serial balances from the immutable inventory movement ledger.
      *
@@ -8672,7 +8672,7 @@ final class WorkspaceIndustryWorkflowService
         bool $canViewOperations,
     ): array {
         $traceabilityAllocations = static function () {
-            if (! \Illuminate\Support\Facades\Schema::hasTable('operations_inventory_traceability_events')) {
+            if (! Schema::hasTable('operations_inventory_traceability_events')) {
                 return DB::table('operations_inventory_movement_traceability as legacy_allocations')
                     ->select([
                         'legacy_allocations.tenant_id',
@@ -8692,7 +8692,7 @@ final class WorkspaceIndustryWorkflowService
                     'ledger_events.quantity',
                 ]);
 
-            if (! \Illuminate\Support\Facades\Schema::hasTable('operations_inventory_movement_traceability')) {
+            if (! Schema::hasTable('operations_inventory_movement_traceability')) {
                 return $events;
             }
 
