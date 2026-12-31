@@ -443,7 +443,7 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame([$branchA->getKey()], $page['inventoryManageBranchIds']);
         $this->assertSame(2, $page['guideCounts']['activeCatalogItems']);
         $this->assertSame(2, $page['guideCounts']['activeInventoryProducts']);
-        $this->assertSame(1, $page['guideCounts']['activeWarehouses']);
+        $this->assertSame(1, $page['guideCounts']['activeWarehouses'], 'A branch manager must see only the one warehouse they manage in guide counts.');
         $this->assertSame(0, $page['guideCounts']['activeParties']);
         $this->assertSame(
             [$warehouseA, $warehouseB],
@@ -455,9 +455,9 @@ class SharedOperationsServiceTest extends TestCase
         );
         $this->assertSame(3, $page['records']['balances']->total());
         $this->assertSame(3, $page['records']['movements']->total());
-        $this->assertSame(1, $page['records']['manualReservations']->total());
+        $this->assertSame(1, $page['records']['manualReservations']->total(), 'The manually created reservation in the assigned branch must appear in the inventory read model.');
         $this->assertSame($warehouseA, (int) $page['records']['manualReservations']->items()[0]->warehouse_id);
-        $this->assertSame(1, $page['records']['traceabilityBalances']->total());
+        $this->assertSame(1, $page['records']['traceabilityBalances']->total(), 'Only the traceability balance from the assigned branch may be visible.');
         $visibleTrace = $page['records']['traceabilityBalances']->items()[0];
         $this->assertSame('LOT-VISIBLE-A', $visibleTrace->lot_code);
         $this->assertSame($warehouseA, (int) $visibleTrace->warehouse_id);
