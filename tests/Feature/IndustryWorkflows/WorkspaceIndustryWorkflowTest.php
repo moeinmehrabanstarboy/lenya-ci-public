@@ -56,6 +56,10 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
     public function test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
+        fwrite(STDERR, "SERVICE-DIAG-1 before direct entry service\n");
+        $diagnosticService = app(WorkspaceIndustryWorkflowService::class);
+        $diagnosticBranchId = $diagnosticService->workspaceEntryBranchId((int) $workspace->getKey(), $owner);
+        fwrite(STDERR, "SERVICE-DIAG-2 direct service returned: ".($diagnosticBranchId ?? 'null')."\n");
         $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
         fwrite(STDERR, "BIND-TRACE-1 before scoped lookup\n");
         $resolvedWorkspace = Workspace::query()->whereKey($workspace->getKey())->firstOrFail();
