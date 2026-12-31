@@ -717,6 +717,43 @@ jobs:
               serviceTarget = serviceTarget.slice(0, targetSpan.start) + featureMethod + '\n\n' + serviceTarget.slice(targetSpan.end);
               serviceReplaced.push(methodName);
             }
+            const projectionMethodName = 'movementBasedTraceabilityLinks';
+            if (!methodSpans(serviceTarget, projectionMethodName).length) {
+              const projectionSpan = methodSpan(serviceFeature, projectionMethodName);
+              const classClose = serviceTarget.lastIndexOf('\n}');
+              if (classClose < 0) throw new Error('Industry workflow service class closing brace not found.');
+              serviceTarget = serviceTarget.slice(0, classClose)
+                + '\n\n' + serviceFeature.slice(projectionSpan.start, projectionSpan.end).trim() + '\n'
+                + serviceTarget.slice(classClose);
+              serviceReplaced.push(projectionMethodName);
+            }
+
+            const pageSpanForTraceability = methodSpan(serviceTarget, 'pageData');
+            let pageMethodForTraceability = serviceTarget.slice(pageSpanForTraceability.start, pageSpanForTraceability.end);
+            const legacyTraceStart = '$linkedInventoryLotsByItemId = [];';
+            const legacyTraceEnd = '$linkedSuppliersById = [];';
+            const traceStartIndex = pageMethodForTraceability.indexOf(legacyTraceStart);
+            const traceEndIndex = pageMethodForTraceability.indexOf(legacyTraceEnd, traceStartIndex);
+            if (
+              traceStartIndex < 0
+              || traceEndIndex < 0
+              || pageMethodForTraceability.indexOf(legacyTraceStart, traceStartIndex + 1) >= 0
+            ) {
+              throw new Error('Legacy inventory traceability projection not found uniquely in Industry pageData().');
+            }
+            const movementLedgerProjection = [
+              '        [$linkedInventoryLotsByItemId, $linkedInventorySerialByItemId] = $this->movementBasedTraceabilityLinks(',
+              "            $definition, $items, $tenant, $lockedWorkspace, $lockedBranch, $linkedProductsById, $canViewOperations,",
+              '        );',
+              '',
+            ].join('\n');
+            pageMethodForTraceability = pageMethodForTraceability.slice(0, traceStartIndex)
+              + movementLedgerProjection
+              + pageMethodForTraceability.slice(traceEndIndex);
+            serviceTarget = serviceTarget.slice(0, pageSpanForTraceability.start)
+              + pageMethodForTraceability
+              + serviceTarget.slice(pageSpanForTraceability.end);
+
             // Restore Auto Service part-request invariants without replacing
             // development's newer insurance and delivery rules.
             const partRequestReferenceMarker = "        if ($domain === 'auto_service' && $recordType === 'part_request') {";
