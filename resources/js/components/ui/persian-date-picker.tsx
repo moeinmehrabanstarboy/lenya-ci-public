@@ -261,7 +261,7 @@ function DateCalendar({
             className={
                 presentation === 'modal'
                     ? cn(
-                          'relative w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-[1.75rem] border border-border bg-popover text-popover-foreground shadow-2xl transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none',
+                          'persian-date-calendar--glass relative w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-[2rem] border border-border bg-popover text-popover-foreground shadow-2xl transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none',
                           modalVisible
                               ? 'translate-y-0 scale-100 opacity-100'
                               : 'translate-y-3 scale-[0.97] opacity-0',
@@ -275,16 +275,16 @@ function DateCalendar({
                         انتخاب تاریخ
                     </p>
                 ) : null}
-                <div className="flex items-center justify-between gap-2">
+                <div className="persian-date-calendar-nav flex items-center justify-between gap-2">
                     <button
                         type="button"
                         onClick={() => moveMonth(-1)}
                         aria-label="ماه قبل"
-                        className="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="persian-date-calendar-month-nav flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <ChevronRight className="size-4" />
                     </button>
-                    <div className="text-center">
+                    <div className="persian-date-calendar-month text-center">
                         <p className="font-bold">
                             {monthNames[visible.month - 1]}
                         </p>
@@ -296,14 +296,14 @@ function DateCalendar({
                         type="button"
                         onClick={() => moveMonth(1)}
                         aria-label="ماه بعد"
-                        className="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="persian-date-calendar-month-nav flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <ChevronLeft className="size-4" />
                     </button>
                 </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-1 px-3 pt-3">
+            <div className="persian-date-calendar-grid grid grid-cols-7 gap-1 px-3 pt-3">
                 {weekDays.map((day) => (
                     <div
                         key={day}
@@ -350,7 +350,7 @@ function DateCalendar({
                             aria-current={today ? 'date' : undefined}
                             onClick={() => choose(day)}
                             className={cn(
-                                'flex min-h-11 aspect-square items-center justify-center rounded-lg text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                'persian-date-calendar-day flex min-h-11 aspect-square items-center justify-center rounded-lg text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                 selected
                                     ? 'bg-primary font-bold text-primary-foreground shadow-sm'
                                     : today
@@ -365,7 +365,7 @@ function DateCalendar({
                 })}
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-border/70 p-3">
+            <div className="persian-date-calendar-footer flex items-center justify-between gap-2 border-t border-border/70 p-3">
                 <button
                     type="button"
                     disabled={!isInRange(todayGregorian)}
@@ -396,7 +396,7 @@ function DateCalendar({
         <div
             data-slot="persian-date-calendar-overlay"
             className={cn(
-                'fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[3px] transition-opacity duration-200 ease-out motion-reduce:transition-none',
+                'fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[10px] transition-opacity duration-200 ease-out motion-reduce:transition-none',
                 modalVisible ? 'opacity-100' : 'opacity-0',
             )}
             onClick={(event) => {
