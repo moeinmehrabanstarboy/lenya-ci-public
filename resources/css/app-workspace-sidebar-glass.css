@@ -551,7 +551,9 @@
 
 @supports not (backdrop-filter: blur(1px)) {
     .lenya-workspace-sidebar {
-        background: var(--lenya-color-surface);
+        background: rgba(255, 255, 255, 0.17);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
     }
 
     .lenya-workspace-context,
@@ -614,109 +616,19 @@
 }
 
 /* Reference-driven glass finish: flowing relief, polished edges and a clear active row. */
-.lenya-workspace-sidebar {
+/* Simple CSS Glass treatment — clear surface, no bubble overlays. */
+.lenya-workspace-sidebar,
+.dark .lenya-workspace-sidebar,
+[data-theme='dark'] .lenya-workspace-sidebar {
     position: sticky;
     isolation: isolate;
     overflow: hidden;
-    border: 1px solid
-        color-mix(in srgb, var(--lenya-color-border) 72%, transparent);
-    border-radius: 1.65rem;
-    background:
-        radial-gradient(
-            118% 38% at 0% 0%,
-            rgb(255 255 255 / 8%),
-            transparent 68%
-        ),
-        radial-gradient(
-            95% 34% at 100% 100%,
-            color-mix(in srgb, var(--lenya-color-interactive) 1.5%, transparent),
-            transparent 72%
-        ),
-        linear-gradient(
-            145deg,
-            rgb(247 249 255 / 3%),
-            rgb(226 233 255 / 1.5%) 52%,
-            rgb(245 231 255 / 1%)
-        ),
-        color-mix(in srgb, var(--lenya-color-surface) 3%, transparent);
-    box-shadow:
-        0 30px 64px -42px
-            color-mix(in srgb, var(--lenya-color-content) 48%, transparent),
-        inset 0 1.5px 0 rgb(255 255 255 / 88%),
-        inset 1px 0 0 rgb(255 255 255 / 54%),
-        inset -1px 0 0 rgb(255 255 255 / 35%),
-        inset 0 -1px 0 rgb(255 255 255 / 42%);
-    -webkit-backdrop-filter: blur(8px) saturate(1.55) contrast(1.08);
-    backdrop-filter: blur(8px) saturate(1.55) contrast(1.08);
-}
-
-.lenya-workspace-sidebar::before {
-    position: absolute;
-    z-index: 0;
-    inset: 0;
-    border-radius: inherit;
-    background-image:
-        radial-gradient(
-            ellipse 76% 28% at 0% 12%,
-            transparent 60%,
-            rgb(255 255 255 / 22%) 62%,
-            rgb(255 255 255 / 5%) 65%,
-            transparent 69%
-        ),
-        radial-gradient(
-            ellipse 58% 20% at 100% 68%,
-            transparent 58%,
-            rgb(255 255 255 / 16%) 61%,
-            rgb(255 255 255 / 4%) 64%,
-            transparent 68%
-        ),
-        radial-gradient(
-            ellipse 84% 30% at 46% 100%,
-            transparent 60%,
-            color-mix(in srgb, var(--lenya-color-interactive) 12%, transparent) 63%,
-            transparent 69%
-        ),
-        radial-gradient(
-            ellipse at 18% 7%,
-            rgb(255 255 255 / 18%),
-            transparent 34%
-        ),
-        linear-gradient(
-            126deg,
-            transparent 34%,
-            rgb(255 255 255 / 6%) 49%,
-            transparent 60%
-        );
-    content: '';
-    opacity: 0.58;
-    pointer-events: none;
-}
-
-.lenya-workspace-sidebar::after {
-    position: absolute;
-    z-index: 0;
-    inset: 1px;
-    border: 1px solid rgb(255 255 255 / 34%);
-    border-radius: calc(1.65rem - 1px);
-    background: linear-gradient(
-        180deg,
-        rgb(255 255 255 / 12%),
-        transparent 16%,
-        transparent 82%,
-        rgb(255 255 255 / 5%)
-    );
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 42%),
-        inset 1px 0 0 rgb(255 255 255 / 10%),
-        inset -1px 0 0 rgb(255 255 255 / 8%),
-        inset 0 -1px 0 rgb(255 255 255 / 10%);
-    content: '';
-    pointer-events: none;
-}
-
-.lenya-workspace-sidebar > * {
-    position: relative;
-    z-index: 1;
+    border: 1px solid rgba(255, 255, 255, 1);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.17);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
 }
 
 .lenya-workspace-sidebar-brand {
@@ -939,61 +851,6 @@
     backdrop-filter: blur(8px) saturate(1.4);
 }
 
-.dark .lenya-workspace-sidebar,
-[data-theme='dark'] .lenya-workspace-sidebar {
-    border-color: color-mix(
-        in srgb,
-        var(--lenya-color-border) 78%,
-        transparent
-    );
-    background:
-        radial-gradient(
-            115% 36% at 0% 0%,
-            rgb(255 255 255 / 4%),
-            transparent 70%
-        ),
-        radial-gradient(
-            90% 34% at 100% 100%,
-            color-mix(in srgb, var(--lenya-color-interactive) 2%, transparent),
-            transparent 72%
-        ),
-        linear-gradient(
-            145deg,
-            rgb(28 34 57 / 9%),
-            rgb(22 26 47 / 6%) 55%,
-            rgb(37 25 57 / 4%)
-        ),
-        color-mix(in srgb, var(--lenya-color-surface) 5%, transparent);
-    box-shadow:
-        0 30px 64px -42px rgb(0 0 0 / 78%),
-        inset 0 1.5px 0 rgb(255 255 255 / 24%),
-        inset 1px 0 0 rgb(255 255 255 / 16%),
-        inset -1px 0 0 rgb(255 255 255 / 12%),
-        inset 0 -1px 0 rgb(255 255 255 / 14%);
-}
-
-.dark .lenya-workspace-sidebar::before,
-[data-theme='dark'] .lenya-workspace-sidebar::before {
-    opacity: 0.2;
-}
-
-.dark .lenya-workspace-sidebar::after,
-[data-theme='dark'] .lenya-workspace-sidebar::after {
-    border-color: rgb(255 255 255 / 18%);
-    background: linear-gradient(
-        180deg,
-        rgb(255 255 255 / 10%),
-        transparent 20%,
-        transparent 78%,
-        rgb(255 255 255 / 5%)
-    );
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 22%),
-        inset 1px 0 0 rgb(255 255 255 / 8%),
-        inset -1px 0 0 rgb(255 255 255 / 6%),
-        inset 0 -1px 0 rgb(255 255 255 / 8%);
-}
-
 .dark .lenya-workspace-context,
 [data-theme='dark'] .lenya-workspace-context,
 .dark .lenya-workspace-command-trigger,
@@ -1092,9 +949,6 @@
         backdrop-filter: none;
     }
 
-    .lenya-workspace-sidebar::before {
-        opacity: 0.12;
-    }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -1103,14 +957,6 @@
         background: var(--lenya-color-surface);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
-    }
-
-    .lenya-workspace-sidebar::before {
-        opacity: 0.06;
-    }
-
-    .lenya-workspace-sidebar::after {
-        opacity: 0.55;
     }
 
     .lenya-workspace-context,
@@ -1130,10 +976,6 @@
         border-color: var(--lenya-color-border);
     }
 
-    .lenya-workspace-sidebar::before {
-        opacity: 0.24;
-    }
-
     .lenya-workspace-nav-item.is-active,
     .lenya-workspace-nav-item[aria-current='page'] {
         border-color: var(--lenya-color-content);
@@ -1142,9 +984,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lenya-workspace-sidebar::before,
-    .lenya-workspace-sidebar::after {
-        transition: none;
-        animation: none;
-    }
+
 }
