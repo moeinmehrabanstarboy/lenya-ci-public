@@ -12829,9 +12829,13 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
                 'required_by_stage' => 'in_service',
             ],
         ]);
+        fwrite(STDERR, "AUTO_PART_ASSERT_1_BEFORE\n");
         $this->assertSame('درخواست قطعه خودرو', $partRequest->title);
+        fwrite(STDERR, "AUTO_PART_ASSERT_2_BEFORE\n");
         $this->assertSame('requested', $partRequest->status);
+        fwrite(STDERR, "AUTO_PART_ASSERT_3_BEFORE\n");
         $this->assertSame('2.1250', $partRequest->details['requested_quantity']);
+        fwrite(STDERR, "AUTO_PART_ASSERT_4_BEFORE\n");
         $this->assertSame($productId, (int) $partRequest->linked_product_id);
         $this->assertDatabaseHas('industry_workflow_items', [
             'id' => $partRequest->getKey(),
@@ -12841,6 +12845,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $partPage = $service->pageData($workspace, $branch, $owner);
         $partRow = collect($partPage['items'])->firstWhere('id', (int) $partRequest->getKey());
+        fwrite(STDERR, "AUTO_PART_ASSERT_5_BEFORE\n");
         $this->assertSame([
             'id' => $productId,
             'sku' => 'AUTO-PART-SKU-001',
@@ -12850,6 +12855,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'trackingMode' => 'none',
             'branchOnHand' => '9.0000',
         ], $partRow['linkedProduct']);
+        fwrite(STDERR, "AUTO_PART_ASSERT_6_BEFORE\n");
         $this->assertSame('درخواست قطعه خودرو', $partRow['title']);
         $this->assertNull($partRow['linkedStockReservation']);
         $partRequestDefinition = collect($partPage['definition']['recordTypes'])->firstWhere('key', 'part_request');
@@ -12985,6 +12991,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             $this->assertArrayHasKey('details.service_order_reference', $exception->errors());
         }
 
+        fwrite(STDERR, "AUTO_PART_ASSERT_7_BEFORE\n");
         $this->assertSame(
             $movementCountBefore,
             DB::table('operations_inventory_movements')
@@ -13005,6 +13012,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         );
         $reservationId = (int) $reservedPartRequest->linked_stock_reservation_id;
         $this->assertGreaterThan(0, $reservationId);
+        fwrite(STDERR, "AUTO_PART_ASSERT_8_BEFORE\n");
         $this->assertSame('reserved', $reservedPartRequest->status);
         $this->assertDatabaseHas('operations_stock_reservations', [
             'id' => $reservationId,
@@ -13029,6 +13037,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'quantity' => '9.0000',
             'reserved_quantity' => '2.1250',
         ]);
+        fwrite(STDERR, "AUTO_PART_ASSERT_9_BEFORE\n");
         $this->assertSame(
             $movementCountBefore,
             DB::table('operations_inventory_movements')
@@ -13047,7 +13056,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             1,
             'industry-workflow.auto-parts.reserve.0001',
         );
+        fwrite(STDERR, "AUTO_PART_ASSERT_10_BEFORE\n");
         $this->assertSame($reservationId, (int) $replayedReservation->linked_stock_reservation_id);
+        fwrite(STDERR, "AUTO_PART_ASSERT_11_BEFORE\n");
         $this->assertSame(1, DB::table('operations_stock_reservations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -13056,8 +13067,11 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
         $reservedPage = $service->pageData($workspace, $branch, $owner);
         $reservedRow = collect($reservedPage['items'])->firstWhere('id', (int) $partRequest->getKey());
+        fwrite(STDERR, "AUTO_PART_ASSERT_12_BEFORE\n");
         $this->assertSame('reserved', $reservedRow['linkedStockReservation']['status']);
+        fwrite(STDERR, "AUTO_PART_ASSERT_13_BEFORE\n");
         $this->assertSame('2.1250', $reservedRow['linkedStockReservation']['quantity']);
+        fwrite(STDERR, "AUTO_PART_ASSERT_14_BEFORE\n");
         $this->assertSame('انبار قطعات شعبه اصلی', $reservedRow['linkedStockReservation']['warehouseName']);
 
         try {
@@ -13084,7 +13098,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             2,
             'industry-workflow.auto-parts.consume.0001',
         );
+        fwrite(STDERR, "AUTO_PART_ASSERT_15_BEFORE\n");
         $this->assertSame('consumed', $consumedPartRequest->status);
+        fwrite(STDERR, "AUTO_PART_ASSERT_16_BEFORE\n");
         $this->assertSame($reservationId, (int) $consumedPartRequest->linked_stock_reservation_id);
         $this->assertDatabaseHas('operations_stock_reservations', [
             'id' => $reservationId,
@@ -13098,6 +13114,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'quantity' => '6.8750',
             'reserved_quantity' => '0.0000',
         ]);
+        fwrite(STDERR, "AUTO_PART_ASSERT_17_BEFORE\n");
         $this->assertSame(
             $movementCountBefore + 1,
             DB::table('operations_inventory_movements')
@@ -13138,6 +13155,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             2,
             'industry-workflow.auto-parts.release.0001',
         );
+        fwrite(STDERR, "AUTO_PART_ASSERT_18_BEFORE\n");
         $this->assertSame('cancelled', $cancelledRequest->status);
         $this->assertDatabaseHas('operations_stock_reservations', [
             'id' => $releaseReservationId,
@@ -13151,6 +13169,7 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
             'quantity' => '6.8750',
             'reserved_quantity' => '0.0000',
         ]);
+        fwrite(STDERR, "AUTO_PART_ASSERT_19_BEFORE\n");
         $this->assertSame(
             $movementCountBefore + 1,
             DB::table('operations_inventory_movements')
@@ -13187,7 +13206,9 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('details.store_warehouse_id', $exception->errors());
         }
+        fwrite(STDERR, "AUTO_PART_ASSERT_20_BEFORE\n");
         $this->assertSame('requested', $wrongBranchRequest->fresh()->status);
+        fwrite(STDERR, "AUTO_PART_ASSERT_21_BEFORE\n");
         $this->assertSame(
             $movementCountBefore + 1,
             DB::table('operations_inventory_movements')
