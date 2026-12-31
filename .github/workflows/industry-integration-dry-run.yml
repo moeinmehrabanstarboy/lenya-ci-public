@@ -1164,7 +1164,7 @@ jobs:
               updated = updated.replace(authorizationCatch, [
                 'if ($exception instanceof AuthorizationException) {',
                 '                $this->markFailed($importId, $processingToken);',
-                '                if (! $authorizationCheckStarted && ! $moduleEntitlementDenied) {',
+                '                if (! $authorizationCheckStarted) {',
                 '                    return;',
                 '                }',
                 '                throw $exception;',
