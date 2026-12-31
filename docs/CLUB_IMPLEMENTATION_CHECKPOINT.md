@@ -668,3 +668,32 @@ Files changed include:
 3. Complete remaining reward/backfill boundary coverage, admin audit acceptance and RTL/mobile/keyboard/screen-reader/reduced-motion browser checks.
 4. Record WAMP acceptance only after the user-side executable environment actually runs it.
 5. Keep this branch isolated until separately authorized.
+
+
+## 22. Status — 2026-12-31 — Exact-head CI and progress review
+
+### Branch state
+- Dedicated branch: `feature/lenya-club-complete-experience`.
+- Latest application/test HEAD: `4a43c1c6021109689e615280c365eb5e13d8937b`.
+- Recent changes after the previous checkpoint: `4c0b154c6ecfc02da108fa21dae3760c1e223022` fixed reward/historical activity regressions; `de84d9d8d54246b92f1a7dc17440c24a13a3bbce` added row locking when ignoring a bank transaction; `4a43c1c6021109689e615280c365eb5e13d8937b` added the matching row lock when restoring a bank transaction and aligned the reward quota snapshot fixture.
+- Against current read-only `development` `e789f3ea75e04abec4bdda129b9acbee589ca25a`: **75 ahead / 214 behind; diverged**. Merge base remains `0304f2c805c1b399cf6a7bb1fc02e967c5869e9a`. Do not synchronize this branch by merge/rebase without a separately reviewed plan and explicit authorization.
+- Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`. No base branch was modified; no PR or release.
+
+### Progress assessment
+- Current mission estimate: **81%** across the 14 implementation/acceptance workstreams in this checkpoint. The campaign, reward lifecycle, versioned multi-step game engine, four educational scenarios, mission integration and admin reporting are substantially implemented. This is an engineering progress estimate, not release readiness.
+- Still incomplete: final reward/ledger regression validation, remaining Flame completion event (must wait for a durable server-owned successful-result record; quota reservation alone must never award a mission), complete admin/accessibility review, mobile/RTL/LTR/keyboard/screen-reader/reduced-motion browser acceptance, frontend contracts/type check/build, and owner-side WAMP acceptance.
+
+### Exact-head CI for application/test HEAD `4a43c1c...`
+- Security audit run `52944562257`: **success**.
+- SQLite/quality run `52944562417`: **failure**. PHPUnit: 2,453 tests, 28,791 assertions, 1 failure, 37 skipped. The single failure is `RewardRedemptionServiceTest::test_redemption_debits_points_once_and_creates_a_real_temporary_entitlement_grant`, line 71: expected quota 10, actual 3.
+- MySQL 8.4 run `52944562293`: **failure**. 2,449 passed, 1 failed, 3 skipped (28,355 assertions). Same single quota assertion at `RewardRedemptionServiceTest.php:71`. MySQL migrations passed and latest-three-migrations rollback/reapply passed.
+- The quota grant snapshot and its earlier assertions now both say `workspace_members = 3`; the effective entitlement resolver reads that immutable active-grant snapshot. The remaining line-71 expectation of 10 appears stale and should be reconciled to the intended Start quota, then both full suites rerun. Do not mark the failure cleared until exact-head reruns pass.
+- Because the PHP quality step failed, dependent SQLite receipt/workflow/rollback checks, frontend dependency install/contracts, TypeScript generation, static quality, OpenAPI lint and production build were skipped. No passing result is claimed for them.
+- Local PHP/Node/TypeScript/build or Windows/WAMP acceptance was not run in this connector session.
+
+### Next actions
+1. Correct and narrowly test the stale quota expectation against the immutable grant snapshot; retain a regression proving later catalogue edits do not mutate issued quotas.
+2. Rerun exact-head SQLite/quality and MySQL 8.4; confirm full suites and migration rollback/reapply pass.
+3. Run frontend contracts, TypeScript, static checks, OpenAPI lint and production build; inspect any exact failures before claiming readiness.
+4. Finish Club admin permission/audit and responsive, RTL/LTR, keyboard, screen-reader and reduced-motion checks; keep WAMP acceptance pending until actually executed.
+5. Keep this dedicated feature branch isolated. No merge, rebase, cherry-pick, PR or release is authorized by this status update.
