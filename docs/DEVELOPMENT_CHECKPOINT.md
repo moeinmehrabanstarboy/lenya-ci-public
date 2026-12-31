@@ -14064,3 +14064,12 @@ NaN
 - This is a conservative recovery: full-screen background coverage is temporarily deferred until it can be implemented and validated without affecting the app shell.
 - Tests/build/browser visual verification have not yet completed for this recovery commit; check exact-head CI before further UI work.
 - Last verified branch heads before recovery: `development` `631ef0822410a58575d2638a6c7f8ce359606ddc`, `main` `0339f608ea3055254128e7008210a1311838a14d` (untouched).
+
+
+## Dashboard global-style regression recovery (2026-12-31)
+
+- Reverted the unvalidated viewport-level background layer and transparent-shell overrides after the user reported an unstyled white page with nonresponsive-looking elements.
+- Restored the original AppShell component (blob `b787e53291a1f902f0e91f15c43c920f85e70f5b`), Liquid Glass shell CSS (blob `c86e7f8b58898e89138f0f45a9c096697c323ef6`), dashboard CSS (blob `312793e420f6800a3b106ff6bc1817be138322bd`), and AppContent (blob `7c23dd0bac0667ce4caa8f94660aef6cc1e14511`).
+- Dashboard shader is page-scoped again. Full-viewport coverage is deferred until the app shell can be changed with passing browser and build evidence.
+- Focused source test was rewritten for the restored structure and formatted. Oxfmt workflow `52980747481` and security audit `52980747485` passed. Full tests, type-check, Vite build and WAMP/browser visual verification are still pending; no claim is made that the local page has been visually confirmed.
+- Latest code HEAD: `7eafeec5e8d8a740ba94bfde66ed7308af16e854`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
