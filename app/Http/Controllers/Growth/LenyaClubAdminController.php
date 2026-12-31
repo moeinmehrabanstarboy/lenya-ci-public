@@ -55,6 +55,7 @@ final class LenyaClubAdminController extends Controller
                 'sortOrder' => (int) $level->sort_order, 'isActive' => (bool) $level->is_active,
             ]);
         $gameScenarios = LenyaClubGameScenario::query()
+            ->withCount('attempts')
             ->orderBy('game_key')
             ->orderBy('sort_order')
             ->orderBy('id')
@@ -77,10 +78,11 @@ final class LenyaClubAdminController extends Controller
                 'xpReward' => (int) $scenario->xp_reward,
                 'isActive' => (bool) $scenario->is_active,
                 'sortOrder' => (int) $scenario->sort_order,
-                'attemptsCount' => (int) $scenario->attempts()->count(),
+                'attemptsCount' => (int) $scenario->attempts_count,
             ]);
 
         $posterTemplates = LenyaClubPosterTemplate::query()
+            ->withCount('posters')
             ->orderBy('sort_order')
             ->get()
             ->map(fn (LenyaClubPosterTemplate $template): array => [
@@ -91,7 +93,7 @@ final class LenyaClubAdminController extends Controller
                 'accentColor' => $template->accent_color,
                 'isActive' => (bool) $template->is_active,
                 'sortOrder' => (int) $template->sort_order,
-                'postersCount' => $template->posters()->count(),
+                'postersCount' => (int) $template->posters_count,
             ]);
 
         $periodNow = now(config('platform_missions.timezone', 'UTC'));
@@ -156,8 +158,16 @@ final class LenyaClubAdminController extends Controller
             ];
         })->values()->all();
 
-        $campaignPointsAwarded = collect($campaignMissionRows)
-            ->sum(static fn (array $mission): int => $mission['completed'] * $mission['pointsReward']);
+        // The immutable platform points ledger is the source of truth. Do not
+        // reconstruct historical awards from today's mission configuration.
+        $campaignPointsAwarded = $campaignMissionIds === []
+            ? 0
+            : (int) DB::table('user_points_ledger')
+                ->where('source_type', 'platform_mission')
+                ->whereIn('source_id', $campaignMissionIds)
+                ->where('entry_type', 'mission_award')
+                ->where('points_delta', '>', 0)
+                ->sum('points_delta');
 
         $campaignReward = PlatformReward::query()
             ->where('code', 'start-30d-route-v1')

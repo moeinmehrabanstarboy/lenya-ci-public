@@ -58,6 +58,23 @@ class LenyaClubGameAdminTest extends TestCase
             ],
         ]);
 
+        $completedMissionId = (int) $campaignMissionIds['start-30d-email'];
+        $missionAwardOperationKey = 'mission:'.$completedMissionId.':user:'.$participant->getKey().':period:once';
+        DB::table('user_points_ledger')->insert([
+            'user_id' => $participant->getKey(),
+            'entry_type' => 'mission_award',
+            'points_delta' => 75,
+            'balance_after' => 75,
+            'operation_key' => $missionAwardOperationKey,
+            'idempotency_key' => $missionAwardOperationKey,
+            'source_type' => 'platform_mission',
+            'source_id' => $completedMissionId,
+            'reason' => 'Verified campaign mission award',
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $campaignReward = PlatformReward::query()
             ->where('code', 'start-30d-route-v1')
             ->firstOrFail();
@@ -87,7 +104,7 @@ class LenyaClubGameAdminTest extends TestCase
                 ->where('campaign.reward.durationDays', 30)
                 ->where('campaign.participants', 2)
                 ->where('campaign.participantsWithCompletedMission', 1)
-                ->where('campaign.pointsAwarded', 100)
+                ->where('campaign.pointsAwarded', 75)
                 ->where('campaign.reward.redemptions.active', 1)
                 ->where('campaign.missions.0.participants', 1)
                 ->where('campaign.missions.0.completed', 1)

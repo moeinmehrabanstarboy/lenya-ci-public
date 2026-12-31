@@ -75,6 +75,14 @@ void test('Club admin exposes aggregate Start campaign participation and reward 
     assert.ok(controller.includes('COUNT(DISTINCT user_id) as participants'));
     assert.ok(controller.includes('participantsWithCompletedMission'));
     assert.ok(controller.includes('campaignPointsAwarded'));
+    assert.ok(controller.includes("DB::table('user_points_ledger')"));
+    assert.ok(controller.includes("->where('source_type', 'platform_mission')"));
+    assert.ok(controller.includes("->where('entry_type', 'mission_award')"));
+    assert.ok(controller.includes("->sum('points_delta')"));
+    assert.ok(controller.includes("->withCount('attempts')"));
+    assert.ok(controller.includes("->withCount('posters')"));
+    assert.ok(controller.includes("'attemptsCount' => (int) $scenario->attempts_count"));
+    assert.ok(controller.includes("'postersCount' => (int) $template->posters_count"));
     assert.ok(controller.includes("where('code', 'start-30d-route-v1')"));
     assert.ok(controller.includes("'grants' => ["));
     assert.ok(page.includes('گزارش مسیر ۳۰ روز پلن Start'));
