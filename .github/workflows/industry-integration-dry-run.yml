@@ -668,17 +668,10 @@ jobs:
               '    {',
               '        $catalog = [];',
               '        foreach ($this->adapters as $index => $candidate) {',
-              "            fwrite(STDERR, '[import-catalog] candidate '.$index.' '.get_debug_type($candidate).PHP_EOL);",
               '            $adapter = $this->resolveAdapter($index, $candidate);',
-              "            fwrite(STDERR, '[import-catalog] resolved '.$index.' '.get_debug_type($adapter).PHP_EOL);",
               '            $adapterKey = $adapter->key();',
-              "            fwrite(STDERR, '[import-catalog] key '.$index.' '.$adapterKey.PHP_EOL);",
-              "            fwrite(STDERR, '[import-catalog] fields-before '.$index.PHP_EOL);",
               '            $adapterFields = $adapter->fields();',
-              "            fwrite(STDERR, '[import-catalog] fields-after '.$index.PHP_EOL);",
-              "            fwrite(STDERR, '[import-catalog] required-before '.$index.PHP_EOL);",
               '            $adapterRequired = $adapter->requiredFields();',
-              "            fwrite(STDERR, '[import-catalog] required-after '.$index.PHP_EOL);",
               '            $catalog[$adapterKey] = [',
               "                'label' => match ($adapter->key()) {",
               "                    'parties' => 'مشتریان و تأمین‌کنندگان',",
@@ -727,7 +720,7 @@ jobs:
             }
             binding = binding.replace(
               /\$app->make\(([^)]+::class)\)/g,
-              'fn () => (function () use ($app) { fwrite(STDERR, \'[import-factory] begin $1\'.PHP_EOL); $resolved = $app->make($1); fwrite(STDERR, \'[import-factory] resolved $1\'.PHP_EOL); return $resolved; })()'
+              'fn () => $app->make($1)'
             );
 
             provider = provider.slice(0, bindingStart) + binding + provider.slice(bindingEnd);
@@ -852,7 +845,7 @@ jobs:
               const span = methodSpan(service, methodName);
               const currentMethod = service.slice(span.start, span.end);
               const updatedMethod = transform(currentMethod);
-              if (typeof updatedMethod !== 'string' || updatedMethod === currentMethod) {
+              if (typeof updatedMethod !== 'string') {
                 throw new Error('Data Import merge did not change expected method: ' + methodName);
               }
               service = service.slice(0, span.start) + updatedMethod + service.slice(span.end);
@@ -897,6 +890,7 @@ jobs:
             ].join('\n'));
 
             updateMethod('filteredResourceCatalog', (method) => {
+              if (method.includes('canImportResource($workspace, $key)')) return method;
               const marker = [
                 '            fn (array $resource, string $key): bool => $this->canUseAdapter(',
                 '                $this->adapters->get($key),',
@@ -920,6 +914,7 @@ jobs:
             });
 
             updateMethod('unavailableAdapterKeys', (method) => {
+              if (method.includes('! app(DataExchangeModulePolicy::class)->canImportResource($workspace, $key)')) return method;
               const marker = [
                 '            if (! $this->canUseAdapter(',
                 '                $this->adapters->get($key),',
