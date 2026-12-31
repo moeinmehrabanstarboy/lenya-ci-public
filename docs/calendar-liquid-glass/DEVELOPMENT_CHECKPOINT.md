@@ -115,3 +115,19 @@
   - Other workflow checks are queued/pending on this new documentation-only HEAD.
 - Prior code-equivalent PR-head checks on `0b21fa5941540a8f54666723332ae15822be7db4`: security audit succeeded; main test workflow remained in progress at the last poll. These do not replace the new exact-head run.
 - No merge was performed; continue to require successful exact-head tests/security before merging into `development`.
+
+
+## Liquid Glass calendar redesign — merged into development (2026-12-31)
+
+- Owner explicitly authorized integration with: "ادامه بده و ادغام را کامل کن".
+- PR #209: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/209 — **merged**.
+- Source branch: `feature/lenya-calendar-liquid-glass`, preserved at final head `8e8e9a259f50782e2b9b5ebd479a35c4958450e8`.
+- Merge commit: `feb0d44f1b4d78b1809f411a504d48c02a3fe9ed`.
+- `development` now points to the merge commit above.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- Exact-head focused workflow `52870575418`: **success** — repository formatter, Persian modal contracts (targeted), Persian calendar calculations, activity calendar keyboard/visual contracts (targeted), personal-finance calendar contracts, and production frontend build all passed.
+- Exact-head dependency security audit `52870583288`: **success**.
+- Broad repository workflow `52870583242` (Tests) remained pending at the last check. Its prior code-equivalent attempt exposed two unrelated existing financial cheque test failures (`ChequeManagementTest`, expected decimal formatting vs normalized integer strings); neither the tests nor financial/backend code were changed in this calendar PR. The exact full-suite workflow result is not claimed as passed.
+- Other unrelated workflows (MySQL, payment gateway, workspace browser and assistant validations) were still running at the last check; they do not change the completed scope-specific validation result.
+- No backend, routes, database schema, persistence or financial/activity business logic was changed by this work.
+- Follow-up: retain the source branch and PR history for audit; normal future calendar work proceeds from `development`.
