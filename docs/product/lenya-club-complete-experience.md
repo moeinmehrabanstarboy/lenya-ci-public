@@ -56,3 +56,10 @@ Client payloads cannot choose event keys, mission points, XP amounts, user IDs o
 - Scenario administration validates each step and creates new scenario/ruleset versions while active attempts continue using their immutable snapshots. Exact-head backend/MySQL CI remains pending.
 - Historical QR/poster/game activity is not silently fabricated or credited by the legacy-account backfill. Only persisted current tool completions create new activity-day records.
 - Run focused PlatformMissions/LenyaClub tests, \`npm run types:check\`, \`npm run test:frontend:contracts\`, and \`npm run build\` on a local clone/CI before merge consideration.
+
+
+## Flame Lab quota and reward contract
+
+- Flame Lab's current reserve endpoint stores only a per-user daily quota reservation. The same request UUID is idempotent; disabled users are rejected.
+- A reservation, selected prompt or ordinary text chat is not a verified successful AI result. None of these events awards Club XP, Platform Mission Points or meaningful-activity mission progress.
+- A future Flame reward must be tied to a durable server-owned completed-result record and a trusted completion event. The browser cannot submit a reward or mark an AI request as completed.

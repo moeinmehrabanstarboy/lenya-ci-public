@@ -269,3 +269,37 @@ Files changed include:
 3. Complete XP/badge, campaign backfill, redemption concurrency and expiry regression review.
 4. Review Club admin permissions/audit and accessibility/RTL/reduced-motion contracts; complete visual browser acceptance when an executable project environment is available.
 5. Refresh this checkpoint after the next verified milestone. Keep the feature branch isolated; no integration is authorized.
+
+
+## 12. Update — 2026-12-31 — Flame quota hardening and verified-reward boundary
+
+- `LenyaClubFlameLabQuota::reserve` now locks the user and rejects disabled accounts before checking/replaying or creating a reservation.
+- Replaying the same request UUID is idempotent and does not consume another daily request.
+- Feature tests now verify disabled-account rejection, repeated-request idempotency, user-scoped quota, and that quota reservations produce no Club XP, Platform Mission Points or mission progress.
+- Flame Lab currently persists quota reservations only; it does not persist a trusted completed AI result. Therefore, reservation, prompt selection and ordinary text chat do not trigger a Club mission, meaningful-activity event or reward. This is intentional anti-abuse behavior, not a missing client callback.
+- A future Flame completion reward requires a durable server-owned success record/status and a trusted completion event emitted only after the AI result has actually completed. Do not grant from the reserve endpoint or browser state.
+
+### Latest commit chain
+- `6f20eea6950274755365a2aca76e732355688442` — disabled-user guard and Flame quota replay tests.
+- `7d8431b0c10b6f5a4637686abf0e20e1ccbb4c9a` — explicit disabled-user assertion and verify no reservation row.
+- `6ca008cbdcb773788abe63e0c6fb1409f6512ebb` — use immutable Platform Mission Points ledger for campaign award totals; eliminate N+1 admin counts; regression tests.
+- `4cf08990219379d581c279d8a77af3e32e5dc94b` — checkpoint ledger-backed admin reporting.
+
+### Exact-head CI at application commit `6ca008cbdcb773788abe63e0c6fb1409f6512ebb`
+- Dependency security audit: run `52934799140`, success.
+- MySQL operations: run `52934799118`, in progress at last poll.
+- Tests: run `52934799114`, pending at last poll.
+- These runs validate application commit `6ca008c...`, not the later documentation-only commit `4cf0899...`.
+- No local PHP/Pest, TypeScript or production build commands were run in this connector-only environment.
+
+### Repository governance
+- Feature branch HEAD before this documentation update: `4cf08990219379d581c279d8a77af3e32e5dc94b`; compared with `development`: 39 ahead, 34 behind.
+- `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Both remain unchanged.
+- No PR, merge, rebase, cherry-pick or public release was created.
+
+### Next actions
+1. Poll MySQL and test run IDs `52934799118` and `52934799114`; inspect exact failing job logs before making changes.
+2. Continue XP/badge and reward redemption/expiry acceptance; verify ledger-backed totals and concurrency.
+3. Complete Flame success-event architecture only when a server-owned completed-result record exists.
+4. Continue responsive/RTL/reduced-motion and screen-reader checks; no local visual acceptance is claimed.
+5. Preserve branch isolation; do not merge/rebase without explicit authorization.
