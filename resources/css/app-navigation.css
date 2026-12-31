@@ -1280,7 +1280,7 @@
     border-radius: 999px;
     padding: 0.4rem 0.8rem;
     background: var(--lenya-color-surface);
-    color: var(--lenya-color-content-secondary);
+    color: var(--lenya-color-content);
     font-size: 0.76rem;
     font-weight: 750;
     white-space: nowrap;
