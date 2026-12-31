@@ -1548,7 +1548,7 @@ final class DataExchangeWorkflowTest extends TestCase
         // the legacy warehouse-owned traceability export tables are intentionally absent.
         // Validate the supported branch-scoped inventory export on that schema while
         // retaining the full legacy lot/event export assertions below for older schemas.
-        if (! \\Illuminate\\Support\\Facades\\Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')) {
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('operations_inventory_traceability_units', 'warehouse_id')) {
             $allowedProductId = $operations->storeProduct($workspaceId, $owner, [
                 'idempotency_key' => 'traceability-export-modern-product-a-0001',
                 'name' => 'کالای موجودی شعبه مجاز',
