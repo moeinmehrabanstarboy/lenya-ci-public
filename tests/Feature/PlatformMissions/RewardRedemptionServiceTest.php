@@ -264,6 +264,63 @@ class RewardRedemptionServiceTest extends TestCase
         $this->assertSame(500, $points->balance($user));
     }
 
+    public function test_due_scheduled_grant_waits_while_the_user_is_disabled_and_resumes_without_a_second_debit(): void
+    {
+        [$user, $tenant, $reward] = $this->fixture();
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:disabled-schedule-credit', 'test');
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $reward->target_plan_id,
+            'ends_at' => now()->addDay(),
+        ])->save();
+
+        $redemption = app(RewardRedemptionService::class)->redeem(
+            $user,
+            $reward,
+            'test:redemption:disabled-at-due',
+        );
+        $grant = SubscriptionRewardGrant::query()
+            ->where('source_redemption_id', $redemption->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('scheduled', $grant->status);
+        $this->assertSame(500, $points->balance($user));
+
+        $user->forceFill(['disabled_at' => now()])->save();
+        $this->travel(2)->days();
+
+        $this->artisan('platform-missions:activate-scheduled-reward-grants --limit=50')
+            ->assertExitCode(0);
+
+        $this->assertSame('scheduled', $grant->fresh()->status);
+        $this->assertSame('scheduled', $redemption->fresh()->status);
+        $this->assertDatabaseMissing('platform_mission_audit_events', [
+            'event_key' => 'reward_grant.activated',
+            'subject_id' => $grant->getKey(),
+        ]);
+        $this->assertSame(500, $points->balance($user));
+
+        $user->forceFill(['disabled_at' => null])->save();
+        $this->artisan('platform-missions:activate-scheduled-reward-grants --limit=50')
+            ->assertExitCode(0);
+
+        $grant->refresh();
+        $redemption->refresh();
+        $this->assertSame('active', $grant->status);
+        $this->assertSame('active', $redemption->status);
+        $this->assertSame(now()->timestamp, $grant->activated_at->timestamp);
+        $this->assertSame(now()->addDays(30)->timestamp, $grant->effective_ends_at->timestamp);
+        $this->assertSame(500, $points->balance($user));
+        $this->assertSame(1, DB::table('platform_mission_audit_events')
+            ->where('event_key', 'reward_grant.activated')
+            ->where('subject_id', $grant->getKey())
+            ->count());
+    }
+
     public function test_scheduled_start_grant_becomes_voucher_when_personal_plan_is_upgraded_before_activation(): void
     {
         [$user, $tenant, $reward] = $this->fixture();
