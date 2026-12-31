@@ -85,6 +85,10 @@ const navigationComponent = readFileSync(
     fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
     'utf8',
 );
+const appLogoComponent = readFileSync(
+    fromRoot('../../../resources/js/components/app-logo.tsx'),
+    'utf8',
+);
 const userInfoComponent = readFileSync(
     fromRoot('../../../resources/js/components/user-info.tsx'),
     'utf8',
@@ -1013,4 +1017,16 @@ void test('shared navigation and long tables preserve accessible names and keybo
         /role="region"[\s\S]*?aria-labelledby="payroll-employee-list-title"[\s\S]*?tabIndex=\{0\}/,
     );
     assert.match(payrollPage, /id="payroll-employee-list-title"/);
+});
+
+
+void test('the dashboard logo exposes one stable screen-reader name without aria-label mismatch', () => {
+    const brandLinkStart = navigationComponent.indexOf('href="/dashboard"');
+    assert.notEqual(brandLinkStart, -1);
+    const brandLink = navigationComponent.slice(brandLinkStart, brandLinkStart + 360);
+    assert.doesNotMatch(brandLink, /aria-label=/);
+    assert.match(
+        appLogoComponent,
+        /<div aria-hidden="true">[\\s\\S]*?LENYA[\\s\\S]*?WORKSPACE OS[\\s\\S]*?<\\/div>\\s*<span className="sr-only">LENYA WORKSPACE OS<\\/span>/,
+    );
 });
