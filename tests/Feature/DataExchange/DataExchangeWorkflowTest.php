@@ -136,6 +136,7 @@ final class DataExchangeWorkflowTest extends TestCase
 
         [$owner, $tenant, $workspace] = $this->business('Disabled export owner');
         $workspaceId = (int) $workspace->getKey();
+        $traceStage('service-resolution-before');
         $exports = app(DataExportService::class);
         $exportId = $exports->create(
             $workspaceId,
@@ -241,9 +242,14 @@ final class DataExchangeWorkflowTest extends TestCase
 
     public function test_data_exchange_resources_respect_module_entitlements(): void
     {
+        $traceStage = static function (string $stage): void {
+            fwrite(STDERR, '[data-exchange-stage] '.$stage.PHP_EOL);
+        };
+        $traceStage('start');
         Storage::fake('local');
         Bus::fake();
 
+        $traceStage('business-fixture-ready');
         [$owner, $tenant, $workspace] = $this->business('Data Exchange module entitlement');
 
         $restrictedPlan = Plan::query()->create([
@@ -270,6 +276,7 @@ final class DataExchangeWorkflowTest extends TestCase
         ]);
 
         $exports = app(DataExportService::class);
+        $traceStage('dashboard-finance-only-before');
         $exportDashboard = $exports->dashboard($workspace->getKey(), $owner);
         $this->assertArrayHasKey('ledger', $exportDashboard['exportResources']);
         $this->assertArrayNotHasKey('sales', $exportDashboard['exportResources']);
@@ -279,6 +286,7 @@ final class DataExchangeWorkflowTest extends TestCase
         $this->assertArrayNotHasKey('loyalty_members', $exportDashboard['exportResources']);
         $this->assertArrayNotHasKey('workspace_bundle', $exportDashboard['exportResources']);
 
+        $traceStage('import-dashboard-before');
         $imports = app(DataImportService::class)->dashboard($workspace->getKey(), $owner);
         $this->assertArrayNotHasKey('parties', $imports['resources']);
         $this->assertArrayNotHasKey('products', $imports['resources']);
@@ -307,11 +315,13 @@ final class DataExchangeWorkflowTest extends TestCase
             'plan_id' => $financeAndStorePlan->getKey(),
         ]);
 
+        $traceStage('dashboard-finance-store-before');
         $storeLicensedExports = $exports->dashboard($workspace->getKey(), $owner)['exportResources'];
         $this->assertArrayHasKey('ledger', $storeLicensedExports);
         $this->assertArrayHasKey('sales', $storeLicensedExports);
         $this->assertArrayNotHasKey('purchases', $storeLicensedExports);
 
+        $traceStage('sales-export-create-before');
         $salesExportId = $exports->create(
             $workspace->getKey(),
             $owner,
@@ -321,8 +331,11 @@ final class DataExchangeWorkflowTest extends TestCase
             [],
             'data-exchange-sales-module-entitlement-0001',
         );
+        $traceStage('sales-export-build-before');
+        $traceStage('sales-export-build-after');
         $exports->build($salesExportId);
         app(CurrentTenant::class)->set($tenant);
+        $traceStage('sales-export-read-after-build');
         $salesExport = DB::table('data_exports')->where('id', $salesExportId)->firstOrFail();
         $this->assertSame('completed', $salesExport->status);
         Storage::disk('local')->assertExists($salesExport->file_path);
@@ -381,6 +394,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'plan_id' => $financeAndOperationsPlan->getKey(),
         ]);
 
+        $traceStage('dashboard-finance-operations-before');
         $operationsLicensedExports = $exports->dashboard($workspace->getKey(), $owner)['exportResources'];
         $this->assertArrayHasKey('ledger', $operationsLicensedExports);
         $this->assertArrayNotHasKey('sales', $operationsLicensedExports);
@@ -390,6 +404,7 @@ final class DataExchangeWorkflowTest extends TestCase
             'plan_id' => $restrictedPlan->getKey(),
         ]);
 
+        $traceStage('denied-party-export-before');
         try {
             $exports->create(
                 $workspace->getKey(),
@@ -405,6 +420,7 @@ final class DataExchangeWorkflowTest extends TestCase
             // Expected: the selected resource is not licensed.
         }
 
+        $traceStage('denied-party-import-before');
         try {
             $this->uploadPartyImport($owner, (int) $workspace->getKey(), 'data-import-parties-no-ops-0001');
             $this->fail('A resource without a licensed Operations/Inventory module must not be importable.');
