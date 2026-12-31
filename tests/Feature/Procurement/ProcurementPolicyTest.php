@@ -1586,6 +1586,7 @@ class ProcurementPolicyTest extends TestCase
         $this->assertStringContainsString($request->request_number, $inspectionCsv);
         $this->assertStringContainsString('کالای آزمایشی تدارکات', $inspectionCsv);
         $this->assertStringContainsString('عدم انطباق کیفیت', $inspectionCsv);
+        $this->assertStringContainsString('1.0000', $inspectionCsv);
         $this->assertStringContainsString('0.2500', $inspectionCsv);
         $this->assertStringNotContainsString('PRIVATE-RECEIPT-INSPECTION-REASON', $inspectionCsv);
         $this->assertStringNotContainsString('11.7500', $inspectionCsv);
