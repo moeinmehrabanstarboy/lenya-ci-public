@@ -13721,3 +13721,13 @@ NaN
 - Exact-head Actions on `78de7a9...`: security audit `52936275835` queued; tests `52936275909` pending; MySQL operations `52936275813` pending. No local PHP, Node, TypeScript or production build has been executed.
 - The feature branch remains isolated and is `48` ahead / `34` behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`. Read-only `main` is `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified.
 - Next: verify exact-head Actions, complete remaining reward/mission concurrency review and accessibility acceptance; retain local Windows/WAMP smoke testing as outstanding until executed. No PR, merge, rebase, cherry-pick or release.
+
+## Lenya Club — legacy Personal Tenant backfill fairness (2026-12-31)
+
+- Feature branch: `feature/lenya-club-complete-experience`; latest app/test commit `1121a63f101d9cbfb054a74dfbc2a7b04208916e`.
+- Backfill now evaluates persisted email/profile facts only when verifiable and also checks the existing Personal Tenant event through ownership, linked personal workspace, and active owner membership validation in `MissionEvaluator`.
+- Added regression: unverified legacy user with an already-existing personal workspace earns only the explicitly configured workspace mission; unverified account without it earns zero; a repeated backfill creates no duplicate progress or ledger records.
+- Start campaign remains the same 12 tasks / 1300 maximum; no campaign reward or migration change was made.
+- Exact-head Actions for `1121a63...`: tests `52936681735` pending; MySQL operations `52936681848` pending; security audit `52936681555` queued. No local PHP/Node/TypeScript/build executed.
+- Feature comparison: `50` ahead / `34` behind read-only `origin/development` `54cf249b9dc224f629bd1161842a4693dd1ee416`. Read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`. Both remain untouched; no PR/merge/rebase/cherry-pick/release.
+- Next: verify exact-head CI, inspect concurrent mission/backfill and reward expiry paths, then finish manual responsive and accessibility acceptance in an executable browser environment.

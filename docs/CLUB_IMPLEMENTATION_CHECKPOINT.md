@@ -454,3 +454,40 @@ Files changed include:
 3. Review RTL/LTR, keyboard/focus, screen-reader, reduced-motion and mobile acceptance; browser/WAMP acceptance must be run by an environment that can execute the app.
 4. Run exact project commands for focused PHP tests, frontend contracts, type check and build in CI or local checkout before delivery.
 5. Keep all remaining work on this feature branch; do not merge or open a PR without separate explicit permission.
+
+## 17. Update — 2026-12-31 — Fair legacy Personal Tenant milestone backfill
+
+### Delivered
+- Implementation/test commit: `1121a63f101d9cbfb054a74dfbc2a7b04208916e` (`fix(missions): backfill verified legacy personal workspaces`).
+- Expanded `BackfillStart30DayClubCampaign` to inspect active (non-disabled) existing accounts in bounded ID batches, rather than filtering the entire batch to email-verified accounts only.
+- The command evaluates email verification only when `email_verified_at` is persisted; profile completion only when both verified email and a nonblank stored name exist.
+- It also evaluates `user.personal_workspace_provisioned`; `MissionEvaluator` verifies Personal Tenant owner ID, linked personal workspace, and active owner memberships before a mission can complete.
+- No fake registration, QR, poster, module activity, or three-day activity evidence is synthesized. The 12 Start campaign missions and 1300 maximum points remain unchanged; this supports any active, explicitly configured personal-workspace event mission without adding campaign points.
+- Extended the backfill test to prove an old unverified account with an already-provisioned, user-owned Personal Tenant can receive only that verifiable workspace mission, while an unverified account without it receives no points. A second run does not duplicate ledger or progress rows.
+- No migration, schema change, new file, or reward change.
+
+### Files changed
+- `app/Console/Commands/BackfillStart30DayClubCampaign.php`
+- `tests/Feature/PlatformMissions/Start30DayCampaignBackfillTest.php`
+
+### Git state
+- Feature branch: `feature/lenya-club-complete-experience`.
+- Latest application/test commit: `1121a63f101d9cbfb054a74dfbc2a7b04208916e`.
+- Comparison against read-only `origin/development`: `50` ahead / `34` behind.
+- Read-only `development`: `54cf249b9dc224f629bd1161842a4693dd1ee416`; read-only `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- No protected base branch was written. No PR, merge, rebase, cherry-pick or release.
+
+### Validation
+- Exact-head Actions for `1121a63...`:
+  - Tests run `52936681735`: pending.
+  - MySQL operations run `52936681848`: pending.
+  - Dependency security audit run `52936681555`: queued.
+- No local PHP/Node/TypeScript/build was executed in the connector-only session. No test is marked passed based solely on static review.
+- Previous commit `78de7a9...` has a successful dependency audit, but it does not validate this updated Backfill code.
+
+### Next actions
+1. Poll all three exact-head workflows and inspect test/MySQL failures if any.
+2. Finish edge-case review of mission/backfill concurrency and reward expiry/activation boundaries.
+3. Complete UI keyboard, screen-reader, RTL/LTR, mobile and reduced-motion review; browser/WAMP acceptance remains an environment-side task until run.
+4. Run the complete project-defined acceptance suite/build before delivery.
+5. Keep all changes on this branch, with no merge or PR without explicit authorization.
