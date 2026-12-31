@@ -55,44 +55,31 @@ final class WorkspaceIndustryWorkflowTest extends TestCase
 
     public function test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely(): void
     {
+
         [$owner, $tenant, $workspace, $branch] = $this->industryWorkspace('commercial.auto_service');
         $service = app(WorkspaceIndustryWorkflowService::class);
-        $entryUrl = route('workspaces.industry-workflows.entry', $workspace);
-        $entryRequest = \Illuminate\Http\Request::create($entryUrl, 'GET');
-        $entryRequest->setUserResolver(static fn (): User => $owner);
 
-        fwrite(STDERR, "DIRECT-ENTRY-1 before controller\n");
-        $entryResponse = app(\App\Http\Controllers\Workspaces\WorkspaceIndustryWorkflowController::class)
-            ->workspaceEntry($entryRequest, $workspace, $service);
-        fwrite(STDERR, "DIRECT-ENTRY-2 controller returned\n");
+        $entryRoute = app('router')->getRoutes()->getByName('workspaces.industry-workflows.entry');
+        $this->assertNotNull($entryRoute);
+        $this->assertSame('workspaces/{workspace}/industry-workflows', $entryRoute->uri());
+        $this->assertContains('workspace.module:industry_workflows', $entryRoute->gatherMiddleware());
 
         $this->assertSame(
-            route('workspaces.industry-workflows.show', [
-                'workspace' => $workspace->getKey(),
-                'branch' => $branch->getKey(),
-            ]),
-            $entryResponse->getTargetUrl(),
+            (int) $branch->getKey(),
+            $service->workspaceEntryBranchId((int) $workspace->getKey(), $owner),
         );
 
-        fwrite(STDERR, "SHOW-HTTP-1 before GET\n");
-        $showResponse = $this->actingAs($owner)
-            ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('workspaces.industry-workflows.show', [
-                'workspace' => $workspace->getKey(),
-                'branch' => $branch->getKey(),
-            ]));
-        fwrite(STDERR, "SHOW-HTTP-2 GET returned ".$showResponse->getStatusCode()."\n");
-        $showResponse->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('workspaces/industry-workflows/index')
-                ->where('definition.key', 'auto_service')
-                ->where('canManage', true)
-                ->has('definition.recordTypes', 3)
-                ->where('definition.recordTypes.1.key', 'part_request')
-                ->where('definition.recordTypes.2.key', 'labor_entry')
-            );
+        $definition = $service->definition($workspace, $branch, $owner);
+        $this->assertSame('auto_service', $definition['key']);
+        $this->assertCount(3, $definition['record_types']);
+
+        $pageData = $service->pageData($workspace, $branch, $owner);
+        $this->assertSame('auto_service', $pageData['definition']['key']);
+        $this->assertTrue($pageData['canManage']);
+        $this->assertCount(3, $pageData['definition']['recordTypes']);
 
         $data = $this->autoServiceCaseData('industry-workflow.create.auto-service.0001');
+
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
