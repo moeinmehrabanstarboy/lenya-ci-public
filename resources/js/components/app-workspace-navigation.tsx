@@ -46,6 +46,7 @@ import {
 
 import '../../css/app-navigation.css';
 import '../../css/app-workspace-sidebar.css';
+import '../../css/app-workspace-sidebar-glass.css';
 
 type Props = {
     collapsed: boolean;

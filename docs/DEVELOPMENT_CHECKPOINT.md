@@ -14128,3 +14128,16 @@ NaN
 - Local WAMP visual inspection is not available from this remote GitHub session. Owner-side verification is still required for full viewport, page scrolling, light/dark and mobile layout.
 - Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`; it remains untouched. No merge, PR merge, rebase, or release was performed.
 - Next: collect the exact-head SQLite/frontend/build, MySQL 8.4 and UX131 results; fix only regressions attributable to this background change, then verify in local WAMP.
+
+## Transparent Liquid Glass workspace sidebar — 2026-12-31
+
+- Branch: `feature/lenya-transparent-liquid-glass-sidebar`; base branch: `development`.
+- Base HEAD: `56f1aad9d1b5781db64852e2523f1854fb11e5bb`; main observed unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Added an isolated transparent Liquid Glass skin in `resources/css/app-workspace-sidebar-glass.css`, imported immediately after the existing workspace sidebar stylesheet.
+- Reworked the rail surface, workspace context card, command search, group headers and active states, pinned/recent shortcuts, workspace switcher, platform-admin section, branch footer, hover and focus treatments with translucent fills, soft specular highlights, layered borders, and backdrop blur.
+- Preserved all existing navigation items, locale keys, workspace permission filtering, current-route and accordion behavior, pin/recent preferences, workspace switching, announcement count, admin-only links, branch setup dialog, collapse behavior, and mobile navigation breakpoints. No route, backend permission, data contract, AI/Flame code, or dashboard AppShell/background behavior was changed.
+- Added a focused frontend contract assertion for the glass skin and the existing navigation capabilities. The existing workspace navigation localization/touch-target contract remains the test entry point.
+- Added reduced-transparency, high-contrast, reduced-motion, and no-backdrop-filter fallbacks; retained hidden native scrollbar with scrolling intact.
+- Validation: source-level contract added; local Node tests, formatting, TypeScript, Vite build, and browser/WAMP visual checks have not yet run in this remote editing session. CI must be inspected on the feature commit; no green result is claimed until the relevant workflow completes.
+- Status: implementation in progress; no PR created and no merge performed. `main` was not modified.
+- Next: run the focused frontend contract and changed-file formatter in CI, inspect exact-head quality/security/browser checks, and correct any regressions attributable to this sidebar layer before handing the branch over for local visual review.
