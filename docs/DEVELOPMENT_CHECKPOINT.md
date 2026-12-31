@@ -4529,3 +4529,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Latest feature head before this checkpoint: `2cf0543cd68a1b2f53d8395d873e9301bda8f3d3`; observed `development`: `2cb51fa33a9f9b8ce92dd30d1e6b4c7e2cbffe6b`; `main`: `0339f608ea3055254128e7008210a1311838a14d`. Neither protected branch was modified during this work.
 - PR #174 remains open, Draft and unmerged. No merge or history rewrite has been performed by this checkpoint.
 - No local PHP/PHPUnit/MySQL/WAMP/browser test is claimed. Pending: exact-head CI after the MySQL validation addition, review the full Operations/Procurement/Data Exchange/Branch result, run the MySQL migration rollback/reapply check, finish frontend contracts/build, then allow only the workflow's stale-ref-guarded two-parent push if every required step succeeds.
+
+
+## Industry Pack integration checkpoint — 2026-12-31
+
+- Active work remains on `feature/lenya-industry-pack-platform`; last implementation commit before this documentation checkpoint: `d6885923def086ffc3e79efce4a8162114941fc3`. The follow-up checkpoint-only commit records the Procurement retry integration repair.
+- The guarded candidate script now imports both feature versions of Procurement `decide` and `awardQuote`. The latter is required for an exact, same-reason retry after a quote has been awarded; the old development implementation incorrectly rejected that retry.
+- `development` last observed at `56f1aad9d1b5781db64852e2523f1854fb11e5bb`; `main` at `0339f608ea3055254128e7008210a1311838a14d` and untouched. PR #174 remains open, Draft, unmerged.
+- Branch comparison at last check: 2,345 ahead / 7,538 behind; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Integration uses a guarded logical candidate and explicit two-parent merge commit, not a direct feature-ref fast-forward.
+- Exact-head Dry Run `53003789400` was queued for commit `d6885923def086ffc3e79efce4a8162114941fc3`; a subsequent checkpoint commit may trigger a newer run. No passing result is claimed until the newest run completes. MySQL 8.4 migration/rollback/reapply, isolated Operations/Procurement/Data Exchange/Branch tests, frontend contracts/build and Security Audit remain required gates.
+- No direct push/merge/rebase/force-push to `development` or `main` occurred during this checkpoint update. The workflow's final non-force push to `development` is allowed only after candidate checks pass and verified remote feature/development SHAs still match the tested values.
+- Next: inspect the newest run after this checkpoint commit, correct any remaining failure on this feature branch, and allow the guarded workflow to merge only once validation is green. Owner-side WAMP, browser RTL/responsive/keyboard/accessibility and manufacturer evidence checks remain outside CI and are still outstanding.
