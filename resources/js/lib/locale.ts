@@ -220,9 +220,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.adminIndustries': 'صنایع و دسته‌ها',
         'navigation.adminBackgrounds': 'پس‌زمینه',
         'adminBackgrounds.title': 'مدیریت پس‌زمینه داشبورد',
-        'adminBackgrounds.description': 'پیش‌زمینهٔ زندهٔ داشبورد را برای همه کاربران تنظیم و پیش‌نمایش کنید.',
+        'adminBackgrounds.description':
+            'پیش‌زمینهٔ زندهٔ داشبورد را برای همه کاربران تنظیم و پیش‌نمایش کنید.',
         'adminBackgrounds.enabled': 'فعال‌سازی پس‌زمینه',
-        'adminBackgrounds.enableHint': 'این تنظیم روی پس‌زمینه داشبورد همه کاربران اعمال می‌شود.',
+        'adminBackgrounds.enableHint':
+            'این تنظیم روی پس‌زمینه داشبورد همه کاربران اعمال می‌شود.',
         'adminBackgrounds.preview': 'پیش‌نمایش زنده',
         'adminBackgrounds.previewBadge': 'پیش‌نمایش',
         'adminBackgrounds.presets': 'پیش‌تنظیم‌ها',
@@ -250,10 +252,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminBackgrounds.saving': 'در حال ذخیره…',
         'adminBackgrounds.saved': 'تنظیمات پس‌زمینه ذخیره شد.',
         'adminBackgrounds.reset': 'بازنشانی پیش‌فرض',
-        'adminBackgrounds.setupRequired': 'برای ذخیره تنظیمات، ابتدا Migrationهای پروژه را اجرا کنید.',
-        'adminBackgrounds.migrationHint': 'در ترمینال پروژه فرمان php artisan migrate را اجرا کنید.',
-        'adminBackgrounds.performanceHint': 'سقف پردازش گرافیکی برای حفظ پایداری و عملکرد، ثابت نگه داشته شده است.',
-        'adminBackgrounds.saveError': 'ذخیره تنظیمات ناموفق بود. مقادیر را بررسی و دوباره تلاش کنید.',
+        'adminBackgrounds.setupRequired':
+            'برای ذخیره تنظیمات، ابتدا Migrationهای پروژه را اجرا کنید.',
+        'adminBackgrounds.migrationHint':
+            'در ترمینال پروژه فرمان php artisan migrate را اجرا کنید.',
+        'adminBackgrounds.performanceHint':
+            'سقف پردازش گرافیکی برای حفظ پایداری و عملکرد، ثابت نگه داشته شده است.',
+        'adminBackgrounds.saveError':
+            'ذخیره تنظیمات ناموفق بود. مقادیر را بررسی و دوباره تلاش کنید.',
         'navigation.current': 'فعال',
         'navigation.currentLocation': 'اینجا هستید',
         'ai.formInteractive': 'فرم تعاملی',
@@ -4374,9 +4380,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.adminIndustries': 'Industries & categories',
         'navigation.adminBackgrounds': 'Backgrounds',
         'adminBackgrounds.title': 'Dashboard background',
-        'adminBackgrounds.description': 'Configure and preview the live dashboard background for all users.',
+        'adminBackgrounds.description':
+            'Configure and preview the live dashboard background for all users.',
         'adminBackgrounds.enabled': 'Enable background',
-        'adminBackgrounds.enableHint': 'This setting applies to the dashboards of all users.',
+        'adminBackgrounds.enableHint':
+            'This setting applies to the dashboards of all users.',
         'adminBackgrounds.preview': 'Live preview',
         'adminBackgrounds.previewBadge': 'Preview',
         'adminBackgrounds.presets': 'Presets',
@@ -4404,10 +4412,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminBackgrounds.saving': 'Saving…',
         'adminBackgrounds.saved': 'Background settings saved.',
         'adminBackgrounds.reset': 'Reset defaults',
-        'adminBackgrounds.setupRequired': 'Run the project migrations before saving background settings.',
-        'adminBackgrounds.migrationHint': 'Run php artisan migrate in the project terminal.',
-        'adminBackgrounds.performanceHint': 'The shader pixel budget stays fixed to protect performance and stability.',
-        'adminBackgrounds.saveError': 'Could not save settings. Check the values and try again.',
+        'adminBackgrounds.setupRequired':
+            'Run the project migrations before saving background settings.',
+        'adminBackgrounds.migrationHint':
+            'Run php artisan migrate in the project terminal.',
+        'adminBackgrounds.performanceHint':
+            'The shader pixel budget stays fixed to protect performance and stability.',
+        'adminBackgrounds.saveError':
+            'Could not save settings. Check the values and try again.',
         'navigation.current': 'Active',
         'navigation.currentLocation': 'You are here',
         'ai.formInteractive': 'Interactive form',
@@ -8717,8 +8729,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminBackgrounds.saved': '背景设置已保存。',
         'adminBackgrounds.reset': '恢复默认',
         'adminBackgrounds.setupRequired': '保存背景设置前，请先运行项目迁移。',
-        'adminBackgrounds.migrationHint': '在项目终端运行 php artisan migrate。',
-        'adminBackgrounds.performanceHint': '为保证性能和稳定性，着色器像素预算保持固定。',
+        'adminBackgrounds.migrationHint':
+            '在项目终端运行 php artisan migrate。',
+        'adminBackgrounds.performanceHint':
+            '为保证性能和稳定性，着色器像素预算保持固定。',
         'adminBackgrounds.saveError': '无法保存设置。请检查数值后重试。',
         'navigation.current': '当前',
         'navigation.currentLocation': '您在这里',
@@ -12546,9 +12560,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.adminIndustries': 'Secteurs et catégories',
         'navigation.adminBackgrounds': 'Arrière-plan',
         'adminBackgrounds.title': 'Arrière-plan du tableau de bord',
-        'adminBackgrounds.description': 'Configurez et prévisualisez l’arrière-plan animé du tableau de bord pour tous les utilisateurs.',
+        'adminBackgrounds.description':
+            'Configurez et prévisualisez l’arrière-plan animé du tableau de bord pour tous les utilisateurs.',
         'adminBackgrounds.enabled': 'Activer l’arrière-plan',
-        'adminBackgrounds.enableHint': 'Ce réglage s’applique au tableau de bord de tous les utilisateurs.',
+        'adminBackgrounds.enableHint':
+            'Ce réglage s’applique au tableau de bord de tous les utilisateurs.',
         'adminBackgrounds.preview': 'Aperçu en direct',
         'adminBackgrounds.previewBadge': 'Aperçu',
         'adminBackgrounds.presets': 'Préréglages',
@@ -12574,12 +12590,17 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminBackgrounds.rotation': 'Rotation',
         'adminBackgrounds.save': 'Enregistrer',
         'adminBackgrounds.saving': 'Enregistrement…',
-        'adminBackgrounds.saved': 'Les réglages de l’arrière-plan sont enregistrés.',
+        'adminBackgrounds.saved':
+            'Les réglages de l’arrière-plan sont enregistrés.',
         'adminBackgrounds.reset': 'Réinitialiser',
-        'adminBackgrounds.setupRequired': 'Exécutez les migrations du projet avant d’enregistrer.',
-        'adminBackgrounds.migrationHint': 'Exécutez php artisan migrate dans le terminal du projet.',
-        'adminBackgrounds.performanceHint': 'Le budget de pixels du shader reste fixe pour préserver les performances.',
-        'adminBackgrounds.saveError': 'Échec de l’enregistrement. Vérifiez les valeurs et réessayez.',
+        'adminBackgrounds.setupRequired':
+            'Exécutez les migrations du projet avant d’enregistrer.',
+        'adminBackgrounds.migrationHint':
+            'Exécutez php artisan migrate dans le terminal du projet.',
+        'adminBackgrounds.performanceHint':
+            'Le budget de pixels du shader reste fixe pour préserver les performances.',
+        'adminBackgrounds.saveError':
+            'Échec de l’enregistrement. Vérifiez les valeurs et réessayez.',
         'navigation.current': 'Actif',
         'navigation.currentLocation': 'Vous êtes ici',
         'ai.formInteractive': 'Formulaire interactif',
@@ -17072,9 +17093,11 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'navigation.adminIndustries': 'Отрасли и категории',
         'navigation.adminBackgrounds': 'Фон',
         'adminBackgrounds.title': 'Фон панели управления',
-        'adminBackgrounds.description': 'Настройте и просмотрите динамический фон панели управления для всех пользователей.',
+        'adminBackgrounds.description':
+            'Настройте и просмотрите динамический фон панели управления для всех пользователей.',
         'adminBackgrounds.enabled': 'Включить фон',
-        'adminBackgrounds.enableHint': 'Настройка применяется к панели управления всех пользователей.',
+        'adminBackgrounds.enableHint':
+            'Настройка применяется к панели управления всех пользователей.',
         'adminBackgrounds.preview': 'Предпросмотр',
         'adminBackgrounds.previewBadge': 'Просмотр',
         'adminBackgrounds.presets': 'Пресеты',
@@ -17102,10 +17125,14 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'adminBackgrounds.saving': 'Сохранение…',
         'adminBackgrounds.saved': 'Настройки фона сохранены.',
         'adminBackgrounds.reset': 'Сбросить',
-        'adminBackgrounds.setupRequired': 'Перед сохранением настроек выполните миграции проекта.',
-        'adminBackgrounds.migrationHint': 'Выполните php artisan migrate в терминале проекта.',
-        'adminBackgrounds.performanceHint': 'Лимит пикселей шейдера фиксирован для стабильной производительности.',
-        'adminBackgrounds.saveError': 'Не удалось сохранить настройки. Проверьте значения и повторите попытку.',
+        'adminBackgrounds.setupRequired':
+            'Перед сохранением настроек выполните миграции проекта.',
+        'adminBackgrounds.migrationHint':
+            'Выполните php artisan migrate в терминале проекта.',
+        'adminBackgrounds.performanceHint':
+            'Лимит пикселей шейдера фиксирован для стабильной производительности.',
+        'adminBackgrounds.saveError':
+            'Не удалось сохранить настройки. Проверьте значения и повторите попытку.',
         'navigation.current': 'Активно',
         'navigation.currentLocation': 'Вы здесь',
         'ai.formInteractive': 'Интерактивная форма',
