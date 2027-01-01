@@ -592,7 +592,6 @@ export default function ProgressiveFormFlow({
 
             event.preventDefault();
             event.stopPropagation();
-            event.stopImmediatePropagation();
             setPendingInvalidStep(invalidField.index);
             setActiveStep(invalidField.index);
         };
