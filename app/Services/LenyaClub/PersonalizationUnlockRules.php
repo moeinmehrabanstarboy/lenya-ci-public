@@ -3,34 +3,14 @@
 namespace App\Services\LenyaClub;
 
 /**
- * Shared, non-consumptive XP thresholds for user personalization unlocks.
+ * Shared eligibility rules for non-consumptive assistant personalization.
  *
- * Assistant figures and dashboard themes read the same cumulative Lenya Club
- * XP balance. Unlocking a cosmetic never debits XP, so one earned milestone
- * can unlock multiple eligible items.
+ * XP records activity progression. Spendable Lenya points remain in the
+ * Platform Mission Points ledger and are consumed only by purchases such as
+ * dashboard themes and reward redemption.
  */
 final class PersonalizationUnlockRules
 {
-    /**
-     * @var array<string, int>
-     */
-    private const DASHBOARD_THEME_REQUIREMENTS = [
-        'default' => 0,
-        'ink' => 100,
-        'purple' => 250,
-        'beach' => 250,
-        'aurora' => 500,
-        'ember' => 1000,
-    ];
-
-    /**
-     * @return array<string, int>
-     */
-    public static function dashboardThemeRequirements(): array
-    {
-        return self::DASHBOARD_THEME_REQUIREMENTS;
-    }
-
     public static function hasRequiredXp(int $totalXp, int $requiredXp): bool
     {
         return $totalXp >= max(0, $requiredXp);
