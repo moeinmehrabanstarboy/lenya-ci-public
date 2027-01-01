@@ -14744,3 +14744,5 @@ NaN
 - CSS commit: `e6856de89aaf59211890c6647b7e9d47266d0284`; test commit: `78a5eb49c4a027ddaff6f738bc17e198ac5e61a3`.
 - Source validation after the write will verify the exact link selectors, glass fill, hover/focus, semantic variant exclusions, unchanged sidebar and test registration. Local WAMP visual check remains outstanding.
 - No merge, PR, rebase, cherry-pick or main operation.
+
+- Test-marker correction: the new outline-link contract now slices from the exact CSS comment `Explicit outline/neutral Button variants rendered as anchors or buttons`, so it validates the actual newly-added rule. Test correction commit: `150902ea82b7c64947444539ba5cd45ed2f66dcc`.
