@@ -459,12 +459,6 @@ export default function HospitalityLiveOperations() {
     const [accountGuideOpen, setAccountGuideOpen] = useState(false);
     const restoredReservationDraft = useRef(false);
 
-    const [typeName, setTypeName] = useState('');
-    const [typeCapacity, setTypeCapacity] = useState('2');
-    const [bedConfiguration, setBedConfiguration] = useState('');
-    const [typeDescription, setTypeDescription] = useState('');
-    const [typeAmenities, setTypeAmenities] = useState('');
-
     const [roomTypeId, setRoomTypeId] = useState('');
     const [roomNumber, setRoomNumber] = useState('');
     const [roomFloor, setRoomFloor] = useState('');
@@ -986,25 +980,26 @@ export default function HospitalityLiveOperations() {
 
     function createRoomType(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        const amenities = String(formData.get('amenities') ?? '');
+
         post(
             '/room-types',
             {
-                name: typeName,
-                capacity: Number(typeCapacity),
-                bed_configuration: bedConfiguration,
-                description: typeDescription,
-                amenities: typeAmenities
+                name: String(formData.get('name') ?? ''),
+                capacity: Number(formData.get('capacity') ?? 2),
+                bed_configuration: String(
+                    formData.get('bed_configuration') ?? '',
+                ),
+                description: String(formData.get('description') ?? ''),
+                amenities: amenities
                     .split(',')
                     .map((item) => item.trim())
                     .filter(Boolean),
             },
             'نوع اتاق ثبت شد.',
-            () => {
-                setTypeName('');
-                setTypeDescription('');
-                setBedConfiguration('');
-                setTypeAmenities('');
-            },
+            () => form.reset(),
         );
     }
 
@@ -1752,6 +1747,7 @@ export default function HospitalityLiveOperations() {
                 {pageMode === 'all' && (
                     <section className="grid gap-3 xl:grid-cols-2">
                         <TaskDisclosure
+                            progressiveForm
                             title="تعریف نوع اتاق"
                             description="نوع اتاق در فضای کاری تعریف و در شعب همان فضا استفاده می‌شود."
                             icon={<BedDouble className="size-5" />}
@@ -1766,6 +1762,7 @@ export default function HospitalityLiveOperations() {
                         >
                             <form
                                 onSubmit={createRoomType}
+                                aria-busy={busy}
                                 className="grid gap-3 sm:grid-cols-2"
                             >
                                 <p
@@ -1782,11 +1779,9 @@ export default function HospitalityLiveOperations() {
                                     نام نوع اتاق
                                     <input
                                         required
+                                        name="name"
                                         maxLength={120}
-                                        value={typeName}
-                                        onChange={(event) =>
-                                            setTypeName(event.target.value)
-                                        }
+                                        defaultValue=""
                                         className="h-11 rounded-md border bg-background px-3"
                                         aria-describedby="hospitality-room-type-guidance"
                                     />
@@ -1796,12 +1791,10 @@ export default function HospitalityLiveOperations() {
                                     <input
                                         required
                                         type="number"
+                                        name="capacity"
                                         min={1}
                                         max={300}
-                                        value={typeCapacity}
-                                        onChange={(event) =>
-                                            setTypeCapacity(event.target.value)
-                                        }
+                                        defaultValue="2"
                                         className="h-11 rounded-md border bg-background px-3"
                                         aria-describedby="hospitality-room-type-guidance"
                                     />
@@ -1809,13 +1802,9 @@ export default function HospitalityLiveOperations() {
                                 <label className="grid gap-1 text-sm">
                                     چیدمان تخت
                                     <input
+                                        name="bed_configuration"
                                         maxLength={180}
-                                        value={bedConfiguration}
-                                        onChange={(event) =>
-                                            setBedConfiguration(
-                                                event.target.value,
-                                            )
-                                        }
+                                        defaultValue=""
                                         placeholder="مثلاً یک تخت دونفره"
                                         className="h-11 rounded-md border bg-background px-3"
                                         aria-describedby="hospitality-room-type-guidance"
@@ -1824,10 +1813,8 @@ export default function HospitalityLiveOperations() {
                                 <label className="grid gap-1 text-sm sm:col-span-2">
                                     امکانات (با ویرگول جدا کنید)
                                     <input
-                                        value={typeAmenities}
-                                        onChange={(event) =>
-                                            setTypeAmenities(event.target.value)
-                                        }
+                                        name="amenities"
+                                        defaultValue=""
                                         placeholder="پارکینگ، صبحانه، اینترنت"
                                         className="h-11 rounded-md border bg-background px-3"
                                         aria-describedby="hospitality-room-type-guidance"
@@ -1836,14 +1823,10 @@ export default function HospitalityLiveOperations() {
                                 <label className="grid gap-1 text-sm sm:col-span-2">
                                     توضیحات
                                     <textarea
+                                        name="description"
                                         maxLength={1000}
                                         rows={2}
-                                        value={typeDescription}
-                                        onChange={(event) =>
-                                            setTypeDescription(
-                                                event.target.value,
-                                            )
-                                        }
+                                        defaultValue=""
                                         className="rounded-md border bg-background px-3 py-2"
                                         aria-describedby="hospitality-room-type-guidance"
                                     />

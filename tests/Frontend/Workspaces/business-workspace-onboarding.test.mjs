@@ -73,19 +73,19 @@ await test('onboarding surfaces keep keyboard focus, reduced motion and sidebar 
     assert.match(appCss, /business-workspace-onboarding\.css/);
 });
 
-await test('the active selection, identity and review sections are open on first paint', () => {
-    assert.match(card, /defaultOpen\?: boolean/);
-    assert.match(card, /defaultOpen=\{defaultOpen\}/);
-    assert.match(organizationSection, /defaultOpen\?: boolean/);
-    assert.match(organizationSection, /defaultOpen=\{defaultOpen\}/);
+await test('onboarding form sections stay inline and are visually distinct from interactive task launchers', () => {
+    assert.match(organizationSection, /<section/);
+    assert.match(organizationSection, /data-form-section="inline"/);
+    assert.doesNotMatch(organizationSection, /<Card|forceCollapsible|Collapsible/);
+    assert.match(organizationSection, /border-b border-border\/60/);
+    assert.match(card, /forceCollapsible\?: boolean/);
+    assert.doesNotMatch(page, /<OrganizationSection[^>]*defaultOpen/);
     for (const title of [
         'اطلاعات پایه فضای کاری',
         'اطلاعات هویتی سازمان',
         'بازبینی نهایی',
     ]) {
-        const index = page.indexOf('title="' + title + '"');
-        assert.notEqual(index, -1);
-        assert.match(page.slice(index, index + 120), /defaultOpen/);
+        assert.ok(page.includes('title="' + title + '"'));
     }
 });
 

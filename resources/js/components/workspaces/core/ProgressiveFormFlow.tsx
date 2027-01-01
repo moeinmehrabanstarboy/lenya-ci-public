@@ -1,5 +1,3 @@
-import '../../../../css/progressive-form-flow.css';
-
 import {
     Children,
     cloneElement,
@@ -10,6 +8,7 @@ import {
     useMemo,
     useRef,
     useState,
+    type FormEvent,
     type FormEventHandler,
     type KeyboardEvent as ReactKeyboardEvent,
     type ReactElement,
@@ -21,6 +20,8 @@ import { ArrowLeft, ArrowRight, Check, ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { localeDirection, normalizeLocale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
+import { attachProgressiveFormSuccessToast } from '@/lib/progressive-form-success-toast';
+import ProgressiveFormRuntimeFallback from '@/components/workspaces/core/ProgressiveFormRuntimeFallback';
 
 type ElementProps = {
     children?: ReactNode;
@@ -49,6 +50,9 @@ type FieldStep = {
 type PageProps = {
     locale?: string;
 };
+
+// Three related fields per screen keeps business forms short without hiding required data.
+const FIELDS_PER_STEP = 3;
 
 function propsOf(node: ReactNode): ElementProps {
     return isValidElement(node) ? (node.props as ElementProps) : {};
@@ -334,7 +338,8 @@ function collectFields(children: ReactNode): FieldStep[] {
 function renderProgressiveChildren(
     node: ReactNode,
     activeStep: number,
-    fieldCount: number,
+    fieldsPerStep: number,
+    stepCount: number,
     index: { value: number },
     onValueChange: FormEventHandler<HTMLDivElement>,
     setRef: (step: number, element: HTMLDivElement | null) => void,
@@ -345,7 +350,8 @@ function renderProgressiveChildren(
                 renderProgressiveChildren(
                     child,
                     activeStep,
-                    fieldCount,
+                    fieldsPerStep,
+                    stepCount,
                     index,
                     onValueChange,
                     setRef,
@@ -362,8 +368,8 @@ function renderProgressiveChildren(
                 key={node.key ?? `progressive-field-${step}`}
                 ref={(element) => setRef(step, element)}
                 data-progressive-field={step}
-                hidden={step !== activeStep}
-                className="lenya-progressive-form__field"
+                hidden={Math.floor(step / fieldsPerStep) !== activeStep}
+                className={cn('lenya-progressive-form__field', propsOf(node).className)}
                 onInput={onValueChange}
                 onChange={onValueChange}
             >
@@ -377,7 +383,7 @@ function renderProgressiveChildren(
             <span
                 key={node.key ?? 'progressive-form-submit'}
                 data-progressive-actions
-                hidden={activeStep !== fieldCount - 1}
+                hidden={activeStep !== stepCount - 1}
                 className="lenya-progressive-form__actions"
             >
                 {node}
@@ -390,7 +396,7 @@ function renderProgressiveChildren(
             <div
                 key={node.key ?? 'progressive-form-actions'}
                 data-progressive-actions
-                hidden={activeStep !== fieldCount - 1}
+                hidden={activeStep !== stepCount - 1}
                 className="lenya-progressive-form__actions"
             >
                 {node}
@@ -407,7 +413,8 @@ function renderProgressiveChildren(
         renderProgressiveChildren(
             children,
             activeStep,
-            fieldCount,
+            fieldsPerStep,
+            stepCount,
             index,
             onValueChange,
             setRef,
@@ -532,11 +539,10 @@ export default function ProgressiveFormFlow({
               step: 'مرحله',
               of: 'از',
               heading: 'اطلاعات را مرحله‌به‌مرحله وارد کنید',
-              instruction:
-                  'هر بار فقط یک مقدار را تکمیل کنید؛ اطلاعات قبلی کنار فرم باقی می‌مانند و هر زمان خواستید قابل ویرایش هستند.',
-              nextValue: 'مقدار بعدی',
+              instruction: 'فیلدهای این بخش را تکمیل کنید و ادامه دهید.',
+              nextValue: 'اطلاعات این بخش',
               previous: 'مرحله قبل',
-              next: 'ثبت مقدار و ادامه',
+              next: 'ادامه',
               ready: 'همه مقادیر آماده ثبت هستند',
               submit: 'ثبت اطلاعات',
               summary: 'مقادیر واردشده',
@@ -550,11 +556,10 @@ export default function ProgressiveFormFlow({
               step: 'Step',
               of: 'of',
               heading: 'Add information one step at a time',
-              instruction:
-                  'Complete one value at a time. Previous entries stay beside the form and can be edited whenever needed.',
-              nextValue: 'Next value',
+              instruction: 'Complete the fields in this section to continue.',
+              nextValue: 'This section',
               previous: 'Previous step',
-              next: 'Save value and continue',
+              next: 'Continue',
               ready: 'All values are ready to submit',
               submit: 'Submit information',
               summary: 'Entered values',
@@ -564,11 +569,13 @@ export default function ProgressiveFormFlow({
               value: 'values',
           };
     const fields = useMemo(() => collectFields(children), [children]);
+    const stepCount = Math.ceil(fields.length / FIELDS_PER_STEP);
     const fieldSignature = fields
         .map((field) => `${field.index}:${field.label}:${field.identity}`)
         .join('|');
     const previousFieldSignature = useRef(fieldSignature);
     const [activeStep, setActiveStep] = useState(0);
+    const [transitionDirection, setTransitionDirection] = useState<'forward' | 'backward'>('forward');
     const [highestVisitedStep, setHighestVisitedStep] = useState(0);
     const [pendingInvalidStep, setPendingInvalidStep] = useState<number | null>(
         null,
@@ -606,6 +613,24 @@ export default function ProgressiveFormFlow({
             return next;
         });
     }, [fields]);
+
+    // Read only the field that changed; a keystroke must not query every field
+    // or rebuild the entire form subtree.
+    const handleFieldValueChange = useCallback(
+        (event: FormEvent<HTMLDivElement>) => {
+            const step = Number(event.currentTarget.dataset.progressiveField);
+            const field = fields[step];
+            if (!Number.isInteger(step) || !field) return;
+
+            const nextValue = readFieldValue(event.currentTarget, field.label);
+            setValues((current) =>
+                current[step] === nextValue
+                    ? current
+                    : { ...current, [step]: nextValue },
+            );
+        },
+        [fields],
+    );
 
     useLayoutEffect(() => {
         if (fields.length < 2) return;
@@ -649,44 +674,59 @@ export default function ProgressiveFormFlow({
                         !control.matches(':disabled') && !control.checkValidity(),
                 );
             });
-            const firstUnvisitedField = fields.find(
-                (field) => field.index > highestVisitedStep,
-            );
-            const nextSequentialField = fields.find(
-                (field) => field.index > activeStep,
-            );
+            const invalidFieldStep =
+                invalidField === undefined
+                    ? null
+                    : Math.floor(invalidField.index / FIELDS_PER_STEP);
+            const firstUnvisitedStep = Array.from(
+                { length: stepCount },
+                (_, step) => step,
+            ).find((step) => step > highestVisitedStep);
+            const nextSequentialStep =
+                activeStep < stepCount - 1 ? activeStep + 1 : null;
             const targetStep =
-                invalidField && invalidField.index <= highestVisitedStep
-                    ? invalidField
-                    : (firstUnvisitedField ??
-                      (activeStep < fields.length - 1
-                          ? nextSequentialField
-                          : invalidField));
+                invalidFieldStep !== null &&
+                invalidFieldStep <= highestVisitedStep
+                    ? invalidFieldStep
+                    : (firstUnvisitedStep ??
+                      nextSequentialStep ??
+                      invalidFieldStep);
 
-            if (!targetStep) return;
+            if (targetStep === null) return;
 
             event.preventDefault();
             event.stopPropagation();
             setPendingInvalidStep(
-                invalidField?.index === targetStep.index
-                    ? targetStep.index
-                    : null,
+                invalidFieldStep === targetStep ? targetStep : null,
             );
-            setActiveStep(targetStep.index);
+            setTransitionDirection(
+                targetStep < activeStep ? 'backward' : 'forward',
+            );
+            setActiveStep(targetStep);
         };
 
         form.addEventListener('submit', handleSubmit, true);
+        const detachSuccessToast = attachProgressiveFormSuccessToast(form);
 
         return () => {
+            detachSuccessToast();
             form.removeEventListener('submit', handleSubmit, true);
             form.noValidate = previousNoValidate;
         };
-    }, [fields]);
+    }, [fields, highestVisitedStep, activeStep]);
 
     useEffect(() => {
         if (fields.length === 0) return;
 
-        const observer = new MutationObserver(refreshValues);
+        let refreshFrame: number | null = null;
+        const scheduleRefresh = () => {
+            if (refreshFrame !== null) return;
+            refreshFrame = window.requestAnimationFrame(() => {
+                refreshFrame = null;
+                refreshValues();
+            });
+        };
+        const observer = new MutationObserver(scheduleRefresh);
         fieldRefs.current.forEach((element) => {
             observer.observe(element, {
                 childList: true,
@@ -705,9 +745,30 @@ export default function ProgressiveFormFlow({
                 ],
             });
         });
+        const form = fieldRefs.current.get(0)?.closest('form');
+        const handleFormReset = () => {
+            if (refreshFrame !== null) {
+                window.cancelAnimationFrame(refreshFrame);
+            }
+            refreshFrame = window.requestAnimationFrame(() => {
+                refreshFrame = null;
+                refreshValues();
+                setTransitionDirection('backward');
+                setActiveStep(0);
+                setHighestVisitedStep(0);
+                setPendingInvalidStep(null);
+            });
+        };
+        form?.addEventListener('reset', handleFormReset);
         refreshValues();
 
-        return () => observer.disconnect();
+        return () => {
+            observer.disconnect();
+            form?.removeEventListener('reset', handleFormReset);
+            if (refreshFrame !== null) {
+                window.cancelAnimationFrame(refreshFrame);
+            }
+        };
     }, [fields, refreshValues]);
 
     useEffect(() => {
@@ -731,7 +792,9 @@ export default function ProgressiveFormFlow({
                     ),
                 );
             })
-            .map((field) => field.index);
+            .map((field) => Math.floor(field.index / FIELDS_PER_STEP))
+            .filter((step, index, steps) => steps.indexOf(step) === index)
+            .sort((left, right) => left - right);
         const signature = invalidSteps.join(',');
 
         if (signature === invalidFieldSignature.current) return;
@@ -741,24 +804,33 @@ export default function ProgressiveFormFlow({
     }, [fields]);
 
     useEffect(() => {
-        const lastField = Math.max(fields.length - 1, 0);
-        setActiveStep((step) => Math.min(step, lastField));
-        setHighestVisitedStep((step) => Math.min(step, lastField));
-    }, [fields.length]);
+        const lastStep = Math.max(stepCount - 1, 0);
+        setActiveStep((step) => Math.min(step, lastStep));
+        setHighestVisitedStep((step) => Math.min(step, lastStep));
+    }, [stepCount]);
 
     useEffect(() => {
         setHighestVisitedStep((step) => Math.max(step, activeStep));
     }, [activeStep]);
 
     useEffect(() => {
-        const current = fieldRefs.current.get(activeStep);
-        const focusable =
-            current?.querySelector<HTMLElement>(
-                'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"], [role="checkbox"], [role="radio"]',
-            ) ??
-            current?.querySelector<HTMLElement>(
-                'input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)',
-            );
+        const currentFields = fields.slice(
+            activeStep * FIELDS_PER_STEP,
+            (activeStep + 1) * FIELDS_PER_STEP,
+        );
+        const focusable = currentFields
+            .map((field) => {
+                const current = fieldRefs.current.get(field.index);
+                return (
+                    current?.querySelector<HTMLElement>(
+                        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"], [role="checkbox"], [role="radio"]',
+                    ) ??
+                    current?.querySelector<HTMLElement>(
+                        'input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)',
+                    )
+                );
+            })
+            .find(Boolean);
 
         if (
             focusable &&
@@ -774,15 +846,29 @@ export default function ProgressiveFormFlow({
             return;
         }
 
-        const current = fieldRefs.current.get(activeStep);
-        if (!current) return;
+        const currentElements = fields
+            .slice(
+                activeStep * FIELDS_PER_STEP,
+                (activeStep + 1) * FIELDS_PER_STEP,
+            )
+            .map((field) => fieldRefs.current.get(field.index))
+            .filter((element): element is HTMLDivElement => Boolean(element));
+        if (currentElements.length === 0) return;
 
-        const nativeInvalid = current.querySelector<
-            HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-        >('input:invalid, select:invalid, textarea:invalid');
-        const customInvalid = current.querySelector<HTMLElement>(
-            '[aria-invalid="true"], [data-invalid="true"]',
-        );
+        const nativeInvalid = currentElements
+            .map((current) =>
+                current.querySelector<
+                    HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+                >('input:invalid, select:invalid, textarea:invalid'),
+            )
+            .find(Boolean);
+        const customInvalid = currentElements
+            .map((current) =>
+                current.querySelector<HTMLElement>(
+                    '[aria-invalid="true"], [data-invalid="true"]',
+                ),
+            )
+            .find(Boolean);
 
         const customFocusTarget =
             customInvalid?.matches(
@@ -801,40 +887,65 @@ export default function ProgressiveFormFlow({
         }
 
         setPendingInvalidStep(null);
-    }, [activeStep, pendingInvalidStep]);
+    }, [activeStep, fields, pendingInvalidStep]);
 
-    if (fields.length < 2) return <>{children}</>;
+    const renderedChildren = useMemo(() => {
+        if (fields.length < 2) return children;
+        return renderProgressiveChildren(
+            children,
+            activeStep,
+            FIELDS_PER_STEP,
+            stepCount,
+            { value: 0 },
+            handleFieldValueChange,
+            setFieldRef,
+        );
+    }, [children, activeStep, fields, stepCount, handleFieldValueChange, setFieldRef]);
+    const hasSubmitAction = useMemo(() => containsSubmit(children), [children]);
 
-    const lastStep = fields.length - 1;
-    const progress = ((highestVisitedStep + 1) / fields.length) * 100;
-    const hasSubmitAction = containsSubmit(children);
+    if (fields.length < 2) {
+        return (
+            <ProgressiveFormRuntimeFallback
+                locale={locale}
+                direction={direction}
+            >
+                {children}
+            </ProgressiveFormRuntimeFallback>
+        );
+    }
+
+    const lastStep = stepCount - 1;
+    const activeFields = fields.slice(
+        activeStep * FIELDS_PER_STEP,
+        (activeStep + 1) * FIELDS_PER_STEP,
+    );
+    const progress = ((highestVisitedStep + 1) / stepCount) * 100;
 
     function validateCurrentStep(): boolean {
-        const current = fieldRefs.current.get(activeStep);
-        if (!current) return true;
+        for (const field of activeFields) {
+            const current = fieldRefs.current.get(field.index);
+            if (!current) continue;
 
-        const customInvalid = current.querySelector<HTMLElement>(
-            '[aria-invalid="true"], [data-invalid="true"]',
-        );
-        const nativeInvalid = current.querySelector<
-            HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-        >('input:invalid, select:invalid, textarea:invalid');
+            const customInvalid = current.querySelector<HTMLElement>(
+                '[aria-invalid="true"], [data-invalid="true"]',
+            );
+            const nativeInvalid = current.querySelector<
+                HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+            >('input:invalid, select:invalid, textarea:invalid');
 
-        const customFocusTarget =
-            customInvalid?.matches(
-                'input, select, textarea, button, [tabindex], [role="combobox"], [role="checkbox"], [role="radio"]',
-            )
-                ? customInvalid
-                : customInvalid?.querySelector<HTMLElement>(
-                      'input, select, textarea, button, [tabindex], [role="combobox"], [role="checkbox"], [role="radio"]',
-                  );
-        const invalid = nativeInvalid ?? customFocusTarget;
-        if (invalid) {
+            const customFocusTarget =
+                customInvalid?.matches(
+                    'input, select, textarea, button, [tabindex], [role="combobox"], [role="checkbox"], [role="radio"]',
+                )
+                    ? customInvalid
+                    : customInvalid?.querySelector<HTMLElement>(
+                          'input, select, textarea, button, [tabindex], [role="combobox"], [role="checkbox"], [role="radio"]',
+                      );
+            const invalid = nativeInvalid ?? customFocusTarget;
+            if (!invalid) continue;
+
             invalid.focus();
-            if (
-                nativeInvalid &&
-                invalid === nativeInvalid
-            ) {
+            if (nativeInvalid && invalid === nativeInvalid) {
                 nativeInvalid.reportValidity();
             }
             return false;
@@ -846,11 +957,13 @@ export default function ProgressiveFormFlow({
     function goNext() {
         refreshValues();
         if (!validateCurrentStep()) return;
+        setTransitionDirection('forward');
         setActiveStep((step) => Math.min(step + 1, lastStep));
     }
 
     function goPrevious() {
         refreshValues();
+        setTransitionDirection('backward');
         setActiveStep((step) => Math.max(step - 1, 0));
     }
 
@@ -870,19 +983,11 @@ export default function ProgressiveFormFlow({
         goNext();
     }
 
-    const renderedChildren = renderProgressiveChildren(
-        children,
-        activeStep,
-        fields.length,
-        { value: 0 },
-        refreshValues as FormEventHandler<HTMLDivElement>,
-        setFieldRef,
-    );
-
     return (
         <div
             dir={direction}
             className="lenya-progressive-form"
+            data-transition-direction={transitionDirection}
             data-progressive-form
             onKeyDown={handleEnterKey}
         >
@@ -891,7 +996,7 @@ export default function ProgressiveFormFlow({
                     <div className="lenya-progressive-form__heading">
                         <span className="lenya-progressive-form__eyebrow">
                             {copy.step} {number.format(activeStep + 1)} {copy.of}{' '}
-                            {number.format(fields.length)}
+                            {number.format(stepCount)}
                         </span>
                         <h3>{copy.heading}</h3>
                         <p>{copy.instruction}</p>
@@ -900,15 +1005,15 @@ export default function ProgressiveFormFlow({
                         className="lenya-progressive-form__progress"
                         role="progressbar"
                         aria-valuemin={1}
-                        aria-valuemax={fields.length}
+                        aria-valuemax={stepCount}
                         aria-valuenow={highestVisitedStep + 1}
                         aria-label={copy.progress}
                     >
-                        <span style={{ width: `${progress}%` }} />
+                        <span style={{ transform: `scaleX(${progress / 100})` }} />
                     </div>
                     <div className="lenya-progressive-form__step-label">
                         <span>{copy.nextValue}</span>
-                        <strong>{fields[activeStep]?.label}</strong>
+                        <strong>{activeFields.map((field) => field.label).join(' · ')}</strong>
                     </div>
                 </header>
 
@@ -967,7 +1072,7 @@ export default function ProgressiveFormFlow({
                             {number.format(
                                 fields.filter(
                                     (field) =>
-                                        field.index <= highestVisitedStep &&
+                                        Math.floor(field.index / FIELDS_PER_STEP) <= highestVisitedStep &&
                                         Boolean(values[field.index]?.trim()),
                                 ).length,
                             )}{' '}
@@ -978,7 +1083,9 @@ export default function ProgressiveFormFlow({
                 <ol className="lenya-progressive-form__summary-list">
                     {fields.map((field) => {
                         const value = values[field.index] ?? '';
-                        const visited = field.index <= highestVisitedStep;
+                        const fieldStep = Math.floor(field.index / FIELDS_PER_STEP);
+                        const visited = fieldStep <= highestVisitedStep;
+                        const current = fieldStep === activeStep;
                         const complete = visited && Boolean(value.trim());
 
                         return (
@@ -986,8 +1093,7 @@ export default function ProgressiveFormFlow({
                                 key={field.index}
                                 className={cn(
                                     'lenya-progressive-form__summary-item',
-                                    field.index === activeStep &&
-                                        'is-current',
+                                    current && 'is-current',
                                     complete && 'is-complete',
                                     !visited && 'is-pending',
                                 )}
@@ -997,10 +1103,13 @@ export default function ProgressiveFormFlow({
                                     disabled={!visited}
                                     onClick={() => {
                                         refreshValues();
-                                        setActiveStep(field.index);
+                                        setTransitionDirection(
+                                            fieldStep < activeStep ? 'backward' : 'forward',
+                                        );
+                                        setActiveStep(fieldStep);
                                     }}
                                     aria-current={
-                                        field.index === activeStep
+                                        field.index === activeStep * FIELDS_PER_STEP
                                             ? 'step'
                                             : undefined
                                     }
