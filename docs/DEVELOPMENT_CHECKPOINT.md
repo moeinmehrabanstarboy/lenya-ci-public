@@ -14746,3 +14746,17 @@ NaN
 - No merge, PR, rebase, cherry-pick or main operation.
 
 - Test-marker correction: the new outline-link contract now slices from the exact CSS comment `Explicit outline/neutral Button variants rendered as anchors or buttons`, so it validates the actual newly-added rule. Test correction commit: `150902ea82b7c64947444539ba5cd45ed2f66dcc`.
+
+## Workspace group wrappers + single-owner card glass — 2027-01-01
+
+- Active branch: `feature/lenya-personalized-background-guide-nav`. Starting HEAD for this fix: `d6f1ee95d4ac65bbd8de0c88fd70b94e97edbf60`; latest pre-checkpoint implementation/test HEAD: `e9879b850858a547de82bfbf35eb298543936711`.
+- Verified the supplied selector against the dashboard JSX: `#workspaces` contains a `div.space-y-8`, whose optional `WorkspaceGroup` children render `section.dashboard-workspace-section`. The `nth-child(2)` position changes when filters/groups change, so the fix uses the semantic class rather than a positional selector.
+- Removed `.dashboard-workspace-section` from the broad card-shell selector. Workspace group wrappers now remain layout-only/transparent; individual `WorkspaceCard` elements remain glass.
+- Root cause of the stacked workspace-card appearance: `liquid-glass-components.css` styles `.lenya-app-content [data-slot='card']`; `liquid-glass-dashboard.css` separately styles `.dashboard-experience [data-slot='card']` and `.dashboard-workspace-item`. The unified page-card shell added its own `::before` inset rim and `::after` blur/distortion, but its original shell rule only changed `background-color`, leaving the earlier background shorthand/gradient and backdrop blur active below the new pseudo layers.
+- Added a single-material reset for `[data-slot='card']` before the accessibility fallback blocks: clears the legacy border, background paint and backdrop filters while preserving the unified shell's outer glow, one inset rim, one distortion/blur layer, content stacking, and component-owned dimensions/layout. Reduced-transparency and unsupported-filter fallbacks remain downstream in the stylesheet.
+- Regression coverage added for (1) excluding dashboard workspace group wrappers from the generic glass shell and (2) clearing legacy card paints/blur while retaining the single pseudo-layer system. Focused contract count: 18.
+- Changed files: `resources/css/liquid-glass-unified-surfaces.css`, `tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`, and this checkpoint. Dashboard JSX, dashboard-specific CSS, sidebar CSS, button styles and workspace data/actions were not changed.
+- CSS fix commit: `c738dfa5a872b4aeba1d2153bc0210824549f4a6`; regression-test commit: `e9879b850858a547de82bfbf35eb298543936711`.
+- Branch comparison after code/test commits: 57 ahead / 0 behind `development` (`bdcb2081b535894f482b61bf638831cbd21dec85`). `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no main operation, merge, PR, rebase or cherry-pick.
+- Validation: structural source checks are recorded for the exact selectors and reset declarations. The Node test runner, TypeScript/Vite build and authenticated WAMP/browser rendering have not been executed in this environment; do not treat source inspection as runtime test success. Confirm the page in the local browser after pulling the branch.
+- Next: inspect exact-head GitHub Actions, then locally run `node --test tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs` and visually verify workspace group sections remain unframed while each workspace card has one rim and one distortion layer.
