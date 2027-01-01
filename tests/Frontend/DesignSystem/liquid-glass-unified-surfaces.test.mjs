@@ -192,3 +192,29 @@ await test('neutral calendar and tab controls are glass without replacing semant
     assert.ok(!formLayer.includes('[data-slot=\'button\'][class*=\'bg-destructive\']'));
     assert.ok(formLayer.includes('[aria-invalid=\'true\']'));
 });
+
+await test('outline buttons rendered as anchors use the explicit glass treatment on workspace pages', () => {
+    const actionLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Explicit glass variant for neutral action links'));
+    for (const selector of [
+        "a[data-slot='button'].bg-background",
+        "a[data-slot='button'].border-input",
+        "button[data-slot='button'].bg-background",
+        "button[data-slot='button'].border-input",
+        "a[data-slot='button'].bg-secondary",
+    ]) {
+        assert.ok(actionLayer.includes(selector), 'missing neutral button selector: ' + selector);
+    }
+    for (const declaration of [
+        'background: rgba(255, 255, 255, 0.1);',
+        'background-image: none;',
+        'border-color: rgba(255, 255, 255, 0.24);',
+        'backdrop-filter: blur(10px) saturate(1.08);',
+        'color: var(--lenya-liquid-glass-text-primary);',
+        'text-decoration: none;',
+        'background: rgba(255, 255, 255, 0.2);',
+        'outline: 2px solid rgba(255, 255, 255, 0.76);',
+    ]) {
+        assert.ok(actionLayer.includes(declaration), 'missing outline glass declaration: ' + declaration);
+    }
+    assert.ok(actionLayer.includes(':not(.bg-primary):not(.bg-destructive)'));
+});
