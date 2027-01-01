@@ -22,7 +22,7 @@ final class ApplicationCapabilityContextProvider implements AiContextProvider, I
     public function supportsContext(string $userMessage, string $conversationScope): bool
     {
         return preg_match(
-            '/what can you do|what are your capabilities|how can you help|available features|navigation|go to|open page|which pages|چه کارهایی می‌توانی|چه کاری می‌توانی|چه کمکی می‌توانی|قابلیت‌های دستیار|توانایی‌های دستیار|صفحه|صفحات|برو به|باز کن|ناوبری|منو/iu',
+            '/what can you do|what are your capabilities|how can you help|available features|navigation|go to|open page|which pages|report|finance|financial|accounting|inventory|stock|warehouse|payroll|hotel|hospitality|restaurant|gaming|manufacturing|what is available|چه کارهایی می‌توانی|چه کاری می‌توانی|چه کمکی می‌توانی|قابلیت‌های دستیار|توانایی‌های دستیار|صفحه|صفحات|برو به|باز کن|ناوبری|منو|گزارش|مالی|حسابداری|موجودی|انبار|حقوق|دستمزد|اقامتگاه|هتل|رستوران|تولید/iu',
             $userMessage,
         ) === 1;
     }
