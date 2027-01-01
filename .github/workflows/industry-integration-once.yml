@@ -2796,6 +2796,86 @@ jobs:
           console.log('Standalone inventory reservation service, controller, routes and product-scoped allocations are merged.');
           NODE
 
+      - name: Preserve replay responses and reserved serial identity on manual consumption
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          const path = 'app/Services/Operations/SharedOperationsService.php';
+          let source = fs.readFileSync(path, 'utf8');
+
+          function replaceExactly(text, before, after, label) {
+            const index = text.indexOf(before);
+            if (index < 0) throw new Error('Missing manual-reservation patch anchor: ' + label);
+            if (text.indexOf(before, index + before.length) >= 0) {
+              throw new Error('Ambiguous manual-reservation patch anchor: ' + label);
+            }
+            return text.slice(0, index) + after + text.slice(index + before.length);
+          }
+
+          const oldResponse = [
+            '                $records[] = [',
+            "                    'id' => $reservationId,",
+            "                    'productId' => (int) $productId,",
+            "                    'quantity' => $quantity,",
+            "                    'status' => 'reserved',",
+            '                ];',
+          ].join('\n');
+          const canonicalResponse = [
+            "                $storedReservation = DB::table('operations_stock_reservations')",
+            "                    ->where('tenant_id', $tenant->getKey())",
+            "                    ->where('workspace_id', $workspace->getKey())",
+            "                    ->where('id', $reservationId)",
+            "                    ->first(['id', 'product_id', 'quantity', 'status']);",
+            '                if (! $storedReservation) {',
+            "                    throw new \\LogicException('Created stock reservation could not be reloaded.');",
+            '                }',
+            '                $records[] = [',
+            "                    'id' => (int) $storedReservation->id,",
+            "                    'productId' => (int) $storedReservation->product_id,",
+            "                    'quantity' => (string) $storedReservation->quantity,",
+            "                    'status' => (string) $storedReservation->status,",
+            '                ];',
+          ].join('\n');
+
+          if (source.includes(oldResponse)) {
+            source = replaceExactly(source, oldResponse, canonicalResponse, 'canonical create response');
+          } else if (!source.includes("->first(['id', 'product_id', 'quantity', 'status']);")) {
+            throw new Error('Manual reservation create response is neither original nor canonical.');
+          }
+
+          const oldApplyStockCall = [
+            "                    (string) $reservation->quantity,",
+            "                    $product->unit_id === null ? null : (int) $product->unit_id,",
+            "                    '1',",
+            '                );',
+          ].join('\n');
+          const traceabilityAwareApplyStockCall = [
+            "                    (string) $reservation->quantity,",
+            "                    $product->unit_id === null ? null : (int) $product->unit_id,",
+            "                    '1',",
+            '                    true,',
+            '                );',
+          ].join('\n');
+
+          if (source.includes(oldApplyStockCall)) {
+            source = replaceExactly(source, oldApplyStockCall, traceabilityAwareApplyStockCall, 'reserved movement authorization');
+          } else if (!source.includes(traceabilityAwareApplyStockCall)) {
+            throw new Error('Manual reservation consumption does not enable exact-allocation reconciliation.');
+          }
+
+          if (!source.includes("traceability_allocations' => $traceabilityAllocations")) {
+            throw new Error('Manual reservation consumption is missing its exact traceability allocation handoff.');
+          }
+
+          fs.writeFileSync(path, source);
+          console.log('Manual reservation responses are canonical and traced outbound movements still require consume() validation.');
+          NODE
+          php -l app/Services/Operations/SharedOperationsService.php
+          git add app/Services/Operations/SharedOperationsService.php
+
       - name: Preserve current development workspace ownership contracts
         shell: bash
         run: |
