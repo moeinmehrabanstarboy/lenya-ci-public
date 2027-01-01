@@ -16,7 +16,13 @@ final class LenyaClubExperienceService
 {
     public function awardMissionCompletion(User $user, PlatformMission $mission, string $periodKey, ?User $actor = null, array $metadata = []): ?LenyaClubXpLedger
     {
+        // Mission Points and Club XP are earned from the same verified activity.
+        // A mission with no explicit XP override mirrors its spendable points
+        // reward into the permanent progression track.
         $xp = (int) $mission->xp_reward;
+        if ($xp < 1) {
+            $xp = (int) $mission->points_reward;
+        }
         if ($xp < 1) {
             return null;
         }
