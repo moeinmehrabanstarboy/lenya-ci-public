@@ -218,3 +218,34 @@ await test('outline buttons rendered as anchors use the explicit glass treatment
     }
     assert.ok(actionLayer.includes(':not(.bg-primary):not(.bg-destructive)'));
 });
+
+await test('workspace group sections stay transparent while their cards retain individual glass', () => {
+    const shellStart = unifiedGlass.indexOf('/* Card shell: transparent tint');
+    const shellEnd = unifiedGlass.indexOf('/* Independent tint/inner-highlight layer', shellStart);
+    assert.ok(shellStart >= 0);
+    assert.ok(shellEnd > shellStart);
+
+    const cardShell = unifiedGlass.slice(shellStart, shellEnd);
+    assert.ok(cardShell.includes("section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section)"));
+    assert.ok(!cardShell.includes("section[class*='-section']:not([class*='-heading']),"));
+});
+
+await test('data-slot cards use one glass material instead of stacked legacy paints', () => {
+    const layerStart = unifiedGlass.indexOf('/* One material owner for card shells.');
+    const layerEnd = unifiedGlass.indexOf('/* Accessibility fallbacks:', layerStart);
+    assert.ok(layerStart >= 0);
+    assert.ok(layerEnd > layerStart);
+
+    const singleMaterialLayer = unifiedGlass.slice(layerStart, layerEnd);
+    for (const declaration of [
+        "[data-slot='card']",
+        'border: 0;',
+        'background: transparent;',
+        'background-image: none;',
+        '-webkit-backdrop-filter: none;',
+        'backdrop-filter: none;',
+    ]) {
+        assert.ok(singleMaterialLayer.includes(declaration), 'missing single-surface reset: ' + declaration);
+    }
+});
+
