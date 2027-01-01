@@ -2866,6 +2866,34 @@ jobs:
             throw new Error('Manual reservation consumption does not enable exact-allocation reconciliation.');
           }
 
+          const lookupAlreadyPresent = source.includes("->where('idempotency_key', $movementIdempotencyKey)");
+          if (!lookupAlreadyPresent) {
+            const callStart = source.indexOf('            $movementId = $this->applyStock(');
+            if (callStart < 0) throw new Error('Manual reservation stock movement call could not be located.');
+            const callEndMarker = '\n                );';
+            const callEnd = source.indexOf(callEndMarker, callStart);
+            if (callEnd < 0) throw new Error('Manual reservation stock movement call is not terminated.');
+            const originalCall = source.slice(callStart, callEnd + callEndMarker.length);
+            if (!originalCall.includes("                    true,\n")) {
+              throw new Error('Manual reservation stock movement is not traceability-reconciliation aware.');
+            }
+            const voidCall = originalCall.replace(
+              '            $movementId = $this->applyStock(',
+              '            $this->applyStock(',
+            );
+            const movementLookup = [
+              "                $movementId = (int) DB::table('operations_inventory_movements')",
+              "                    ->where('tenant_id', $tenant->getKey())",
+              "                    ->where('workspace_id', $workspace->getKey())",
+              "                    ->where('idempotency_key', $movementIdempotencyKey)",
+              "                    ->value('id');",
+              "                if ($movementId < 1) {",
+              "                    throw new \\LogicException('Manual reservation movement could not be resolved.');",
+              '                }',
+            ].join('\n');
+            source = source.slice(0, callStart) + voidCall + '\n' + movementLookup + source.slice(callEnd + callEndMarker.length);
+          }
+
           if (!source.includes("traceability_allocations' => $traceabilityAllocations")) {
             throw new Error('Manual reservation consumption is missing its exact traceability allocation handoff.');
           }
