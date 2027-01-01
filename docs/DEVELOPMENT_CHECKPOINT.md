@@ -14762,3 +14762,15 @@ NaN
 - Next: inspect exact-head GitHub Actions, then locally run `node --test tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs` and visually verify workspace group sections remain unframed while each workspace card has one rim and one distortion layer.
 
 - Hover-state refinement: the dashboard's higher-specificity `:has(a:hover, button:hover)` and `.dashboard-workspace-item:hover/:focus-within` rules could still add an older inset shadow on top of the unified rim. Added a narrowly scoped workspace-card hover/focus override that preserves the dashboard's transform while keeping the unified outer shadow and the single `::before` rim. The same regression contract now covers the hover selector. Follow-up CSS commit: `03f40b6f643f63d00c7a42c644d0f853e4255a64`; test commit: `eb64352268e49de9fcddfd0597dcd5a39f347c91`.
+
+## Remove duplicate Liquid Glass from workspace grid wrappers — 2027-01-01
+
+- Active branch: `feature/lenya-personalized-background-guide-nav`. Starting HEAD: `88b88b2e1307348b4b39faf4ef3f8b0e62334d6e`.
+- Exact DOM diagnosis: `div.dashboard-workspace-card` is only the grid wrapper around the real `[data-slot="card"].dashboard-workspace-item`. The generic `div[class*="-card"]` selector incorrectly gave the wrapper the standalone 28px Liquid Glass shell and both pseudo layers; the inner component independently retained its compact nested-control material (12px radius). The wrapper therefore rendered a second, larger rounded glass frame around the actual card.
+- Added a tightly scoped reset for `.dashboard-workspace-grid > .dashboard-workspace-card`: no frame, border radius, background, shadow, text shadow or backdrop filter; its `::before` / `::after` layers are disabled. Its grid position, gap, sizing and the card's own component layout are unchanged.
+- Kept the actual inner `.dashboard-workspace-item` glass surface. Its highlight/distortion pseudo layers now inherit the retained card's own 12px radius so they align to the single visible card instead of keeping the generic 28px corners.
+- Changed files: `resources/css/liquid-glass-unified-surfaces.css`, `tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`, and this checkpoint. No JSX, dashboard layout, sidebar CSS, button semantics or workspace actions changed.
+- CSS commit: `8dcdb83c8e472893fba16bb7da6434e76ab2b921`; regression test commit: `47fa79cfb5b6c52b13316a3d6de6f1a0ad19eb86`. Focused test count: 19.
+- Validation: source assertions cover wrapper reset, pseudo-layer removal, and inherited radius on the retained card. Node test execution, Vite build and WAMP/browser visual confirmation have not been run in this environment.
+- Existing main SHA at start: `0339f608ea3055254128e7008210a1311838a14d`; do not merge or modify main. Keep this fix on the active feature branch.
+- Next: re-fetch latest branch/checkpoint, confirm the wrapper-only reset is the final CSS layer and inspect exact-head Actions; after local pull run `node --test tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs` and visually confirm only the inner compact glass card remains.
