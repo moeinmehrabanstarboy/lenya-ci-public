@@ -397,32 +397,32 @@ void test('activity metrics wrapper is neutral while each individual statistic r
     }
 
     const metricStart = dashboardGlass.indexOf('.dashboard-experience .uac-stat {');
-    const metricEnd = dashboardGlass.indexOf('\\n}', metricStart);
+    const metricEnd = dashboardGlass.indexOf('\n}', metricStart);
     const metricRule = dashboardGlass.slice(metricStart, metricEnd);
     assert.ok(metricStart >= 0, 'individual activity metrics must retain their own glass rule');
-    assert.match(metricRule, /background:\\s*linear-gradient/);
+    assert.match(metricRule, /background:\s*linear-gradient/);
     assert.match(metricRule, /box-shadow:/);
-    assert.match(metricRule, /backdrop-filter:\\s*blur/);
+    assert.match(metricRule, /backdrop-filter:\s*blur/);
 });
 
 void test('activity days are arranged vertically within fixed-width week columns', () => {
     const css = read('resources/css/user-activity-calendar.css');
     const component = read('resources/js/components/UserActivityCalendar.tsx');
-    const weekRule = css.match(/\\.uac-week\\s*\\{([\\s\\S]*?)\\}/)?.[1] ?? '';
-    const daysRule = css.match(/\\.uac-week-days\\s*\\{([\\s\\S]*?)\\}/)?.[1] ?? '';
-    const weeksRule = css.match(/\\.uac-weeks\\s*\\{([\\s\\S]*?)\\}/)?.[1] ?? '';
+    const weekRule = css.match(/\.uac-week\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+    const daysRule = css.match(/\.uac-week-days\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+    const weeksRule = css.match(/\.uac-weeks\s*\{([\s\S]*?)\}/)?.[1] ?? '';
 
-    assert.match(weekRule, /min-width:\\s*24px/);
-    assert.match(weekRule, /grid-template-columns:\\s*24px/);
-    assert.match(daysRule, /width:\\s*24px/);
-    assert.match(daysRule, /grid-template-columns:\\s*24px/);
-    assert.match(daysRule, /grid-template-rows:\\s*repeat\\(7, 24px\\)/);
-    assert.match(daysRule, /grid-auto-flow:\\s*row/);
-    assert.match(weeksRule, /grid-auto-columns:\\s*24px/);
-    assert.match(weeksRule, /grid-auto-flow:\\s*column/);
-    assert.match(component, /Array\\.from\\(\\{ length: 7 \\}, \\(_, row\\) =>/);
+    assert.match(weekRule, /min-width:\s*24px/);
+    assert.match(weekRule, /grid-template-columns:\s*24px/);
+    assert.match(daysRule, /width:\s*24px/);
+    assert.match(daysRule, /grid-template-columns:\s*24px/);
+    assert.match(daysRule, /grid-template-rows:\s*repeat\(7, 24px\)/);
+    assert.match(daysRule, /grid-auto-flow:\s*row/);
+    assert.match(weeksRule, /grid-auto-columns:\s*24px/);
+    assert.match(weeksRule, /grid-auto-flow:\s*column/);
+    assert.match(component, /Array\.from\(\{ length: 7 \}, \(_, row\) =>/);
     assert.match(component, /className="uac-week-days"/);
     assert.match(component, /className="uac-day"/);
-    assert.match(css, /\\.uac-calendar-scroll\\s*\\{[\\s\\S]*?overflow-x:\\s*auto/);
+    assert.match(css, /\.uac-calendar-scroll\s*\{[\s\S]*?overflow-x:\s*auto/);
 });
 
