@@ -144,7 +144,7 @@ function renderDisclosureBody(node: ReactNode): ReactNode {
         return (
             <div
                 className={cn(
-                    'min-w-0 lenya-task-workspace-panel__legacy-content',
+                    'lenya-task-workspace-panel__legacy-content min-w-0',
                     contentProps.className,
                 )}
             >

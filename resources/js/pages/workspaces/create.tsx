@@ -606,8 +606,14 @@ export default function CreateBusinessWorkspace() {
                                             </span>
                                             <div className="workspace-profile-selected__copy">
                                                 <span>حوزه انتخاب‌شده</span>
-                                                <strong>{selectedProfile.name}</strong>
-                                                <p>{selectedProfile.description}</p>
+                                                <strong>
+                                                    {selectedProfile.name}
+                                                </strong>
+                                                <p>
+                                                    {
+                                                        selectedProfile.description
+                                                    }
+                                                </p>
                                             </div>
                                             <Button
                                                 type="button"
@@ -630,7 +636,9 @@ export default function CreateBusinessWorkspace() {
                                                     ...current,
                                                     name: '',
                                                 }));
-                                                validation.clearFieldError('name');
+                                                validation.clearFieldError(
+                                                    'name',
+                                                );
                                             }}
                                             onBlur={() =>
                                                 validation.validateField('name')
@@ -647,7 +655,9 @@ export default function CreateBusinessWorkspace() {
                                     <BusinessProfilePicker
                                         families={workspaceFamilies}
                                         profiles={workspaceProfiles}
-                                        selectedProfileId={data.workspace_profile}
+                                        selectedProfileId={
+                                            data.workspace_profile
+                                        }
                                         onSelect={selectProfile}
                                         onFamilyChange={clearProfileSelection}
                                     />

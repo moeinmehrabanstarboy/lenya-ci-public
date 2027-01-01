@@ -76,7 +76,10 @@ await test('onboarding surfaces keep keyboard focus, reduced motion and sidebar 
 await test('onboarding form sections stay inline and are visually distinct from interactive task launchers', () => {
     assert.match(organizationSection, /<section/);
     assert.match(organizationSection, /data-form-section="inline"/);
-    assert.doesNotMatch(organizationSection, /<Card|forceCollapsible|Collapsible/);
+    assert.doesNotMatch(
+        organizationSection,
+        /<Card|forceCollapsible|Collapsible/,
+    );
     assert.match(organizationSection, /border-b border-border\/60/);
     assert.match(card, /forceCollapsible\?: boolean/);
     assert.doesNotMatch(page, /<OrganizationSection[^>]*defaultOpen/);

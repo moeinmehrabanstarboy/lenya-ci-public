@@ -74,7 +74,7 @@ export default function TaskDisclosure({
                 data-task-launcher-open={open ? 'true' : 'false'}
                 className={cn(
                     className,
-                    'group relative h-28 w-full min-w-0 self-start overflow-hidden rounded-2xl border border-border/70 bg-card/85 p-0 text-card-foreground shadow-sm transition-[border-color,box-shadow,transform,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/25 hover:bg-card hover:shadow-lg focus-within:border-primary/35 motion-reduce:transform-none motion-reduce:transition-none',
+                    'group relative h-28 w-full min-w-0 self-start overflow-hidden rounded-2xl border border-border/70 bg-card/85 p-0 text-card-foreground shadow-sm transition-[border-color,box-shadow,transform,background-color] duration-200 ease-out focus-within:border-primary/35 hover:-translate-y-0.5 hover:border-primary/25 hover:bg-card hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none',
                     open && 'border-primary/35 shadow-md',
                 )}
             >
@@ -86,15 +86,13 @@ export default function TaskDisclosure({
                         >
                             <span
                                 aria-hidden="true"
-                                className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5 text-primary ring-1 ring-inset ring-primary/15 transition-[transform,box-shadow] duration-200 ease-out group-hover/trigger:scale-[1.04] group-hover/trigger:shadow-sm group-active/trigger:scale-[0.98] motion-reduce:transition-none"
+                                className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5 text-primary ring-1 ring-primary/15 transition-[transform,box-shadow] duration-200 ease-out ring-inset group-hover/trigger:scale-[1.04] group-hover/trigger:shadow-sm group-active/trigger:scale-[0.98] motion-reduce:transition-none"
                             >
-                                {icon ?? (
-                                    <ClipboardList className="size-5" />
-                                )}
+                                {icon ?? <ClipboardList className="size-5" />}
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="flex min-w-0 flex-wrap items-center gap-2">
-                                    <span className="line-clamp-2 min-w-0 break-words text-sm leading-5 font-semibold sm:text-base">
+                                    <span className="line-clamp-2 min-w-0 text-sm leading-5 font-semibold break-words sm:text-base">
                                         {title}
                                     </span>
                                     {meta ? (
@@ -103,7 +101,7 @@ export default function TaskDisclosure({
                                         </span>
                                     ) : null}
                                 </span>
-                                <span className="mt-1 block line-clamp-1 text-xs leading-5 text-muted-foreground">
+                                <span className="mt-1 line-clamp-1 block text-xs leading-5 text-muted-foreground">
                                     {supportingText}
                                 </span>
                             </span>
@@ -138,7 +136,7 @@ export default function TaskDisclosure({
                         <div className="flex min-w-0 items-start gap-4">
                             <span
                                 aria-hidden="true"
-                                className="mt-0.5 flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/15"
+                                className="mt-0.5 flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset"
                             >
                                 {icon ?? <ClipboardList className="size-5" />}
                             </span>
@@ -162,7 +160,7 @@ export default function TaskDisclosure({
                     <DialogClose
                         aria-label={closeLabel}
                         title={closeLabel}
-                        className="lenya-task-workspace-panel__close absolute end-4 top-4 z-10 inline-flex size-10 items-center justify-center rounded-xl border border-border/70 bg-background/75 text-muted-foreground shadow-sm backdrop-blur-md transition-[background-color,border-color,color,transform] duration-200 hover:border-border hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
+                        className="lenya-task-workspace-panel__close absolute end-4 top-4 z-10 inline-flex size-10 items-center justify-center rounded-xl border border-border/70 bg-background/75 text-muted-foreground shadow-sm backdrop-blur-md transition-[background-color,border-color,color,transform] duration-200 hover:border-border hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 motion-reduce:transition-none"
                     >
                         <X aria-hidden="true" className="size-4" />
                     </DialogClose>
@@ -173,7 +171,9 @@ export default function TaskDisclosure({
                         )}
                     >
                         {progressiveForm ? (
-                            <ProgressiveFormFlow>{children}</ProgressiveFormFlow>
+                            <ProgressiveFormFlow>
+                                {children}
+                            </ProgressiveFormFlow>
                         ) : (
                             children
                         )}
