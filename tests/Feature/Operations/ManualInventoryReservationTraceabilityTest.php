@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -356,7 +357,11 @@ class ManualInventoryReservationTraceabilityTest extends TestCase
                 ->selectRaw('SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) AS remaining')
                 ->value('remaining');
 
-            $this->assertSame('0.0000', (string) $remaining);
+            $this->assertSame(
+                0,
+                Decimal::compare((string) $remaining, '0'),
+                'Consumed serial stock must have a zero ledger balance for unit '.$unitId.'.',
+            );
         }
     }
 }
