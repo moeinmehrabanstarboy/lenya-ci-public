@@ -859,7 +859,13 @@ export default function ProgressiveFormFlow({
                     <div>
                         <h4>{copy.summary}</h4>
                         <p>
-                            {number.format(Object.values(values).filter(Boolean).length)}{' '}
+                            {number.format(
+                                fields.filter(
+                                    (field) =>
+                                        field.index <= activeStep &&
+                                        Boolean(values[field.index]?.trim()),
+                                ).length,
+                            )}{' '}
                             {copy.of} {number.format(fields.length)} {copy.value}
                         </p>
                     </div>
@@ -872,7 +878,7 @@ export default function ProgressiveFormFlow({
                     {fields.map((field) => {
                         const value = values[field.index] ?? '';
                         const visited = field.index <= activeStep;
-                        const complete = Boolean(value.trim());
+                        const complete = visited && Boolean(value.trim());
 
                         return (
                             <li
