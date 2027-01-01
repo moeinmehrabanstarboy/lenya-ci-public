@@ -406,7 +406,7 @@ function MissionRow({ item }: { item: Mission }) {
                         />
                     </label>
                     <label className="space-y-1 text-sm">
-                        <span>امتیاز</span>
+                        <span>امتیاز قابل‌خرج</span>
                         <input
                             type="number"
                             min="1"
@@ -416,9 +416,12 @@ function MissionRow({ item }: { item: Mission }) {
                                 form.setData('points_reward', e.target.value)
                             }
                         />
+                        <small className="text-muted-foreground">
+                            این امتیاز وارد کیف مشترک مأموریت‌ها و پاداش‌های کاربر می‌شود.
+                        </small>
                     </label>
                     <label className="space-y-1 text-sm">
-                        <span>XP پیشرفت (مستقل از امتیاز قابل‌مصرف)</span>
+                        <span>XP دستیار و پیشرفت (صفر = برابر امتیاز مأموریت)</span>
                         <input
                             type="number"
                             min="0"
@@ -429,6 +432,9 @@ function MissionRow({ item }: { item: Mission }) {
                                 form.setData('xp_reward', e.target.value)
                             }
                         />
+                        <small className="text-muted-foreground">
+                            XP پیشرفت مصرف نمی‌شود؛ با صفر گذاشتن، همین فعالیت به اندازه امتیاز مأموریت XP هم می‌دهد.
+                        </small>
                     </label>
                     <label className="space-y-1 text-sm sm:col-span-2">
                         <span>توضیحات</span>
