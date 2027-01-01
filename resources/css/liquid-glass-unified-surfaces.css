@@ -2137,6 +2137,23 @@
     backdrop-filter: none;
 }
 
+/* Keep legacy hover selectors from painting a second inset rim on workspace cards.
+   The dashboard may still move the card, but the unified outer shell remains the
+   single owner of its shadow while the ::before pseudo-element owns the rim. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) [data-slot='card'].dashboard-workspace-item:is(
+    :hover,
+    :focus-within,
+    :has(a:hover, button:hover)
+) {
+    box-shadow: var(--lenya-liquid-glass-card-shadow);
+}
+
 /* Accessibility fallbacks: solid translucent shells when transparency is reduced
    or backdrop filtering is unavailable. */
 @media (prefers-reduced-transparency: reduce) {
