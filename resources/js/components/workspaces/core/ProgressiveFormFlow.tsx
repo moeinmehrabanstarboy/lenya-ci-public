@@ -338,7 +338,6 @@ function collectFields(children: ReactNode): FieldStep[] {
 function renderProgressiveChildren(
     node: ReactNode,
     activeStep: number,
-    fieldCount: number,
     fieldsPerStep: number,
     stepCount: number,
     index: { value: number },
@@ -351,7 +350,6 @@ function renderProgressiveChildren(
                 renderProgressiveChildren(
                     child,
                     activeStep,
-                    fieldCount,
                     fieldsPerStep,
                     stepCount,
                     index,
@@ -897,7 +895,6 @@ export default function ProgressiveFormFlow({
         return renderProgressiveChildren(
             children,
             activeStep,
-            fields.length,
             FIELDS_PER_STEP,
             stepCount,
             { value: 0 },
