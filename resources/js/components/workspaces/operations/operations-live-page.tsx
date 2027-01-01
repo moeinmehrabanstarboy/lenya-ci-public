@@ -2458,6 +2458,8 @@ export default function OperationsLivePage({
             'catalog.product.unit_id': values.unit_id ?? '',
             'catalog.product.category_id': values.category_id ?? '',
             'catalog.product.track_inventory': values.track_inventory ?? '1',
+            'catalog.product.tracking_mode': values.tracking_mode ?? 'none',
+            'catalog.product.requires_expiry_date': values.requires_expiry_date ?? '0',
             'catalog.product.expected_revision': values.expected_revision ?? '',
             'inventory.warehouse.name': values.warehouse_name ?? '',
             'inventory.warehouse.branch_id': values.warehouse_branch_id ?? '',
@@ -2835,6 +2837,18 @@ export default function OperationsLivePage({
             },
             'catalog.product.track_inventory': {
                 label: 'کنترل موجودی',
+                required: true,
+                minLength: 1,
+                maxLength: 1,
+            },
+            'catalog.product.tracking_mode': {
+                label: 'روش رهگیری موجودی',
+                required: true,
+                minLength: 3,
+                maxLength: 6,
+            },
+            'catalog.product.requires_expiry_date': {
+                label: 'الزام تاریخ انقضا',
                 required: true,
                 minLength: 1,
                 maxLength: 1,
@@ -5389,6 +5403,8 @@ export default function OperationsLivePage({
                                     'catalog.product.unit_id',
                                     'catalog.product.category_id',
                                     'catalog.product.track_inventory',
+                                    'catalog.product.tracking_mode',
+                                    'catalog.product.requires_expiry_date',
                                     'catalog.product.expected_revision',
                                 ],
                                 editingProductId
@@ -5416,6 +5432,15 @@ export default function OperationsLivePage({
                                         : null,
                                     track_inventory:
                                         val('track_inventory', '1') === '1',
+                                    tracking_mode:
+                                        val('track_inventory', '1') === '1' &&
+                                        val('type', 'product') === 'product'
+                                            ? val('tracking_mode', 'none')
+                                            : 'none',
+                                    requires_expiry_date:
+                                        val('track_inventory', '1') === '1' &&
+                                        val('type', 'product') === 'product' &&
+                                        val('requires_expiry_date', '0') === '1',
                                 }),
                                 editingProductId ? 'patch' : 'post',
                                 true,
@@ -5509,8 +5534,11 @@ export default function OperationsLivePage({
                                 value={val('type', 'product')}
                                 onChange={(value) => {
                                     set('type', value);
-                                    if (value === 'service')
+                                    if (value === 'service') {
                                         set('track_inventory', '0');
+                                        set('tracking_mode', 'none');
+                                        set('requires_expiry_date', '0');
+                                    }
                                     clearOperationFieldError(
                                         'catalog.product.type',
                                         'type',
@@ -5597,6 +5625,10 @@ export default function OperationsLivePage({
                                 value={val('track_inventory', '1')}
                                 onChange={(value) => {
                                     set('track_inventory', value);
+                                    if (value === '0') {
+                                        set('tracking_mode', 'none');
+                                        set('requires_expiry_date', '0');
+                                    }
                                     clearOperationFieldError(
                                         'catalog.product.track_inventory',
                                         'track_inventory',
@@ -5617,6 +5649,50 @@ export default function OperationsLivePage({
                                 ]}
                                 describedBy="catalog-product-guidance"
                             />
+                            {val('type', 'product') === 'product' &&
+                            val('track_inventory', '1') === '1' ? (
+                                <>
+                                    <SelectField
+                                        id="catalog-product-tracking-mode"
+                                        label="روش رهگیری موجودی"
+                                        value={val('tracking_mode', 'none')}
+                                        onChange={(value) => {
+                                            set('tracking_mode', value);
+                                            if (value === 'none') {
+                                                set('requires_expiry_date', '0');
+                                            }
+                                            clearOperationFieldError(
+                                                'catalog.product.tracking_mode',
+                                                'tracking_mode',
+                                            );
+                                        }}
+                                        options={[
+                                            { value: 'none', label: 'بدون رهگیری جزئی' },
+                                            { value: 'lot', label: 'رهگیری بر اساس بچ / لات' },
+                                            { value: 'serial', label: 'رهگیری شماره‌سریال' },
+                                        ]}
+                                        describedBy="catalog-product-guidance"
+                                    />
+                                    <SelectField
+                                        id="catalog-product-requires-expiry-date"
+                                        label="الزام ثبت تاریخ انقضا"
+                                        value={val('requires_expiry_date', '0')}
+                                        onChange={(value) => {
+                                            set('requires_expiry_date', value);
+                                            clearOperationFieldError(
+                                                'catalog.product.requires_expiry_date',
+                                                'requires_expiry_date',
+                                            );
+                                        }}
+                                        options={[
+                                            { value: '0', label: 'اختیاری' },
+                                            { value: '1', label: 'برای هر بچ / واحد الزامی' },
+                                        ]}
+                                        disabled={val('tracking_mode', 'none') === 'none'}
+                                        describedBy="catalog-product-guidance"
+                                    />
+                                </>
+                            ) : null}
                             <label className="grid gap-1 text-sm md:col-span-2">
                                 <span>توضیحات</span>
                                 <textarea
@@ -5932,6 +6008,14 @@ export default function OperationsLivePage({
                                                             row.track_inventory
                                                                 ? '1'
                                                                 : '0',
+                                                        );
+                                                        set(
+                                                            'tracking_mode',
+                                                            String(row.tracking_mode ?? 'none'),
+                                                        );
+                                                        set(
+                                                            'requires_expiry_date',
+                                                            row.requires_expiry_date ? '1' : '0',
                                                         );
                                                     }}
                                                 >
