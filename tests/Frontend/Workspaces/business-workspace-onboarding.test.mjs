@@ -11,6 +11,7 @@ const stepper = read(
     '../../../resources/js/components/workspaces/core/WorkspaceOnboardingStepper.tsx',
 );
 const styles = read('../../../resources/css/business-workspace-onboarding.css');
+const sidebarStyles = read('../../../resources/css/app-workspace-sidebar.css');
 const appCss = read('../../../resources/css/app.css');
 const card = read('../../../resources/js/components/ui/card.tsx');
 const organizationSection = read(
@@ -70,6 +71,15 @@ await test('onboarding surfaces keep keyboard focus, reduced motion and sidebar 
     assert.match(styles, /grid-template-columns: 17\.5rem minmax\(0, 1fr\)/);
     assert.match(styles, /grid-template-columns: 4\.75rem minmax\(0, 1fr\)/);
     assert.match(styles, /overflow-y: scroll/);
+    assert.doesNotMatch(
+        styles,
+        /\\.lenya-workspace-shell:has\\(\\.workspace-onboarding-page\\)\\s+\\.lenya-workspace-sidebar\\s*\\{[^}]*width:\\s*100%/s,
+        'The onboarding route must not expand the fixed sidebar to the viewport width.',
+    );
+    assert.match(
+        sidebarStyles,
+        /@media \\(min-width: 1280px\\)[\\s\\S]*?\\.lenya-workspace-sidebar\\s*\\{[\\s\\S]*?width:\\s*17\\.5rem;/,
+    );
     assert.match(appCss, /business-workspace-onboarding\.css/);
 });
 
