@@ -235,7 +235,7 @@ void test('login and registration reuse the dashboard Paper Mesh with guest defa
     );
     assert.match(
         authPages.shell,
-        /isCredentialEntry \? \(\s*<DashboardMeshGradient settings=\{dashboardBackground\} \/> \s*\) : null/,
+        /isCredentialEntry \? \(\s*<DashboardMeshGradient settings=\{dashboardBackground\} \/>\s*\) : null/,
     );
     assert.match(authPages.shell, /lenya-auth-shell--credentials/);
     assert.match(

@@ -15043,3 +15043,5 @@ NaN
 - Added frontend source contracts for the shared component, guest default configuration, entry-page-only rendering, reduced-motion/pixel safeguards and background layering. Local execution of Node frontend contracts, TypeScript, Vite build and authenticated/guest WAMP visual inspection has not yet been performed in this GitHub editing session; check exact-head CI before marking tests successful.
 - No route, form payload, authentication flow, session, database or user preference was changed. No PR or merge operation was performed. `main` remains unchanged.
 - Next: inspect exact-head GitHub Actions; locally run `node --test tests/Frontend/Auth/auth-localization.test.mjs`, `npm run test:frontend:contracts`, `npm run types:check` and `npm run build`; visually verify guest login/register in light/dark mode and mobile widths, plus recovery pages for no regression.
+
+- Test-contract follow-up: corrected the JSX whitespace matcher so it accepts the actual newline after the self-closing background component; this changes only the regression-test expression, not runtime behavior.
