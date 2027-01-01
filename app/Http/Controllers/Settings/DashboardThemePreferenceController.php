@@ -13,24 +13,26 @@ final class DashboardThemePreferenceController extends Controller
 {
     public function update(Request $request, DashboardThemeService $themes): RedirectResponse
     {
-        abort_unless($request->user() instanceof User, 403);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
         $data = $request->validate([
             'theme' => ['required', 'string', Rule::in(DashboardThemeService::themeKeys())],
         ]);
 
-        $themes->select($request->user(), $data['theme']);
+        $themes->select($user, $data['theme']);
 
         return back()->with('success', 'پوسته پس‌زمینه برای حساب شما ذخیره شد.');
     }
 
     public function unlock(Request $request, DashboardThemeService $themes): RedirectResponse
     {
-        abort_unless($request->user() instanceof User, 403);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
         $data = $request->validate([
             'theme' => ['required', 'string', Rule::in(DashboardThemeService::themeKeys())],
         ]);
 
-        $themes->unlock($request->user(), $data['theme']);
+        $themes->unlock($user, $data['theme']);
 
         return back()->with('success', 'پوسته با موفقیت برای حساب شما باز شد.');
     }
