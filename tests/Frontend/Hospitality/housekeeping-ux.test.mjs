@@ -126,4 +126,30 @@ void test('hospitality room type setup opts into the shared progressive form flo
     assert.ok(
         flow.includes('}, [fields, highestVisitedStep, activeStep]);'),
     );
+    assert.ok(page.includes('const formData = new FormData(form)'));
+    assert.ok(page.includes("formData.get('name')"));
+    assert.ok(page.includes("formData.get('capacity')"));
+    assert.ok(page.includes("formData.get('bed_configuration')"));
+    assert.ok(page.includes("formData.get('amenities')"));
+    assert.ok(page.includes("formData.get('description')"));
+    assert.ok(page.includes('aria-busy={busy}'));
+    assert.ok(page.includes('() => form.reset()'));
+    for (const name of [
+        'name="name"',
+        'name="capacity"',
+        'name="bed_configuration"',
+        'name="amenities"',
+        'name="description"',
+    ]) {
+        assert.ok(roomTypeDisclosure.includes(name), `Missing form field name: ${name}`);
+    }
+    for (const controlledState of [
+        'typeName',
+        'typeCapacity',
+        'bedConfiguration',
+        'typeDescription',
+        'typeAmenities',
+    ]) {
+        assert.ok(!page.includes(controlledState), `Room type form still uses page-wide state: ${controlledState}`);
+    }
 });
