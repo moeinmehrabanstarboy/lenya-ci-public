@@ -126,13 +126,21 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
   form.addEventListener('input',onValue);form.addEventListener('change',onValue);form.addEventListener('submit',onSubmit,true);
   const detachSuccessToast=attachProgressiveFormSuccessToast(form);
   let refreshFrame:number|null=null;
+  let resetFrame:number|null=null;
+  const onReset=()=>{
+   if(resetFrame!==null)window.cancelAnimationFrame(resetFrame);
+   resetFrame=window.requestAnimationFrame(()=>{
+    resetFrame=null;refresh();setTransitionDirection('backward');setActive(0);setFurthest(0);
+   });
+  };
+  form.addEventListener('reset',onReset);
   const scheduleRefresh=()=>{
    if(refreshFrame!==null)return;
    refreshFrame=window.requestAnimationFrame(()=>{refreshFrame=null;refresh();});
   };
   const observer=new MutationObserver(scheduleRefresh);observer.observe(form,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-invalid','aria-checked','aria-valuetext','data-state','data-value','value','checked']});
   refresh();
-  return()=>{detachSuccessToast();form.removeEventListener('input',onValue);form.removeEventListener('change',onValue);form.removeEventListener('submit',onSubmit,true);observer.disconnect();if(refreshFrame!==null)window.cancelAnimationFrame(refreshFrame);form.noValidate=previousNoValidate;};
+  return()=>{detachSuccessToast();form.removeEventListener('input',onValue);form.removeEventListener('change',onValue);form.removeEventListener('submit',onSubmit,true);form.removeEventListener('reset',onReset);observer.disconnect();if(refreshFrame!==null)window.cancelAnimationFrame(refreshFrame);if(resetFrame!==null)window.cancelAnimationFrame(resetFrame);form.noValidate=previousNoValidate;};
  },[form,fields,refresh,stepCount]);
  useEffect(()=>{if(!form)return;setActive(0);setFurthest(0);setValues({});},[form]);
  const fieldSignature=fields.map(field=>field.index+':'+field.label+':'+field.identity).join('|');
@@ -161,7 +169,7 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
   </section>
   <aside className={enhanced?'lenya-progressive-form__summary':undefined} hidden={!enhanced}>
    <header className="lenya-progressive-form__summary-header"><span className="lenya-progressive-form__summary-icon"><ListChecks aria-hidden="true" className="size-4"/></span><div><h4>{copy.summary}</h4><p aria-live="polite" aria-atomic="true">{number.format(fields.filter(field=>Math.floor(field.index/FIELDS_PER_STEP)<=furthest&&Boolean(values[field.index]?.trim())).length)} {copy.of} {number.format(fields.length)}</p></div></header>
-   <ol className="lenya-progressive-form__summary-list">{fields.map(field=>{const value=values[field.index]??'',fieldStep=Math.floor(field.index/FIELDS_PER_STEP),visited=fieldStep<=furthest,current=fieldStep===active,complete=visited&&Boolean(value.trim());return <li key={field.identity||field.index} className={['lenya-progressive-form__summary-item',current&&'is-current',complete&&'is-complete',!visited&&'is-pending'].filter(Boolean).join(' ')}><button type="button" disabled={!visited} onClick={()=>{refresh();setTransitionDirection(field.index<active?'backward':'forward');setActive(fieldStep);}} aria-current={field.index===active*FIELDS_PER_STEP?'step':undefined}><span className="lenya-progressive-form__summary-index">{complete?<Check aria-hidden="true" className="size-3"/>:number.format(field.index+1)}</span><span className="lenya-progressive-form__summary-copy"><strong>{field.label}</strong><span>{visited?value||copy.empty:copy.pending}</span></span></button></li>;})}</ol>
+   <ol className="lenya-progressive-form__summary-list">{fields.map(field=>{const value=values[field.index]??'',fieldStep=Math.floor(field.index/FIELDS_PER_STEP),visited=fieldStep<=furthest,current=fieldStep===active,complete=visited&&Boolean(value.trim());return <li key={field.identity||field.index} className={['lenya-progressive-form__summary-item',current&&'is-current',complete&&'is-complete',!visited&&'is-pending'].filter(Boolean).join(' ')}><button type="button" disabled={!visited} onClick={()=>{refresh();setTransitionDirection(fieldStep<active?'backward':'forward');setActive(fieldStep);}} aria-current={field.index===active*FIELDS_PER_STEP?'step':undefined}><span className="lenya-progressive-form__summary-index">{complete?<Check aria-hidden="true" className="size-3"/>:number.format(field.index+1)}</span><span className="lenya-progressive-form__summary-copy"><strong>{field.label}</strong><span>{visited?value||copy.empty:copy.pending}</span></span></button></li>;})}</ol>
    <p className="lenya-progressive-form__summary-hint">{copy.hint}</p>
   </aside>
  </div>;
