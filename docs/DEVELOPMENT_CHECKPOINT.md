@@ -14711,3 +14711,17 @@ NaN
 - `resources/css/liquid-glass-dashboard.css` blob remains `f5806bee000ee0d947cf5fc6bfa7d419ad91a955`; `resources/css/app-workspace-sidebar-glass.css` remains `c04fbe05b46fdf1a2675d9dbf8fac7c23bcca5b7`. Neither file was modified.
 - Exact implementation/test commit: `6504153e98bf1305d158b0aea6bdd4e82e33fc34`; latest branch HEAD before this checkpoint refresh: `9b0f11c4d90609ed6de331ace94e0e48d5507660`. CI: tests #15932 pending, Operations MySQL #13228 in progress, Security Audit #16383 in progress. No CI pass is claimed yet.
 - Branch comparison: 42 commits ahead of `development`, 0 behind. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Local Node test execution and authenticated WAMP/browser rendering have not been performed here.
+
+## Glass treatment for section interiors, forms and fields — 2027-01-01
+
+- Active branch: `feature/lenya-personalized-background-guide-nav`; starting HEAD `e8e94d20739e47bdd8ca67c80b3d45fed1ef99d5`; branch comparison at start: 43 ahead / 0 behind from development.
+- Expanded the final card-only glass layer to cover bordered/rounded form surfaces (including the supplied ledger filter form), fieldsets and explicitly marked grouped form surfaces. Form grid, spacing, padding, dimensions and responsive layout are unchanged.
+- Text/date/number/select/textarea fields and select triggers now use a translucent white 8% fill, 20% border, white-based text, 12px blur, subtle inset highlight and soft shadow. Focus, hover, disabled and invalid/error states are explicitly preserved; checkbox/radio/range/switch accent colors remain semantic.
+- Converted nested section elements that use white/background/card/popover utility fills to subtle 7% white glass without re-styling outer card/panel shells. Existing table layouts and outer Liquid Glass card composition are left intact.
+- Popover, select/dropdown content, dialogs, sheets, calendars and floating pickers now use a separate dark translucent glass surface with 22px blur and white-based text. Neutral secondary buttons, calendar-launch controls and tabs use the 10% inner glass treatment; primary/destructive action colors are not overwritten.
+- Added four focused frontend contract cases covering form panels, field controls, nested white surfaces/floating pickers, and neutral calendar/tab actions with error-state preservation.
+- Changed files: `resources/css/liquid-glass-unified-surfaces.css`, `tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`, and this checkpoint. Sidebar CSS remains outside this system and is not modified.
+- Prior exact implementation/test CI for `6504153e98bf1305d158b0aea6bdd4e82e33fc34`: Security Audit #16383 succeeded; Tests #15932 and Operations MySQL #13228 were still in progress at last poll. This update requires fresh exact-head CI.
+- CSS commit: `2a4b1f454533413752bf457d66e10e315fe4fe72`; test commit: `c3c798ad75361ecb36d98380053855282c544521`.
+- Local Node suite, TypeScript/Vite build and WAMP/browser inspection have not run in this session. Next: pull this branch and run focused contracts/build, then inspect filters, fields, pickers, nested sections and errors in RTL/LTR and light/dark.
+- main remains unchanged; no merge, PR, rebase or cherry-pick.
