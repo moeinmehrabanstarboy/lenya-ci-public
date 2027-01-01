@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Ai;
 
+use Mockery;
 use App\Ai\Core\Runtime\OllamaChatRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
