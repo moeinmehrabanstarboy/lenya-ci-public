@@ -43,7 +43,9 @@ final class DashboardBackgroundConfiguration
             return self::defaults();
         }
 
-        return self::normalize(PlatformBackgroundSetting::query()->find(1)?->configuration);
+        return self::normalize(
+            PlatformBackgroundSetting::query()->orderByDesc('id')->first()?->configuration
+        );
     }
 
     public static function normalize(mixed $configuration): array
