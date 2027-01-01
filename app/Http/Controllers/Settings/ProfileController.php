@@ -13,6 +13,7 @@ use App\Services\Identity\AccountDeletionEligibility;
 use App\Services\Identity\CancelAccountDeletionRequest;
 use App\Services\Identity\RequestAccountDeletion;
 use App\Services\LenyaClub\LenyaClubExperienceService;
+use App\Services\LenyaClub\PersonalizationUnlockRules;
 use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -61,7 +62,7 @@ class ProfileController extends Controller
         $avatarOptions = array_map(
             static fn (array $option): array => [
                 ...$option,
-                'unlocked' => $currentXp >= $option['requiredXp'] || $option['key'] === $selectedAvatar,
+                'unlocked' => PersonalizationUnlockRules::hasRequiredXp($currentXp, $option['requiredXp']) || $option['key'] === $selectedAvatar,
             ],
             FlameAvatarCatalog::options($profile['levels']),
         );
@@ -83,7 +84,7 @@ class ProfileController extends Controller
         $requiredXp = FlameAvatarCatalog::requiredXp($avatar, $profile['levels']);
         $currentXp = (int) $profile['totalXp'];
 
-        if ($currentXp < $requiredXp && $user->flame_avatar_figure !== $avatar) {
+        if (! PersonalizationUnlockRules::hasRequiredXp($currentXp, $requiredXp) && $user->flame_avatar_figure !== $avatar) {
             throw ValidationException::withMessages([
                 'flame_avatar_figure' => 'برای باز کردن این شخصیت به '.$requiredXp.' امتیاز تجربه نیاز داری.',
             ]);
