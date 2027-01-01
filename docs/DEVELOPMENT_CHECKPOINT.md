@@ -15102,3 +15102,5 @@ NaN
 - Next: run `node --test tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, `npm run test:frontend:contracts`, `npm run types:check`, and `npm run build`; inspect `/club` in WAMP for both themes and desktop/mobile widths.
 
 - Test-source review before CI: corrected escaped regular-expression delimiters in the new three-edge contract so the Node test inspects the declared CSS custom property and detects an accidental physical-left inset. No runtime CSS changed in this follow-up.
+
+- Follow-up source refinement: preserved the dark-mode translucent tint by allowing the shared dark surface token to supply its own background color, and included the compact glass icon tiles in reduced-transparency and unsupported-backdrop-filter fallbacks.

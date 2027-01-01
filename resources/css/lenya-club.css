@@ -753,7 +753,6 @@
 .dark .lenya-club-tool-link,
 .dark .lenya-club-history-row,
 .dark .lenya-club-history-card [data-slot='card-content'] > div {
-    background-color: transparent;
     color: var(--lenya-color-content);
 }
 
@@ -939,6 +938,10 @@
     .lenya-club-hero-overview,
     .lenya-club-hero-level-panel,
     .lenya-club-hero-stat,
+    .lenya-club-icon-tile,
+    .lenya-club-hero-mark,
+    .lenya-club-hero-level-icon,
+    .lenya-club-hero-stat-icon,
     .lenya-club-mission,
     .lenya-club-activity,
     .lenya-club-tool-link,
@@ -980,6 +983,10 @@
     .lenya-club-hero-overview,
     .lenya-club-hero-level-panel,
     .lenya-club-hero-stat,
+    .lenya-club-icon-tile,
+    .lenya-club-hero-mark,
+    .lenya-club-hero-level-icon,
+    .lenya-club-hero-stat-icon,
     .lenya-club-mission,
     .lenya-club-activity,
     .lenya-club-tool-link,
