@@ -104,3 +104,20 @@ await test('white text priorities cover ordinary copy, controls and metadata', (
     assert.match(finalLayer, /small,[\\s\\S]*?time,[\\s\\S]*?timestamp/);
     assert.match(finalLayer, /input,[\\s\\S]*?textarea/);
 });
+
+
+await test('dashboard workspace action surfaces use translucent glass instead of theme-white fills', () => {
+    const actionLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Nested dashboard actions'));
+    for (const selector of [
+        '.dashboard-active-workspace-link',
+        '.dashboard-profile-edit',
+        '.dashboard-achievements-empty',
+    ]) {
+        assert.ok(actionLayer.includes(selector), `missing nested glass surface: ${selector}`);
+    }
+    assert.match(actionLayer, /border:\\s*1px solid rgba\\(255, 255, 255, 0\\.2\\)/);
+    assert.match(actionLayer, /background:\\s*rgba\\(255, 255, 255, 0\\.1\\)/);
+    assert.match(actionLayer, /background-image:\\s*none/);
+    assert.match(actionLayer, /backdrop-filter:\\s*blur\\(8px\\)/);
+    assert.match(actionLayer, /:is\\(:hover, :focus-visible\\)[\\s\\S]*?background:\\s*rgba\\(255, 255, 255, 0\\.2\\)/);
+});
