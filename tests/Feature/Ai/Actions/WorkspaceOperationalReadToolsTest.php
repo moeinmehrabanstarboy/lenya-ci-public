@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Contracts\AiContextProvider;
 use App\Ai\Actions\Providers\ActionsToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Ai\Core\Orchestration\Orchestrator;
@@ -82,6 +83,19 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             'user_message' => $content,
         ];
 
+        $contextProvider = new class implements AiContextProvider {
+            public int $calls = 0;
+
+            public function buildContext(array $trustedContext): array
+            {
+                $this->calls++;
+
+                return [];
+            }
+        };
+        $this->app->instance('test.ai.inventory.context-provider', $contextProvider);
+        $this->app->tag('test.ai.inventory.context-provider', 'lenya.ai.context-providers');
+
         $runtime = new class implements LocalModelRuntime {
             public int $calls = 0;
 
@@ -113,6 +127,7 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         );
 
         $this->assertSame(1, $runtime->calls);
+        $this->assertSame(0, $contextProvider->calls);
         $this->assertSame([], $runtime->options['tools'] ?? []);
         $this->assertContains(
             'extension.started',

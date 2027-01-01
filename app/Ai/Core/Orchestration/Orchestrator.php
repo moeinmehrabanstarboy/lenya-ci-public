@@ -30,98 +30,82 @@ class Orchestrator
         AiMessage $currentMessage,
         array $trustedContext,
     ): iterable {
-        $history = $conversation->messages()
-            ->whereIn('role', ['user', 'assistant'])
-            ->where('status', 'completed')
-            ->where('id', '<', $currentMessage->getKey())
-            ->latest('id')
-            ->limit((int) config('ai.history_messages', 20))
-            ->get(['role', 'content'])
-            ->reverse()
-            ->map(fn (AiMessage $message): array => [
-                'role' => $message->role,
-                'content' => $message->content,
-            ])
-            ->values()
-            ->all();
+        $intentMatcher = new AiToolIntentMatcher;
+        $isInventorySnapshotRequest = $intentMatcher->isSingleDomainInventorySnapshotRequest(
+            $currentMessage->content,
+        );
+
+        if ($isInventorySnapshotRequest && ($trustedContext['conversation_scope'] ?? null) !== 'workspace') {
+            Log::notice('ai.inventory_snapshot.unavailable', [
+                'request_id' => $trustedContext['request_id'] ?? null,
+                'conversation_scope' => $trustedContext['conversation_scope'] ?? null,
+                'has_workspace_context' => false,
+                'reason' => 'workspace_scope_required',
+            ]);
+
+            yield RuntimeChunk::text(
+                'گزارش موجودی به اطلاعات فضای کاری نیاز دارد، اما این گفتگو خصوصی است. محدوده گفتگو را روی «فضای کاری جاری» قرار دهید یا یک گفتگوی جدید در Workspace باز کنید. هیچ داده‌ای از انبار خوانده نشده است.',
+            );
+
+            return;
+        }
+
+        // A standalone stock snapshot does not need conversation history, memory or RAG context.
+        $history = $isInventorySnapshotRequest
+            ? []
+            : $conversation->messages()
+                ->whereIn('role', ['user', 'assistant'])
+                ->where('status', 'completed')
+                ->where('id', '<', $currentMessage->getKey())
+                ->latest('id')
+                ->limit((int) config('ai.history_messages', 20))
+                ->get(['role', 'content'])
+                ->reverse()
+                ->map(fn (AiMessage $message): array => [
+                    'role' => $message->role,
+                    'content' => $message->content,
+                ])
+                ->values()
+                ->all();
 
         $contextStartedAt = hrtime(true);
         // Provider context is untrusted reference data; authority-bearing server context stays server-side.
-        $extensionContext = $this->extensions->context($trustedContext);
+        $extensionContext = $isInventorySnapshotRequest ? [] : $this->extensions->context($trustedContext);
         $contextDurationMs = (hrtime(true) - $contextStartedAt) / 1_000_000;
         $promptContext = $extensionContext;
 
-        foreach ($promptContext as &$providerContext) {
-            if (! is_array($providerContext)) {
-                continue;
-            }
-
-            $knowledge = $providerContext['knowledge_context'] ?? null;
-
-            if (is_array($knowledge) && is_array($knowledge['results'] ?? null)) {
-                foreach ($knowledge['results'] as &$result) {
-                    if (is_array($result)) {
-                        unset($result['source_id'], $result['chunk_id']);
-                    }
+        if (! $isInventorySnapshotRequest) {
+            foreach ($promptContext as &$providerContext) {
+                if (! is_array($providerContext)) {
+                    continue;
                 }
 
-                unset($result);
-                $providerContext['knowledge_context'] = $knowledge;
+                $knowledge = $providerContext['knowledge_context'] ?? null;
+
+                if (is_array($knowledge) && is_array($knowledge['results'] ?? null)) {
+                    foreach ($knowledge['results'] as &$result) {
+                        if (is_array($result)) {
+                            unset($result['source_id'], $result['chunk_id']);
+                        }
+                    }
+
+                    unset($result);
+                    $providerContext['knowledge_context'] = $knowledge;
+                }
+
+                if (is_array($providerContext['memory_context'] ?? null)) {
+                    unset($providerContext['memory_context']['conversation_id']);
+                }
             }
 
-            if (is_array($providerContext['memory_context'] ?? null)) {
-                unset($providerContext['memory_context']['conversation_id']);
-            }
+            unset($providerContext);
         }
-
-        unset($providerContext);
 
         $catalogStartedAt = hrtime(true);
         $availableToolDefinitions = $this->extensions->toolDefinitions($trustedContext);
         $catalogDurationMs = (hrtime(true) - $catalogStartedAt) / 1_000_000;
-        $promptStartedAt = hrtime(true);
-        $messages = $this->promptComposer->compose(
-            $history,
-            $currentMessage->content,
-            $promptContext,
-            $availableToolDefinitions,
-        );
-        $promptDurationMs = (hrtime(true) - $promptStartedAt) / 1_000_000;
-
-        // Workspace Knowledge results become trusted-provenance Citation events.
-        // Private conversations never receive Workspace RAG evidence.
-        if (($trustedContext['conversation_scope'] ?? null) === 'workspace') {
-            $citationCount = 0;
-
-            foreach ($extensionContext as $providerContext) {
-                $knowledge = is_array($providerContext)
-                    ? ($providerContext['knowledge_context'] ?? null)
-                    : null;
-                $results = is_array($knowledge) ? ($knowledge['results'] ?? []) : [];
-
-                if (! is_array($results)) {
-                    continue;
-                }
-
-                foreach ($results as $result) {
-                    if (! is_array($result)) {
-                        continue;
-                    }
-
-                    yield RuntimeChunk::event('citation', $result);
-
-                    if (++$citationCount >= 3) {
-                        break 2;
-                    }
-                }
-            }
-        }
-        $intentMatcher = new AiToolIntentMatcher;
         $definitions = $intentMatcher->selectRelevantToolDefinitions(
             $availableToolDefinitions,
-            $currentMessage->content,
-        );
-        $isInventorySnapshotRequest = $intentMatcher->isSingleDomainInventorySnapshotRequest(
             $currentMessage->content,
         );
         $fastReadToolKey = $intentMatcher->fastReadToolKey(
@@ -147,6 +131,44 @@ class Orchestrator
                 : 'گزارش موجودی به اطلاعات فضای کاری نیاز دارد، اما این گفتگو خصوصی است. محدوده گفتگو را روی «فضای کاری جاری» قرار دهید یا یک گفتگوی جدید در Workspace باز کنید. هیچ داده‌ای از انبار خوانده نشده است.');
 
             return;
+        }
+
+        $promptStartedAt = hrtime(true);
+        $messages = $this->promptComposer->compose(
+            $history,
+            $currentMessage->content,
+            $promptContext,
+            $isInventorySnapshotRequest ? $definitions : $availableToolDefinitions,
+        );
+        $promptDurationMs = (hrtime(true) - $promptStartedAt) / 1_000_000;
+
+        // Workspace Knowledge results become trusted-provenance Citation events.
+        // Private conversations never receive Workspace RAG evidence.
+        if (! $isInventorySnapshotRequest && ($trustedContext['conversation_scope'] ?? null) === 'workspace') {
+            $citationCount = 0;
+
+            foreach ($extensionContext as $providerContext) {
+                $knowledge = is_array($providerContext)
+                    ? ($providerContext['knowledge_context'] ?? null)
+                    : null;
+                $results = is_array($knowledge) ? ($knowledge['results'] ?? []) : [];
+
+                if (! is_array($results)) {
+                    continue;
+                }
+
+                foreach ($results as $result) {
+                    if (! is_array($result)) {
+                        continue;
+                    }
+
+                    yield RuntimeChunk::event('citation', $result);
+
+                    if (++$citationCount >= 3) {
+                        break 2;
+                    }
+                }
+            }
         }
 
         $definitionByKey = [];

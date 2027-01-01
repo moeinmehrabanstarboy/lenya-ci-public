@@ -51,7 +51,11 @@ final class AiToolIntentMatcher
             $isWrite = $this->isWrite($definition);
             $matches = $this->matches($key, $prefixes);
 
-            if ($matches && $write && $isWrite && $key !== 'forms.draft.create') {
+            if ($matches && $write && $isWrite && $key !== 'forms.draft.create'
+                && preg_match('/inventory|stock|موجودی|موجودی کالا|موجودی انبار/iu', $input) === 1
+                && str_starts_with($key, 'operations.inventory.')) {
+                $priority = -30;
+            } elseif ($matches && $write && $isWrite && $key !== 'forms.draft.create') {
                 $priority = -20;
             } elseif ($write && $key === 'forms.draft.create') {
                 $priority = 10;

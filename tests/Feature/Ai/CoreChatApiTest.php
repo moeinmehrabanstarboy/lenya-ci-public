@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Ai\Contracts\AiContextProvider;
 use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Core\Gateway\ConversationRuntimeGate;
 use App\Ai\Core\Gateway\RequestCancellationRegistry;
@@ -1711,6 +1712,19 @@ class CoreChatApiTest extends TestCase
 
     public function test_private_inventory_snapshot_request_explains_workspace_scope_without_calling_the_model(): void
     {
+        $contextProvider = new class implements AiContextProvider {
+            public int $calls = 0;
+
+            public function buildContext(array $trustedContext): array
+            {
+                $this->calls++;
+
+                return [];
+            }
+        };
+        $this->app->instance('test.ai.private-inventory.context-provider', $contextProvider);
+        $this->app->tag('test.ai.private-inventory.context-provider', 'lenya.ai.context-providers');
+
         $runtime = new class implements LocalModelRuntime {
             public int $calls = 0;
 
@@ -1752,6 +1766,7 @@ class CoreChatApiTest extends TestCase
         $this->assertStringContainsString('فضای کاری جاری', $body);
         $this->assertStringNotContainsString('This model response must not be used.', $body);
         $this->assertSame(0, $runtime->calls);
+        $this->assertSame(0, $contextProvider->calls);
     }
 
     public function test_read_only_inventory_request_does_not_send_write_tool_schemas(): void

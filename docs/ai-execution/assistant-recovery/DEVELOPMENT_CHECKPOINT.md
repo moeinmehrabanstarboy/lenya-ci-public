@@ -268,12 +268,12 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 
 ## Preview authorization revalidation and inventory fast-read coverage — 2027-01-01
 
-- Cached tool metadata is now revalidated by calling only the cached provider's current \`definitions($trustedContext)\` before preview. If membership, role, Workspace profile or declared permission has been revoked during model inference, the provider no longer returns the tool and execution fails closed. Ambiguous keys remain rejected. This avoids re-walking unrelated providers while closing the stale-catalog permission window.
+- Cached tool metadata is now revalidated by calling only the cached provider's current `definitions($trustedContext)` before preview. If membership, role, Workspace profile or declared permission has been revoked during model inference, the provider no longer returns the tool and execution fails closed. Ambiguous keys remain rejected. This avoids re-walking unrelated providers while closing the stale-catalog permission window.
 - Added regression coverage for revocation between catalogue construction and preview, and updated the cached-provider test to assert the one relevant provider is rechecked.
-- The explicit inventory fast path now rejects date-range and branch-filtered requests because the registered \`store.inventory.read\` schema has no filter parameters; those requests remain on the normal model/tool path. Its progress event has a stable id and Persian activity label for the UI.
+- The explicit inventory fast path now rejects date-range and branch-filtered requests because the registered `store.inventory.read` schema has no filter parameters; those requests remain on the normal model/tool path. Its progress event has a stable id and Persian activity label for the UI.
 - Fixed global-catalog ranking so a matching, approval-gated domain write tool is retained ahead of the optional form helper when the catalog ceiling is very small. The normal request selector still reserves room for form drafts when the selected tool budget allows it.
 - Added a feature integration test using the real Workspace context and registered Actions provider. It verifies a permitted stock snapshot is read before inference and the model receives the actual result in one tool-free model pass.
-- Latest CI before this commit: security audit for \`7c7dd58\` succeeded; tests and MySQL were still running. No claim is made for live Ollama/Piper tests; the environment gates those jobs.
+- Latest CI before this commit: security audit for `7c7dd58` succeeded; tests and MySQL were still running. No claim is made for live Ollama/Piper tests; the environment gates those jobs.
 
 
 ## Deterministic inventory access guidance — 2027-01-01
@@ -282,3 +282,13 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - Private conversations are told to switch to the current Workspace or start a Workspace conversation. Workspace conversations without the read tool are told that the Store module or the user's inventory-view permission must be checked. No business data is read, and no permission is granted by this fallback.
 - The direct read fast path still requires the exact allowed, read-only, non-approval `store.inventory.read` definition and still uses normal provider preview checks.
 - Added matcher coverage for exact snapshot intents vs write, date-range and multi-domain requests, plus a feature test verifying private-scope guidance does not call the runtime.
+
+
+## Lean inventory snapshot preparation — 2027-01-01
+
+- Strict single-domain inventory snapshot requests now bypass history, Memory, Knowledge/RAG and other context providers. The only required setup is the active Workspace's permission-filtered tool catalog and the Store inventory preview.
+- A private-scope stock snapshot request returns the Workspace-scope guidance before querying history, loading context providers, discovering tools or invoking the local model.
+- A Workspace stock snapshot request with no permitted \`store.inventory.read\` returns the missing-module/permission explanation before context preparation and model inference.
+- When the read tool is allowed, the existing direct preview still revalidates the cached provider permission, emits the inventory activity label, then sends a compact request and factual inventory result to one final model pass with no tool schemas.
+- CI on commit \`1a69949\` ran 2,479 tests; the inventory write-priority test failed because a broad \`operations.warehouse.create\` schema shared the same priority as \`operations.inventory.adjust.create\`. One Payroll error and two Payroll/BranchOperationTransfer failures also remained. The priority fix is now more specific: wording about stock/on-hand inventory prioritizes \`operations.inventory.*\` schemas above broader warehouse writes. Newest test run on \`484f09c\` was in progress; security audit succeeded.
+- Added assertions that both private fallback and allowed direct inventory reads skip unrelated context providers.
