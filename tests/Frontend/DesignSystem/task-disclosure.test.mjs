@@ -12,6 +12,9 @@ const disclosure = read(
 const taskCard = read(
     'resources/js/components/workspaces/core/BusinessTaskCard.tsx',
 );
+const progressiveFormFlow = read(
+    'resources/js/components/workspaces/core/ProgressiveFormFlow.tsx',
+);
 const financialSection = read(
     'resources/js/components/workspaces/core/BusinessTaskSection.tsx',
 );
@@ -148,6 +151,46 @@ void test('workspace controls use consistent compact dimensions and single-colum
     assert.match(workspacePanelCss, /row-gap: 0\.9rem/);
     assert.match(workspacePanelCss, /scrollbar-gutter: stable/);
 });
+void test('workspace native forms are enhanced with a progressive one-field-at-a-time flow', () => {
+    assert.match(taskCard, /import ProgressiveFormFlow from '@\/components\/workspaces\/core\/ProgressiveFormFlow'/);
+    assert.match(taskCard, /node\.type\.toLowerCase\(\) === 'form'/);
+    assert.match(taskCard, /<ProgressiveFormFlow>/);
+    assert.match(progressiveFormFlow, /function isFieldGroup\(/);
+    assert.match(progressiveFormFlow, /countControls\(node\) === 1/);
+    assert.match(progressiveFormFlow, /findLabel\(node\) !== null/);
+    assert.match(progressiveFormFlow, /data-progressive-field=\{step\}/);
+    assert.match(progressiveFormFlow, /hidden=\{step !== activeStep\}/);
+    assert.match(progressiveFormFlow, /ثبت مقدار و ادامه/);
+    assert.match(progressiveFormFlow, /مرحله قبل/);
+    assert.match(progressiveFormFlow, /setActiveStep\(field\.index\)/);
+    assert.match(progressiveFormFlow, /disabled=\{!visited\}/);
+});
+
+void test('progressive form shows live values beside the current field and preserves the original submit flow', () => {
+    assert.match(progressiveFormFlow, /lenya-progressive-form__summary/);
+    assert.match(progressiveFormFlow, /مقادیر ثبت‌شده/);
+    assert.match(progressiveFormFlow, /readFieldValue\(element\)/);
+    assert.match(progressiveFormFlow, /new MutationObserver\(refreshValues\)/);
+    assert.match(progressiveFormFlow, /onInput=\{onValueChange\}/);
+    assert.match(progressiveFormFlow, /onChange=\{onValueChange\}/);
+    assert.match(progressiveFormFlow, /data-progressive-actions/);
+    assert.match(progressiveFormFlow, /hidden=\{activeStep !== fieldCount - 1\}/);
+    assert.match(progressiveFormFlow, /hasSubmitAction/);
+    assert.match(progressiveFormFlow, /type="submit"/);
+    assert.match(progressiveFormFlow, /nativeInvalid\.reportValidity\(\)/);
+});
+
+void test('progressive form keeps a single entry point, a side-by-side summary and a mobile fallback', () => {
+    assert.match(workspacePanelCss, /form:has\(> \.lenya-progressive-form\)/);
+    assert.match(workspacePanelCss, /\.lenya-progressive-form\s*\{[\s\S]*grid-template-columns: minmax\(0, 1\.25fr\) minmax\(15rem, 0\.75fr\)/);
+    assert.match(workspacePanelCss, /\.lenya-progressive-form__field\[hidden\][\s\S]*display: none !important/);
+    assert.match(workspacePanelCss, /\.lenya-progressive-form__actions\[hidden\][\s\S]*display: none !important/);
+    assert.match(workspacePanelCss, /\.lenya-progressive-form__summary\s*\{[\s\S]*position: sticky/);
+    assert.match(workspacePanelCss, /@media \(max-width: 960px\)[\s\S]*grid-template-columns: minmax\(0, 1fr\)/);
+    assert.match(workspacePanelCss, /\.lenya-progressive-form__actions\s*\{[\s\S]*grid-column: 1 \/ -1/);
+    assert.match(workspacePanelCss, /\.lenya-task-workspace-panel__content\s*\{[\s\S]*overflow-y: auto/);
+});
+
 void test('custom Dialog positioning excludes its default physical centering utilities', () => {
     assert.match(dialog, /customPosition\s*\?\s*"fixed z-50"/);
     assert.match(dialog, /fixed top-\[50%\] left-\[50%\][\s\S]*translate-x-\[-50%\]/);
