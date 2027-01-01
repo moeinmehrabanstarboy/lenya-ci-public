@@ -935,7 +935,7 @@ export function AppWorkspaceNavigation({
                                 className="lenya-workspace-nav-group-trigger"
                                 onClick={() => handleGroupTriggerClick(group)}
                                 aria-label={collapsed ? group.title : undefined}
-                                aria-expanded={expanded}
+                                aria-expanded={!collapsed && expanded}
                                 aria-controls={panelId}
                                 aria-current={
                                     activeGroup ? 'location' : undefined
@@ -966,7 +966,7 @@ export function AppWorkspaceNavigation({
                                 id={panelId}
                                 className="lenya-workspace-nav-panel"
                                 data-expanded={expanded}
-                                aria-hidden={!expanded}
+                                aria-hidden={collapsed || !expanded}
                             >
                                 <div className="lenya-workspace-nav-items">
                                     {group.items.map((item) => {
@@ -990,7 +990,7 @@ export function AppWorkspaceNavigation({
                                                     aria-controls={
                                                         branchGuideDialogId
                                                     }
-                                                    tabIndex={expanded ? 0 : -1}
+                                                    tabIndex={!collapsed && expanded ? 0 : -1}
                                                     title={item.title}
                                                 >
                                                     <Icon
@@ -1015,7 +1015,7 @@ export function AppWorkspaceNavigation({
                                                     active ? 'page' : undefined
                                                 }
                                                 aria-label={item.title}
-                                                tabIndex={expanded ? 0 : -1}
+                                                tabIndex={!collapsed && expanded ? 0 : -1}
                                                 title={
                                                     collapsed
                                                         ? item.title
