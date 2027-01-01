@@ -14528,3 +14528,18 @@ NaN
 - The focused Node test and local WAMP/browser visual check have not yet run in this remote session.
 - `development` remains `00c345cc2ed8f91b665e0c5b18b85080782c2629`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase or main modification.
 - Next: run the focused frontend test locally and inspect the visual gap in the collapsed state.
+
+
+## Workspace sidebar redesign integration — 2026-12-31
+
+- Feature branch: `feature/lenya-sidebar-fluid-expand-redesign`.
+- Source head merged: `032ae9e73f6b2adb00ae0251b83429d9f3bbc487`.
+- Pull request: #213 — https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/213.
+- Merge commit: `96ec9f39d1be2ba3aaab3985d8c4e87147fe97e3`.
+- Integration target: `development`; post-merge comparison confirmed `development` exactly matched the merge commit at verification time.
+- Preserved the two independent commits already on `development`; no rebase or force update was used.
+- `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- Integrated files: `resources/css/app-workspace-sidebar-glass.css`, `resources/css/app-workspace-sidebar.css`, `resources/js/components/app-workspace-navigation.tsx`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, and this checkpoint.
+- CI for the exact merge commit `96ec9f39d1be2ba3aaab3985d8c4e87147fe97e3` was triggered. At checkpoint time: `settings-browser` was in progress; `operations-mysql`, `UX 131-page browser acceptance`, `development-frontend-format`, `security-audit`, `fakap-workspace-browser`, and `tests` were queued. No passing CI result is claimed yet.
+- The focused Node contract test and local WAMP/browser visual verification were not executed in the remote session. Run `node --test tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs` and `npm run build` locally after syncing `development`.
+- Merge completed only after explicit owner approval. Do not alter `main`; retain the source feature branch unless its cleanup is separately authorized.
