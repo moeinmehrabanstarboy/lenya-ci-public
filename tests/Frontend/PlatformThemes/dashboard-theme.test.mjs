@@ -30,6 +30,8 @@ void test('dashboard themes are a base account appearance feature, not a workspa
         middleware,
         /'dashboardThemeStore' => fn \(\) => \$user !== null && \$request->routeIs\('appearance\.edit'\)/,
     );
+    assert.match(controller, /abort_unless\(\$user instanceof User, 403\)/);
+    assert.match(controller, /\$themes->unlock\(\$user, \$data\['theme'\]\)/);
     assert.match(routes, /Route::middleware\(\['auth'\]\)->group/);
     assert.match(routes, /settings\/preferences\/dashboard-background\/unlock/);
     assert.match(
