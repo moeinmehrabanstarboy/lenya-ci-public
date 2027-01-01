@@ -2612,17 +2612,24 @@ jobs:
           const featureSha = process.env.FEATURE_SHA;
 
           function methodBlock(source, name, visibility) {
-            const visibilityPattern = visibility || 'public|protected|private';
-            const pattern = new RegExp(
-              '^[ \\\\t]*(?:' + visibilityPattern + ')\\\\s+(?:(?:static|final|abstract|readonly)\\\\s+)*function\\\\s*&?\\\\s*'
-                + name + '\\\\s*\\\\(',
-              'gm',
-            );
-            const match = pattern.exec(source);
-            if (!match) throw new Error('Feature method is missing: ' + name);
+            const marker = 'function ' + name + '(';
+            const allowed = visibility ? [visibility] : ['public', 'protected', 'private'];
+            const lines = source.split('\n');
+            let offset = 0;
+            let start = -1;
 
-            const open = source.indexOf('{', match.index);
-            if (open < 0) throw new Error('Feature method opening brace is missing: ' + name);
+            for (const line of lines) {
+              const trimmed = line.trimStart();
+              if (allowed.some((modifier) => trimmed.startsWith(modifier + ' ')) && trimmed.includes(marker)) {
+                start = offset + line.indexOf(trimmed);
+                break;
+              }
+              offset += line.length + 1;
+            }
+
+            if (start < 0) return null;
+            const open = source.indexOf('{', start);
+            if (open < 0) throw new Error('Method opening brace is missing: ' + name);
             let depth = 0;
             let quote = '';
             let escaped = false;
@@ -2635,7 +2642,7 @@ jobs:
               const next = source[index + 1];
 
               if (lineComment) {
-                if (character === '\\n') lineComment = false;
+                if (character === '\n') lineComment = false;
                 continue;
               }
               if (blockComment) {
@@ -2650,7 +2657,7 @@ jobs:
                   escaped = false;
                   continue;
                 }
-                if (character === '\\\\') {
+                if (character.charCodeAt(0) === 92) {
                   escaped = true;
                   continue;
                 }
@@ -2671,7 +2678,7 @@ jobs:
                 lineComment = true;
                 continue;
               }
-              if (character === "'" || character === '"') {
+              if (character === "'" || character === '"' || character.charCodeAt(0) === 96) {
                 quote = character;
                 continue;
               }
@@ -2685,26 +2692,21 @@ jobs:
               }
             }
 
-            if (close < 0) throw new Error('Feature method closing brace is missing: ' + name);
-            return { start: match.index, end: close + 1, block: source.slice(match.index, close + 1) };
+            if (close < 0) throw new Error('Method closing brace is missing: ' + name);
+            return { start, end: close + 1, block: source.slice(start, close + 1) };
           }
 
           function replaceOrAppendMethod(target, feature, name, visibility) {
             const featureMethod = methodBlock(feature, name, visibility);
-            const targetPattern = new RegExp(
-              '^[ \\\\t]*(?:public|protected|private)\\\\s+(?:(?:static|final|abstract|readonly)\\\\s+)*function\\\\s*&?\\\\s*'
-                + name + '\\\\s*\\\\(',
-              'gm',
-            );
-            const existing = targetPattern.exec(target);
-            if (existing) {
-              const current = methodBlock(target, name, 'public|protected|private');
+            if (!featureMethod) throw new Error('Feature method is missing: ' + name);
+            const current = methodBlock(target, name);
+            if (current) {
               return target.slice(0, current.start) + featureMethod.block + target.slice(current.end);
             }
 
-            const classClose = target.lastIndexOf('\\n}');
+            const classClose = target.lastIndexOf('\n}');
             if (classClose < 0) throw new Error('Target class closing brace is missing for method: ' + name);
-            return target.slice(0, classClose + 1) + '\\n\\n' + featureMethod.block + '\\n' + target.slice(classClose + 1);
+            return target.slice(0, classClose + 1) + '\n\n' + featureMethod.block + '\n' + target.slice(classClose + 1);
           }
 
           const servicePath = 'app/Services/Operations/SharedOperationsService.php';
@@ -2717,12 +2719,7 @@ jobs:
           ]) {
             service = replaceOrAppendMethod(service, featureService, name, 'public');
           }
-          service = replaceOrAppendMethod(
-            service,
-            featureService,
-            'transitionManualInventoryReservation',
-            'private',
-          );
+          service = replaceOrAppendMethod(service, featureService, 'transitionManualInventoryReservation', 'private');
 
           const oldAllocation = [
             "                    DB::table('operations_stock_reservation_traceability_allocations')->insert([",
@@ -2730,10 +2727,10 @@ jobs:
             "                        'workspace_id' => $workspace->getKey(),",
             "                        'reservation_id' => $reservationId,",
             "                        'traceability_unit_id' => $allocation['unit_id'],",
-          ].join('\\n');
+          ].join('\n');
           const newAllocation = oldAllocation.replace(
             "                        'workspace_id' => $workspace->getKey(),",
-            "                        'workspace_id' => $workspace->getKey(),\\n                        'product_id' => (int) $productId,"
+            "                        'workspace_id' => $workspace->getKey(),\n                        'product_id' => (int) $productId,"
           );
           if (service.includes(oldAllocation)) {
             service = service.replace(oldAllocation, newAllocation);
@@ -2761,24 +2758,26 @@ jobs:
           const routesPath = 'routes/operations.php';
           const featureRoutes = execFileSync('git', ['show', featureSha + ':' + routesPath], { encoding: 'utf8' });
           let routes = fs.readFileSync(routesPath, 'utf8');
-          const featureLines = featureRoutes.split('\\n');
+          const featureLines = featureRoutes.split('\n');
           const additions = [];
           for (let index = 0; index < featureLines.length; index += 1) {
             if (!featureLines[index].includes("Route::post('/inventory/reservations")) continue;
             let end = index;
-            while (end < featureLines.length && !featureLines[end].includes("->name(")) end += 1;
+            while (end < featureLines.length && !featureLines[end].includes('->name(')) end += 1;
             if (end >= featureLines.length) throw new Error('Reservation route name is incomplete.');
-            const block = featureLines.slice(index, end + 1).join('\\n');
-            const name = block.match(/->name\\('([^']+)'\\)/)?.[1];
-            if (!name) throw new Error('Reservation route name could not be parsed.');
-            if (!routes.includes("->name('" + name + "')")) additions.push(block);
+            const block = featureLines.slice(index, end + 1).join('\n');
+            const nameStart = block.indexOf("->name('");
+            const nameEnd = nameStart < 0 ? -1 : block.indexOf("')", nameStart + 8);
+            if (nameStart < 0 || nameEnd < 0) throw new Error('Reservation route name could not be parsed.');
+            const routeName = block.slice(nameStart + 8, nameEnd);
+            if (!routes.includes("->name('" + routeName + "')")) additions.push(block);
             index = end;
           }
           if (additions.length > 0) {
             const anchor = "        Route::post('/inventory/stocktakes'";
             const position = routes.indexOf(anchor);
             if (position < 0) throw new Error('Inventory stocktake route anchor is missing.');
-            routes = routes.slice(0, position) + additions.join('\\n') + '\\n' + routes.slice(position);
+            routes = routes.slice(0, position) + additions.join('\n') + '\n' + routes.slice(position);
             fs.writeFileSync(routesPath, routes);
             execFileSync('git', ['add', routesPath], { stdio: 'inherit' });
           }
@@ -2790,7 +2789,7 @@ jobs:
             'consumeManualInventoryReservation',
             'transitionManualInventoryReservation',
           ]) {
-            if (!new RegExp('function\\\\s+' + name + '\\\\s*\\\\(').test(service)) {
+            if (!service.includes('function ' + name + '(')) {
               throw new Error('Merged SharedOperationsService is missing ' + name);
             }
           }
