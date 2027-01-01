@@ -260,10 +260,20 @@ export default function ContextualHelp() {
         : [];
     const [sessionDismissed, setSessionDismissed] = useState<string[]>([]);
     const [open, setOpen] = useState(false);
+    const [triggerVisible, setTriggerVisible] = useState(false);
     const [step, setStep] = useState(0);
     const [syncStatus, setSyncStatus] = useState<
         'saved' | 'local' | 'saving' | null
     >(null);
+    useEffect(() => {
+        const showTimer = window.setTimeout(() => setTriggerVisible(true), 3000);
+        const hideTimer = window.setTimeout(() => setTriggerVisible(false), 6000);
+
+        return () => {
+            window.clearTimeout(showTimer);
+            window.clearTimeout(hideTimer);
+        };
+    }, []);
     const dismissalInFlight = useRef(false);
     const spotlightTimer = useRef<number | null>(null);
     const spotlightElement = useRef<HTMLElement | null>(null);
@@ -467,16 +477,21 @@ export default function ContextualHelp() {
 
     return (
         <>
-            <Button
-                type="button"
-                variant="outline"
-                className="lenya-contextual-help-trigger fixed right-auto bottom-24 left-4 z-40 flex size-12 items-center justify-center rounded-2xl p-0 shadow-lg sm:bottom-6"
-                aria-label={commonText('openAria')}
-                onClick={() => setOpen(true)}
-            >
-                <CircleHelp className="size-4" aria-hidden="true" />
-                <span className="sr-only">{commonText('button')}</span>
-            </Button>
+            {triggerVisible ? (
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="lenya-contextual-help-trigger lenya-contextual-help-trigger--intro fixed right-auto bottom-24 left-4 z-40 flex size-12 items-center justify-center rounded-2xl p-0 shadow-lg sm:bottom-6"
+                    aria-label={commonText('openAria')}
+                    onClick={() => {
+                        setTriggerVisible(false);
+                        setOpen(true);
+                    }}
+                >
+                    <CircleHelp className="size-4" aria-hidden="true" />
+                    <span className="sr-only">{commonText('button')}</span>
+                </Button>
+            ) : null}
 
             <Sheet open={open} onOpenChange={setOpen}>
                 <SheetContent

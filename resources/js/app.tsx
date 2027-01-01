@@ -46,6 +46,43 @@ void createInertiaApp({
         return (
             <TooltipProvider delayDuration={0}>
                 <>
+                    <svg
+                        aria-hidden="true"
+                        className="lenya-page-glass-filter-defs"
+                        width="0"
+                        height="0"
+                        focusable="false"
+                    >
+                        <defs>
+                            <filter
+                                id="lenya-page-glass-distortion"
+                                x="0%"
+                                y="0%"
+                                width="100%"
+                                height="100%"
+                            >
+                                <feTurbulence
+                                    type="fractalNoise"
+                                    baseFrequency="0.006 0.006"
+                                    numOctaves="2"
+                                    seed="92"
+                                    result="noise"
+                                />
+                                <feGaussianBlur
+                                    in="noise"
+                                    stdDeviation="2"
+                                    result="blurred"
+                                />
+                                <feDisplacementMap
+                                    in="SourceGraphic"
+                                    in2="blurred"
+                                    scale="45"
+                                    xChannelSelector="R"
+                                    yChannelSelector="G"
+                                />
+                            </filter>
+                        </defs>
+                    </svg>
                     {app}
                     <RequiredFieldMotionIndicators />
                     <Toaster />

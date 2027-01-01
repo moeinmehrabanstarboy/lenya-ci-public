@@ -22,7 +22,6 @@ use App\Http\Controllers\Growth\PlatformMissionsAdminController;
 use App\Http\Controllers\Growth\PublicArticleController;
 use App\Http\Controllers\PlatformAdmin\AccountDeletionRequestController;
 use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
-use App\Http\Controllers\PlatformAdmin\PlatformBackgroundController;
 use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController;
 use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceEventController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
@@ -99,8 +98,7 @@ Route::prefix('admin/growth')
     ->group(function (): void {
         Route::get('/', GrowthDashboardController::class)->name('dashboard');
 
-        Route::get('/backgrounds', [PlatformBackgroundController::class, 'edit'])->name('backgrounds.index');
-        Route::patch('/backgrounds', [PlatformBackgroundController::class, 'update'])->middleware('throttle:10,1')->name('backgrounds.update');
+        Route::redirect('/backgrounds', '/settings/appearance')->name('backgrounds.index');
 
         Route::get('/announcements', [PlatformAnnouncementController::class, 'index'])->name('announcements.index');
         Route::get('/articles', [PlatformArticleAdminController::class, 'index'])->name('articles.index');
