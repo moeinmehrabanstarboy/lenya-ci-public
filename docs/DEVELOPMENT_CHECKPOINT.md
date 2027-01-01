@@ -15094,3 +15094,16 @@ NaN
 - Glass row finishing pass: added the same sidebar-inspired light glass material to non-card mission, activity, XP-history and tool-link surfaces, with matching dark translucent overrides. This closes the remaining solid/contrasting sub-surfaces inside the Club page.
 - Formatter/CI snapshot for this pass: `development-frontend-format` run `53211262439` succeeded and reported all changed frontend files already formatted; security audit `53211267446` succeeded for code head `882b32783e21bae0ddeef8242d8094f00e6e6812`. Full tests run `53211262378` was pending without an assigned job at the last check. Settings and workspace browser QA runs were still running; UX131 browser acceptance run `53211262405` was cancelled after a later unrelated `development` commit advanced the branch to `11a9aea12dcc0570b3c66c5237dc00ac760cd55a`. No runtime test result or WAMP visual inspection is being claimed.
 - The page markup/CSS, source regression contract and this checkpoint are present on current `development`; `main` is still `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+
+## Lenya Club level cards share the icon-tile Liquid Glass material — 2027-01-01
+
+- Active branch: `development`; starting HEAD: `1dd7d590f7a9f2a78caa3e20ab82ad82a96288f8`; implementation commit: `71660698b0c664c703abf9e2c8d14168a4f30a74`.
+- Updated `resources/css/lenya-club.css` so every `.lenya-club-level-card` uses the same layered highlight, translucent control tint, inset light, accent shadow and 16px glass blur as `.lenya-club-icon-tile`. The rule is intentionally more specific and appears after the generic Card glass rules, preventing the generic `[data-slot='card']` material from overriding it.
+- Preserved semantic states: current level keeps its accent halo; locked levels use the subdued glass surface and secondary text; dark mode has matching current/locked treatments. Reduced-transparency and reduced-motion fallbacks are included.
+- Updated `tests/Frontend/LenyaClub/game-engine-contract.test.mjs` with a regression contract asserting the shared level-card material, blur and state variants.
+- No JSX, data, routes, XP calculations, permissions, migrations or database state changed. No merge, rebase, cherry-pick or PR operation was performed.
+- Runtime tests and WAMP visual verification have not been executed in this environment; do not treat the source contract as a passing test until it is run locally or by CI.
+- Changed files: `resources/css/lenya-club.css`, `tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, and this checkpoint.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+- Next: run `node --test tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, the frontend contract suite, `npm run types:check`, `npm run build`, and inspect `/club` in desktop/mobile light/dark modes.
+
