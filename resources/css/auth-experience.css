@@ -1030,7 +1030,6 @@
     }
 }
 
-
 /* High-contrast credential controls are intentionally scoped to login/register only. */
 .lenya-auth-panel .lenya-auth-credentials {
     color: #1c2b43;
@@ -1048,8 +1047,11 @@
     min-height: 3.2rem;
     border: 1px solid #a7b7cc;
     border-radius: 0.95rem;
-    background:
-        linear-gradient(145deg, rgb(255 255 255 / 98%), rgb(237 243 251 / 96%));
+    background: linear-gradient(
+        145deg,
+        rgb(255 255 255 / 98%),
+        rgb(237 243 251 / 96%)
+    );
     color: #17263d;
     font-size: 0.95rem;
     font-weight: 600;
@@ -1067,7 +1069,9 @@
     -webkit-text-fill-color: #687991;
 }
 
-.lenya-auth-panel .lenya-auth-credentials [data-slot='input']:hover:not(:disabled) {
+.lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='input']:hover:not(:disabled) {
     border-color: #7188a8;
     background: linear-gradient(145deg, #fff, #eaf1fb);
 }
@@ -1081,14 +1085,20 @@
         0 0 0 4px rgb(40 91 197 / 11%);
 }
 
-.lenya-auth-panel .lenya-auth-credentials [data-slot='input'][aria-invalid='true'] {
+.lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='input'][aria-invalid='true'] {
     border-color: #c03948;
     box-shadow: 0 0 0 3px rgb(192 57 72 / 12%);
 }
 
 .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill,
-.lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill:hover,
-.lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill:focus {
+.lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='input']:-webkit-autofill:hover,
+.lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='input']:-webkit-autofill:focus {
     -webkit-text-fill-color: #17263d;
     box-shadow: 0 0 0 1000px #edf3fb inset;
     transition: background-color 9999s ease-out;
@@ -1117,7 +1127,9 @@
     background: #fff;
 }
 
-.lenya-auth-panel .lenya-auth-credentials [data-slot='checkbox'][data-state='checked'] {
+.lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='checkbox'][data-state='checked'] {
     border-color: #214fa9;
     background: #214fa9;
     color: #fff;
@@ -1151,8 +1163,11 @@
 
 .dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input'] {
     border-color: #60728e;
-    background:
-        linear-gradient(145deg, rgb(30 45 67 / 98%), rgb(17 29 47 / 98%));
+    background: linear-gradient(
+        145deg,
+        rgb(30 45 67 / 98%),
+        rgb(17 29 47 / 98%)
+    );
     color: #f5f8ff;
     -webkit-text-fill-color: #f5f8ff;
     box-shadow:
@@ -1160,17 +1175,26 @@
         0 5px 15px rgb(0 0 0 / 18%);
 }
 
-.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']::placeholder {
+.dark
+    .lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='input']::placeholder {
     color: #b7c5da;
     -webkit-text-fill-color: #b7c5da;
 }
 
-.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:hover:not(:disabled) {
+.dark
+    .lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='input']:hover:not(:disabled) {
     border-color: #8ea5c5;
     background: linear-gradient(145deg, #263b58, #1a2d47);
 }
 
-.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:focus-visible {
+.dark
+    .lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='input']:focus-visible {
     border-color: #8cb5ff;
     outline-color: rgb(140 181 255 / 26%);
     box-shadow:
@@ -1178,9 +1202,18 @@
         0 0 0 4px rgb(94 151 244 / 20%);
 }
 
-.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill,
-.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill:hover,
-.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill:focus {
+.dark
+    .lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='input']:-webkit-autofill,
+.dark
+    .lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='input']:-webkit-autofill:hover,
+.dark
+    .lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='input']:-webkit-autofill:focus {
     -webkit-text-fill-color: #f5f8ff;
     box-shadow: 0 0 0 1000px #1b2e49 inset;
     transition: background-color 9999s ease-out;
@@ -1195,7 +1228,10 @@
     color: #9fc2ff;
 }
 
-.dark .lenya-auth-panel .lenya-auth-credentials a:not([data-slot='button']):hover {
+.dark
+    .lenya-auth-panel
+    .lenya-auth-credentials
+    a:not([data-slot='button']):hover {
     color: #c3d9ff;
 }
 
@@ -1204,7 +1240,10 @@
     background: #172943;
 }
 
-.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='checkbox'][data-state='checked'] {
+.dark
+    .lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='checkbox'][data-state='checked'] {
     border-color: #81adff;
     background: #4677d4;
     color: #fff;
@@ -1216,7 +1255,10 @@
     color: #f2f6ff;
 }
 
-.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='button'].border:hover {
+.dark
+    .lenya-auth-panel
+    .lenya-auth-credentials
+    [data-slot='button'].border:hover {
     border-color: #9bb4d7;
     background: #354d6d;
 }
@@ -1232,7 +1274,9 @@
         border: 1px solid ButtonText;
     }
 
-    .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:focus-visible {
+    .lenya-auth-panel
+        .lenya-auth-credentials
+        [data-slot='input']:focus-visible {
         outline: 2px solid Highlight;
     }
 }
