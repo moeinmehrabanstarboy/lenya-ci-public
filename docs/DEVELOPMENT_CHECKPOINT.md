@@ -14694,3 +14694,14 @@ NaN
 - Prior exact application HEAD `f8569125e6f9fad535a06f68335086faa5956f22`: security-audit succeeded; Tests and MySQL were in progress at last poll. This revision needs fresh exact-head CI.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no operation on main, no merge/PR/rebase/cherry-pick, no sidebar style modification.
 - Next: run focused Node test, frontend contracts and Vite build on the WAMP checkout; visually inspect cards across dashboard/workspace/settings/admin/specialist pages in RTL/LTR, light/dark and reduced-transparency.
+
+## Dashboard card inner actions — translucent glass correction — 2027-01-01
+
+- Rechecked the supplied `dashboard-active-workspace-link` markup against `resources/css/liquid-glass-dashboard.css`. The dashboard-specific rule grouped this CTA with profile-edit and empty-achievement elements and assigned `var(--lenya-glass-surface)`; in the light palette this could resolve to a solid white-looking surface. The final card system did not include these exact selectors, so they retained the old fill.
+- Added a scoped override at the end of `resources/css/liquid-glass-unified-surfaces.css` for `.dashboard-active-workspace-link`, `.dashboard-profile-edit`, and `.dashboard-achievements-empty`: 10% translucent white fill, 20% white border, 8px radius, 8px blur, soft control shadow, primary white text, and a 20% hover/focus fill. Existing dimensions, padding, arrow placement and hover movement remain owned by the dashboard component.
+- Added a focused regression contract for those three nested surfaces and their hover/focus treatment.
+- Changed files: `resources/css/liquid-glass-unified-surfaces.css`, `tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`, and this checkpoint. `resources/css/liquid-glass-dashboard.css` and `resources/css/app-workspace-sidebar-glass.css` are not modified.
+- Starting HEAD: `4cf61acf7a5abadb17467513219aec39a42e2d24`. Starting compare with development: 39 ahead / 0 behind. Main remains at its previously verified SHA; no merge, PR, rebase or cherry-pick.
+- CSS commit: `9601d8b024b1769fede8f53211207ba9bc0e520c`; regression-test commit: `6504153e98bf1305d158b0aea6bdd4e82e33fc34`.
+- Validation: source-level selectors and values will be checked after the update. Local WAMP/Node/browser rendering is still required to verify the visual result in the user's actual theme and viewport.
+- Next: pull this branch, run the focused frontend contract and inspect the dashboard's active-workspace card in light/dark and RTL/LTR.
