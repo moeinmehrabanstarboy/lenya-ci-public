@@ -6,6 +6,7 @@ name: industry-integration-once
 # TS generation retry: complete merged stocktake and dependency types.
 # UI generation: include the actual standalone lot/serial reservation panel on the workspace operations page.
 # Type repair generation: preserve current navigation and fix stocktake/pack option contracts.
+# Reservation route generation: merge service transitions, controller endpoints and protected routes.
 # Test generation: execute the movement-ledger manual reservation regression suite.
 
 on:
@@ -2596,6 +2597,204 @@ jobs:
           php -l app/Services/DataExchange/InventoryTraceabilityEventExportAdapter.php
           php -l tests/Feature/Workspaces/BranchOperationTransferTest.php
           php -l tests/Feature/Operations/ManualInventoryReservationTraceabilityTest.php
+
+      - name: Integrate standalone reservation service, controller and routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          FEATURE_SHA="$(sed -n 's/^feature=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$FEATURE_SHA"
+          export FEATURE_SHA
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const featureSha = process.env.FEATURE_SHA;
+
+          function methodBlock(source, name, visibility) {
+            const visibilityPattern = visibility || 'public|protected|private';
+            const pattern = new RegExp(
+              '^[ \\\\t]*(?:' + visibilityPattern + ')\\\\s+(?:(?:static|final|abstract|readonly)\\\\s+)*function\\\\s*&?\\\\s*'
+                + name + '\\\\s*\\\\(',
+              'gm',
+            );
+            const match = pattern.exec(source);
+            if (!match) throw new Error('Feature method is missing: ' + name);
+
+            const open = source.indexOf('{', match.index);
+            if (open < 0) throw new Error('Feature method opening brace is missing: ' + name);
+            let depth = 0;
+            let quote = '';
+            let escaped = false;
+            let lineComment = false;
+            let blockComment = false;
+            let close = -1;
+
+            for (let index = open; index < source.length; index += 1) {
+              const character = source[index];
+              const next = source[index + 1];
+
+              if (lineComment) {
+                if (character === '\\n') lineComment = false;
+                continue;
+              }
+              if (blockComment) {
+                if (character === '*' && next === '/') {
+                  blockComment = false;
+                  index += 1;
+                }
+                continue;
+              }
+              if (quote !== '') {
+                if (escaped) {
+                  escaped = false;
+                  continue;
+                }
+                if (character === '\\\\') {
+                  escaped = true;
+                  continue;
+                }
+                if (character === quote) quote = '';
+                continue;
+              }
+              if (character === '/' && next === '/') {
+                lineComment = true;
+                index += 1;
+                continue;
+              }
+              if (character === '/' && next === '*') {
+                blockComment = true;
+                index += 1;
+                continue;
+              }
+              if (character === '#') {
+                lineComment = true;
+                continue;
+              }
+              if (character === "'" || character === '"') {
+                quote = character;
+                continue;
+              }
+              if (character === '{') depth += 1;
+              if (character === '}') {
+                depth -= 1;
+                if (depth === 0) {
+                  close = index;
+                  break;
+                }
+              }
+            }
+
+            if (close < 0) throw new Error('Feature method closing brace is missing: ' + name);
+            return { start: match.index, end: close + 1, block: source.slice(match.index, close + 1) };
+          }
+
+          function replaceOrAppendMethod(target, feature, name, visibility) {
+            const featureMethod = methodBlock(feature, name, visibility);
+            const targetPattern = new RegExp(
+              '^[ \\\\t]*(?:public|protected|private)\\\\s+(?:(?:static|final|abstract|readonly)\\\\s+)*function\\\\s*&?\\\\s*'
+                + name + '\\\\s*\\\\(',
+              'gm',
+            );
+            const existing = targetPattern.exec(target);
+            if (existing) {
+              const current = methodBlock(target, name, 'public|protected|private');
+              return target.slice(0, current.start) + featureMethod.block + target.slice(current.end);
+            }
+
+            const classClose = target.lastIndexOf('\\n}');
+            if (classClose < 0) throw new Error('Target class closing brace is missing for method: ' + name);
+            return target.slice(0, classClose + 1) + '\\n\\n' + featureMethod.block + '\\n' + target.slice(classClose + 1);
+          }
+
+          const servicePath = 'app/Services/Operations/SharedOperationsService.php';
+          const featureService = execFileSync('git', ['show', featureSha + ':' + servicePath], { encoding: 'utf8' });
+          let service = fs.readFileSync(servicePath, 'utf8');
+          for (const name of [
+            'reserveManualInventory',
+            'releaseManualInventoryReservation',
+            'consumeManualInventoryReservation',
+          ]) {
+            service = replaceOrAppendMethod(service, featureService, name, 'public');
+          }
+          service = replaceOrAppendMethod(
+            service,
+            featureService,
+            'transitionManualInventoryReservation',
+            'private',
+          );
+
+          const oldAllocation = [
+            "                    DB::table('operations_stock_reservation_traceability_allocations')->insert([",
+            "                        'tenant_id' => $tenant->getKey(),",
+            "                        'workspace_id' => $workspace->getKey(),",
+            "                        'reservation_id' => $reservationId,",
+            "                        'traceability_unit_id' => $allocation['unit_id'],",
+          ].join('\\n');
+          const newAllocation = oldAllocation.replace(
+            "                        'workspace_id' => $workspace->getKey(),",
+            "                        'workspace_id' => $workspace->getKey(),\\n                        'product_id' => (int) $productId,"
+          );
+          if (service.includes(oldAllocation)) {
+            service = service.replace(oldAllocation, newAllocation);
+          } else if (!service.includes("'product_id' => (int) $productId,")) {
+            throw new Error('Reservation allocation insert does not include product scope.');
+          }
+          fs.writeFileSync(servicePath, service);
+          execFileSync('git', ['add', servicePath], { stdio: 'inherit' });
+          execFileSync('php', ['-l', servicePath], { stdio: 'inherit' });
+
+          const controllerPath = 'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php';
+          const featureController = execFileSync('git', ['show', featureSha + ':' + controllerPath], { encoding: 'utf8' });
+          let controller = fs.readFileSync(controllerPath, 'utf8');
+          for (const name of [
+            'reserveManualInventory',
+            'releaseManualInventoryReservation',
+            'consumeManualInventoryReservation',
+          ]) {
+            controller = replaceOrAppendMethod(controller, featureController, name, 'public');
+          }
+          fs.writeFileSync(controllerPath, controller);
+          execFileSync('git', ['add', controllerPath], { stdio: 'inherit' });
+          execFileSync('php', ['-l', controllerPath], { stdio: 'inherit' });
+
+          const routesPath = 'routes/operations.php';
+          const featureRoutes = execFileSync('git', ['show', featureSha + ':' + routesPath], { encoding: 'utf8' });
+          let routes = fs.readFileSync(routesPath, 'utf8');
+          const featureLines = featureRoutes.split('\\n');
+          const additions = [];
+          for (let index = 0; index < featureLines.length; index += 1) {
+            if (!featureLines[index].includes("Route::post('/inventory/reservations")) continue;
+            let end = index;
+            while (end < featureLines.length && !featureLines[end].includes("->name(")) end += 1;
+            if (end >= featureLines.length) throw new Error('Reservation route name is incomplete.');
+            const block = featureLines.slice(index, end + 1).join('\\n');
+            const name = block.match(/->name\\('([^']+)'\\)/)?.[1];
+            if (!name) throw new Error('Reservation route name could not be parsed.');
+            if (!routes.includes("->name('" + name + "')")) additions.push(block);
+            index = end;
+          }
+          if (additions.length > 0) {
+            const anchor = "        Route::post('/inventory/stocktakes'";
+            const position = routes.indexOf(anchor);
+            if (position < 0) throw new Error('Inventory stocktake route anchor is missing.');
+            routes = routes.slice(0, position) + additions.join('\\n') + '\\n' + routes.slice(position);
+            fs.writeFileSync(routesPath, routes);
+            execFileSync('git', ['add', routesPath], { stdio: 'inherit' });
+          }
+          execFileSync('php', ['-l', routesPath], { stdio: 'inherit' });
+
+          for (const name of [
+            'reserveManualInventory',
+            'releaseManualInventoryReservation',
+            'consumeManualInventoryReservation',
+            'transitionManualInventoryReservation',
+          ]) {
+            if (!new RegExp('function\\\\s+' + name + '\\\\s*\\\\(').test(service)) {
+              throw new Error('Merged SharedOperationsService is missing ' + name);
+            }
+          }
+          console.log('Standalone inventory reservation service, controller, routes and product-scoped allocations are merged.');
+          NODE
 
       - name: Preserve current development workspace ownership contracts
         shell: bash
