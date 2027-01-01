@@ -199,10 +199,9 @@ void test('progressive form localizes its guidance and protects sensitive values
     assert.match(progressiveFormFlow, /Add information one step at a time/);
     assert.match(progressiveFormFlow, /aria-label=\{copy\.progress\}/);
     assert.match(progressiveFormFlow, /control\.type === 'password'/);
-    assert.match(progressiveFormFlow, /control\.name \${control\.id}/);
+    assert.match(progressiveFormFlow, /\$\{control\.name\} \$\{control\.id\}/);
     assert.match(progressiveFormFlow, /return control\.value\.trim\(\) \? '••••••' : ''/);
     assert.match(progressiveFormFlow, /password\|secret\|token\|api\[_-\]\?key/);
-    assert.match(progressiveFormFlow, /return control\.value \? '••••••' : ''/);
     assert.match(progressiveFormFlow, /data-placeholder/);
     assert.match(progressiveFormFlow, /fields\.length < 2\) return <>\{children\}<\/>/);
     assert.match(progressiveFormFlow, /focusable\.focus\(\{ preventScroll: true \}\)/);
