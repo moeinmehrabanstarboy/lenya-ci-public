@@ -15,7 +15,7 @@ class FlameAvatarPreferenceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_one_cumulative_xp_balance_unlocks_both_flame_figures_and_dashboard_themes(): void
+    public function test_earned_xp_unlocks_flame_figures_without_being_consumed(): void
     {
         $user = User::factory()->create();
         $experience = app(LenyaClubExperienceService::class);
@@ -23,23 +23,20 @@ class FlameAvatarPreferenceTest extends TestCase
         $experience->award(
             $user,
             100,
-            'test:shared-personalization:one-hundred-xp',
+            'test:assistant-personalization:one-hundred-xp',
             'test',
             null,
-            'پیشرفت مشترک شخصی‌سازی',
+            'پیشرفت شخصی‌سازی دستیار',
         );
 
         $profile = $experience->profile($user);
-        $themeRequirements = PersonalizationUnlockRules::dashboardThemeRequirements();
         $sproutRequirement = FlameAvatarCatalog::requiredXp('sprout', $profile['levels']);
 
         $this->assertSame(100, $profile['totalXp']);
         $this->assertSame(100, $sproutRequirement);
-        $this->assertSame(100, $themeRequirements['ink']);
         $this->assertTrue(PersonalizationUnlockRules::hasRequiredXp($profile['totalXp'], $sproutRequirement));
-        $this->assertTrue(PersonalizationUnlockRules::hasRequiredXp($profile['totalXp'], $themeRequirements['ink']));
-        $this->assertFalse(PersonalizationUnlockRules::hasRequiredXp(99, $themeRequirements['ink']));
-        $this->assertSame(100, $experience->profile($user)['totalXp'], 'Unlock checks must not consume earned XP.');
+        $this->assertFalse(PersonalizationUnlockRules::hasRequiredXp(99, $sproutRequirement));
+        $this->assertSame(100, $experience->profile($user)['totalXp'], 'Assistant progression XP must never be consumed.');
     }
 
     public function test_avatar_settings_page_lists_supported_figures_and_current_choice(): void
