@@ -321,9 +321,9 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     assert.match(workspaceNavigation, /buildShortcutGroups/);
     assert.match(workspaceNavigation, /onOpenCommandCenter/);
     assert.match(workspaceNavigation, /setOpenGroupId/);
-    assert.match(workspaceNavigation, /aria-hidden=\{!expanded\}/);
+    assert.match(workspaceNavigation, /aria-hidden=\{collapsed \|\| !expanded\}/);
     assert.equal(
-        (workspaceNavigation.match(/tabIndex=\{expanded \? 0 : -1\}/g) ?? [])
+        (workspaceNavigation.match(/tabIndex=\{!collapsed && expanded \? 0 : -1\}/g) ?? [])
             .length,
         2,
     );
@@ -332,7 +332,7 @@ void test('workspace navigation is a contextual, keyboard-accessible information
         workspaceNavigation,
         /setOpenGroupId\(\(current\) => \(current === groupId \? null : groupId\)\)/,
     );
-    assert.match(workspaceNavigation, /aria-expanded=\{expanded\}/);
+    assert.match(workspaceNavigation, /aria-expanded=\{!collapsed && expanded\}/);
     assert.match(workspaceNavigation, /aria-controls=\{panelId\}/);
     assert.match(workspaceNavigation, /aria-current=\{[\s\S]*?'page'/);
     assert.match(workspaceNavigation, /active_branches_count/);
@@ -735,7 +735,7 @@ void test('Lenya Club is a global liquid-glass destination across sidebar, mobil
     );
     assert.ok(appTopNavigation.includes('club.navigation.title'));
     assert.ok(appTopNavigation.includes('featured: featured || undefined'));
-    assert.match(workspaceNavigation, /item\.featured \? ' is-featured'/);
+    assert.match(workspaceNavigation, /item\.featured\s*\?\s*' is-featured'/);
     assert.ok(
         mobileNavigation.includes(
             "coreGroup?.items.find((item) => item.href === '/club')",
