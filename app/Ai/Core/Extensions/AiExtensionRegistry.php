@@ -3,6 +3,7 @@
 namespace App\Ai\Core\Extensions;
 
 use App\Ai\Contracts\AiContextProvider;
+use App\Ai\Contracts\IntentAwareAiContextProvider;
 use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Contracts\AiVoiceProvider;
 use App\Ai\Core\Gateway\ConversationAccess;
@@ -35,6 +36,11 @@ class AiExtensionRegistry
 
         $contexts = [];
         $contextChars = 0;
+        $userMessage = is_string($trustedContext['user_message'] ?? null) ? $trustedContext['user_message'] : '';
+        $conversationScope = is_string($trustedContext['conversation_scope'] ?? null) ? $trustedContext['conversation_scope'] : '';
+        $providerCount = 0;
+        $selectedProviderCount = 0;
+        $skippedProviderCount = 0;
         $maxContextChars = max(1024, (int) config('ai.max_context_chars', 16000));
 
         foreach ($this->tagged('lenya.ai.context-providers') as $provider) {
@@ -42,7 +48,17 @@ class AiExtensionRegistry
                 continue;
             }
 
+            $providerCount++;
+
             try {
+                if ($provider instanceof IntentAwareAiContextProvider
+                    && ! $provider->supportsContext($userMessage, $conversationScope)) {
+                    $skippedProviderCount++;
+
+                    continue;
+                }
+
+                $selectedProviderCount++;
                 $provided = $provider->buildContext($trustedContext);
 
                 if (! is_array($provided) || $provided === []) {
@@ -82,6 +98,13 @@ class AiExtensionRegistry
                 ]);
             }
         }
+
+        Log::debug('ai.context_provider.selection', [
+            'request_id' => $trustedContext['request_id'] ?? null,
+            'provider_count' => $providerCount,
+            'selected_provider_count' => $selectedProviderCount,
+            'skipped_provider_count' => $skippedProviderCount,
+        ]);
 
         return $contexts;
     }

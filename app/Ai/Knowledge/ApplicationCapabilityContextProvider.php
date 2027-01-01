@@ -3,13 +3,14 @@
 namespace App\Ai\Knowledge;
 
 use App\Ai\Contracts\AiContextProvider;
+use App\Ai\Contracts\IntentAwareAiContextProvider;
 use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
-final class ApplicationCapabilityContextProvider implements AiContextProvider
+final class ApplicationCapabilityContextProvider implements AiContextProvider, IntentAwareAiContextProvider
 {
     public function __construct(
         private readonly CurrentTenant $tenantContext,
@@ -17,6 +18,14 @@ final class ApplicationCapabilityContextProvider implements AiContextProvider
         private readonly AiWorkspaceAccess $access,
         private readonly NavigationTargetRegistry $navigation,
     ) {}
+
+    public function supportsContext(string $userMessage, string $conversationScope): bool
+    {
+        return preg_match(
+            '/what can you do|what are your capabilities|how can you help|available features|navigation|go to|open page|which pages|چه کارهایی می‌توانی|چه کاری می‌توانی|چه کمکی می‌توانی|قابلیت‌های دستیار|توانایی‌های دستیار|صفحه|صفحات|برو به|باز کن|ناوبری|منو/iu',
+            $userMessage,
+        ) === 1;
+    }
 
     /**
      * Provide the page map that the current authenticated user can actually access.

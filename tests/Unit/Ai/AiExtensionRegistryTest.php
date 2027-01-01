@@ -3,6 +3,7 @@
 namespace Tests\Unit\Ai;
 
 use App\Ai\Contracts\AiContextProvider;
+use App\Ai\Contracts\IntentAwareAiContextProvider;
 use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Core\Orchestration\AiToolIntentMatcher;
@@ -691,6 +692,50 @@ class AiExtensionRegistryTest extends TestCase
         }
 
         $this->assertSame(0, $provider->previewCalls);
+    }
+
+
+    public function test_intent_aware_context_providers_are_skipped_for_unrelated_messages(): void
+    {
+        $provider = new class implements AiContextProvider, IntentAwareAiContextProvider {
+            public int $selectionChecks = 0;
+            public int $buildCalls = 0;
+
+            public function supportsContext(string $userMessage, string $conversationScope): bool
+            {
+                $this->selectionChecks++;
+
+                return preg_match('/حافظه|یادت هست|remember|memory/iu', $userMessage) === 1;
+            }
+
+            public function buildContext(array $trustedContext): array
+            {
+                $this->buildCalls++;
+
+                return ['memory_context' => ['items' => [['title' => 'allowed']]]];
+            }
+        };
+
+        $this->app->instance('test.ai.intent-aware-context-provider', $provider);
+        $this->app->tag('test.ai.intent-aware-context-provider', 'lenya.ai.context-providers');
+
+        $context = $this->trustedContext('private');
+        $context['user_message'] = 'سلام';
+        $registry = app(AiExtensionRegistry::class);
+
+        $registry->context($context);
+        $this->assertSame(1, $provider->selectionChecks);
+        $this->assertSame(0, $provider->buildCalls);
+
+        $context['user_message'] = 'یادت هست درباره تنظیمات حافظه چه گفتم؟';
+        $selectedContext = $registry->context($context);
+
+        $this->assertSame(2, $provider->selectionChecks);
+        $this->assertSame(1, $provider->buildCalls);
+        $this->assertSame(
+            'allowed',
+            data_get($selectedContext, $provider::class.'.memory_context.items.0.title'),
+        );
     }
 
     public function test_context_provider_output_is_namespaced(): void
