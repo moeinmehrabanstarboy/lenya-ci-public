@@ -4,6 +4,7 @@ namespace Tests\Feature\PlatformMissions;
 
 use App\Models\PlatformMission;
 use App\Models\User;
+use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\PlatformMissions\MissionSubmissionService;
 use App\Services\PlatformMissions\PointsLedgerService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -27,13 +28,13 @@ class MissionSubmissionServiceTest extends TestCase
 
         $this->assertSame('submitted', $submission->status);
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
-        $this->assertSame(0, app(\App\Services\LenyaClub\LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertSame(0, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
 
         $reviewed = $service->review($submission, $reviewer, 'approve');
 
         $this->assertSame('completed', $reviewed->status);
         $this->assertSame(250, app(PointsLedgerService::class)->balance($user));
-        $this->assertSame(250, app(\App\Services\LenyaClub\LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertSame(250, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
         $this->assertDatabaseHas('platform_mission_audit_events', [
             'actor_user_id' => $reviewer->getKey(),
             'subject_user_id' => $user->getKey(),
