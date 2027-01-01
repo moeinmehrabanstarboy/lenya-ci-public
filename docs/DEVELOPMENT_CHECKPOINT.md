@@ -14517,3 +14517,14 @@ NaN
 - Static CSS brace-balance and source-structure checks passed after the first refinement. The Node test suite and local WAMP/browser visual check have not been executed in this remote session; do not claim a runtime test pass.
 - Next: run `node --test tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs` locally and visually verify RTL/LTR edge fit, top/bottom alignment, recent stack spacing and focus outlines; inspect CI for the exact branch head.
 - Preserve branch isolation. Do not merge/rebase, and do not alter `main` without explicit authorization.
+
+
+## Closed sidebar vertical spacing adjustment — 2026-12-31
+
+- Branch: `feature/lenya-sidebar-fluid-expand-redesign`.
+- In collapsed desktop mode, the upper clearance is reduced from `0.7rem` to `0.55rem`, and the lower clearance is increased from `0.7rem` to `0.85rem`.
+- Implemented as a `-0.15rem` vertical compositor translation while retaining the same `1.4rem` total vertical reduction. The RTL and LTR horizontal offsets remain unchanged.
+- Updated the frontend contract to verify the new asymmetrical vertical geometry.
+- The focused Node test and local WAMP/browser visual check have not yet run in this remote session.
+- `development` remains `00c345cc2ed8f91b665e0c5b18b85080782c2629`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase or main modification.
+- Next: run the focused frontend test locally and inspect the visual gap in the collapsed state.
