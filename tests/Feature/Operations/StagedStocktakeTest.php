@@ -1110,7 +1110,7 @@ class StagedStocktakeTest extends TestCase
             'warehouse_id' => $warehouseId,
             'quantity' => '2.0000',
         ]);
-        $this->assertDatabaseCount('operations_inventory_movements', 1);
+        $this->assertDatabaseCount('operations_inventory_movements', 3);
     }
 
 
@@ -1179,29 +1179,77 @@ class StagedStocktakeTest extends TestCase
             'warehouse_id' => $warehouseId,
             'quantity' => '1.0000',
         ]);
-        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+
+        $completedEvent = DB::table('operations_stocktake_session_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->where('event_type', 'completed')
+            ->first(['payload']);
+        $completedPayload = json_decode((string) $completedEvent->payload, true) ?: [];
+        $stocktakeId = (int) ($completedPayload['stocktake_id'] ?? 0);
+        $this->assertGreaterThan(0, $stocktakeId);
+
+        $serialOneId = (int) DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('kind', 'serial')
+            ->where('identifier', 'SERIAL-EXPLICIT-001')
+            ->value('id');
+        $serialTwoId = (int) DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('kind', 'serial')
+            ->where('identifier', 'SERIAL-EXPLICIT-002')
+            ->value('id');
+
+        $this->assertDatabaseHas('operations_stocktake_traceability_items', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'product_id' => $productId,
-            'warehouse_id' => $warehouseId,
-            'serial_number' => 'SERIAL-EXPLICIT-001',
-            'remaining_quantity' => '1.0000',
+            'stocktake_id' => $stocktakeId,
+            'stocktake_item_id' => DB::table('operations_stocktake_items')
+                ->where('stocktake_id', $stocktakeId)
+                ->where('product_id', $productId)
+                ->value('id'),
+            'traceability_unit_id' => $serialOneId,
+            'system_quantity' => '1.0000',
+            'counted_quantity' => '0.0000',
+            'difference_quantity' => '-1.0000',
         ]);
-        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+        $this->assertDatabaseHas('operations_stocktake_traceability_items', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'product_id' => $productId,
-            'warehouse_id' => $warehouseId,
-            'serial_number' => 'SERIAL-EXPLICIT-002',
-            'remaining_quantity' => '0.0000',
+            'stocktake_id' => $stocktakeId,
+            'traceability_unit_id' => $serialTwoId,
+            'system_quantity' => '1.0000',
+            'counted_quantity' => '1.0000',
+            'difference_quantity' => '0.0000',
+            'adjustment_movement_id' => null,
         ]);
-        $this->assertDatabaseHas('operations_inventory_traceability_events', [
+
+        $adjustmentMovementId = (int) DB::table('operations_stocktake_traceability_items')
+            ->where('stocktake_id', $stocktakeId)
+            ->where('traceability_unit_id', $serialOneId)
+            ->value('adjustment_movement_id');
+        $this->assertGreaterThan(0, $adjustmentMovementId);
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'id' => $adjustmentMovementId,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'event_type' => 'stocktake_adjustment_out',
-            'source_type' => 'operations_stocktake_session_item',
-            'source_id' => $sessionId,
-            'source_item_id' => $itemId,
+            'product_id' => $productId,
+            'type' => 'stocktake_adjustment',
+            'reference_type' => 'stocktake',
+            'reference_id' => $stocktakeId,
+            'quantity' => '-1.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_movement_traceability', [
+            'movement_id' => $adjustmentMovementId,
+            'traceability_unit_id' => $serialOneId,
+            'quantity' => '1.0000',
         ]);
     }
 
@@ -1249,7 +1297,7 @@ class StagedStocktakeTest extends TestCase
         $service->approveStagedStocktakeItem($workspace->getKey(), $sessionId, $itemId, $owner, [
             'revision' => 1,
             'final_quantity' => '7.0000',
-            'final_note' => 'دو واحد اضافه با شماره بچ و تاریخ انقضا ثبت شد',
+            'final_note' => 'تمام مقدار نهایی در بچ تأییدشده ثبت شد',
             'lot_number' => 'LOT-STAGED-ADJUSTMENT',
             'expires_on' => '2028-12-31',
             'idempotency_key' => 'trace-staged-lot-approval-001',
@@ -1263,27 +1311,82 @@ class StagedStocktakeTest extends TestCase
             'warehouse_id' => $warehouseId,
             'quantity' => '7.0000',
         ]);
+
+        $completedEvent = DB::table('operations_stocktake_session_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('session_id', $sessionId)
+            ->where('event_type', 'completed')
+            ->first(['payload']);
+        $completedPayload = json_decode((string) $completedEvent->payload, true) ?: [];
+        $stocktakeId = (int) ($completedPayload['stocktake_id'] ?? 0);
+        $this->assertGreaterThan(0, $stocktakeId);
+
+        $baseLotId = (int) DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('kind', 'lot')
+            ->where('identifier', 'LOT-STAGED-BASE')
+            ->value('id');
+        $adjustmentLotId = (int) DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('kind', 'lot')
+            ->where('identifier', 'LOT-STAGED-ADJUSTMENT')
+            ->value('id');
+
         $this->assertDatabaseHas('operations_inventory_traceability_units', [
+            'id' => $adjustmentLotId,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'product_id' => $productId,
-            'warehouse_id' => $warehouseId,
-            'lot_number' => 'LOT-STAGED-ADJUSTMENT',
-            'received_quantity' => '2.0000',
-            'remaining_quantity' => '2.0000',
-            'expires_on' => '2028-12-31',
-            'source_type' => 'operations_stocktake_session_item',
-            'source_id' => $sessionId,
-            'source_item_id' => $itemId,
+            'kind' => 'lot',
+            'identifier' => 'LOT-STAGED-ADJUSTMENT',
+            'lot_code' => 'LOT-STAGED-ADJUSTMENT',
+            'expiry_ai' => '281231',
         ]);
-        $this->assertDatabaseHas('operations_inventory_traceability_events', [
+        $this->assertDatabaseHas('operations_stocktake_traceability_items', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'source_type' => 'operations_stocktake_session_item',
-            'source_id' => $sessionId,
-            'source_item_id' => $itemId,
-            'event_type' => 'receipt',
-            'quantity' => '2.0000',
+            'product_id' => $productId,
+            'stocktake_id' => $stocktakeId,
+            'traceability_unit_id' => $baseLotId,
+            'system_quantity' => '5.0000',
+            'counted_quantity' => '0.0000',
+            'difference_quantity' => '-5.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stocktake_traceability_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'stocktake_id' => $stocktakeId,
+            'traceability_unit_id' => $adjustmentLotId,
+            'system_quantity' => '0.0000',
+            'counted_quantity' => '7.0000',
+            'difference_quantity' => '7.0000',
+        ]);
+
+        $adjustmentMovementId = (int) DB::table('operations_stocktake_traceability_items')
+            ->where('stocktake_id', $stocktakeId)
+            ->where('traceability_unit_id', $adjustmentLotId)
+            ->value('adjustment_movement_id');
+        $this->assertGreaterThan(0, $adjustmentMovementId);
+        $this->assertDatabaseHas('operations_inventory_movements', [
+            'id' => $adjustmentMovementId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'type' => 'stocktake_adjustment',
+            'reference_type' => 'stocktake',
+            'reference_id' => $stocktakeId,
+            'quantity' => '7.0000',
+        ]);
+        $this->assertDatabaseHas('operations_inventory_movement_traceability', [
+            'movement_id' => $adjustmentMovementId,
+            'traceability_unit_id' => $adjustmentLotId,
+            'quantity' => '7.0000',
         ]);
     }
 
