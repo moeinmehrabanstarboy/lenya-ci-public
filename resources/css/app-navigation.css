@@ -2429,7 +2429,6 @@
     }
 }
 
-
 /* Fixed dual-navbar shell. The outer header is clear; only the two inner
    surfaces carry Liquid Glass. A measured spacer preserves document flow. */
 .lenya-app-nav {
@@ -2482,7 +2481,6 @@
         transition: none !important;
     }
 }
-
 
 /* The fixed header wrapper must stay visually inert; only its two nav surfaces
    render glass. This prevents a third pale strip beneath the paired bars. */
@@ -2542,13 +2540,16 @@
     font-variant-numeric: tabular-nums;
     line-height: 1;
     box-shadow:
-        0 0 0 3px color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent),
-        0 4px 12px color-mix(in srgb, var(--lenya-color-interactive) 26%, transparent);
+        0 0 0 3px
+            color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent),
+        0 4px 12px
+            color-mix(in srgb, var(--lenya-color-interactive) 26%, transparent);
     animation: lenya-contextual-help-countdown-blink 1s ease-in-out infinite;
 }
 
 @keyframes lenya-contextual-help-countdown-blink {
-    0%, 100% {
+    0%,
+    100% {
         opacity: 1;
         transform: scale(1);
     }
@@ -2595,4 +2596,3 @@
         pointer-events: auto !important;
     }
 }
-

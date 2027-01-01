@@ -111,10 +111,7 @@ void test('workspace onboarding copy adapts to the current subscription quota', 
     );
     assert.match(checklist, /workspaceQuota\?\.mode === 'none'/);
     assert.match(checklist, /workspaceQuota\?\.canCreate === true/);
-    assert.match(
-        checklist,
-        /workspaceQuota\.used >= workspaceQuota\.limit/,
-    );
+    assert.match(checklist, /workspaceQuota\.used >= workspaceQuota\.limit/);
     assert.match(
         checklist,
         /step\.id === 'workspace'[\s\S]*workspaceDescriptionKey/,
@@ -125,12 +122,14 @@ void test('workspace onboarding copy adapts to the current subscription quota', 
         'limitDescription',
     ]) {
         assert.equal(
-            (localeMessages.match(
-                new RegExp(
-                    "'onboarding\\.step\\.workspace\\." + key + "':",
-                    'g',
-                ),
-            ) ?? []).length,
+            (
+                localeMessages.match(
+                    new RegExp(
+                        "'onboarding\\.step\\.workspace\\." + key + "':",
+                        'g',
+                    ),
+                ) ?? []
+            ).length,
             5,
             'Missing five-language workspace onboarding copy: ' + key,
         );
@@ -197,7 +196,6 @@ void test('all onboarding steps complete only after their real product actions',
         /if \(hasAuthenticatedUser\)[\s\S]*markOnboardingStepCompleted\('learning'\)/,
     );
 });
-
 
 void test('profile settings do not expose account deletion or deletion-review controls', () => {
     assert.doesNotMatch(

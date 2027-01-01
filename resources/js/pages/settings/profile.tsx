@@ -8,11 +8,7 @@ import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
-import {
-    localeDirection,
-    normalizeLocale,
-    translate,
-} from '@/lib/locale';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 
 type PageProps = {
@@ -434,7 +430,6 @@ export default function Profile() {
                     </div>
                 </form>
             </div>
-
         </>
     );
 }

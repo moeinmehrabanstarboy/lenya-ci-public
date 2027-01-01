@@ -665,7 +665,6 @@ void test('floating navigation surfaces keep spacing, rounded edges and clean se
     assert.match(appNavigationCss, /backdrop-filter: none !important/);
 });
 
-
 void test('collapsed workspace sidebar keeps controls inside its compact glass rail', () => {
     assert.ok(
         workspaceSidebarCss.includes(
@@ -697,9 +696,10 @@ void test('expanded workspace sidebar transitions to a centered white layout wit
             '@media (prefers-reduced-motion: reduce)',
         ),
     );
-    assert.ok(workspaceSidebarGlassCss.includes('transition: none !important;'));
+    assert.ok(
+        workspaceSidebarGlassCss.includes('transition: none !important;'),
+    );
 });
-
 
 void test('collapsed workspace group shortcuts navigate to their active or first accessible destination', () => {
     assert.match(
@@ -718,10 +718,7 @@ void test('collapsed workspace group shortcuts navigate to their active or first
         workspaceNav,
         /if \(needsBranchSetup\(destination\)\)[\s\S]*?setBranchGuideOpen\(true\)/,
     );
-    assert.match(
-        workspaceNav,
-        /router\.visit\(destination\.href\)/,
-    );
+    assert.match(workspaceNav, /router\.visit\(destination\.href\)/);
     assert.match(
         workspaceNav,
         /onClick=\{\(\) => handleGroupTriggerClick\(group\)\}/,
@@ -773,8 +770,6 @@ void test('sidebar expansion respects edge radii, collapsed edge spacing, compac
         /clip-path 1240ms cubic-bezier\(0\.2, 0\.72, 0\.25, 1\)/,
     );
 });
-
-
 
 void test('collapsed rail has a slightly tighter top gap and a roomier bottom gap', () => {
     const finalClosedRailRule = workspaceSidebarGlassCss.slice(
@@ -835,13 +830,11 @@ void test('active group, route, admin and workspace selection use the current sy
     );
 });
 
-
 void test('collapsed workspace group panels are hidden from assistive technology and keyboard focus', () => {
     assert.match(workspaceNav, /aria-expanded=\{!collapsed && expanded\}/);
     assert.match(workspaceNav, /aria-hidden=\{collapsed \|\| !expanded\}/);
     assert.match(workspaceNav, /tabIndex=\{!collapsed && expanded \? 0 : -1\}/);
 });
-
 
 void test('collapsed rail has breathing room between centered icon controls', () => {
     assert.match(
@@ -894,16 +887,12 @@ void test('sidebar animation uses compositor transforms and removes the SVG disp
     );
 });
 
-
 void test('recent workspace shortcuts are capped at three and shown as a ranked activity stack', () => {
     assert.match(
         workspaceNav,
         /const recentShortcuts = navigationPreferences\.recent[\s\S]*?\.filter\(\(item\) => !isActive\(item\.href\)\)[\s\S]*?\.slice\(0, 3\)/,
     );
-    assert.match(
-        workspaceNav,
-        /recentShortcuts\.map\(\(item, index\) => \{/,
-    );
+    assert.match(workspaceNav, /recentShortcuts\.map\(\(item, index\) => \{/);
     assert.match(workspaceNav, /lenya-workspace-recent-rank/);
     assert.match(
         workspaceSidebarGlassCss,
@@ -918,7 +907,6 @@ void test('recent workspace shortcuts are capped at three and shown as a ranked 
         /\.lenya-workspace-shell\.is-sidebar-collapsed\s+\.lenya-workspace-recent-rank\s*\{\s*display:\s*none;/,
     );
 });
-
 
 void test('expanded workspace submenu icons have dark resting contrast and blue active contrast', () => {
     assert.match(

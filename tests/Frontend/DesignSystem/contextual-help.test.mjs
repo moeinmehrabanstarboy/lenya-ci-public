@@ -1779,7 +1779,10 @@ void test('contextual guides provide a six-second discoverable intro with a blin
     );
     assert.match(navigationCss, /opacity 640ms[\s\S]*transform 760ms/);
     assert.match(navigationCss, /lenya-contextual-help-trigger-countdown/);
-    assert.match(navigationCss, /@keyframes lenya-contextual-help-countdown-blink/);
+    assert.match(
+        navigationCss,
+        /@keyframes lenya-contextual-help-countdown-blink/,
+    );
     assert.match(navigationCss, /prefers-reduced-motion:\s*reduce/);
     assert.match(guide, /setTriggerVisible\(false\);[\s\S]*?setOpen\(true\)/);
     assert.match(
