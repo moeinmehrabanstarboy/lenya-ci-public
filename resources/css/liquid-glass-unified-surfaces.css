@@ -304,7 +304,7 @@
 
 /* Nested stats, quick links and compact sections use the sample's glass-control material. */
 .lenya-app-content :is(
-    div[class*='-stat']:not([class*='-card']),
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
     article[class*='-stat']:not([class*='-card']),
     li[class*='-stat'],
     a[class*='-quick-link'],
@@ -339,7 +339,7 @@
 }
 
 .lenya-app-content :is(
-    div[class*='-stat']:not([class*='-card']),
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
     article[class*='-stat']:not([class*='-card']),
     li[class*='-stat'],
     a[class*='-quick-link'],
@@ -933,7 +933,7 @@
     }
 
     .lenya-app-content :is(
-    div[class*='-stat']:not([class*='-card']),
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
     article[class*='-stat']:not([class*='-card']),
     li[class*='-stat'],
     a[class*='-quick-link'],
@@ -962,7 +962,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .lenya-app-content :is(
-    div[class*='-stat']:not([class*='-card']),
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
     article[class*='-stat']:not([class*='-card']),
     li[class*='-stat'],
     a[class*='-quick-link'],
@@ -1088,7 +1088,7 @@
     }
 
     .lenya-app-content :is(
-    div[class*='-stat']:not([class*='-card']),
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
     article[class*='-stat']:not([class*='-card']),
     li[class*='-stat'],
     a[class*='-quick-link'],
@@ -1799,7 +1799,7 @@
         div.rounded-xl
     )
 ) :is(
-    div[class*='-stat']:not([class*='-card']),
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
     article[class*='-stat']:not([class*='-card']),
     li[class*='-stat'],
     a[class*='-quick-link'],
