@@ -6,6 +6,7 @@ use App\Http\Controllers\Settings\ProductFeedbackController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\RecordNavigationShortcutUseController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\DashboardThemePreferenceController;
 use App\Http\Controllers\Settings\UpdateContextualHelpPreferenceController;
 use App\Http\Controllers\Settings\UpdateDashboardLayoutPreferenceController;
 use App\Http\Controllers\Settings\UpdateDensityPreferenceController;
@@ -29,6 +30,12 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/preferences/palette', UpdatePalettePreferenceController::class)
         ->middleware('throttle:20,1')
         ->name('settings.preferences.palette.update');
+    Route::patch('settings/preferences/dashboard-background', [DashboardThemePreferenceController::class, 'update'])
+        ->middleware('throttle:20,1')
+        ->name('settings.preferences.dashboard-background.update');
+    Route::post('settings/preferences/dashboard-background/unlock', [DashboardThemePreferenceController::class, 'unlock'])
+        ->middleware('throttle:10,1')
+        ->name('settings.preferences.dashboard-background.unlock');
     Route::patch('settings/preferences/density', UpdateDensityPreferenceController::class)
         ->middleware('throttle:20,1')
         ->name('settings.preferences.density.update');
