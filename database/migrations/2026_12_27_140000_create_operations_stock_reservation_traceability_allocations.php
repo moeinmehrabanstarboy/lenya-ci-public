@@ -10,6 +10,7 @@ return new class extends Migration
     private function dropTriggers(): void
     {
         if (in_array(DB::getDriverName(), ['mysql', 'sqlite'], true)) {
+            DB::unprepared('DROP TRIGGER IF EXISTS ops_res_trace_allocations_validate_insert');
             DB::unprepared('DROP TRIGGER IF EXISTS ops_res_trace_allocations_no_update');
             DB::unprepared('DROP TRIGGER IF EXISTS ops_res_trace_allocations_no_delete');
         }
@@ -18,6 +19,31 @@ return new class extends Migration
     private function createTriggers(): void
     {
         if (DB::getDriverName() === 'sqlite') {
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_res_trace_allocations_validate_insert
+BEFORE INSERT ON operations_stock_reservation_traceability_allocations
+FOR EACH ROW
+WHEN NEW.quantity <= 0
+  OR NOT EXISTS (
+        SELECT 1
+        FROM operations_stock_reservations
+        WHERE id = NEW.reservation_id
+          AND tenant_id = NEW.tenant_id
+          AND workspace_id = NEW.workspace_id
+          AND product_id = NEW.product_id
+  )
+  OR NOT EXISTS (
+        SELECT 1
+        FROM operations_inventory_traceability_units
+        WHERE id = NEW.traceability_unit_id
+          AND tenant_id = NEW.tenant_id
+          AND workspace_id = NEW.workspace_id
+          AND product_id = NEW.product_id
+  )
+BEGIN
+    SELECT RAISE(ABORT, 'Inventory reservation trace allocation scope or quantity is invalid');
+END;
+SQL);
             DB::unprepared(<<<'SQL'
 CREATE TRIGGER ops_res_trace_allocations_no_update
 BEFORE UPDATE ON operations_stock_reservation_traceability_allocations
@@ -33,6 +59,36 @@ BEGIN
 END;
 SQL);
         } elseif (DB::getDriverName() === 'mysql') {
+            DB::unprepared(<<<'SQL'
+CREATE TRIGGER ops_res_trace_allocations_validate_insert
+BEFORE INSERT ON operations_stock_reservation_traceability_allocations
+FOR EACH ROW
+BEGIN
+    IF NEW.quantity <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Inventory reservation trace allocation quantity must be positive';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1
+        FROM operations_stock_reservations
+        WHERE id = NEW.reservation_id
+          AND tenant_id = NEW.tenant_id
+          AND workspace_id = NEW.workspace_id
+          AND product_id = NEW.product_id
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Inventory reservation trace allocation product scope mismatch';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1
+        FROM operations_inventory_traceability_units
+        WHERE id = NEW.traceability_unit_id
+          AND tenant_id = NEW.tenant_id
+          AND workspace_id = NEW.workspace_id
+          AND product_id = NEW.product_id
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Inventory reservation trace allocation unit scope mismatch';
+    END IF;
+END;
+SQL);
             DB::unprepared(<<<'SQL'
 CREATE TRIGGER ops_res_trace_allocations_no_update
 BEFORE UPDATE ON operations_stock_reservation_traceability_allocations
