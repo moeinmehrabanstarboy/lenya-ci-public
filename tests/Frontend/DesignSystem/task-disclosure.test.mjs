@@ -18,6 +18,10 @@ const financialSection = read(
 const financialAccountsPage = read(
     'resources/js/pages/workspaces/financial-accounts/index.tsx',
 );
+const progressiveFormFlow = read(
+    'resources/js/components/workspaces/core/ProgressiveFormFlow.tsx',
+);
+const progressiveFormCss = read('resources/css/progressive-form-flow.css');
 
 void test('shared task disclosure keeps the accessible Radix trigger and controlled state', () => {
     assert.match(
@@ -52,4 +56,44 @@ void test('financial account creation uses the shared disclosure-aware task sect
     assert.match(financialSection, /<Card/);
     assert.match(financialAccountsPage, /<BusinessTaskSection/);
     assert.match(financialAccountsPage, /<form[\s\S]*onSubmit=\{submit\}/);
+});
+
+
+void test('workspace task cards place native forms into the progressive flow before rendering', () => {
+    assert.match(taskCard, /import ProgressiveFormFlow from '@\\/components\\/workspaces\\/core\\/ProgressiveFormFlow'/);
+    assert.match(taskCard, /node\\.type\\.toLowerCase\\(\\) === 'form'/);
+    assert.match(taskCard, /<ProgressiveFormFlow>/);
+    assert.match(taskCard, /function hasNativeForm\\(/);
+    assert.match(financialSection, /<CardContent/);
+    assert.match(financialAccountsPage, /<BusinessTaskSection[\\s\\S]*?<form[\\s\\S]*?onSubmit=\\{submit\\}/);
+});
+
+void test('progressive entry exposes one field at a time with a side summary and editable history', () => {
+    assert.match(progressiveFormFlow, /function collectFields\\(/);
+    assert.match(progressiveFormFlow, /function isFieldGroup\\(/);
+    assert.match(progressiveFormFlow, /hidden=\\{step !== activeStep\\}/);
+    assert.match(progressiveFormFlow, /lenya-progressive-form__summary/);
+    assert.match(progressiveFormFlow, /ثبت مقدار و ادامه/);
+    assert.match(progressiveFormFlow, /مرحله قبل/);
+    assert.match(progressiveFormFlow, /setActiveStep\\(field\\.index\\)/);
+    assert.match(progressiveFormFlow, /highestVisitedStep/);
+    assert.match(progressiveFormFlow, /return current;/);
+});
+
+void test('progressive entry preserves native validation and only releases the original form submit at the final step', () => {
+    assert.match(progressiveFormFlow, /form\\.addEventListener\\('submit', handleSubmit, true\\)/);
+    assert.match(progressiveFormFlow, /form\\.noValidate = true/);
+    assert.match(progressiveFormFlow, /nativeInvalid\\.reportValidity\\(\\)/);
+    assert.match(progressiveFormFlow, /containsSubmit\\(children\\)/);
+    assert.match(progressiveFormFlow, /hidden=\\{activeStep !== fieldCount - 1\\}/);
+    assert.match(progressiveFormFlow, /event\\.stopPropagation\\(\\)/);
+});
+
+void test('progressive entry protects sensitive values and supports compact responsive layouts', () => {
+    assert.match(progressiveFormFlow, /maskLabel/);
+    assert.match(progressiveFormFlow, /••••••/);
+    assert.match(progressiveFormCss, /grid-template-columns: minmax\\(0, 1\\.25fr\\) minmax\\(15rem, 0\\.75fr\\)/);
+    assert.match(progressiveFormCss, /\\.lenya-progressive-form__field\\[hidden\\]/);
+    assert.match(progressiveFormCss, /@media \\(max-width: 960px\\)/);
+    assert.match(progressiveFormCss, /@media \\(prefers-reduced-motion: reduce\\)/);
 });

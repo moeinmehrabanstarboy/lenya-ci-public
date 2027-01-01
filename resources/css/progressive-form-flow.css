@@ -1,0 +1,383 @@
+/* Progressive form flow: one active field beside a live value summary. */
+form:has(> .lenya-progressive-form) {
+    display: block;
+    min-width: 0;
+}
+
+.lenya-progressive-form {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1.25fr) minmax(15rem, 0.75fr);
+    align-items: start;
+    gap: clamp(1rem, 2.2vw, 1.5rem);
+    color: var(--foreground);
+}
+
+.lenya-progressive-form__main,
+.lenya-progressive-form__summary {
+    min-width: 0;
+    border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+    border-radius: 1.15rem;
+    background: color-mix(in srgb, var(--card) 86%, transparent);
+}
+
+.lenya-progressive-form__main {
+    display: flex;
+    min-height: 19rem;
+    flex-direction: column;
+    padding: clamp(1rem, 2vw, 1.4rem);
+}
+
+.lenya-progressive-form__header {
+    display: grid;
+    gap: 0.8rem;
+}
+
+.lenya-progressive-form__heading {
+    display: grid;
+    min-width: 0;
+    gap: 0.3rem;
+}
+
+.lenya-progressive-form__eyebrow {
+    color: var(--primary);
+    font-size: 0.72rem;
+    font-weight: 750;
+}
+
+.lenya-progressive-form__heading h3 {
+    margin: 0;
+    color: var(--foreground);
+    font-size: 1rem;
+    font-weight: 750;
+    line-height: 1.6;
+}
+
+.lenya-progressive-form__heading p {
+    max-width: 42rem;
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.78rem;
+    line-height: 1.8;
+}
+
+.lenya-progressive-form__progress {
+    height: 3px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--muted-foreground) 15%, transparent);
+}
+
+.lenya-progressive-form__progress > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--primary);
+    transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lenya-progressive-form__step-label {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem;
+    padding-block: 0.15rem 0.45rem;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+}
+
+.lenya-progressive-form__step-label strong {
+    min-width: 0;
+    color: var(--foreground);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.lenya-progressive-form__fields {
+    display: grid;
+    min-width: 0;
+    min-height: 7rem;
+    flex: 1 1 auto;
+    align-content: start;
+    padding-block: 0.7rem 1rem;
+}
+
+.lenya-progressive-form__field {
+    min-width: 0;
+    width: 100%;
+    grid-column: 1 / -1;
+    animation: lenya-progressive-field-in 180ms ease-out both;
+}
+
+.lenya-progressive-form__field[hidden],
+.lenya-progressive-form__actions[hidden] {
+    display: none !important;
+}
+
+.lenya-progressive-form__field > * {
+    width: 100%;
+    min-width: 0;
+}
+
+.lenya-progressive-form__fields > * {
+    width: 100%;
+    min-width: 0;
+}
+
+.lenya-progressive-form__actions {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.6rem;
+    grid-column: 1 / -1;
+    padding-block-start: 0.25rem;
+}
+
+.lenya-progressive-form__actions [data-slot='button'] {
+    min-height: 2.5rem !important;
+    height: 2.5rem !important;
+    border-radius: 0.75rem !important;
+    padding-inline: 0.9rem !important;
+    font-size: 0.8rem;
+}
+
+
+.lenya-progressive-form__navigation {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    border-top: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+    padding-block-start: 0.9rem;
+}
+
+.lenya-progressive-form__back {
+    min-height: 2.5rem !important;
+    padding-inline: 0.75rem !important;
+    color: var(--muted-foreground);
+    font-size: 0.78rem;
+}
+
+.lenya-progressive-form__next {
+    min-height: 2.55rem !important;
+    gap: 0.5rem;
+    border-radius: 0.75rem !important;
+    padding-inline: 1rem !important;
+    font-size: 0.8rem;
+}
+
+.lenya-progressive-form__ready {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--primary);
+    font-size: 0.78rem;
+    font-weight: 650;
+}
+
+.lenya-progressive-form__summary {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    overflow: hidden;
+    padding: 1rem;
+    background:
+        linear-gradient(
+            155deg,
+            color-mix(in srgb, var(--primary) 6%, transparent),
+            transparent 58%
+        ),
+        color-mix(in srgb, var(--card) 90%, transparent);
+}
+
+.lenya-progressive-form__summary-header {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.7rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+    padding-block-end: 0.85rem;
+}
+
+.lenya-progressive-form__summary-icon {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+    border-radius: 0.7rem;
+    background: color-mix(in srgb, var(--primary) 9%, transparent);
+    color: var(--primary);
+}
+
+.lenya-progressive-form__summary-header h4 {
+    margin: 0;
+    color: var(--foreground);
+    font-size: 0.83rem;
+    font-weight: 750;
+    line-height: 1.5;
+}
+
+.lenya-progressive-form__summary-header p {
+    margin: 0.12rem 0 0;
+    color: var(--muted-foreground);
+    font-size: 0.68rem;
+}
+
+.lenya-progressive-form__summary-list {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0.75rem 0 0;
+    list-style: none;
+}
+
+.lenya-progressive-form__summary-item {
+    min-width: 0;
+}
+
+.lenya-progressive-form__summary-item button {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 0.7rem;
+    padding: 0.55rem 0.5rem;
+    background: transparent;
+    text-align: start;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.lenya-progressive-form__summary-item.is-current button {
+    border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+    background: color-mix(in srgb, var(--primary) 7%, transparent);
+}
+
+.lenya-progressive-form__summary-item button:hover {
+    background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+
+.lenya-progressive-form__summary-index {
+    display: grid;
+    width: 1.45rem;
+    height: 1.45rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    color: var(--muted-foreground);
+    font-size: 0.65rem;
+    font-weight: 700;
+}
+
+.lenya-progressive-form__summary-item.is-complete .lenya-progressive-form__summary-index {
+    border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary);
+}
+
+.lenya-progressive-form__summary-copy {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    gap: 0.15rem;
+}
+
+.lenya-progressive-form__summary-copy strong {
+    overflow: hidden;
+    color: var(--foreground);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lenya-progressive-form__summary-copy > span {
+    overflow-wrap: anywhere;
+    color: var(--muted-foreground);
+    font-size: 0.69rem;
+    line-height: 1.55;
+}
+
+.lenya-progressive-form__summary-item.is-current .lenya-progressive-form__summary-copy > span {
+    color: var(--foreground);
+}
+
+.lenya-progressive-form__summary-item.is-pending {
+    opacity: 0.58;
+}
+
+.lenya-progressive-form__summary-hint {
+    margin: 0.75rem 0 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+    padding-block-start: 0.7rem;
+    color: var(--muted-foreground);
+    font-size: 0.67rem;
+    line-height: 1.7;
+}
+
+@keyframes lenya-progressive-field-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.25rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 960px) {
+    .lenya-progressive-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lenya-progressive-form__summary {
+        position: static;
+    }
+
+    .lenya-progressive-form__summary-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .lenya-progressive-form__main,
+    .lenya-progressive-form__summary {
+        border-radius: 0.9rem;
+        padding: 0.85rem;
+    }
+
+    .lenya-progressive-form__summary-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lenya-progressive-form__ready {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-progressive-form__progress > span,
+    .lenya-progressive-form__summary-item button,
+    .lenya-progressive-form__field {
+        animation: none !important;
+        transition: none !important;
+    }
+}
