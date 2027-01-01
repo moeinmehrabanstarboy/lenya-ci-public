@@ -20,6 +20,7 @@ import { ArrowLeft, ArrowRight, Check, ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { localeDirection, normalizeLocale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
+import { attachProgressiveFormSuccessToast } from '@/lib/progressive-form-success-toast';
 import ProgressiveFormRuntimeFallback from '@/components/workspaces/core/ProgressiveFormRuntimeFallback';
 
 type ElementProps = {
@@ -708,8 +709,11 @@ export default function ProgressiveFormFlow({
         };
 
         form.addEventListener('submit', handleSubmit, true);
+        const detachSuccessToast = attachProgressiveFormSuccessToast(form);
 
         return () => {
+            detachSuccessToast();
+            detachSuccessToast();
             form.removeEventListener('submit', handleSubmit, true);
             form.noValidate = previousNoValidate;
         };
