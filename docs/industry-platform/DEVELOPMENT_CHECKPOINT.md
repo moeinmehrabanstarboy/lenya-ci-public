@@ -3676,3 +3676,19 @@ Continue from source HEAD `7660d0c7f21777adec916bc8f4db469bfb4a27f6`: inspect th
 - Do not infer merge readiness from the candidate workflow. It no longer pushes to `development`; PR #174 stays Draft/unmerged until review and explicit owner authorization. No merge/rebase/push to `development` or `main` occurred during this repair.
 - Changed implementation file: `.github/workflows/industry-integration-dry-run.yml`. Checkpoint files updated: `docs/DEVELOPMENT_CHECKPOINT.md` and this file.
 - Next action: inspect the latest run after the documentation commits (documentation updates can supersede an in-progress exact-head run); continue fixing failures only on this feature branch, then update this checkpoint with actual outcomes.
+
+
+## Rebase-free integration status after development sidebar merge — 2027-01-01
+
+- Feature branch: `feature/lenya-industry-pack-platform`.
+- Feature HEAD at this checkpoint: `0bdd0cd3eed8069f2c18eb9b04e9b406fc71333d` (this documentation commit advances it).
+- Latest `development`: `27969df32a1927b0be2df31f6de5fe28b8c8ad91`.
+- Latest `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- PR #213 (workspace sidebar redesign) was merged into `development` at `96ec9f39d1be2ba3aaab3985d8c4e87147fe97e3`; `development` then received checkpoint commit `27969df32a1927b0be2df31f6de5fe28b8c8ad91`. Preserve these unrelated sidebar files and root checkpoint updates.
+- PR #174 is still open, Draft and unmerged. Current compare: 2,477 commits ahead / 7,731 behind, diverged from merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Last candidate run `53067959289` was started before the development sidebar merge and therefore validated against the previous `development` SHA. It is stale and must not be pushed/merged even if it completes successfully. The run must re-fetch the latest development ref and recreate the candidate.
+- Previous candidate run `53067959289` had passed PHP lint, Finance route regression, Industry Unit, schema verifier, remaining Industry Workflow Unit and Industry Feature tests; at last observation it was running Operations/Procurement/Data Exchange/Branch, then MySQL migration rollback/reapply. Exact latest outcome should be checked.
+- Full MySQL run `53067818124` and the general Tests run `53067818173` were triggered on the earlier feature head `cd91bce418622bc39a3b471cb637a9ea9c78b815`; these are not proof for the current head or new development base.
+- Recent Data Exchange CSV regression now compares decimal values numerically, allowing equivalent DB string scale without weakening quantity correctness. The candidate-only adapter normalizes inventory CSV quantities to four decimal places. The generated PHP namespace escape in that regression was corrected before this checkpoint.
+- CI safety remains in place: the candidate workflow does not automatically push to `development`; token permission is read-only. This checkpoint records the user's explicit authorization to complete the feature→development merge, but no merge has been performed yet.
+- Next: refresh the exact feature/development/main SHAs; rerun candidate and all required quality/security/MySQL checks with `development=27969df32a1927b0be2df31f6de5fe28b8c8ad91`; only after all checks pass, activate a compare-and-swap, non-force, two-parent merge commit with `development` as first parent and the exact feature SHA as second parent. Abort if either SHA changes. Preserve `main`.
