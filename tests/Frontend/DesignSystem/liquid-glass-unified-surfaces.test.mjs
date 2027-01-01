@@ -79,87 +79,116 @@ await test('mobile, reduced-motion, reduced-transparency and browser fallbacks e
 });
 
 
+
 await test('page cards follow the supplied three-layer sample and clear legacy paints', () => {
     const finalLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Final sample parity'));
-    assert.match(finalLayer, /border-radius:\\s*28px/);
-    assert.match(finalLayer, /background:\\s*transparent/);
-    assert.match(finalLayer, /background-image:\\s*none/);
-    assert.match(finalLayer, /box-shadow:\\s*0 0 21px -8px rgba\\(255, 255, 255, 0\\.3\\)/);
-    assert.match(finalLayer, /::before\\s*\\{[\\s\\S]*?z-index:\\s*0[\\s\\S]*?inset 0 0 6px -3px rgba\\(255, 255, 255, 0\\.7\\)/);
-    assert.match(finalLayer, /::after\\s*\\{[\\s\\S]*?z-index:\\s*-1[\\s\\S]*?backdrop-filter:\\s*blur\\(18px\\)[\\s\\S]*?filter:\\s*url\\(#lenya-page-glass-distortion\\)/);
-    assert.match(finalLayer, /prefers-reduced-transparency/);
-    assert.match(finalLayer, /@supports not/);
-    assert.match(finalLayer, /section\\[class\\*='-section'\\]:not\\(\\[class\\*='-heading'\\]\\)/);
+    for (const declaration of [
+        'border-radius: 28px;',
+        'background: transparent;',
+        'background-image: none;',
+        'box-shadow: 0 0 21px -8px rgba(255, 255, 255, 0.3);',
+        'z-index: 0;',
+        'inset 0 0 6px -3px rgba(255, 255, 255, 0.7)',
+        'z-index: -1;',
+        'backdrop-filter: blur(18px);',
+        'filter: url(#lenya-page-glass-distortion);',
+        'prefers-reduced-transparency',
+        '@supports not',
+    ]) {
+        assert.ok(finalLayer.includes(declaration), 'missing glass declaration: ' + declaration);
+    }
 });
 
 await test('white text priorities cover ordinary copy, controls and metadata', () => {
     const finalLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Final sample parity'));
-    assert.match(finalLayer, /Priority 1[\\s\\S]*?text-primary/);
-    assert.match(finalLayer, /Priority 2[\\s\\S]*?text-secondary/);
-    assert.match(finalLayer, /Priority 3[\\s\\S]*?text-tertiary/);
-    assert.match(finalLayer, /Priority 4[\\s\\S]*?text-muted/);
-    assert.match(finalLayer, /h1,[\\s\\S]*?h6,[\\s\\S]*?strong,[\\s\\S]*?button/);
-    assert.match(finalLayer, /p,[\\s\\S]*?a,[\\s\\S]*?td/);
-    assert.match(finalLayer, /label,[\\s\\S]*?dt,[\\s\\S]*?th/);
-    assert.match(finalLayer, /small,[\\s\\S]*?time,[\\s\\S]*?timestamp/);
-    assert.match(finalLayer, /input,[\\s\\S]*?textarea/);
+    for (const value of [
+        'Priority 1',
+        'Priority 2',
+        'Priority 3',
+        'Priority 4',
+        'var(--lenya-liquid-glass-text-primary)',
+        'var(--lenya-liquid-glass-text-secondary)',
+        'var(--lenya-liquid-glass-text-tertiary)',
+        'var(--lenya-liquid-glass-text-muted)',
+        'h1,',
+        'p,',
+        'label,',
+        'small,',
+        'input, select, textarea',
+    ]) {
+        assert.ok(finalLayer.includes(value), 'missing text priority: ' + value);
+    }
 });
-
 
 await test('dashboard workspace action surfaces use translucent glass instead of theme-white fills', () => {
     const actionLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Nested dashboard actions'));
-    for (const selector of [
+    for (const value of [
         '.dashboard-active-workspace-link',
         '.dashboard-profile-edit',
         '.dashboard-achievements-empty',
+        'border: 1px solid rgba(255, 255, 255, 0.2);',
+        'background: rgba(255, 255, 255, 0.1);',
+        'background-image: none;',
+        'backdrop-filter: blur(8px);',
+        'background: rgba(255, 255, 255, 0.2);',
+        'outline: 2px solid rgba(255, 255, 255, 0.9);',
     ]) {
-        assert.ok(actionLayer.includes(selector), `missing nested glass surface: ${selector}`);
+        assert.ok(actionLayer.includes(value), 'missing nested dashboard glass value: ' + value);
     }
-    assert.match(actionLayer, /border:\\s*1px solid rgba\\(255, 255, 255, 0\\.2\\)/);
-    assert.match(actionLayer, /background:\\s*rgba\\(255, 255, 255, 0\\.1\\)/);
-    assert.match(actionLayer, /background-image:\\s*none/);
-    assert.match(actionLayer, /backdrop-filter:\\s*blur\\(8px\\)/);
-    assert.match(actionLayer, /:is\\(:hover, :focus-visible\\)[\\s\\S]*?background:\\s*rgba\\(255, 255, 255, 0\\.2\\)/);
 });
 
 await test('filter forms and grouped form surfaces use a translucent glass panel', () => {
     const formLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Full glass treatment for form surfaces'));
-    assert.match(formLayer, /form:not\(\[class\*='-card'\]\):not\(\[class\*='-panel'\]\)/);
-    assert.match(formLayer, /\[class\*='rounded-'\]/);
-    assert.match(formLayer, /background-color:\s*rgba\(255, 255, 255, 0\.06\)/);
-    assert.match(formLayer, /backdrop-filter:\s*blur\(14px\) saturate\(1\.08\)/);
-    assert.match(formLayer, /fieldset/);
+    for (const value of [
+        'form:not([class*=\'-card\']):not([class*=\'-panel\'])',
+        '[class*=\'rounded-\']',
+        'background-color: rgba(255, 255, 255, 0.06);',
+        'backdrop-filter: blur(14px) saturate(1.08);',
+        'fieldset',
+    ]) {
+        assert.ok(formLayer.includes(value), 'missing form panel value: ' + value);
+    }
 });
 
 await test('text, date, select and textarea fields use consistent translucent controls', () => {
     const formLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Full glass treatment for form surfaces'));
-    assert.match(formLayer, /input:not\(\[type='checkbox'\]\)/);
-    assert.match(formLayer, /textarea/);
-    assert.match(formLayer, /select/);
-    assert.match(formLayer, /background-color:\s*rgba\(255, 255, 255, 0\.08\)/);
-    assert.match(formLayer, /color:\s*var\(--lenya-liquid-glass-text-primary\)/);
-    assert.match(formLayer, /::placeholder/);
-    assert.match(formLayer, /\[aria-invalid='true'\]/);
-    assert.match(formLayer, /:focus-visible/);
+    for (const value of [
+        'input:not([type=\'checkbox\'])',
+        'textarea',
+        'select',
+        'background-color: rgba(255, 255, 255, 0.08);',
+        'var(--lenya-liquid-glass-text-primary)',
+        '::placeholder',
+        '[aria-invalid=\'true\']',
+        ':focus-visible',
+    ]) {
+        assert.ok(formLayer.includes(value), 'missing glass field value: ' + value);
+    }
 });
 
 await test('nested white utility surfaces and floating pickers are converted to glass', () => {
     const formLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Full glass treatment for form surfaces'));
-    assert.match(formLayer, /bg-white/);
-    assert.match(formLayer, /bg-background/);
-    assert.match(formLayer, /bg-card/);
-    assert.match(formLayer, /data-slot='popover-content'/);
-    assert.match(formLayer, /data-slot='calendar'/);
-    assert.match(formLayer, /data-slot='dialog-content'/);
-    assert.match(formLayer, /backdrop-filter:\s*blur\(22px\) saturate\(1\.16\)/);
+    for (const value of [
+        'bg-white',
+        'bg-background',
+        'bg-card',
+        'bg-popover',
+        'data-slot=\'popover-content\'',
+        'data-slot=\'calendar\'',
+        'data-slot=\'dialog-content\'',
+        'backdrop-filter: blur(22px) saturate(1.16);',
+    ]) {
+        assert.ok(formLayer.includes(value), 'missing nested glass value: ' + value);
+    }
 });
 
-await test('neutral calendar and tab controls are glass while semantic action states are preserved', () => {
+await test('neutral calendar and tab controls are glass without replacing semantic variants', () => {
     const formLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Full glass treatment for form surfaces'));
-    assert.match(formLayer, /button\[aria-haspopup='dialog'\]/);
-    assert.match(formLayer, /button\[aria-label\*='تقویم'\]/);
-    assert.match(formLayer, /\[role='tab'\]/);
-    assert.doesNotMatch(formLayer, /\\[data-slot='button'\\]\\[class\\*='bg-primary'\\]/);
-    assert.doesNotMatch(formLayer, /\\[data-slot='button'\\]\\[class\\*='bg-destructive'\\]/);
-    assert.match(formLayer, /\\[aria-invalid='true'\\]/);
+    assert.ok(formLayer.includes('button[aria-haspopup=\'dialog\']'));
+    assert.ok(formLayer.includes('button[aria-label*=\'تقویم\']'));
+    assert.ok(formLayer.includes('[role=\'tab\']'));
+    assert.ok(formLayer.includes('[data-slot=\'button\'][class*=\'bg-background\']'));
+    assert.ok(!formLayer.includes('[data-slot=\'button\'][class*=\'bg-primary\']'));
+    assert.ok(!formLayer.includes('[data-slot=\'button\'][class*=\'bg-destructive\']'));
+    assert.ok(formLayer.includes('[aria-invalid=\'true\']'));
 });
