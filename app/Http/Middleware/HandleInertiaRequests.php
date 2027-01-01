@@ -736,7 +736,7 @@ class HandleInertiaRequests extends Middleware
             'dashboardBackground' => fn () => $user !== null
                 ? app(DashboardThemeService::class)->configurationFor($user)
                 : DashboardBackgroundConfiguration::defaults(),
-            'dashboardThemeStore' => fn () => $user !== null
+            'dashboardThemeStore' => fn () => $user !== null && $request->routeIs('appearance.edit')
                 ? app(DashboardThemeService::class)->storeFor($user)
                 : null,
             'locale' => app()->getLocale(),
