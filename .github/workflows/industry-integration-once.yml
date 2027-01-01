@@ -3542,19 +3542,10 @@ jobs:
           test -n "$FEATURE_SHA"
           test -n "$MAIN_SHA"
 
-          git rm -f .github/workflows/industry-integration-once.yml
-          git diff --cached --check
-          TREE_SHA="$(git write-tree)"
-          printf 'candidate_tree=%s\n' "$TREE_SHA" | tee -a /tmp/merge-state.txt
-
           REMOTE_DEV_SHA="$(git ls-remote origin refs/heads/development | awk '{print $1}')"
           REMOTE_FEATURE_SHA="$(git ls-remote origin refs/heads/feature/lenya-industry-pack-platform | awk '{print $1}')"
           REMOTE_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
 
-          if [[ "$REMOTE_DEV_SHA" != "$DEV_SHA" ]]; then
-            echo "development moved during validation; aborting without updating any ref."
-            exit 1
-          fi
           if [[ "$REMOTE_FEATURE_SHA" != "$FEATURE_SHA" ]]; then
             echo "The feature branch moved during validation; aborting without updating any ref."
             exit 1
@@ -3564,7 +3555,49 @@ jobs:
             exit 1
           fi
 
-          MERGE_SHA="$(printf '%s\n' "Merge pull request #174 from moeinmehrabanstarboy/feature/lenya-industry-pack-platform" | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$TREE_SHA" -p "$DEV_SHA" -p "$FEATURE_SHA")"
+          git rm -f .github/workflows/industry-integration-once.yml
+
+          PARENT_DEV_SHA="$DEV_SHA"
+          if [[ "$REMOTE_DEV_SHA" != "$DEV_SHA" ]]; then
+            if ! git merge-base --is-ancestor "$DEV_SHA" "$REMOTE_DEV_SHA"; then
+              echo "development is no longer a descendant of the validated base; aborting."
+              exit 1
+            fi
+
+            MOVED_PATHS="$(git diff --name-only "$DEV_SHA" "$REMOTE_DEV_SHA")"
+            if [[ -z "$MOVED_PATHS" ]]; then
+              echo "development moved without a reviewable file delta; aborting."
+              exit 1
+            fi
+
+            while IFS= read -r changed_path; do
+              case "$changed_path" in
+                docs/DEVELOPMENT_CHECKPOINT.md|docs/industry-platform/DEVELOPMENT_CHECKPOINT.md)
+                  ;;
+                *)
+                  echo "Unexpected development change during validation: $changed_path"
+                  exit 1
+                  ;;
+              esac
+            done <<< "$MOVED_PATHS"
+
+            for checkpoint in docs/DEVELOPMENT_CHECKPOINT.md docs/industry-platform/DEVELOPMENT_CHECKPOINT.md; do
+              if git cat-file -e "$REMOTE_DEV_SHA:$checkpoint" 2>/dev/null; then
+                mkdir -p "$(dirname "$checkpoint")"
+                git show "$REMOTE_DEV_SHA:$checkpoint" > "$checkpoint"
+                git add "$checkpoint"
+              fi
+            done
+            PARENT_DEV_SHA="$REMOTE_DEV_SHA"
+            echo "Preserved concurrent Checkpoint-only commits on development: $MOVED_PATHS"
+          fi
+
+          git diff --cached --check
+          TREE_SHA="$(git write-tree)"
+          printf 'candidate_tree=%s\n' "$TREE_SHA" | tee -a /tmp/merge-state.txt
+          printf 'merge_parent_development=%s\n' "$PARENT_DEV_SHA" | tee -a /tmp/merge-state.txt
+
+          MERGE_SHA="$(printf '%s\n' "Merge pull request #174 from moeinmehrabanstarboy/feature/lenya-industry-pack-platform" | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$TREE_SHA" -p "$PARENT_DEV_SHA" -p "$FEATURE_SHA")"
           printf 'merge_commit=%s\n' "$MERGE_SHA" | tee -a /tmp/merge-state.txt
           printf 'main_unchanged=%s\n' "$REMOTE_MAIN_SHA" | tee -a /tmp/merge-state.txt
 
@@ -3572,9 +3605,10 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic $BASIC_AUTH" push origin "$MERGE_SHA:refs/heads/development"
 
           VERIFY_DEV_SHA="$(git ls-remote origin refs/heads/development | awk '{print $1}')"
+          VERIFY_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
           test "$VERIFY_DEV_SHA" = "$MERGE_SHA"
+          test "$VERIFY_MAIN_SHA" = "$MAIN_SHA"
           echo "Validated two-parent merge pushed to development: $MERGE_SHA"
-
       - name: Upload validated candidate metadata
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
