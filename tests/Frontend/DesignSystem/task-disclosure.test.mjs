@@ -160,6 +160,7 @@ void test('workspace native forms are enhanced with a progressive one-field-at-a
     assert.match(progressiveFormFlow, /countLabels\(node\) === 1/);
     assert.match(progressiveFormFlow, /findLabel\(node\) !== null/);
     assert.match(progressiveFormFlow, /data-progressive-field=\{step\}/);
+    assert.match(progressiveFormFlow, /Children\.toArray\(node\)\.map/);
     assert.match(progressiveFormFlow, /hidden=\{step !== activeStep\}/);
     assert.match(progressiveFormFlow, /ثبت مقدار و ادامه/);
     assert.match(progressiveFormFlow, /مرحله قبل/);
