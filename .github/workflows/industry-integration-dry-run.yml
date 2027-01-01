@@ -1587,6 +1587,96 @@ jobs:
           mergeInventoryTraceabilityDependency();
 
 
+          function mergeWorkspaceMemberSecurityGuards() {
+            const path = 'app/Services/Workspaces/ManageWorkspaceMembers.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+
+            for (const methodName of ['add', 'update']) {
+              target = replaceEveryMethodWithFeatureVersion(target, feature, methodName);
+            }
+
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Merged disabled and inactive membership guards into Workspace member management.');
+          }
+
+          mergeWorkspaceMemberSecurityGuards();
+
+          function mergeWorkspaceInvitationSecurityGuard() {
+            const path = 'app/Services/Invitations/AcceptWorkspaceInvitation.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+
+            target = replaceEveryMethodWithFeatureVersion(target, feature, 'execute');
+
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Merged inactive-Tenant invitation acceptance guard.');
+          }
+
+          mergeWorkspaceInvitationSecurityGuard();
+
+          function mergeOwnershipTransferTestAuthorizationImport() {
+            const path = 'tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            const authorizationImport = feature.split('\n').find((line) =>
+              line.startsWith('use ') && line.includes('AuthorizationException;')
+            );
+
+            if (! authorizationImport || target.includes(authorizationImport)) {
+              console.log('Workspace ownership transfer test authorization import is already aligned.');
+              return;
+            }
+
+            const anchor = target.split('\n').find((line) =>
+              line.startsWith('use ') && line.includes('Foundation') && line.includes('RefreshDatabase;')
+            );
+            if (! anchor || target.split(anchor).length !== 2) {
+              throw new Error('Workspace ownership transfer test import anchor is missing or ambiguous.');
+            }
+
+            target = target.replace(anchor, authorizationImport + '\n' + anchor);
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Added the missing AuthorizationException import to the ownership transfer test.');
+          }
+
+          mergeOwnershipTransferTestAuthorizationImport();
+
+          function mergeApiWorkspaceModuleGuards() {
+            const path = 'routes/api.php';
+            let target = fs.readFileSync(path, 'utf8');
+
+            const prefix = "Route::prefix('v1')->middleware(['api.token',";
+            if (! target.includes("'workspace.module:operations'")) {
+              if (target.split(prefix).length !== 2) {
+                throw new Error('Public API route middleware prefix is missing or ambiguous.');
+              }
+              target = target.replace(prefix, prefix + " 'workspace.module:operations',");
+            }
+
+            const salesScope = "->middleware('api.scope:sales:read');";
+            const guardedSales = "->middleware(['api.scope:sales:read', 'workspace.module:finance', 'workspace.module:store']);";
+            if (! target.includes(guardedSales)) {
+              if (target.split(salesScope).length !== 2) {
+                throw new Error('Public API sales route module guard anchor is missing or ambiguous.');
+              }
+              target = target.replace(salesScope, guardedSales);
+            }
+
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Enforced Workspace module entitlements on public API routes.');
+          }
+
+          mergeApiWorkspaceModuleGuards();
+
           function mergeProcurementDecisionRetries() {
             const path = 'app/Services/Procurement/WorkspaceProcurementService.php';
             let target = fs.readFileSync(path, 'utf8');
