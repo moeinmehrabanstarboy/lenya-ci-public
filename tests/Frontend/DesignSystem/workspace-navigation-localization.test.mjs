@@ -751,7 +751,7 @@ void test('sidebar expansion respects edge radii, collapsed vertical gutters, co
     );
     assert.match(
         workspaceSidebarGlassCss,
-        /clip-path 620ms cubic-bezier\(0\.16, 1, 0\.3, 1\)/,
+        /clip-path 1240ms cubic-bezier\(0\.2, 0\.72, 0\.25, 1\)/,
     );
 });
 
