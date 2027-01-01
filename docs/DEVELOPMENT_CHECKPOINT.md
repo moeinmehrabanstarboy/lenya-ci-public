@@ -14659,3 +14659,50 @@ NaN
 
 ### Correction to the earlier shared-XP checkpoint
 - The previous checkpoint described dashboard themes as non-consumptive XP thresholds. That model is superseded: themes now consume spendable Platform Mission Points. Assistant figures still use permanent XP. The shared activity award removes the need to complete separate earning activities for the assistant and the theme; it does not make XP consumable.
+
+## Correction — separate spendable mission Points from assistant XP — 2027-01-01
+
+### Branch and safety
+- Active development branch: `development`.
+- Code head for this work before this checkpoint: `2536db0ce442b3517ff5bb29b85fb605cfb1926c`.
+- `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` and was not changed.
+- No branch or PR was merged. The previously inspected `feature/lenya-personalized-background-guide-nav` remains separate and unmerged.
+
+### Product rules — this section supersedes the previous shared-XP model
+- Mission Points and assistant XP are independent rewards. A Points-only mission grants spendable Points and **zero XP**; an XP-only mission grants assistant XP and **zero spendable Points**. A mission may intentionally grant both only when both fields are explicitly positive.
+- `LenyaClubExperienceService::awardMissionCompletion` now reads only `xp_reward`; it no longer falls back to `points_reward`.
+- Automatic and manually approved mission completion paths skip Points ledger credit when `points_reward` is zero. This allows XP-only automatic missions without passing a zero amount to the Points ledger.
+- Mission administration accepts zero in either reward field, rejects a mission with both rewards zero, and restricts zero-Points missions to automatic system events. New missions default to Points-only (`xp_reward=0`).
+- `/missions` and `/club/missions` show spendable-Points missions only (`points_reward > 0`). Lenya Club shows assistant-progression missions only (`xp_reward > 0`). Mixed-reward missions may appear in both contexts.
+- The assistant XP ledger, level rules, avatar unlock thresholds, and consumption behavior were not redesigned; they remain XP-based and non-consumptive.
+
+### Points-to-theme and subscription path
+- The existing account-level theme store at `/settings/appearance` remains the purchase surface and still uses the same Points ledger as mission rewards and subscription reward redemption.
+- Added a direct storefront link from `/missions` to `/settings/appearance`, making the earn → browse → unlock path discoverable.
+- The Points wallet's `spent` summary now includes `dashboard_theme_unlock` debits as well as subscription reward redemptions and manual debits.
+- Existing theme prices remain: default 0, ink 100, purple 250, beach 250, aurora 500, ember 1000 Points.
+- Existing `RewardRedemptionService` and its temporary subscription grants, vouchers, scheduling, activation and idempotency were left unchanged; subscription rewards continue to debit the same Points wallet.
+
+### Files changed
+- `app/Services/LenyaClub/LenyaClubExperienceService.php`
+- `app/Services/PlatformMissions/MissionEvaluator.php`
+- `app/Services/PlatformMissions/MissionSubmissionService.php`
+- `app/Http/Controllers/PlatformMissionsController.php`
+- `app/Http/Controllers/LenyaClubController.php`
+- `app/Http/Controllers/Growth/PlatformMissionsAdminController.php`
+- `resources/js/pages/admin/missions/index.tsx`
+- `resources/js/pages/missions/index.tsx`
+- `tests/Feature/PlatformThemes/DashboardThemeServiceTest.php`
+- `tests/Feature/PlatformThemes/DashboardThemePreferenceControllerTest.php`
+- `tests/Feature/PlatformMissions/MissionSubmissionServiceTest.php`
+- `tests/Frontend/PlatformThemes/dashboard-theme.test.mjs`
+
+### Regression coverage and validation
+- Updated feature coverage for Points-only and XP-only automatic missions, theme unlock from mission Points while XP stays unchanged, Points-only manual approval, and explicitly configured mixed manual rewards.
+- Added controller coverage for separating the two mission lists and for counting theme purchases in the wallet's spent total. Updated the frontend contract checks for the independent tracks and storefront link.
+- Exact code-head Actions for `2536db0ce442b3517ff5bb29b85fb605cfb1926c`: UX 131-page browser acceptance run `53196398386` pending; tests run `53196398451` pending; security audit `53196398372` pending; frontend format run `53196398413` pending. No CI success is claimed.
+- Local PHPUnit, frontend contracts, TypeScript, production build and authenticated WAMP/browser validation have not been run in this connector session.
+
+### Next
+- Poll the exact-code-head Actions and fix only demonstrated failures.
+- Run locally: targeted PHPUnit files listed above, `npm run test:frontend:contracts`, `npm run types:check`, and `npm run build`; then verify one Points-only mission through the purchase flow with two accounts, and confirm the subscription-reward redemption path still behaves as before.
