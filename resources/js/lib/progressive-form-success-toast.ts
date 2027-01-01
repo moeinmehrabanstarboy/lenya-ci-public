@@ -28,14 +28,27 @@ export function attachProgressiveFormSuccessToast(
 ): () => void {
     let submitIntent = false;
     let requestStarted = false;
+    let intentFrame: number | null = null;
+
+    const clearSubmitIntent = () => {
+        submitIntent = false;
+        if (intentFrame !== null) {
+            window.cancelAnimationFrame(intentFrame);
+            intentFrame = null;
+        }
+    };
 
     const handleSubmit = (event: Event) => {
         // The progressive flow's capture listener prevents incomplete steps.
         if (event.defaultPrevented) return;
 
+        clearSubmitIntent();
         submitIntent = true;
-        window.queueMicrotask(() => {
+        // Inertia starts the visit during the same event turn; clearing on the
+        // next frame avoids losing the intent before its start event is emitted.
+        intentFrame = window.requestAnimationFrame(() => {
             submitIntent = false;
+            intentFrame = null;
         });
     };
 
@@ -71,19 +84,20 @@ export function attachProgressiveFormSuccessToast(
 
     const removeError = router.on('error', () => {
         requestStarted = false;
-        submitIntent = false;
+        clearSubmitIntent();
     });
 
     const removeFinish = router.on('finish', (event) => {
         const method = detailOf(event).visit?.method?.toLowerCase();
         if (requestStarted && method !== 'get') requestStarted = false;
-        submitIntent = false;
+        clearSubmitIntent();
     });
 
     form.addEventListener('submit', handleSubmit, true);
 
     return () => {
         form.removeEventListener('submit', handleSubmit, true);
+        clearSubmitIntent();
         removeStart();
         removeSuccess();
         removeError();
