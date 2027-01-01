@@ -17,7 +17,7 @@ class MissionSubmissionServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_manual_submission_awards_points_only_after_admin_approval(): void
+    public function test_manual_submission_awards_points_and_assistant_xp_only_after_admin_approval(): void
     {
         $user = User::factory()->create();
         $reviewer = User::factory()->create();
