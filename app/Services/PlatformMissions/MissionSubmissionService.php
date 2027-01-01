@@ -299,18 +299,20 @@ final class MissionSubmissionService
                     ? Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'))->addDays($days)->utc()
                     : null;
 
-                $this->points->credit(
-                    $lockedUser,
-                    (int) $mission->points_reward,
-                    'تأیید مدیر برای مأموریت: '.$mission->title,
-                    'mission:'.$mission->getKey().':user:'.$lockedUser->getKey().':period:'.$lockedProgress->period_key,
-                    'platform_mission',
-                    (int) $mission->getKey(),
-                    $reviewer,
-                    $expiresAt,
-                    'mission_award',
-                    ['progress_id' => $lockedProgress->getKey()],
-                );
+                if ((int) $mission->points_reward > 0) {
+                    $this->points->credit(
+                        $lockedUser,
+                        (int) $mission->points_reward,
+                        'تأیید مدیر برای مأموریت: '.$mission->title,
+                        'mission:'.$mission->getKey().':user:'.$lockedUser->getKey().':period:'.$lockedProgress->period_key,
+                        'platform_mission',
+                        (int) $mission->getKey(),
+                        $reviewer,
+                        $expiresAt,
+                        'mission_award',
+                        ['progress_id' => $lockedProgress->getKey()],
+                    );
+                }
 
                 $this->experience->awardMissionCompletion(
                     $lockedUser,
