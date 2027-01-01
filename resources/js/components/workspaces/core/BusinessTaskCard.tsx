@@ -28,6 +28,7 @@ type BusinessTaskCardProps = ComponentProps<'div'> & {
 type ChildProps = {
     children?: ReactNode;
     className?: string;
+    noValidate?: boolean;
     message?: unknown;
     role?: unknown;
 };
@@ -145,7 +146,7 @@ function renderDisclosureBody(node: ReactNode): ReactNode {
     ) {
         return cloneElement(
             node,
-            undefined,
+            { noValidate: true },
             <ProgressiveFormFlow>
                 {renderDisclosureBody(contentProps.children)}
             </ProgressiveFormFlow>,
