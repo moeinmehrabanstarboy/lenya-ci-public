@@ -38,6 +38,7 @@ final class PlatformMissionsController extends Controller
             ->get();
 
         $missions = PlatformMission::query()
+            ->where('points_reward', '>', 0)
             ->where('status', PlatformMission::STATUS_ACTIVE)
             ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
             ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
@@ -111,6 +112,7 @@ final class PlatformMissionsController extends Controller
             ],
             'missions' => $missions,
             'missionHistory' => $user->missionProgress()
+                ->whereHas('mission', fn ($query) => $query->where('points_reward', '>', 0))
                 ->with('mission:id,title,points_reward')
                 ->latest('updated_at')
                 ->limit(30)
