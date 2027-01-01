@@ -776,7 +776,7 @@ void test('sidebar expansion respects edge radii, collapsed edge spacing, compac
 
 
 
-void test('collapsed rail aligns with the first navbar glass surface and preserves equal top and bottom clearance', () => {
+void test('collapsed rail has a slightly tighter top gap and a roomier bottom gap', () => {
     const finalClosedRailRule = workspaceSidebarGlassCss.slice(
         workspaceSidebarGlassCss.lastIndexOf(
             '/* Closed rail alignment: the first Liquid Glass navbar surface',
@@ -787,13 +787,16 @@ void test('collapsed rail aligns with the first navbar glass surface and preserv
         /\.lenya-app-nav\s*\{[\s\S]*?inset-block-start:\s*0;[\s\S]*?padding-block-start:\s*0\.7rem;/,
     );
     assert.match(finalClosedRailRule, /inset-block: 0;/);
+    assert.match(finalClosedRailRule, /translate3d\\(-0\\.75rem, -0\\.15rem, 0\\)/);
+    assert.match(finalClosedRailRule, /calc\\(\\(100dvh - 1\\.4rem\\) \\/ 100dvh\\)/);
+    assert.match(finalClosedRailRule, /0\\.55rem above, 0\\.85rem below/);
     assert.match(
         finalClosedRailRule,
-        /translate3d\(-0\.75rem, 0\.7rem, 0\)[\s\S]*?calc\(\(100dvh - 1\.4rem\) \/ 100dvh\)/,
+        /translate3d\(-0\.75rem, -0\.15rem, 0\)[\s\S]*?calc\(\(100dvh - 1\.4rem\) \/ 100dvh\)/,
     );
     assert.match(
         finalClosedRailRule,
-        /translate3d\(0\.75rem, 0\.7rem, 0\)[\s\S]*?calc\(\(100dvh - 1\.4rem\) \/ 100dvh\)/,
+        /translate3d\(0\.75rem, -0\.15rem, 0\)[\s\S]*?calc\(\(100dvh - 1\.4rem\) \/ 100dvh\)/,
     );
     assert.match(
         finalClosedRailRule,
