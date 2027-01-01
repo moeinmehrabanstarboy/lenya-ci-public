@@ -77,3 +77,30 @@ await test('mobile, reduced-motion, reduced-transparency and browser fallbacks e
     assert.match(unifiedGlass, /@media \(prefers-reduced-transparency:\s*reduce\)/);
     assert.match(unifiedGlass, /@supports not/);
 });
+
+
+await test('page cards follow the supplied three-layer sample and clear legacy paints', () => {
+    const finalLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Final sample parity'));
+    assert.match(finalLayer, /border-radius:\\s*28px/);
+    assert.match(finalLayer, /background:\\s*transparent/);
+    assert.match(finalLayer, /background-image:\\s*none/);
+    assert.match(finalLayer, /box-shadow:\\s*0 0 21px -8px rgba\\(255, 255, 255, 0\\.3\\)/);
+    assert.match(finalLayer, /::before\\s*\\{[\\s\\S]*?z-index:\\s*0[\\s\\S]*?inset 0 0 6px -3px rgba\\(255, 255, 255, 0\\.7\\)/);
+    assert.match(finalLayer, /::after\\s*\\{[\\s\\S]*?z-index:\\s*-1[\\s\\S]*?backdrop-filter:\\s*blur\\(18px\\)[\\s\\S]*?filter:\\s*url\\(#lenya-page-glass-distortion\\)/);
+    assert.match(finalLayer, /prefers-reduced-transparency/);
+    assert.match(finalLayer, /@supports not/);
+    assert.match(finalLayer, /section\\[class\\*='-section'\\]:not\\(\\[class\\*='-heading'\\]\\)/);
+});
+
+await test('white text priorities cover ordinary copy, controls and metadata', () => {
+    const finalLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Final sample parity'));
+    assert.match(finalLayer, /Priority 1[\\s\\S]*?text-primary/);
+    assert.match(finalLayer, /Priority 2[\\s\\S]*?text-secondary/);
+    assert.match(finalLayer, /Priority 3[\\s\\S]*?text-tertiary/);
+    assert.match(finalLayer, /Priority 4[\\s\\S]*?text-muted/);
+    assert.match(finalLayer, /h1,[\\s\\S]*?h6,[\\s\\S]*?strong,[\\s\\S]*?button/);
+    assert.match(finalLayer, /p,[\\s\\S]*?a,[\\s\\S]*?td/);
+    assert.match(finalLayer, /label,[\\s\\S]*?dt,[\\s\\S]*?th/);
+    assert.match(finalLayer, /small,[\\s\\S]*?time,[\\s\\S]*?timestamp/);
+    assert.match(finalLayer, /input,[\\s\\S]*?textarea/);
+});
