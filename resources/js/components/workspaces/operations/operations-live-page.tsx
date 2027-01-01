@@ -2224,6 +2224,9 @@ export default function OperationsLivePage({
                         unit_id: scalarString(product?.unit_id),
                         counted_quantity: quantity,
                         note: '',
+                        lot_number: '',
+                        serial_numbers_text: '',
+                        expires_on: '',
                         ...(traceabilityScan !== null
                             ? {
                                   traceability: [traceabilityScan],
@@ -2243,7 +2246,14 @@ export default function OperationsLivePage({
                 }
                 return next.length
                     ? next
-                    : [{ product_id: '', counted_quantity: '', note: '' }];
+                    : [{
+                                                    product_id: '',
+                                                    counted_quantity: '',
+                                                    note: '',
+                                                    lot_number: '',
+                                                    serial_numbers_text: '',
+                                                    expires_on: '',
+                                                }];
             });
             setFeedbackType(skipped ? 'alert' : 'status');
             setFeedback(
@@ -6991,6 +7001,17 @@ export default function OperationsLivePage({
                                                 String(product.id),
                                             ),
                                     );
+                                    const selectedProduct = products.find(
+                                        (product) =>
+                                            String(product.id) ===
+                                            line.product_id,
+                                    );
+                                    const trackingMode =
+                                        selectedProduct?.tracking_mode ?? 'none';
+                                    const requiresExpiryDate =
+                                        selectedProduct?.requires_expiry_date === true ||
+                                        selectedProduct?.requires_expiry_date === 1 ||
+                                        selectedProduct?.requires_expiry_date === '1';
                                     const productFieldKey =
                                         'inventory.stocktake.items.' +
                                         index +
