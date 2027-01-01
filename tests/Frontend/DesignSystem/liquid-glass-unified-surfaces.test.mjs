@@ -36,6 +36,7 @@ await test('outer cards use the supplied independent Liquid Glass shell layers',
     assert.match(unifiedGlass, /::after\s*\{[\s\S]*?backdrop-filter:\s*blur\(var\(--lenya-liquid-glass-card-blur\)\)/);
     assert.match(unifiedGlass, /filter:\s*url\(#lenya-page-glass-distortion\)/);
     assert.match(unifiedGlass, /z-index:\s*10/);
+    assert.match(unifiedGlass, /section\\[class\\*='-section'\\]:not\\(\\[class\\*='-heading'\\]\\)/);
 });
 
 await test('the card text hierarchy starts white and fades by semantic priority', () => {
