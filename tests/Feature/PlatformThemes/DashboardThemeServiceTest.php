@@ -3,8 +3,8 @@
 namespace Tests\Feature\PlatformThemes;
 
 use App\Ai\Flame\FlameAvatarCatalog;
-use App\Models\PlatformMission;
 use App\Models\PlatformBackgroundSetting;
+use App\Models\PlatformMission;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserPointsLedger;
