@@ -28,6 +28,7 @@ class ManageWorkspaceMembers
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
+            $this->assertActorStillCanManage($lockedWorkspace, $tenant, $actor);
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
 
             if ($role === 'admin' && $actorMembership?->role !== 'owner') {
@@ -142,6 +143,7 @@ class ManageWorkspaceMembers
                 ->firstOrFail();
             $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
+            $this->assertActorStillCanManage($lockedWorkspace, $tenant, $actor);
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
@@ -239,6 +241,7 @@ class ManageWorkspaceMembers
         DB::transaction(function () use ($workspace, $tenant, $actor, $member): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
+            $this->assertActorStillCanManage($lockedWorkspace, $tenant, $actor);
             $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
@@ -274,6 +277,38 @@ class ManageWorkspaceMembers
                 ['role' => $membership->role, 'status' => $membership->status],
             );
         });
+    }
+
+    private function assertActorStillCanManage(Workspace $workspace, Tenant $tenant, User $actor): void
+    {
+        $accountEnabled = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+        $tenantMembershipActive = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->exists();
+        $workspaceMembership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        if (! $accountEnabled
+            || ! $tenantMembershipActive
+            || ! $workspaceMembership
+            || ! $this->workspacePermissions->allows(
+                (string) $workspaceMembership->role,
+                'members.manage',
+                (int) $workspace->getKey(),
+            )) {
+            throw new AuthorizationException(
+                'An active account with current Tenant and Workspace member-management access is required.'
+            );
+        }
     }
 
     private function deactivateBranchMemberships(
