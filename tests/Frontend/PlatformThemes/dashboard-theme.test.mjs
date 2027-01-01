@@ -36,11 +36,20 @@ void test('personal themes spend the same immutable points wallet used by Platfo
     assert.match(component, /\/settings\/preferences\/dashboard-background\/unlock/);
 });
 
-void test('one mission activity can grant both spendable points and permanent assistant XP', () => {
-    assert.match(experience, /if \(\$xp < 1\) \{\s*\$xp = \(int\) \$mission->points_reward;/);
+void test('mission XP is independent from spendable Points and cannot be inferred from it', () => {
+    assert.match(experience, /\$xp = \(int\) \$mission->xp_reward;/);
+    assert.match(experience, /if \(\$xp < 1\) \{\s*return null;/);
+    assert.doesNotMatch(experience, /\$mission->points_reward/);
     assert.match(experience, /awardMissionCompletion/);
     assert.match(service, /\$settings = DashboardBackgroundConfiguration::current\(\)/);
     assert.match(service, /if \(\$selected === 'default'\) \{\s*return \$settings;/);
+});
+
+void test('points mission center and assistant club show only their own reward type', () => {
+    const pointsController = read('../../../app/Http/Controllers/PlatformMissionsController.php');
+    const clubController = read('../../../app/Http/Controllers/LenyaClubController.php');
+    assert.match(pointsController, /where\('points_reward', '>', 0\)/);
+    assert.match(clubController, /where\('xp_reward', '>', 0\)/);
 });
 
 void test('theme unlock is separate from XP progression and the global admin shader controls remain intact', () => {
