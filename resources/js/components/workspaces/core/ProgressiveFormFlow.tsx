@@ -670,6 +670,8 @@ export default function ProgressiveFormFlow({
         previousFieldSignature.current = fieldSignature;
         setActiveStep(0);
         setHighestVisitedStep(0);
+        setPendingInvalidStep(null);
+        invalidFieldSignature.current = '';
         setValues({});
     }, [fieldSignature]);
 
@@ -947,7 +949,10 @@ export default function ProgressiveFormFlow({
                                 <button
                                     type="button"
                                     disabled={!visited}
-                                    onClick={() => setActiveStep(field.index)}
+                                    onClick={() => {
+                                        refreshValues();
+                                        setActiveStep(field.index);
+                                    }}
                                     aria-current={
                                         field.index === activeStep
                                             ? 'step'
