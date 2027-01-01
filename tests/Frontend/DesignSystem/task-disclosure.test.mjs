@@ -226,7 +226,12 @@ void test('progressive forms validate hidden steps before allowing the original 
     assert.match(progressiveFormFlow, /event\.preventDefault\(\)/);
     assert.match(progressiveFormFlow, /event\.stopPropagation\(\)/);
     assert.doesNotMatch(progressiveFormFlow, /stopImmediatePropagation/);
-    assert.match(progressiveFormFlow, /setPendingInvalidStep\(invalidField\.index\)/);
+    assert.match(progressiveFormFlow, /const firstUnvisitedField = fields\.find/);
+    assert.match(progressiveFormFlow, /field\.index > highestVisitedStep/);
+    assert.match(progressiveFormFlow, /const targetStep =/);
+    assert.match(progressiveFormFlow, /invalidField && invalidField\.index <= highestVisitedStep/);
+    assert.match(progressiveFormFlow, /setPendingInvalidStep\([\s\S]*targetStep\.index/);
+    assert.match(progressiveFormFlow, /aria-valuenow=\{highestVisitedStep \+ 1\}/);
     assert.match(progressiveFormFlow, /nativeInvalid\.reportValidity\(\)/);
 });
 
