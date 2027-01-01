@@ -1,5 +1,6 @@
 name: industry-integration-once
 # Validation generation: movement-ledger reservations, modern regression tests and migration ownership.
+# Re-run generation: eliminate existing frontend lint warnings in base development sources.
 
 on:
   push:
@@ -2577,6 +2578,7 @@ jobs:
             tests/Feature/Workspaces/BranchOperationTransferTest.php \
             tests/Feature/Operations/ManualInventoryReservationTraceabilityTest.php \
             tests/Frontend/PlatformThemes/dashboard-theme.test.mjs \
+            tests/Frontend/PlatformAdmin/background-manager.test.mjs \\
             tests/Frontend/AI/ai-tool-prefetch-contract.test.mjs \
             tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs
           do
