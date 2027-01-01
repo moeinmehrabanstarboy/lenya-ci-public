@@ -49,6 +49,20 @@ final class DataExchangeModulePolicy
         'ledger' => ['finance'],
         'sales' => ['finance', 'store'],
         'purchases' => ['finance', 'operations'],
+        // Development still exposes the legacy finance export resources while
+        // the adapter-based catalog is being unified. Keep each one gated by
+        // the Finance module instead of failing closed due to a missing map.
+        'financial_accounts' => ['finance'],
+        'financial_balance_items' => ['finance'],
+        'financial_bank_transactions' => ['finance'],
+        'financial_bank_reconciliation_runs' => ['finance'],
+        'financial_cheques' => ['finance'],
+        'financial_documents' => ['finance'],
+        'financial_exchange_rates' => ['finance'],
+        'financial_categories' => ['finance'],
+        'financial_budgets' => ['finance'],
+        'cost_centers' => ['finance'],
+        'fixed_assets' => ['finance'],
     ];
 
     public function __construct(
