@@ -605,3 +605,5 @@
 @supports not (backdrop-filter: blur(1px)) {
     .lenya-club-page [data-slot='card'],.lenya-club-hero-overview,.lenya-club-hero-level-panel,.lenya-club-hero-stat { background: var(--lenya-color-surface); }
 }
+
+/* End of Club-specific sidebar-matched glass overrides. */
