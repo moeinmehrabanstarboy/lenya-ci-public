@@ -262,6 +262,13 @@ void test('progressive summaries discard removed fields and observe custom contr
     assert.match(progressiveFormFlow, /\}, \[activeStep, fields\]\)/);
 });
 
+void test('progressive summary counts only reached values and keeps future values pending', () => {
+    assert.match(progressiveFormFlow, /field\.index <= activeStep/);
+    assert.match(progressiveFormFlow, /Boolean\(values\[field\.index\]\?\.trim\(\)\)/);
+    assert.match(progressiveFormFlow, /const complete = visited && Boolean\(value\.trim\(\)\)/);
+    assert.match(progressiveFormFlow, /visited\s*\?\s*value \|\| copy\.empty\s*:\s*copy\.pending/);
+});
+
 void test('unchanged server validation errors do not repeatedly force the current step backwards', () => {
     assert.match(progressiveFormFlow, /const invalidFieldSignature = useRef\(''\)/);
     assert.match(progressiveFormFlow, /const signature = invalidSteps\.join\(','\)/);
