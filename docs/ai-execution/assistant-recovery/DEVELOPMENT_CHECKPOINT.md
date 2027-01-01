@@ -309,3 +309,12 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - The Workspace end-to-end integration fixture now creates a real product, branch and warehouse and posts a test-only inbound stock movement through SharedOperationsService. It asserts the zero-model-call report returns the actual product, warehouse, branch, 12.0000 on-hand, 0.0000 reserved and 12.0000 available values with the unit label.
 - The earlier empty-inventory path remains covered by the existing Store read-tool tests.
 - CI on 966f99a: security audit passed; Tests workflow remained queued and Operations-MySQL remained in progress at checkpoint update. No live WAMP/Ollama latency claim is made.
+
+
+## Intent-specific inventory write routing and private-scope test correction — 2027-01-01
+
+- CI for 966f99a found two AI-related test failures. Inventory write priority was still too broad: a transfer schema could precede an adjustment schema for «اصلاح موجودی». The private-scope CoreChat test also still expected a Workspace read schema to be sent to a private conversation, contrary to the corrected security boundary.
+- Added an operation-specific inventory write matcher: adjustment/اصلاح/تعدیل → operations.inventory.adjust; transfer/انتقال/جابجایی → operations.inventory.transfer; stocktake/شمارش/انبارگردانی → operations.inventory.stocktake. Each exact intent now outranks other inventory writes at the global catalog cap.
+- Extended regression coverage so the adjustment case includes a competing transfer tool and added an explicit transfer-vs-adjustment catalog test.
+- Updated the old private-conversation test to assert the correct behavior: no Workspace tool schemas are exposed, the local model is not called, and the user is told to use a Workspace conversation. An authorized Workspace inventory integration test separately proves the read-only path.
+- CI on 966f99a: 2,481 tests, 28,751 assertions, 1 Payroll error and 4 failures. The two AI failures are addressed in this commit; Payroll and BranchOperationTransfer failures are unrelated to assistant recovery. Security audit on b1655b0 succeeded; new tests/MySQL are in progress.

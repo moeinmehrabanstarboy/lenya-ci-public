@@ -1769,14 +1769,17 @@ class CoreChatApiTest extends TestCase
         $this->assertSame(0, $contextProvider->calls);
     }
 
-    public function test_read_only_inventory_request_does_not_send_write_tool_schemas(): void
+    public function test_private_inventory_request_does_not_expose_workspace_tools_or_invoke_model(): void
     {
         $runtime = new class implements LocalModelRuntime {
             /** @var array<int, string> */
             public array $toolNames = [];
 
+            public int $calls = 0;
+
             public function stream(array $messages, array $options = []): iterable
             {
+                $this->calls++;
                 $this->toolNames = array_values(array_filter(array_map(
                     static fn (array $tool): mixed => $tool['function']['name'] ?? null,
                     $options['tools'] ?? [],
@@ -1850,7 +1853,9 @@ class CoreChatApiTest extends TestCase
 
         $response->assertOk();
         $this->assertStringContainsString('event: message.completed', $body);
-        $this->assertSame(['workspace.inventory.read'], $runtime->toolNames);
+        $this->assertStringContainsString('این گفتگو خصوصی است', $body);
+        $this->assertSame(0, $runtime->calls);
+        $this->assertSame([], $runtime->toolNames);
     }
 
 }

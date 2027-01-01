@@ -44,6 +44,7 @@ final class AiToolIntentMatcher
         $prefixes = $this->prefixesFor($input, $write);
         $inventory = preg_match('/inventory|stock|warehouse|product|انبار|موجودی|کالا|محصول|انبارگردانی/iu', $input) === 1;
         $report = preg_match('/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu', $input) === 1;
+        $preferredInventoryWritePrefix = $this->preferredInventoryWritePrefix($input);
         $ranked = [];
 
         foreach ($definitions as $definition) {
@@ -51,9 +52,9 @@ final class AiToolIntentMatcher
             $isWrite = $this->isWrite($definition);
             $matches = $this->matches($key, $prefixes);
 
-            if ($matches && $write && $isWrite && $key !== 'forms.draft.create'
-                && preg_match('/inventory|stock|موجودی|موجودی کالا|موجودی انبار/iu', $input) === 1
-                && str_starts_with($key, 'operations.inventory.')) {
+            if ($matches && $write && $isWrite
+                && $preferredInventoryWritePrefix !== null
+                && str_starts_with($key, $preferredInventoryWritePrefix)) {
                 $priority = -30;
             } elseif ($matches && $write && $isWrite && $key !== 'forms.draft.create') {
                 $priority = -20;
@@ -161,9 +162,29 @@ final class AiToolIntentMatcher
         return null;
     }
 
+    private function preferredInventoryWritePrefix(string $input): ?string
+    {
+        if (preg_match('/adjust|adjustment|inventory adjustment|اصلاح موجودی|اصلاح|تعدیل/iu', $input) === 1) {
+            return 'operations.inventory.adjust.';
+        }
+
+        if (preg_match('/transfer|stock transfer|inventory transfer|انتقال|جابجایی|جابه‌جایی/iu', $input) === 1) {
+            return 'operations.inventory.transfer.';
+        }
+
+        if (preg_match('/stocktake|cycle count|inventory count|ثبت شمارش|شمارش موجودی|انبارگردانی/iu', $input) === 1) {
+            return 'operations.inventory.stocktake.';
+        }
+
+        return null;
+    }
+
     private function requestsWrite(string $input): bool
     {
-        return preg_match('/create|update|delete|change|set|assign|transition|approve|record|prepare action|ایجاد|ثبت|تغییر|ویرایش|حذف|فعال.?سازی|غیرفعال.?سازی|تخصیص|تأیید|رزرو کن|بساز|آماده کن/iu', $input) === 1;
+        return preg_match(
+            '/create|update|delete|change|set|assign|transition|approve|record|prepare action|adjust|adjustment|transfer|stocktake|cycle count|inventory count|ایجاد|ثبت|تغییر|ویرایش|حذف|اصلاح|تعدیل|فعال.?سازی|غیرفعال.?سازی|تخصیص|تأیید|رزرو کن|بساز|آماده کن|انتقال.{0,12}(?:بده|کن|انجام)|(?:بده|کن|انجام).{0,12}انتقال/iu',
+            $input,
+        ) === 1;
     }
 
     /** @param array<string, mixed> $definition */

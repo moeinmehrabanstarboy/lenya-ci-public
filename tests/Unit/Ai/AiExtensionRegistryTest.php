@@ -149,6 +149,7 @@ class AiExtensionRegistryTest extends TestCase
                 $schema = ['type' => 'object', 'properties' => [], 'required' => []];
 
                 return [
+                    ['key' => 'operations.inventory.transfer.create', 'description' => 'Prepare stock transfer.', 'operation' => 'write', 'requires_approval' => true, 'parameters' => $schema],
                     ['key' => 'operations.inventory.adjust.create', 'description' => 'Prepare stock adjustment.', 'operation' => 'write', 'requires_approval' => true, 'parameters' => $schema],
                     ['key' => 'forms.draft.create', 'description' => 'Create non-executing form draft.', 'operation' => 'write', 'requires_approval' => false, 'parameters' => $schema],
                 ];
@@ -164,6 +165,43 @@ class AiExtensionRegistryTest extends TestCase
         $definitions = app(AiExtensionRegistry::class)->toolDefinitions($context);
 
         $this->assertSame(['operations.inventory.adjust.create'], array_column($definitions, 'key'));
+    }
+
+
+    public function test_inventory_transfer_intent_prioritizes_transfer_over_adjustment(): void
+    {
+        config([
+            'ai.max_tool_definitions' => 1,
+            'ai.max_tool_definitions_bytes' => 20000,
+        ]);
+
+        $provider = new class implements AiToolProvider {
+            public function definitions(array $context): array
+            {
+                $schema = ['type' => 'object', 'properties' => [], 'required' => []];
+
+                return [
+                    ['key' => 'operations.inventory.adjust.create', 'description' => 'Prepare stock adjustment.', 'operation' => 'write', 'requires_approval' => true, 'parameters' => $schema],
+                    ['key' => 'operations.inventory.transfer.create', 'description' => 'Prepare stock transfer.', 'operation' => 'write', 'requires_approval' => true, 'parameters' => $schema],
+                    ['key' => 'operations.inventory.stocktake.record', 'description' => 'Record a stocktake.', 'operation' => 'write', 'requires_approval' => true, 'parameters' => $schema],
+                    ['key' => 'forms.draft.create', 'description' => 'Create non-executing form draft.', 'operation' => 'write', 'requires_approval' => false, 'parameters' => $schema],
+                ];
+            }
+
+            public function preview(string $key, array $arguments, array $context): array { return []; }
+        };
+
+        $this->app->instance('test.ai.inventory-transfer-provider', $provider);
+        $this->app->tag('test.ai.inventory-transfer-provider', 'lenya.ai.tool-providers');
+
+        $context = $this->trustedContext('private');
+        $context['user_message'] = 'برای انبار انتقال موجودی را آماده کن';
+        $definitions = app(AiExtensionRegistry::class)->toolDefinitions($context);
+
+        $this->assertSame(
+            ['operations.inventory.transfer.create'],
+            array_column($definitions, 'key'),
+        );
     }
 
     public function test_preview_revalidates_only_the_cached_provider_for_current_access(): void
