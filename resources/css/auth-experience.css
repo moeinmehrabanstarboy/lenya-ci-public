@@ -99,7 +99,7 @@
 }
 
 .lenya-auth-brand-copy > span {
-    color: var(--lenya-color-content-muted);
+    color: var(--lenya-color-content-secondary);
     font-size: 0.58rem;
     font-weight: 750;
     letter-spacing: 0.19em;
@@ -435,7 +435,7 @@
 }
 
 .lenya-auth-window-caption {
-    color: var(--lenya-color-content-muted);
+    color: var(--lenya-color-content-secondary);
     direction: ltr;
     font-size: 0.52rem;
     font-weight: 800;
@@ -472,7 +472,7 @@
 }
 
 .lenya-auth-preview-heading > div > span {
-    color: var(--lenya-color-content-muted);
+    color: var(--lenya-color-content-secondary);
     font-size: 0.6rem;
 }
 
@@ -537,7 +537,7 @@
 }
 
 .lenya-auth-preview-main-head span {
-    color: var(--lenya-color-content-muted);
+    color: var(--lenya-color-content-secondary);
     font-size: 0.58rem;
 }
 
@@ -731,7 +731,7 @@
 }
 
 .lenya-auth-float-card small {
-    color: var(--lenya-color-content-muted);
+    color: var(--lenya-color-content-secondary);
     font-size: 0.52rem;
 }
 
@@ -787,14 +787,14 @@
 }
 
 .lenya-auth-benefit small {
-    color: var(--lenya-color-content-muted);
+    color: var(--lenya-color-content-secondary);
     font-size: 0.62rem;
 }
 
 .lenya-auth-showcase-footnote {
     margin-top: 1.5rem;
     padding-inline: clamp(0.5rem, 2vw, 1.6rem);
-    color: var(--lenya-color-content-muted);
+    color: var(--lenya-color-content-secondary);
     font-size: 0.65rem;
 }
 

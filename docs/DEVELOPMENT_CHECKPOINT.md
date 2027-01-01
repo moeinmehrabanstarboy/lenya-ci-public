@@ -15012,3 +15012,6 @@ NaN
 - Source-level assertions will be re-read after commit. Local Node test execution, `npm run test:frontend:contracts`, TypeScript, production build and authenticated WAMP/browser visual inspection are not yet run in this session.
 - `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; untouched. No merge or PR operation.
 - Next: verify the latest source and exact-head CI; locally run `node --test tests/Frontend/Auth/auth-localization.test.mjs`, `npm run test:frontend:contracts`, `npm run types:check` and `npm run build`, then inspect login, registration and long-form recovery/two-factor pages at desktop and narrow mobile widths.
+
+
+- Post-format source review: repository Oxfmt workflow completed successfully on `98b4e76f96f1d9a22a1d7f19c6ffc6b703864c1a`; the security audit for the original implementation commit also completed successfully. Rechecked the theme tokens against `lenya-design-system.css` and corrected seven references to an undefined muted-content token to the existing `--lenya-color-content-secondary` token. The full tests and MySQL runs for the original commit were cancelled as newer development revisions arrived; the post-format development run is the one to poll.
