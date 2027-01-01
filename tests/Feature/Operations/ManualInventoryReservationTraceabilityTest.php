@@ -66,15 +66,9 @@ class ManualInventoryReservationTraceabilityTest extends TestCase
             'type' => 'product',
             'unit' => 'عدد',
             'track_inventory' => true,
+            'tracking_mode' => $trackingMode,
+            'requires_expiry_date' => $trackingMode === 'lot',
         ]);
-
-        DB::table('operations_products')
-            ->where('workspace_id', $workspace->getKey())
-            ->where('id', $productId)
-            ->update([
-                'tracking_mode' => $trackingMode,
-                'requires_expiry_date' => $trackingMode === 'lot',
-            ]);
 
         return [$productId, '0'.$barcode];
     }
