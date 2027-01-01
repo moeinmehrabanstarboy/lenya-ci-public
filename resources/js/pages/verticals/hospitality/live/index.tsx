@@ -982,19 +982,20 @@ export default function HospitalityLiveOperations() {
         event.preventDefault();
         const form = event.currentTarget;
         const formData = new FormData(form);
-        const amenities = String(formData.get('amenities') ?? '');
+        const formText = (name: string): string => {
+            const value = formData.get(name);
+            return typeof value === 'string' ? value : '';
+        };
+        const amenities = formText('amenities');
 
         post(
             '/room-types',
             {
-                name: String(formData.get('name') ?? ''),
+                name: formText('name'),
                 capacity: Number(formData.get('capacity') ?? 2),
-                bed_configuration: String(
-                    formData.get('bed_configuration') ?? '',
-                ),
-                description: String(formData.get('description') ?? ''),
+                bed_configuration: formText('bed_configuration'),
+                description: formText('description'),
                 amenities: amenities
-                    .split(',')
                     .map((item) => item.trim())
                     .filter(Boolean),
             },
