@@ -8,6 +8,8 @@ const read = (path) => readFileSync(fromRoot(path), 'utf8');
 
 const authPages = {
     shell: read('../../../resources/js/layouts/auth/auth-simple-layout.tsx'),
+    meshBackground: read('../../../resources/js/components/dashboard/mesh-gradient-background.tsx'),
+    inertiaMiddleware: read('../../../app/Http/Middleware/HandleInertiaRequests.php'),
     login: read('../../../resources/js/pages/auth/login.tsx'),
     register: read('../../../resources/js/pages/auth/register.tsx'),
     forgot: read('../../../resources/js/pages/auth/forgot-password.tsx'),
@@ -218,5 +220,31 @@ void test('entry-page heading contrast is enabled only for login and registratio
     assert.match(
         authPages.authStyles,
         /\.dark \.lenya-auth-panel--credentials \.lenya-auth-heading h1/,
+    );
+});
+
+
+void test('login and registration reuse the dashboard Paper Mesh with guest defaults', () => {
+    assert.match(authPages.shell, /usePage<AuthPageProps>\(\)/);
+    assert.match(authPages.shell, /dashboardBackground \?\? DEFAULT_DASHBOARD_BACKGROUND/);
+    assert.match(
+        authPages.shell,
+        /isCredentialEntry \? \(\s*<DashboardMeshGradient settings=\{dashboardBackground\} \/> \s*\) : null/,
+    );
+    assert.match(authPages.shell, /lenya-auth-shell--credentials/);
+    assert.match(
+        authPages.inertiaMiddleware,
+        /'dashboardBackground' => fn \(\) => \$user !== null\s*\? app\(DashboardThemeService::class\)->configurationFor\(\$user\)\s*:\s*DashboardBackgroundConfiguration::defaults\(\)/,
+    );
+    assert.match(authPages.meshBackground, /@paper-design\/shaders-react/);
+    assert.match(authPages.meshBackground, /maxPixelCount=\{1_500_000\}/);
+    assert.match(authPages.meshBackground, /prefers-reduced-motion: reduce/);
+    assert.match(
+        authPages.authStyles,
+        /\.lenya-auth-shell--credentials > \.dashboard-mesh-gradient/,
+    );
+    assert.match(
+        authPages.authStyles,
+        /\.lenya-auth-shell--credentials > \.lenya-auth-frame/,
     );
 });

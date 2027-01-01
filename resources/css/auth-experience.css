@@ -1297,3 +1297,32 @@
 .dark .lenya-auth-panel--credentials .lenya-auth-heading p {
     color: #c2cee0;
 }
+
+
+/* Reuse the dashboard Paper Mesh Gradient on login and registration only. */
+.lenya-auth-shell--credentials {
+    position: relative;
+    isolation: isolate;
+    background-color: transparent;
+    background-image: none;
+}
+
+.lenya-auth-shell--credentials::after {
+    position: absolute;
+    z-index: 1;
+}
+
+.lenya-auth-shell--credentials > .dashboard-mesh-gradient {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 0;
+    pointer-events: none;
+    contain: paint;
+}
+
+.lenya-auth-shell--credentials > .lenya-auth-frame {
+    position: relative;
+    z-index: 2;
+}

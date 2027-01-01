@@ -15031,3 +15031,15 @@ NaN
 
 
 - Follow-up scoping: the shared auth layout now adds a dedicated panel modifier only when the title is exactly the login or registration page title. Their heading and description colors now match the high-contrast form controls; all other authentication pages retain the pre-existing panel heading treatment.
+
+## Reuse the dashboard Paper Mesh on login and registration — 2027-01-01
+
+- Active branch: `development`. Starting HEAD: `cadc8da83cd496a05d8267a034a15be019c6d68a`; `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and left untouched.
+- Reused the existing `DashboardMeshGradient` component from the dashboard, including its Paper Design shader, configured palette and motion values, static fallback, reduced-motion handling and 1.5M-pixel rendering cap.
+- The shared auth layout renders the background only for the exact login and registration entry titles. The guest Inertia prop already resolves to `DashboardBackgroundConfiguration::defaults()`, so the same default preset is used without changing backend behavior, database configuration or account preferences.
+- Removed the old ambient radial backdrop only from those two entry screens. The Paper Mesh sits behind the existing Liquid Glass frame; the login/register panels and improved input contrast remain intact.
+- Recovery/reset, email verification, password confirmation and two-factor pages do not receive the background. Their layout and background remain unchanged.
+- Changed files: `resources/js/layouts/auth/auth-simple-layout.tsx`, `resources/css/auth-experience.css`, `tests/Frontend/Auth/auth-localization.test.mjs`, and this checkpoint.
+- Added frontend source contracts for the shared component, guest default configuration, entry-page-only rendering, reduced-motion/pixel safeguards and background layering. Local execution of Node frontend contracts, TypeScript, Vite build and authenticated/guest WAMP visual inspection has not yet been performed in this GitHub editing session; check exact-head CI before marking tests successful.
+- No route, form payload, authentication flow, session, database or user preference was changed. No PR or merge operation was performed. `main` remains unchanged.
+- Next: inspect exact-head GitHub Actions; locally run `node --test tests/Frontend/Auth/auth-localization.test.mjs`, `npm run test:frontend:contracts`, `npm run types:check` and `npm run build`; visually verify guest login/register in light/dark mode and mobile widths, plus recovery pages for no regression.

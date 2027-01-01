@@ -1,8 +1,16 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Activity, Layers3, ShieldCheck, Sparkles } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import DashboardMeshGradient, {
+    DEFAULT_DASHBOARD_BACKGROUND,
+    type DashboardBackgroundSettings,
+} from '@/components/dashboard/mesh-gradient-background';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
+
+type AuthPageProps = {
+    dashboardBackground?: DashboardBackgroundSettings;
+};
 
 export default function AuthSimpleLayout({
     children,
@@ -11,13 +19,19 @@ export default function AuthSimpleLayout({
 }: AuthLayoutProps) {
     const isCredentialEntry =
         title === 'ورود به حساب کاربری' || title === 'ساخت حساب کاربری';
+    const { props } = usePage<AuthPageProps>();
+    const dashboardBackground =
+        props.dashboardBackground ?? DEFAULT_DASHBOARD_BACKGROUND;
 
     return (
         <main
             lang="fa"
             dir="rtl"
-            className="lenya-auth-shell lenya-auth-shell--immersive flex min-h-svh flex-col items-center justify-center"
+            className={`lenya-auth-shell lenya-auth-shell--immersive flex min-h-svh flex-col items-center justify-center${isCredentialEntry ? ' lenya-auth-shell--credentials' : ''}`}
         >
+            {isCredentialEntry ? (
+                <DashboardMeshGradient settings={dashboardBackground} />
+            ) : null}
             <div className="lenya-auth-frame">
                 <header className="lenya-auth-topbar">
                     <Link
