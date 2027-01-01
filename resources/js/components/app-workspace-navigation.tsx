@@ -925,7 +925,11 @@ export function AppWorkspaceNavigation({
                                                     aria-controls={
                                                         branchGuideDialogId
                                                     }
-                                                    tabIndex={!collapsed && expanded ? 0 : -1}
+                                                    tabIndex={
+                                                        !collapsed && expanded
+                                                            ? 0
+                                                            : -1
+                                                    }
                                                     title={item.title}
                                                 >
                                                     <Icon
@@ -950,7 +954,11 @@ export function AppWorkspaceNavigation({
                                                     active ? 'page' : undefined
                                                 }
                                                 aria-label={item.title}
-                                                tabIndex={!collapsed && expanded ? 0 : -1}
+                                                tabIndex={
+                                                    !collapsed && expanded
+                                                        ? 0
+                                                        : -1
+                                                }
                                                 title={
                                                     collapsed
                                                         ? item.title

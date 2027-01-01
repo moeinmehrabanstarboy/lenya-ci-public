@@ -268,7 +268,8 @@ export default function LenyaClub({
                                     },
                                     {
                                         label: 'روزهای پیاپی کسب XP',
-                                        value: profile.activityStreakDays + ' روز',
+                                        value:
+                                            profile.activityStreakDays + ' روز',
                                         icon: <Flame className="size-5" />,
                                     },
                                     {
@@ -289,7 +290,8 @@ export default function LenyaClub({
                                             </span>
                                             <div>
                                                 <p className="text-lg font-black tabular-nums">
-                                                    {typeof item.value === 'number'
+                                                    {typeof item.value ===
+                                                    'number'
                                                         ? number(item.value)
                                                         : item.value}
                                                 </p>
@@ -297,10 +299,10 @@ export default function LenyaClub({
                                                     {item.label}
                                                 </p>
                                             </div>
-                                    </CardContent>
-                                </Card>
-                            ))}
-                        </div>
+                                        </CardContent>
+                                    </Card>
+                                ))}
+                            </div>
                         </CardContent>
                     </Card>
                 </section>

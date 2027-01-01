@@ -1665,7 +1665,6 @@ export function AppTopNavigation({
         };
     }, []);
 
-
     useEffect(() => {
         const header = navigationHeaderRef.current;
 
@@ -1745,10 +1744,7 @@ export function AppTopNavigation({
         };
 
         const revealNavigationOnFocus = (event: FocusEvent) => {
-            if (
-                event.target instanceof Node &&
-                header.contains(event.target)
-            ) {
+            if (event.target instanceof Node && header.contains(event.target)) {
                 accumulatedDelta = 0;
                 setNavigationHidden(false);
             }
@@ -2108,644 +2104,662 @@ export function AppTopNavigation({
                 dir={direction}
                 className="lenya-app-nav z-40 w-full"
             >
-            <svg
-                aria-hidden="true"
-                className="lenya-nav-glass-filter-defs"
-                width="0"
-                height="0"
-                focusable="false"
-            >
-                <defs>
-                    <filter
-                        id="lenya-nav-distortion"
-                        x="0%"
-                        y="0%"
-                        width="100%"
-                        height="100%"
-                    >
-                        <feTurbulence
-                            type="fractalNoise"
-                            baseFrequency="0.008 0.008"
-                            numOctaves="2"
-                            seed="92"
-                            result="navNoise"
-                        />
-                        <feGaussianBlur
-                            in="navNoise"
-                            stdDeviation="2"
-                            result="navBlurred"
-                        />
-                        <feDisplacementMap
-                            in="SourceGraphic"
-                            in2="navBlurred"
-                            scale="150"
-                            xChannelSelector="R"
-                            yChannelSelector="G"
-                        />
-                    </filter>
-                    <filter
-                        id="lenya-context-distortion"
-                        x="0%"
-                        y="0%"
-                        width="100%"
-                        height="100%"
-                    >
-                        <feTurbulence
-                            type="fractalNoise"
-                            baseFrequency="0.015 0.015"
-                            numOctaves="2"
-                            seed="92"
-                            result="contextNoise"
-                        />
-                        <feGaussianBlur
-                            in="contextNoise"
-                            stdDeviation="2"
-                            result="contextBlurred"
-                        />
-                        <feDisplacementMap
-                            in="SourceGraphic"
-                            in2="contextBlurred"
-                            scale="95"
-                            xChannelSelector="R"
-                            yChannelSelector="G"
-                        />
-                    </filter>
-                </defs>
-            </svg>
-            <a className="lenya-app-skip-link" href="#main-content">
-                {translate(locale, 'navigation.skipToMain')}
-            </a>
-            <div className="lenya-app-nav-main mx-auto flex min-h-[4.5rem] w-full max-w-[1680px] items-center gap-3 px-3 sm:px-6 xl:px-8">
-                <Link
-                    href="/dashboard"
-                    prefetch
-                    className="lenya-app-nav-brand flex shrink-0 items-center gap-2"
+                <svg
+                    aria-hidden="true"
+                    className="lenya-nav-glass-filter-defs"
+                    width="0"
+                    height="0"
+                    focusable="false"
                 >
-                    <AppLogo />
-                </Link>
-
-                <div className="ms-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setCommandOpen(true)}
-                        aria-haspopup="dialog"
-                        aria-expanded={commandOpen}
-                        aria-keyshortcuts="Control+K Meta+K"
-                        className="lenya-command-trigger hidden h-11 gap-2 rounded-xl px-3 xl:inline-flex"
-                    >
-                        <Search className="size-4" />
-                        <span className="hidden text-sm font-semibold sm:inline">
-                            {translate(locale, 'navigation.commandCenter')}
-                        </span>
-                        <kbd className="lenya-command-kbd hidden md:inline-flex">
-                            <Command className="size-3" /> K
-                        </kbd>
-                    </Button>
-
-                    {hasWorkspaceSwitcher ? (
-                        <div className="lenya-app-nav-workspace-switcher min-w-0">
-                            <WorkspaceSwitcher
-                                currentWorkspaceId={tenancy.currentWorkspaceId}
-                                workspaces={tenancy.workspaces ?? []}
+                    <defs>
+                        <filter
+                            id="lenya-nav-distortion"
+                            x="0%"
+                            y="0%"
+                            width="100%"
+                            height="100%"
+                        >
+                            <feTurbulence
+                                type="fractalNoise"
+                                baseFrequency="0.008 0.008"
+                                numOctaves="2"
+                                seed="92"
+                                result="navNoise"
                             />
-                        </div>
-                    ) : null}
+                            <feGaussianBlur
+                                in="navNoise"
+                                stdDeviation="2"
+                                result="navBlurred"
+                            />
+                            <feDisplacementMap
+                                in="SourceGraphic"
+                                in2="navBlurred"
+                                scale="150"
+                                xChannelSelector="R"
+                                yChannelSelector="G"
+                            />
+                        </filter>
+                        <filter
+                            id="lenya-context-distortion"
+                            x="0%"
+                            y="0%"
+                            width="100%"
+                            height="100%"
+                        >
+                            <feTurbulence
+                                type="fractalNoise"
+                                baseFrequency="0.015 0.015"
+                                numOctaves="2"
+                                seed="92"
+                                result="contextNoise"
+                            />
+                            <feGaussianBlur
+                                in="contextNoise"
+                                stdDeviation="2"
+                                result="contextBlurred"
+                            />
+                            <feDisplacementMap
+                                in="SourceGraphic"
+                                in2="contextBlurred"
+                                scale="95"
+                                xChannelSelector="R"
+                                yChannelSelector="G"
+                            />
+                        </filter>
+                    </defs>
+                </svg>
+                <a className="lenya-app-skip-link" href="#main-content">
+                    {translate(locale, 'navigation.skipToMain')}
+                </a>
+                <div className="lenya-app-nav-main mx-auto flex min-h-[4.5rem] w-full max-w-[1680px] items-center gap-3 px-3 sm:px-6 xl:px-8">
+                    <Link
+                        href="/dashboard"
+                        prefetch
+                        className="lenya-app-nav-brand flex shrink-0 items-center gap-2"
+                    >
+                        <AppLogo />
+                    </Link>
 
-                    {currentTenant && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    aria-label={translate(
-                                        locale,
-                                        'navigation.switchTenant',
-                                        { tenant: currentTenant.name },
-                                    )}
-                                    className="lenya-nav-tenant h-11 max-w-12 gap-2 rounded-xl px-2 sm:max-w-56 sm:px-3"
-                                >
-                                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                        <Building2 className="size-4" />
-                                    </span>
-                                    <span className="hidden min-w-0 flex-1 truncate text-start text-xs font-semibold sm:block sm:text-sm">
-                                        {currentTenant.name}
-                                    </span>
-                                    <ChevronsUpDown className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-64">
-                                <DropdownMenuLabel>
-                                    {translate(
-                                        locale,
-                                        'navigation.selectTenant',
-                                    )}
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                {tenancy.tenants.map((tenant) => (
-                                    <DropdownMenuItem
-                                        key={tenant.id}
-                                        onSelect={() => switchTenant(tenant.id)}
-                                        className="gap-2"
-                                    >
-                                        <Building2 className="size-4 text-muted-foreground" />
-                                        <span className="flex-1 truncate">
-                                            {tenant.name}
-                                        </span>
-                                        {tenant.id === currentTenant.id && (
-                                            <Check className="size-4" />
+                    <div className="ms-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setCommandOpen(true)}
+                            aria-haspopup="dialog"
+                            aria-expanded={commandOpen}
+                            aria-keyshortcuts="Control+K Meta+K"
+                            className="lenya-command-trigger hidden h-11 gap-2 rounded-xl px-3 xl:inline-flex"
+                        >
+                            <Search className="size-4" />
+                            <span className="hidden text-sm font-semibold sm:inline">
+                                {translate(locale, 'navigation.commandCenter')}
+                            </span>
+                            <kbd className="lenya-command-kbd hidden md:inline-flex">
+                                <Command className="size-3" /> K
+                            </kbd>
+                        </Button>
+
+                        {hasWorkspaceSwitcher ? (
+                            <div className="lenya-app-nav-workspace-switcher min-w-0">
+                                <WorkspaceSwitcher
+                                    currentWorkspaceId={
+                                        tenancy.currentWorkspaceId
+                                    }
+                                    workspaces={tenancy.workspaces ?? []}
+                                />
+                            </div>
+                        ) : null}
+
+                        {currentTenant && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        aria-label={translate(
+                                            locale,
+                                            'navigation.switchTenant',
+                                            { tenant: currentTenant.name },
                                         )}
-                                    </DropdownMenuItem>
-                                ))}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
-
-                    {auth.user && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    aria-label={translate(
-                                        locale,
-                                        'navigation.accountMenu',
-                                    )}
-                                    title={translate(
-                                        locale,
-                                        'navigation.accountMenu',
-                                    )}
-                                    className="lenya-nav-user lenya-nav-user--labelled size-11 shrink-0"
+                                        className="lenya-nav-tenant h-11 max-w-12 gap-2 rounded-xl px-2 sm:max-w-56 sm:px-3"
+                                    >
+                                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                            <Building2 className="size-4" />
+                                        </span>
+                                        <span className="hidden min-w-0 flex-1 truncate text-start text-xs font-semibold sm:block sm:text-sm">
+                                            {currentTenant.name}
+                                        </span>
+                                        <ChevronsUpDown className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align="end"
+                                    className="w-64"
                                 >
-                                    <UserInfo
-                                        user={auth.user}
-                                        showName={false}
-                                    />
-                                    <span className="lenya-nav-user-label">
+                                    <DropdownMenuLabel>
                                         {translate(
+                                            locale,
+                                            'navigation.selectTenant',
+                                        )}
+                                    </DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    {tenancy.tenants.map((tenant) => (
+                                        <DropdownMenuItem
+                                            key={tenant.id}
+                                            onSelect={() =>
+                                                switchTenant(tenant.id)
+                                            }
+                                            className="gap-2"
+                                        >
+                                            <Building2 className="size-4 text-muted-foreground" />
+                                            <span className="flex-1 truncate">
+                                                {tenant.name}
+                                            </span>
+                                            {tenant.id === currentTenant.id && (
+                                                <Check className="size-4" />
+                                            )}
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
+
+                        {auth.user && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        aria-label={translate(
                                             locale,
                                             'navigation.accountMenu',
                                         )}
-                                    </span>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-60">
-                                <UserMenuContent user={auth.user} />
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
-                    <NotificationCenter />
+                                        title={translate(
+                                            locale,
+                                            'navigation.accountMenu',
+                                        )}
+                                        className="lenya-nav-user lenya-nav-user--labelled size-11 shrink-0"
+                                    >
+                                        <UserInfo
+                                            user={auth.user}
+                                            showName={false}
+                                        />
+                                        <span className="lenya-nav-user-label">
+                                            {translate(
+                                                locale,
+                                                'navigation.accountMenu',
+                                            )}
+                                        </span>
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align="end"
+                                    className="w-60"
+                                >
+                                    <UserMenuContent user={auth.user} />
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
+                        <NotificationCenter />
+                    </div>
                 </div>
-            </div>
 
-            <div
-                className={
-                    'lenya-app-nav-context' +
-                    (pageContextHeader
-                        ? ' lenya-app-nav-context--has-page-header'
-                        : '')
-                }
-            >
-                {pageContextHeader ? (
-                    <div
-                        className="lenya-app-nav-context-inner lenya-app-nav-context-inner--page mx-auto w-full max-w-[1680px] px-3 py-2 sm:px-6 xl:px-8"
-                        dir="ltr"
-                    >
+                <div
+                    className={
+                        'lenya-app-nav-context' +
+                        (pageContextHeader
+                            ? ' lenya-app-nav-context--has-page-header'
+                            : '')
+                    }
+                >
+                    {pageContextHeader ? (
                         <div
-                            className="lenya-nav-page-actions-column min-w-0"
+                            className="lenya-app-nav-context-inner lenya-app-nav-context-inner--page mx-auto w-full max-w-[1680px] px-3 py-2 sm:px-6 xl:px-8"
                             dir="ltr"
                         >
-                            {pageContextHeader.actions ? (
-                                <div
-                                    className="lenya-nav-page-actions min-w-0"
-                                    dir={direction}
-                                >
-                                    <PageContextActionsDropdown
-                                        key={currentUrl}
-                                        direction={direction}
+                            <div
+                                className="lenya-nav-page-actions-column min-w-0"
+                                dir="ltr"
+                            >
+                                {pageContextHeader.actions ? (
+                                    <div
+                                        className="lenya-nav-page-actions min-w-0"
+                                        dir={direction}
                                     >
-                                        {pageContextHeader.actions}
-                                    </PageContextActionsDropdown>
-                                </div>
-                            ) : null}
-                            <Breadcrumbs
-                                breadcrumbs={breadcrumbs.slice(
-                                    0,
-                                    Math.max(0, breadcrumbs.length - 1),
-                                )}
-                            />
-                        </div>
-                        <div
-                            className="lenya-nav-page-heading min-w-0"
-                            dir={direction}
-                        >
-                            <div className="lenya-nav-page-heading-copy min-w-0">
-                                {pageContextHeader.eyebrow ? (
-                                    <span className="lenya-nav-page-heading-eyebrow">
-                                        {pageContextHeader.eyebrow}
-                                    </span>
+                                        <PageContextActionsDropdown
+                                            key={currentUrl}
+                                            direction={direction}
+                                        >
+                                            {pageContextHeader.actions}
+                                        </PageContextActionsDropdown>
+                                    </div>
                                 ) : null}
-                                <h1
-                                    data-lenya-tour-target={
-                                        pageContextHeader.dataTourTarget
-                                    }
-                                    className="lenya-nav-page-heading-title"
-                                >
-                                    {pageContextHeader.title}
-                                </h1>
-                                {pageContextHeader.description ? (
-                                    <p className="lenya-nav-page-heading-description">
-                                        {pageContextHeader.description}
-                                    </p>
+                                <Breadcrumbs
+                                    breadcrumbs={breadcrumbs.slice(
+                                        0,
+                                        Math.max(0, breadcrumbs.length - 1),
+                                    )}
+                                />
+                            </div>
+                            <div
+                                className="lenya-nav-page-heading min-w-0"
+                                dir={direction}
+                            >
+                                <div className="lenya-nav-page-heading-copy min-w-0">
+                                    {pageContextHeader.eyebrow ? (
+                                        <span className="lenya-nav-page-heading-eyebrow">
+                                            {pageContextHeader.eyebrow}
+                                        </span>
+                                    ) : null}
+                                    <h1
+                                        data-lenya-tour-target={
+                                            pageContextHeader.dataTourTarget
+                                        }
+                                        className="lenya-nav-page-heading-title"
+                                    >
+                                        {pageContextHeader.title}
+                                    </h1>
+                                    {pageContextHeader.description ? (
+                                        <p className="lenya-nav-page-heading-description">
+                                            {pageContextHeader.description}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            </div>
+                            <div
+                                className="lenya-nav-page-back-column min-w-0"
+                                dir={direction}
+                            >
+                                {pageContextHeader.backAction ? (
+                                    <div className="lenya-nav-page-back">
+                                        {pageContextHeader.backAction}
+                                    </div>
+                                ) : pageContextHeader.backHref ? (
+                                    <Link
+                                        href={pageContextHeader.backHref}
+                                        prefetch
+                                        className="lenya-nav-page-back inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3 sm:text-sm"
+                                    >
+                                        {direction === 'rtl' ? (
+                                            <ArrowRight
+                                                className="size-4 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            <ArrowLeft
+                                                className="size-4 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        <span>
+                                            {pageContextHeader.backLabel ??
+                                                (direction === 'rtl'
+                                                    ? 'بازگشت'
+                                                    : 'Back')}
+                                        </span>
+                                    </Link>
                                 ) : null}
                             </div>
                         </div>
-                        <div
-                            className="lenya-nav-page-back-column min-w-0"
-                            dir={direction}
-                        >
-                            {pageContextHeader.backAction ? (
-                                <div className="lenya-nav-page-back">
-                                    {pageContextHeader.backAction}
-                                </div>
-                            ) : pageContextHeader.backHref ? (
-                                <Link
-                                    href={pageContextHeader.backHref}
-                                    prefetch
-                                    className="lenya-nav-page-back inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3 sm:text-sm"
-                                >
-                                    {direction === 'rtl' ? (
-                                        <ArrowRight
-                                            className="size-4 shrink-0"
-                                            aria-hidden="true"
-                                        />
-                                    ) : (
-                                        <ArrowLeft
-                                            className="size-4 shrink-0"
-                                            aria-hidden="true"
-                                        />
-                                    )}
-                                    <span>
-                                        {pageContextHeader.backLabel ??
-                                            (direction === 'rtl'
-                                                ? 'بازگشت'
-                                                : 'Back')}
-                                    </span>
-                                </Link>
-                            ) : null}
+                    ) : (
+                        <div className="mx-auto flex min-h-12 w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-6 xl:px-8">
+                            <div className="min-w-0">
+                                <Breadcrumbs breadcrumbs={breadcrumbs} />
+                            </div>
                         </div>
-                    </div>
-                ) : (
-                    <div className="mx-auto flex min-h-12 w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-6 xl:px-8">
-                        <div className="min-w-0">
-                            <Breadcrumbs breadcrumbs={breadcrumbs} />
-                        </div>
-                    </div>
-                )}
-            </div>
+                    )}
+                </div>
 
-            <Sheet
-                open={commandOpen}
-                onOpenChange={(open) => {
-                    setCommandOpen(open);
-                    if (!open) setSearch('');
-                }}
-            >
-                <SheetContent
-                    side={direction === 'rtl' ? 'right' : 'left'}
-                    className="lenya-command-sheet gap-0 overflow-y-auto p-0"
+                <Sheet
+                    open={commandOpen}
+                    onOpenChange={(open) => {
+                        setCommandOpen(open);
+                        if (!open) setSearch('');
+                    }}
                 >
-                    <SheetHeader className="lenya-command-hero border-b border-white/10 px-6 pt-10 pb-6 text-start sm:px-8">
-                        <span className="lenya-command-eyebrow">
-                            <Command className="size-3.5" />
-                            {translate(
-                                locale,
-                                'navigation.commandCenterEyebrow',
-                            )}
-                        </span>
-                        <SheetTitle className="mt-3 text-start text-2xl font-black tracking-tight text-white sm:text-3xl">
-                            {translate(locale, 'navigation.commandCenterTitle')}
-                        </SheetTitle>
-                        <SheetDescription className="max-w-xl text-start text-sm leading-7 text-white/70">
-                            {translate(
-                                locale,
-                                'navigation.commandCenterDescription',
-                            )}
-                        </SheetDescription>
-                        <div className="mt-4 flex flex-wrap items-center gap-2">
-                            <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
+                    <SheetContent
+                        side={direction === 'rtl' ? 'right' : 'left'}
+                        className="lenya-command-sheet gap-0 overflow-y-auto p-0"
+                    >
+                        <SheetHeader className="lenya-command-hero border-b border-white/10 px-6 pt-10 pb-6 text-start sm:px-8">
+                            <span className="lenya-command-eyebrow">
+                                <Command className="size-3.5" />
                                 {translate(
                                     locale,
-                                    'navigation.shortcutsActive',
-                                    {
-                                        count: new Intl.NumberFormat(
-                                            locale,
-                                        ).format(shortcutCount),
-                                    },
+                                    'navigation.commandCenterEyebrow',
                                 )}
-                            </Badge>
-                            {activeWorkspace && (
+                            </span>
+                            <SheetTitle className="mt-3 text-start text-2xl font-black tracking-tight text-white sm:text-3xl">
+                                {translate(
+                                    locale,
+                                    'navigation.commandCenterTitle',
+                                )}
+                            </SheetTitle>
+                            <SheetDescription className="max-w-xl text-start text-sm leading-7 text-white/70">
+                                {translate(
+                                    locale,
+                                    'navigation.commandCenterDescription',
+                                )}
+                            </SheetDescription>
+                            <div className="mt-4 flex flex-wrap items-center gap-2">
                                 <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
-                                    {activeWorkspace.name}
+                                    {translate(
+                                        locale,
+                                        'navigation.shortcutsActive',
+                                        {
+                                            count: new Intl.NumberFormat(
+                                                locale,
+                                            ).format(shortcutCount),
+                                        },
+                                    )}
                                 </Badge>
-                            )}
-                        </div>
-                    </SheetHeader>
-
-                    <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-7">
-                        <div className="lenya-command-search-wrap">
-                            <Search className="size-5 shrink-0 text-muted-foreground" />
-                            <Input
-                                autoFocus
-                                value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
-                                placeholder={translate(
-                                    locale,
-                                    'navigation.searchPlaceholder',
+                                {activeWorkspace && (
+                                    <Badge className="border-white/15 bg-white/10 text-white hover:bg-white/10">
+                                        {activeWorkspace.name}
+                                    </Badge>
                                 )}
-                                aria-label={translate(
-                                    locale,
-                                    'navigation.searchShortcuts',
-                                )}
-                                className="h-12 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
-                            />
-                            <kbd className="lenya-command-kbd">ESC</kbd>
-                        </div>
+                            </div>
+                        </SheetHeader>
 
-                        {search.trim() ? (
-                            <p
-                                className="sr-only"
-                                role="status"
-                                aria-live="polite"
-                                aria-atomic="true"
-                            >
-                                {translate(
-                                    locale,
-                                    'navigation.searchResultCount',
-                                    { count: formattedVisibleShortcutCount },
-                                )}
-                            </p>
-                        ) : null}
+                        <div className="space-y-6 px-4 py-5 sm:px-8 sm:py-7">
+                            <div className="lenya-command-search-wrap">
+                                <Search className="size-5 shrink-0 text-muted-foreground" />
+                                <Input
+                                    autoFocus
+                                    value={search}
+                                    onChange={(event) =>
+                                        setSearch(event.target.value)
+                                    }
+                                    placeholder={translate(
+                                        locale,
+                                        'navigation.searchPlaceholder',
+                                    )}
+                                    aria-label={translate(
+                                        locale,
+                                        'navigation.searchShortcuts',
+                                    )}
+                                    className="h-12 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
+                                />
+                                <kbd className="lenya-command-kbd">ESC</kbd>
+                            </div>
 
-                        {search.trim().length >= 2 ? (
-                            <section
-                                className="space-y-3"
-                                aria-labelledby="lenya-global-search-results"
-                                aria-busy={globalSearchStatus === 'loading'}
-                            >
-                                <h3
-                                    id="lenya-global-search-results"
-                                    className="text-sm font-extrabold"
+                            {search.trim() ? (
+                                <p
+                                    className="sr-only"
+                                    role="status"
+                                    aria-live="polite"
+                                    aria-atomic="true"
                                 >
                                     {translate(
                                         locale,
-                                        'navigation.globalSearchResults',
+                                        'navigation.searchResultCount',
+                                        {
+                                            count: formattedVisibleShortcutCount,
+                                        },
                                     )}
-                                </h3>
+                                </p>
+                            ) : null}
 
-                                {globalSearchStatus === 'loading' ? (
-                                    <p
-                                        className="text-sm text-muted-foreground"
-                                        role="status"
+                            {search.trim().length >= 2 ? (
+                                <section
+                                    className="space-y-3"
+                                    aria-labelledby="lenya-global-search-results"
+                                    aria-busy={globalSearchStatus === 'loading'}
+                                >
+                                    <h3
+                                        id="lenya-global-search-results"
+                                        className="text-sm font-extrabold"
                                     >
                                         {translate(
                                             locale,
-                                            'navigation.globalSearchLoading',
+                                            'navigation.globalSearchResults',
                                         )}
-                                    </p>
-                                ) : null}
+                                    </h3>
 
-                                {globalSearchStatus === 'error' ? (
-                                    <p
-                                        className="text-sm text-destructive"
-                                        role="status"
-                                    >
-                                        {translate(
-                                            locale,
-                                            'navigation.globalSearchError',
-                                        )}
-                                    </p>
-                                ) : null}
-
-                                {globalSearchStatus === 'ready' &&
-                                globalSearchResults.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        {translate(
-                                            locale,
-                                            'navigation.globalSearchEmpty',
-                                        )}
-                                    </p>
-                                ) : null}
-
-                                {globalSearchStatus === 'ready' &&
-                                globalSearchResults.length > 0 ? (
-                                    <>
+                                    {globalSearchStatus === 'loading' ? (
                                         <p
-                                            className="sr-only"
+                                            className="text-sm text-muted-foreground"
                                             role="status"
-                                            aria-live="polite"
-                                            aria-atomic="true"
                                         >
                                             {translate(
                                                 locale,
-                                                'navigation.globalSearchCount',
-                                                {
-                                                    count: formattedGlobalSearchCount,
-                                                },
+                                                'navigation.globalSearchLoading',
                                             )}
                                         </p>
-                                        <div className="grid gap-2 sm:grid-cols-2">
-                                            {globalSearchResults.map(
-                                                (result) => (
-                                                    <Link
-                                                        key={
-                                                            result.type +
-                                                            ':' +
-                                                            result.href
-                                                        }
-                                                        href={result.href}
-                                                        onClick={
-                                                            closeCommandCenter
-                                                        }
-                                                        className="group rounded-xl border bg-card px-3 py-3 text-start transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                                    >
-                                                        <span className="text-[11px] font-semibold text-muted-foreground">
-                                                            {translate(
-                                                                locale,
-                                                                'navigation.globalSearchType.' +
-                                                                    result.type,
-                                                            )}
-                                                        </span>
-                                                        <span className="mt-1 block truncate text-sm font-bold">
-                                                            {result.title}
-                                                        </span>
-                                                        {result.description ? (
-                                                            <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">
-                                                                {
-                                                                    result.description
-                                                                }
-                                                            </span>
-                                                        ) : null}
-                                                    </Link>
-                                                ),
-                                            )}
-                                        </div>
-                                    </>
-                                ) : null}
-                            </section>
-                        ) : null}
+                                    ) : null}
 
-                        {!search.trim() ? (
-                            <div className="space-y-5">
-                                {pinnedShortcuts.length > 0 ? (
-                                    <section className="lenya-command-quick-section">
-                                        <h3>
-                                            <Pin aria-hidden="true" />
+                                    {globalSearchStatus === 'error' ? (
+                                        <p
+                                            className="text-sm text-destructive"
+                                            role="status"
+                                        >
                                             {translate(
                                                 locale,
-                                                'navigation.pinnedShortcuts',
+                                                'navigation.globalSearchError',
                                             )}
-                                        </h3>
-                                        <div className="grid gap-2 sm:grid-cols-2">
-                                            {pinnedShortcuts.map(
-                                                renderShortcutCard,
-                                            )}
-                                        </div>
-                                    </section>
-                                ) : null}
-                                {recentShortcuts.length > 0 ? (
-                                    <section className="lenya-command-quick-section">
-                                        <h3>
-                                            <Clock3 aria-hidden="true" />
-                                            {translate(
-                                                locale,
-                                                'navigation.recentShortcuts',
-                                            )}
-                                        </h3>
-                                        <div className="grid gap-2 sm:grid-cols-2">
-                                            {recentShortcuts.map(
-                                                renderShortcutCard,
-                                            )}
-                                        </div>
-                                    </section>
-                                ) : null}
-                                {frequentShortcuts.length > 0 ? (
-                                    <section className="lenya-command-quick-section">
-                                        <h3>
-                                            <Zap aria-hidden="true" />
-                                            {translate(
-                                                locale,
-                                                'navigation.frequentShortcuts',
-                                            )}
-                                        </h3>
-                                        <div className="grid gap-2 sm:grid-cols-2">
-                                            {frequentShortcuts.map(
-                                                renderShortcutCard,
-                                            )}
-                                        </div>
-                                    </section>
-                                ) : null}
-                            </div>
-                        ) : null}
+                                        </p>
+                                    ) : null}
 
-                        {visibleGroups.length > 0 ? (
-                            <div className="space-y-7">
-                                {visibleGroups.map((group) => (
-                                    <section
-                                        key={group.id}
-                                        aria-labelledby={
-                                            'lenya-shortcut-group-' + group.id
-                                        }
-                                        className="space-y-3"
-                                    >
-                                        <div className="flex items-end justify-between gap-3">
-                                            <div>
-                                                <h3
-                                                    id={
-                                                        'lenya-shortcut-group-' +
-                                                        group.id
-                                                    }
-                                                    className="text-sm font-extrabold"
-                                                >
-                                                    {group.title}
-                                                </h3>
-                                                {group.description ? (
-                                                    <p className="mt-1 text-xs text-muted-foreground">
-                                                        {group.description}
-                                                    </p>
-                                                ) : null}
-                                            </div>
-                                            <span className="text-xs text-muted-foreground tabular-nums">
-                                                {new Intl.NumberFormat(
+                                    {globalSearchStatus === 'ready' &&
+                                    globalSearchResults.length === 0 ? (
+                                        <p className="text-sm text-muted-foreground">
+                                            {translate(
+                                                locale,
+                                                'navigation.globalSearchEmpty',
+                                            )}
+                                        </p>
+                                    ) : null}
+
+                                    {globalSearchStatus === 'ready' &&
+                                    globalSearchResults.length > 0 ? (
+                                        <>
+                                            <p
+                                                className="sr-only"
+                                                role="status"
+                                                aria-live="polite"
+                                                aria-atomic="true"
+                                            >
+                                                {translate(
                                                     locale,
-                                                ).format(group.items.length)}
-                                            </span>
-                                        </div>
+                                                    'navigation.globalSearchCount',
+                                                    {
+                                                        count: formattedGlobalSearchCount,
+                                                    },
+                                                )}
+                                            </p>
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                {globalSearchResults.map(
+                                                    (result) => (
+                                                        <Link
+                                                            key={
+                                                                result.type +
+                                                                ':' +
+                                                                result.href
+                                                            }
+                                                            href={result.href}
+                                                            onClick={
+                                                                closeCommandCenter
+                                                            }
+                                                            className="group rounded-xl border bg-card px-3 py-3 text-start transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                        >
+                                                            <span className="text-[11px] font-semibold text-muted-foreground">
+                                                                {translate(
+                                                                    locale,
+                                                                    'navigation.globalSearchType.' +
+                                                                        result.type,
+                                                                )}
+                                                            </span>
+                                                            <span className="mt-1 block truncate text-sm font-bold">
+                                                                {result.title}
+                                                            </span>
+                                                            {result.description ? (
+                                                                <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">
+                                                                    {
+                                                                        result.description
+                                                                    }
+                                                                </span>
+                                                            ) : null}
+                                                        </Link>
+                                                    ),
+                                                )}
+                                            </div>
+                                        </>
+                                    ) : null}
+                                </section>
+                            ) : null}
 
-                                        <div className="grid gap-2 sm:grid-cols-2">
-                                            {group.items.map((item) =>
-                                                renderShortcutCard(item),
-                                            )}
-                                        </div>
-                                    </section>
-                                ))}
-                            </div>
-                        ) : search.trim().length >= 2 &&
-                          globalSearchStatus !== 'ready' &&
-                          globalSearchStatus !==
-                              'error' ? null : globalSearchResults.length >
-                          0 ? null : (
-                            <div className="lenya-command-empty rounded-2xl border border-dashed px-5 py-12 text-center">
-                                <Search className="mx-auto size-8 text-muted-foreground/60" />
-                                <p className="mt-3 font-bold">
-                                    {translate(
-                                        locale,
-                                        'navigation.emptySearchTitle',
-                                    )}
-                                </p>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    {translate(
-                                        locale,
-                                        'navigation.emptySearchDescription',
-                                    )}
-                                </p>
-                                <Button
-                                    variant="outline"
-                                    className="mt-4 min-h-11"
-                                    onClick={() => setSearch('')}
-                                >
-                                    {translate(
-                                        locale,
-                                        'navigation.clearSearch',
-                                    )}
-                                </Button>
-                            </div>
-                        )}
+                            {!search.trim() ? (
+                                <div className="space-y-5">
+                                    {pinnedShortcuts.length > 0 ? (
+                                        <section className="lenya-command-quick-section">
+                                            <h3>
+                                                <Pin aria-hidden="true" />
+                                                {translate(
+                                                    locale,
+                                                    'navigation.pinnedShortcuts',
+                                                )}
+                                            </h3>
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                {pinnedShortcuts.map(
+                                                    renderShortcutCard,
+                                                )}
+                                            </div>
+                                        </section>
+                                    ) : null}
+                                    {recentShortcuts.length > 0 ? (
+                                        <section className="lenya-command-quick-section">
+                                            <h3>
+                                                <Clock3 aria-hidden="true" />
+                                                {translate(
+                                                    locale,
+                                                    'navigation.recentShortcuts',
+                                                )}
+                                            </h3>
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                {recentShortcuts.map(
+                                                    renderShortcutCard,
+                                                )}
+                                            </div>
+                                        </section>
+                                    ) : null}
+                                    {frequentShortcuts.length > 0 ? (
+                                        <section className="lenya-command-quick-section">
+                                            <h3>
+                                                <Zap aria-hidden="true" />
+                                                {translate(
+                                                    locale,
+                                                    'navigation.frequentShortcuts',
+                                                )}
+                                            </h3>
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                {frequentShortcuts.map(
+                                                    renderShortcutCard,
+                                                )}
+                                            </div>
+                                        </section>
+                                    ) : null}
+                                </div>
+                            ) : null}
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">
-                            <span>
-                                {translate(
-                                    locale,
-                                    'navigation.permissionScope',
-                                )}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                                <Zap className="size-3.5 text-primary" />
-                                {translate(
-                                    locale,
-                                    'navigation.keyboardShortcut',
-                                )}
-                            </span>
+                            {visibleGroups.length > 0 ? (
+                                <div className="space-y-7">
+                                    {visibleGroups.map((group) => (
+                                        <section
+                                            key={group.id}
+                                            aria-labelledby={
+                                                'lenya-shortcut-group-' +
+                                                group.id
+                                            }
+                                            className="space-y-3"
+                                        >
+                                            <div className="flex items-end justify-between gap-3">
+                                                <div>
+                                                    <h3
+                                                        id={
+                                                            'lenya-shortcut-group-' +
+                                                            group.id
+                                                        }
+                                                        className="text-sm font-extrabold"
+                                                    >
+                                                        {group.title}
+                                                    </h3>
+                                                    {group.description ? (
+                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                            {group.description}
+                                                        </p>
+                                                    ) : null}
+                                                </div>
+                                                <span className="text-xs text-muted-foreground tabular-nums">
+                                                    {new Intl.NumberFormat(
+                                                        locale,
+                                                    ).format(
+                                                        group.items.length,
+                                                    )}
+                                                </span>
+                                            </div>
+
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                {group.items.map((item) =>
+                                                    renderShortcutCard(item),
+                                                )}
+                                            </div>
+                                        </section>
+                                    ))}
+                                </div>
+                            ) : search.trim().length >= 2 &&
+                              globalSearchStatus !== 'ready' &&
+                              globalSearchStatus !==
+                                  'error' ? null : globalSearchResults.length >
+                              0 ? null : (
+                                <div className="lenya-command-empty rounded-2xl border border-dashed px-5 py-12 text-center">
+                                    <Search className="mx-auto size-8 text-muted-foreground/60" />
+                                    <p className="mt-3 font-bold">
+                                        {translate(
+                                            locale,
+                                            'navigation.emptySearchTitle',
+                                        )}
+                                    </p>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {translate(
+                                            locale,
+                                            'navigation.emptySearchDescription',
+                                        )}
+                                    </p>
+                                    <Button
+                                        variant="outline"
+                                        className="mt-4 min-h-11"
+                                        onClick={() => setSearch('')}
+                                    >
+                                        {translate(
+                                            locale,
+                                            'navigation.clearSearch',
+                                        )}
+                                    </Button>
+                                </div>
+                            )}
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">
+                                <span>
+                                    {translate(
+                                        locale,
+                                        'navigation.permissionScope',
+                                    )}
+                                </span>
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Zap className="size-3.5 text-primary" />
+                                    {translate(
+                                        locale,
+                                        'navigation.keyboardShortcut',
+                                    )}
+                                </span>
+                            </div>
                         </div>
-                    </div>
-                </SheetContent>
-            </Sheet>
-            <WorkspaceBranchSetupDialog
-                open={branchGuideOpen}
-                onOpenChange={setBranchGuideOpen}
-                workspace={activeWorkspace}
-            />
+                    </SheetContent>
+                </Sheet>
+                <WorkspaceBranchSetupDialog
+                    open={branchGuideOpen}
+                    onOpenChange={setBranchGuideOpen}
+                    workspace={activeWorkspace}
+                />
             </header>
         </>
     );

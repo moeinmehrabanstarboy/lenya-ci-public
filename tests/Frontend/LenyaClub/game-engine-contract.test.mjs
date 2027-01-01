@@ -190,15 +190,16 @@ void test('admin scenario edits increment versions and expose validated multi-st
     assert.ok(scenarios.includes("'steps' => 'array'"));
 });
 
-
-
 void test('Lenya Club summary metrics live inside the progress card with distinct glass level and activity surfaces', () => {
     const page = read('resources/js/pages/club/index.tsx');
     const styles = read('resources/css/lenya-club.css');
     const progressCardStart = page.indexOf(
         '<Card className="lenya-club-progress-card overflow-hidden">',
     );
-    const progressCardEnd = page.indexOf('\n                    </Card>', progressCardStart);
+    const progressCardEnd = page.indexOf(
+        '\n                    </Card>',
+        progressCardStart,
+    );
     const statGridStart = page.indexOf(
         'mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3',
         progressCardStart,

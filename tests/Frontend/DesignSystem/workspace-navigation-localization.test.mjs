@@ -919,8 +919,6 @@ void test('expanded workspace submenu icons have dark resting contrast and blue 
     );
 });
 
-
-
 void test('Lenya Club is a standalone top-level workspace sidebar destination', () => {
     const coreStart = topNav.indexOf("id: 'core'");
     const coreEnd = topNav.indexOf('\n    ];', coreStart);
@@ -938,7 +936,9 @@ void test('Lenya Club is a standalone top-level workspace sidebar destination', 
     assert.ok(coreStart >= 0 && coreEnd > coreStart);
     assert.doesNotMatch(coreGroup, /'\/club'/);
     assert.ok(clubStart > coreEnd && accountStart > clubStart);
-    assert.ok(clubGroup.includes("title: translate(locale, 'club.navigation.title')"));
+    assert.ok(
+        clubGroup.includes("title: translate(locale, 'club.navigation.title')"),
+    );
     assert.ok(clubGroup.includes("'/club'"));
     assert.ok(clubBranch.includes('lenya-workspace-nav-group--standalone'));
     assert.ok(clubBranch.includes('lenya-workspace-nav-group-standalone-link'));
