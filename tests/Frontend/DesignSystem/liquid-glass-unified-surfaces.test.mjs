@@ -333,7 +333,7 @@ await test('the workspace wrapper is neutral and the sole inner Card keeps one c
 });
 
 await test('workspace toolbar and all nested controls are free of page-level glass', () => {
-    const toolbarGlassSelectors = unifiedGlass.match(/^\\s*\\.dashboard-workspace-toolbar,\\s*$/gm) || [];
+    const toolbarGlassSelectors = unifiedGlass.match(/^\s*\.dashboard-workspace-toolbar,\s*$/gm) || [];
     assert.equal(toolbarGlassSelectors.length, 0, 'the toolbar must not be a glass shell candidate');
 
     const toolbarLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Workspace filters and group wrappers are utility/layout regions'));
@@ -361,7 +361,7 @@ await test('workspace toolbar and all nested controls are free of page-level gla
 
 await test('generic glass section layers exclude every workspace group wrapper', () => {
     const unexcludedGroupSections = unifiedGlass.match(
-        /section\\[class\\*='-section'\\]:not\\(\\[class\\*='-heading'\\]\\)(?!:not\\(\\.dashboard-workspace-section\\))/g,
+        /section\[class\*='-section'\]:not\(\[class\*='-heading'\]\)(?!:not\(\.dashboard-workspace-section\))/g,
     ) || [];
     assert.equal(unexcludedGroupSections.length, 0, 'workspace group sections must be excluded at selector source');
 
