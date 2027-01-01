@@ -52,6 +52,14 @@ void test('points mission center and assistant club show only their own reward t
     assert.match(clubController, /where\('xp_reward', '>', 0\)/);
 });
 
+void test('the points wallet links directly to the account theme storefront and counts theme unlock spending', () => {
+    const pointsController = read('../../../app/Http/Controllers/PlatformMissionsController.php');
+    const missionsPage = read('../../../resources/js/pages/missions/index.tsx');
+    assert.match(missionsPage, /href="\/settings\/appearance"/);
+    assert.match(missionsPage, /مشاهده فروشگاه پوسته‌ها/);
+    assert.match(pointsController, /'dashboard_theme_unlock'/);
+});
+
 void test('theme unlock is separate from XP progression and the global admin shader controls remain intact', () => {
     assert.match(service, /'cost' => 100/);
     assert.match(service, /'cost' => 250/);
