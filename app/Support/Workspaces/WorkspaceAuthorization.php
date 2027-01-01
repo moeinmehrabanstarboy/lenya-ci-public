@@ -56,6 +56,8 @@ class WorkspaceAuthorization
             );
         }
 
+        abort_if($workspace->isArchived(), 404);
+
         $tenantMembershipExists = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $user->getKey())
@@ -68,7 +70,6 @@ class WorkspaceAuthorization
             );
         }
 
-        abort_if($workspace->isArchived(), 404);
 
         $membership = $workspace->users()
             ->whereKey($user->id)
