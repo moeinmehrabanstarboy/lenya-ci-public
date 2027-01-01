@@ -1081,7 +1081,7 @@ class InventoryTraceabilityService
         if (($mode !== 'serial' && $mode !== 'lot')
             || ($expectedKind === 'serial' && $lotNumber !== '')
             || ($expectedKind === 'lot' && $serials !== [])) {
-            $this->invalid('نوع انتخاب‌شده با روش رهگیری کالا سازگار نیست.');
+            throw ValidationException::withMessages(['items' => 'نوع انتخاب‌شده با روش رهگیری کالا سازگار نیست.']);
         }
 
         $historyKinds = $this->traceabilityHistoryKinds($tenantId, $workspaceId, $productId);
@@ -1096,7 +1096,7 @@ class InventoryTraceabilityService
             static fn (object $unit): bool => $unit->kind === $expectedKind,
         ));
         if ($balances === []) {
-            $this->invalid('موجودی آزاد بچ یا سریال قابل رزرو در این انبار وجود ندارد.');
+            throw ValidationException::withMessages(['stock' => 'موجودی آزاد بچ یا سریال قابل رزرو در این انبار وجود ندارد.']);
         }
 
         $unitIds = array_map(static fn (object $unit): int => (int) $unit->id, $balances);
@@ -1144,7 +1144,7 @@ class InventoryTraceabilityService
         if ($expectedKind === 'serial') {
             if ($serials !== []) {
                 if (Decimal::compare($requestedQuantity, (string) count($serials)) !== 0) {
-                    $this->invalid('تعداد شماره‌سریال‌های انتخاب‌شده باید دقیقاً با مقدار رزرو برابر باشد.');
+                    throw ValidationException::withMessages(['serial_numbers' => 'تعداد شماره‌سریال‌های انتخاب‌شده باید دقیقاً با مقدار رزرو برابر باشد.']);
                 }
                 $wanted = array_fill_keys($serials, true);
                 $eligible = array_filter(
@@ -1152,21 +1152,21 @@ class InventoryTraceabilityService
                     static fn (array $unit): bool => isset($wanted[$unit['identifier']]),
                 );
                 if (count($eligible) !== count($serials)) {
-                    $this->invalid('یکی از شماره‌سریال‌های انتخاب‌شده در انبار موجودی آزاد ندارد.');
+                    throw ValidationException::withMessages(['serial_numbers' => 'یکی از شماره‌سریال‌های انتخاب‌شده در انبار موجودی آزاد ندارد.']);
                 }
             } else {
                 if (Decimal::compare($requestedQuantity, (string) (int) $requestedQuantity) !== 0) {
-                    $this->invalid('مقدار رزرو سریالی باید تعداد کامل واحدها باشد.');
+                    throw ValidationException::withMessages(['serial_numbers' => 'مقدار رزرو سریالی باید تعداد کامل واحدها باشد.']);
                 }
                 if (count($eligible) < (int) $requestedQuantity) {
-                    $this->invalid('تعداد شماره‌سریال‌های آزاد برای رزرو کافی نیست.');
+                    throw ValidationException::withMessages(['serial_numbers' => 'تعداد شماره‌سریال‌های آزاد برای رزرو کافی نیست.']);
                 }
                 $eligible = array_slice($eligible, 0, (int) $requestedQuantity, true);
             }
 
             foreach ($eligible as $unit) {
                 if (Decimal::compare($unit['available'], '1.0000') !== 0) {
-                    $this->invalid('مانده شماره‌سریال با یک واحد کامل سازگار نیست.');
+                    throw ValidationException::withMessages(['serial_numbers' => 'مانده شماره‌سریال با یک واحد کامل سازگار نیست.']);
                 }
                 $allocations[] = ['unit_id' => $unit['unit_id'], 'quantity' => '1.0000'];
             }
@@ -1178,7 +1178,7 @@ class InventoryTraceabilityService
                         || $unit['lot_code'] === $lotNumber,
                 );
                 if ($eligible === []) {
-                    $this->invalid('بچ انتخاب‌شده در این انبار موجودی آزاد ندارد.');
+                    throw ValidationException::withMessages(['stock' => 'بچ انتخاب‌شده در این انبار موجودی آزاد ندارد.']);
                 }
             } else {
                 $currentYear = (int) gmdate('Y');
@@ -1210,7 +1210,7 @@ class InventoryTraceabilityService
                 $remaining = Decimal::subtract($remaining, $take);
             }
             if (Decimal::compare($remaining, '0') !== 0) {
-                $this->invalid('موجودی آزاد بچ انتخاب‌شده برای رزرو کامل کافی نیست.');
+                throw ValidationException::withMessages(['stock' => 'موجودی آزاد بچ انتخاب‌شده برای رزرو کامل کافی نیست.']);
             }
         }
 
