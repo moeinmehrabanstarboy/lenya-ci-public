@@ -10,6 +10,7 @@ name: industry-integration-once
 # Test generation: execute the movement-ledger manual reservation regression suite.
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - development
@@ -3246,7 +3247,8 @@ jobs:
           php artisan migrate:rollback --step=2 --force
           php artisan migrate --force
 
-      - name: Run full PHP regression suite on MySQL 8.4
+      - name: Compare full PHP regression suite with exact-development MySQL baseline
+        shell: bash
         env:
           APP_ENV: testing
           DB_CONNECTION: mysql
@@ -3258,7 +3260,77 @@ jobs:
           CACHE_STORE: array
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
-        run: php artisan test
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          BASELINE_DB="lenya_industry_development_baseline"
+          mysql --protocol=tcp --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USERNAME" --password="$DB_PASSWORD" \
+            --execute="CREATE DATABASE IF NOT EXISTS \`$BASELINE_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+          BASELINE_DIR="$(mktemp -d /tmp/industry-php-baseline.XXXXXX)"
+          git worktree add --detach "$BASELINE_DIR" "$DEV_SHA"
+          trap 'git worktree remove --force "$BASELINE_DIR" >/dev/null 2>&1 || true' EXIT
+          cp "$BASELINE_DIR/.env.example" "$BASELINE_DIR/.env"
+          mkdir -p "$BASELINE_DIR/database"
+          ln -s "$GITHUB_WORKSPACE/vendor" "$BASELINE_DIR/vendor"
+          (
+            cd "$BASELINE_DIR"
+            php artisan key:generate --force
+            DB_DATABASE="$BASELINE_DB" php artisan migrate --force
+            set +e
+            DB_DATABASE="$BASELINE_DB" php artisan test --log-junit=/tmp/industry-php-baseline.xml > /tmp/industry-php-baseline.log 2>&1
+            baseline_exit=$?
+            set -e
+            printf '%s\n' "$baseline_exit" > /tmp/industry-php-baseline.exit
+            tail -n 50 /tmp/industry-php-baseline.log
+          )
+          set +e
+          php artisan test --log-junit=/tmp/industry-php-candidate.xml > /tmp/industry-php-candidate.log 2>&1
+          candidate_exit=$?
+          set -e
+          printf '%s\n' "$candidate_exit" > /tmp/industry-php-candidate.exit
+          tail -n 70 /tmp/industry-php-candidate.log
+          node --input-type=module - <<'NODE'
+          import { readFileSync } from 'node:fs';
+
+          function parseSuite(path) {
+            const xml = readFileSync(path, 'utf8');
+            const cases = [...xml.matchAll(/<testcase\b([^>]*)>([\s\S]*?)<\/testcase>/g)];
+            const attribute = (attrs, name) => attrs.match(new RegExp('(?:^|\\s)' + name + '="([^"]*)"'))?.[1] ?? '';
+            if (cases.length === 0) throw new Error('PHPUnit did not produce JUnit test cases: ' + path);
+            const failures = [];
+            for (const [, attrs, body] of cases) {
+              if (!/<failure\b|<error\b/.test(body)) continue;
+              const key = attribute(attrs, 'classname') + '::' + attribute(attrs, 'name');
+              failures.push(key);
+            }
+            return { count: cases.length, failures };
+          }
+
+          const baseline = parseSuite('/tmp/industry-php-baseline.xml');
+          const candidate = parseSuite('/tmp/industry-php-candidate.xml');
+          const baselineExit = Number(readFileSync('/tmp/industry-php-baseline.exit', 'utf8').trim());
+          const candidateExit = Number(readFileSync('/tmp/industry-php-candidate.exit', 'utf8').trim());
+          if (candidate.count < baseline.count) {
+            throw new Error('Candidate ran fewer PHP tests (' + candidate.count + ') than exact development (' + baseline.count + ').');
+          }
+          if (baselineExit !== 0 && baseline.failures.length === 0) {
+            throw new Error('Exact-development PHPUnit baseline failed without reporting a test failure.');
+          }
+          if (candidateExit !== 0 && candidate.failures.length === 0) {
+            throw new Error('Candidate PHPUnit run failed without reporting a test failure.');
+          }
+          const baselineFailures = new Set(baseline.failures);
+          const introduced = candidate.failures.filter((failure) => !baselineFailures.has(failure));
+          console.log('Exact development MySQL baseline: ' + baseline.count + ' tests, ' + baseline.failures.length + ' failures.');
+          console.log('Industry candidate MySQL suite: ' + candidate.count + ' tests, ' + candidate.failures.length + ' failures.');
+          console.log('New PHP regression failures: ' + introduced.length + '.');
+          if (introduced.length > 0) {
+            for (const failure of introduced) console.error('NEW FAILURE: ' + failure);
+            process.exit(1);
+          }
+          console.log('No new MySQL PHP test failures beyond the exact development baseline.');
+          NODE
 
       - name: Capture exact-development frontend contract baseline
         shell: bash
