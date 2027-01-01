@@ -77,6 +77,34 @@ class StagedStocktakeTest extends TestCase
         ]);
     }
 
+    private function traceabilityScan(
+        int $productId,
+        string $kind,
+        string $identifier,
+        string $quantity,
+        ?string $expiresOn = null,
+    ): array {
+        $barcode = (string) DB::table('operations_products')->where('id', $productId)->value('barcode');
+        $gtin = strlen($barcode) === 13 ? '0'.$barcode : $barcode;
+        $this->assertSame(14, strlen($gtin));
+        $this->assertTrue(\\App\\Services\\Operations\\BarcodeValue::hasValidMod10CheckDigit($gtin));
+
+        $rawValue = '(01)'.$gtin;
+        if ($kind === 'lot') {
+            $rawValue .= '(10)'.$identifier;
+            if ($expiresOn !== null) {
+                $date = \\DateTimeImmutable::createFromFormat('!Y-m-d', $expiresOn);
+                $this->assertNotFalse($date);
+                $rawValue .= '(17)'.$date->format('ymd');
+            }
+        } else {
+            $this->assertSame('serial', $kind);
+            $rawValue .= '(21)'.$identifier;
+        }
+
+        return ['raw_value' => $rawValue, 'quantity' => $quantity];
+    }
+
     private function receiveOpeningStock(
         SharedOperationsService $service,
         Workspace $workspace,
@@ -91,8 +119,38 @@ class StagedStocktakeTest extends TestCase
             'warehouse_id' => $warehouseId,
             'direction' => 'in',
             'quantity' => $quantity,
-            ...$traceability,
             'idempotency_key' => 'staged-stocktake-opening-'.$productId,
+        ]);
+
+        if ($traceability === []) {
+            return;
+        }
+
+        $scans = [];
+        if (isset($traceability['lot_number'])) {
+            $scans[] = $this->traceabilityScan(
+                $productId,
+                'lot',
+                (string) $traceability['lot_number'],
+                $quantity,
+                isset($traceability['expires_on']) ? (string) $traceability['expires_on'] : null,
+            );
+        } else {
+            foreach (($traceability['serial_numbers'] ?? []) as $serial) {
+                $scans[] = $this->traceabilityScan($productId, 'serial', (string) $serial, '1.0000');
+            }
+        }
+
+        $service->recordStocktake($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'reason' => 'ثبت مبنای ردیابی برای آزمون موجودی‌گیری مرحله‌ای',
+            'idempotency_key' => 'staged-stocktake-opening-baseline-'.$productId,
+            'items' => [[
+                'product_id' => $productId,
+                'counted_quantity' => $quantity,
+                'traceability' => $scans,
+                'note' => 'ثبت مبنای شناسه‌های فیزیکی',
+            ]],
         ]);
     }
 
