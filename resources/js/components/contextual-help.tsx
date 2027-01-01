@@ -130,7 +130,7 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
 const CONTEXTUAL_HELP_INTRO_DELAY_MS = 3000;
 const CONTEXTUAL_HELP_INTRO_VISIBLE_MS = 6000;
 const CONTEXTUAL_HELP_INTRO_COUNTDOWN_INTERVAL_MS = 200;
-const CONTEXTUAL_HELP_INTRO_EXIT_MS = 680;
+const CONTEXTUAL_HELP_INTRO_EXIT_MS = 840;
 
 export default function ContextualHelp() {
     const { url, props } = usePage<ContextualHelpPageProps>();

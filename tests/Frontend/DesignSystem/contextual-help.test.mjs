@@ -1767,7 +1767,7 @@ void test('contextual guides provide a six-second discoverable intro with a blin
     assert.match(guide, /CONTEXTUAL_HELP_INTRO_DELAY_MS = 3000/);
     assert.match(guide, /CONTEXTUAL_HELP_INTRO_VISIBLE_MS = 6000/);
     assert.match(guide, /CONTEXTUAL_HELP_INTRO_COUNTDOWN_INTERVAL_MS = 200/);
-    assert.match(guide, /CONTEXTUAL_HELP_INTRO_EXIT_MS = 680/);
+    assert.match(guide, /CONTEXTUAL_HELP_INTRO_EXIT_MS = 840/);
     assert.match(guide, /setTriggerCountdown\(secondsRemaining\)/);
     assert.match(guide, /setTriggerExiting\(true\)/);
     assert.match(guide, /triggerCountdown/);
