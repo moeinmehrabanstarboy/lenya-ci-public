@@ -224,3 +224,26 @@ void test('Lenya Club summary metrics live inside the progress card with distinc
     assert.ok(styles.includes('.lenya-club-activity,'));
     assert.ok(styles.includes('.lenya-club-history-row'));
 });
+
+void test('Club hero is a compact data-backed command panel with high-contrast glass actions and metrics', () => {
+    const page = read('resources/js/pages/club/index.tsx');
+    const styles = read('resources/css/lenya-club.css');
+
+    assert.ok(page.includes('lenya-club-hero-overview'));
+    assert.ok(page.includes('lenya-club-hero-level-panel'));
+    assert.ok(page.includes('lenya-club-hero-progress-track'));
+    assert.ok(page.includes('heroProgressPercent'));
+    assert.ok(page.includes('earnedBadgeCount'));
+    assert.ok(page.includes('stats.totalMissions'));
+    assert.ok(page.includes('profile.activityStreakDays'));
+    assert.ok(page.includes("data-state={enabled ? 'active' : 'paused'}"));
+    assert.ok(page.includes('lenya-club-hero-action--primary'));
+    assert.ok(styles.includes('.lenya-club-hero-layout'));
+    assert.ok(styles.includes('.lenya-club-hero-metrics'));
+    assert.ok(styles.includes('.lenya-club-hero-action:focus-visible'));
+    assert.ok(styles.includes('.dark .lenya-club-hero'));
+    assert.ok(styles.includes(".dark .lenya-club-page [data-slot='card']"));
+    assert.ok(styles.includes("@media (prefers-reduced-transparency: reduce)"));
+    assert.ok(styles.includes("@media (prefers-contrast: more)"));
+    assert.ok(styles.includes("@media (prefers-reduced-motion: reduce)"));
+});
