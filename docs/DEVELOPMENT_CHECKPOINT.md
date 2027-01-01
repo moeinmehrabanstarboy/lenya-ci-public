@@ -15116,3 +15116,6 @@ NaN
 - Current changed files remain `resources/css/lenya-club.css`, `tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, and this checkpoint.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched. No PR, merge or promotion was created.
 - Next: check pending tests for the exact latest feature HEAD; run focused contract, full frontend contracts, typecheck/build and desktop/mobile light/dark WAMP review when the repository is available locally. Resolve the later development-history divergence only through an explicit synchronization decision.
+
+- Latest observed `development` HEAD is now `882b32783e21bae0ddeef8242d8094f00e6e6812`; comparison remains diverged at 4 feature commits ahead / 6 development commits behind, merge base `fb4606b2cecac1f243fecac9580ebdf5ab9ad396`.
+- The newest concurrent development commit `882b32783e21bae0ddeef8242d8094f00e6e6812` also changes `resources/css/lenya-club.css`, applying an 18px/full-border inner-row treatment. This overlaps the same scope but differs from the requested sidebar geometry. The feature branch intentionally retains its own unified 6px/three-edge design; no automatic synchronization or merge was made.
