@@ -68,6 +68,8 @@ class WorkspaceAuthorization
             );
         }
 
+        abort_if($workspace->isArchived(), 404);
+
         $membership = $workspace->users()
             ->whereKey($user->id)
             ->wherePivot('tenant_id', $tenant->id)
@@ -85,8 +87,6 @@ class WorkspaceAuthorization
             422,
             'This operation is only available for business workspaces.'
         );
-
-        abort_unless(! $workspace->isArchived(), 404);
 
         if ($forWrite) {
             $this->entitlements->assertCanWriteBusinessWorkspace(
