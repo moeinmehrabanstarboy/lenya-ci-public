@@ -14730,3 +14730,17 @@ NaN
 - Test commit: `825272b05148340524c6635adb7390e8d885dcd6`. Focused contract count remains 15. Sidebar blob at this checkpoint: `c04fbe05b46fdf1a2675d9dbf8fac7c23bcca5b7`.
 
 - Test robustness follow-up: the seven added sample/form/dashboard contracts now use exact CSS declaration assertions via string inclusion rather than over-escaped regular expressions. Focused suite count remains 15. Exact test commit: `a72407488e86a6e2ae0404c3b60f6384b82ca18e`.
+
+## Unified neutral outline actions and report links — 2027-01-01
+
+- Active branch: `feature/lenya-personalized-background-guide-nav`; starting HEAD `f052752103010ac949bf9dda14a8d5d4c0e37472`; branch comparison at start: 50 ahead / 0 behind from development. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- The user supplied an outline Button rendered as an anchor (`<a data-slot="button" ... bg-background border-input ...>`) such as the Financial Reports action. The existing shared selector used a broad :is() grouping, but this exact anchor variant remains visibly too bright on some workspace pages.
+- Added an explicit, high-specificity anchor/button selector for neutral CVA variants `bg-background` / `border-input` (plus the neutral `bg-secondary` variant), scoped to `.lenya-app-content`. It removes the solid theme background and supplies a 10% white glass fill, 24% rim, 10px blur/saturation, white text, subtle highlight/shadow and consistent transition.
+- Hover/focus/current/active states use a 20% white fill and stronger rim. Focus-visible retains a visible focus ring. Primary/destructive classes are excluded from the selector.
+- Existing icon sizing, flex/grid layout, full-width behavior, spacing and href/semantics are unchanged; SVG icons inherit the new white text color.
+- Added one regression contract specifically for anchor-rendered outline buttons and their normal/hover/focus material. Focused suite count: 16.
+- Changed files: `resources/css/liquid-glass-unified-surfaces.css`, `tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`, and this checkpoint. Sidebar stylesheet untouched.
+- CI for latest preceding test commit `a72407488e86a6e2ae0404c3b60f6384b82ca18e`: Security Audit #16387 succeeded; tests #15936 pending; Operations MySQL #13231 queued. This change will trigger fresh CI.
+- CSS commit: `e6856de89aaf59211890c6647b7e9d47266d0284`; test commit: `78a5eb49c4a027ddaff6f738bc17e198ac5e61a3`.
+- Source validation after the write will verify the exact link selectors, glass fill, hover/focus, semantic variant exclusions, unchanged sidebar and test registration. Local WAMP visual check remains outstanding.
+- No merge, PR, rebase, cherry-pick or main operation.
