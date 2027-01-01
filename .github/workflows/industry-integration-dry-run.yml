@@ -2643,16 +2643,25 @@ jobs:
           console.log('Preserved current development movement-ledger implementations: ' + methods.join(', '));
 
           const traceabilityPath = 'app/Services/Operations/InventoryTraceabilityService.php';
-          const modernTraceability = execFileSync('git', ['show', process.env.DEV_SHA + ':' + traceabilityPath], { encoding: 'utf8' });
-          if (!modernTraceability.includes('public function prepareStocktakeCounts(')
-            || !modernTraceability.includes('public function recordStocktakeSnapshot(')
-            || !modernTraceability.includes('public function hasProductTraceabilityHistory(')) {
-            throw new Error('The exact development inventory traceability service is missing required movement-ledger APIs.');
+          const traceability = fs.readFileSync(traceabilityPath, 'utf8');
+          const requiredMethods = [
+            'prepareStocktakeCounts',
+            'recordStocktakeSnapshot',
+            'hasProductTraceabilityHistory',
+            'resolveReservationAllocations',
+            'consume',
+            'resolveBranchTransferAllocations',
+            'mirrorBranchTransfer',
+          ];
+          for (const method of requiredMethods) {
+            if (!traceability.includes('function ' + method + '(')) {
+              throw new Error('Merged traceability service is missing required development/industry API: ' + method);
+            }
           }
-          fs.writeFileSync(traceabilityPath, modernTraceability);
+          fs.writeFileSync(traceabilityPath, traceability);
           execFileSync('git', ['add', traceabilityPath], { stdio: 'inherit' });
           execFileSync('php', ['-l', traceabilityPath], { stdio: 'inherit' });
-          console.log('Preserved the exact development movement-ledger traceability service.');
+          console.log('Preserved both the immutable movement-ledger APIs and industry reservation/branch-transfer APIs.');
           NODE
 
       - name: Preserve current development workspace ownership contracts
@@ -2735,28 +2744,34 @@ jobs:
           const path = 'app/Http/Middleware/HandleInertiaRequests.php';
           const development = execFileSync('git', ['show', process.env.DEV_SHA + ':' + path], { encoding: 'utf8' });
           let candidate = fs.readFileSync(path, 'utf8');
-          const importLine = development.match(/^use App\\Support\\Backgrounds\\DashboardBackgroundConfiguration;$/m)?.[0];
-          if (!importLine) throw new Error('Current development background configuration import was not found.');
-          if (!candidate.includes(importLine)) {
-            const imports = [...candidate.matchAll(/^use [^;]+;/gm)];
-            if (imports.length === 0) throw new Error('Cannot preserve background configuration without an import block.');
-            const last = imports[imports.length - 1];
-            const insertAt = last.index + last[0].length;
-            candidate = candidate.slice(0, insertAt) + '\n' + importLine + candidate.slice(insertAt);
-          }
+
+          const importPattern = /^\s*use\s+App\\Support\\Backgrounds\\DashboardBackgroundConfiguration(?:\s+as\s+[A-Za-z_][A-Za-z0-9_]*)?\s*;\s*$/gm;
+          candidate = candidate.replace(importPattern, '');
+          const imports = [...candidate.matchAll(/^use [^;]+;/gm)];
+          if (imports.length === 0) throw new Error('Cannot preserve background configuration without an import block.');
+          const importLine = 'use App\\Support\\Backgrounds\\DashboardBackgroundConfiguration;';
+          const last = imports[imports.length - 1];
+          const insertAt = last.index + last[0].length;
+          candidate = candidate.slice(0, insertAt) + '\n' + importLine + candidate.slice(insertAt);
+
           const property = development.match(/^[ \t]*'dashboardBackground' => fn \(\) => \$user !== null\n[ \t]*\? DashboardBackgroundConfiguration::current\(\)\n[ \t]*: DashboardBackgroundConfiguration::defaults\(\),/m)?.[0];
           if (!property) throw new Error('Current development dashboardBackground share was not found.');
-          if (!candidate.includes("'dashboardBackground' =>")) {
+
+          const propertyPattern = /^[ \t]*'dashboardBackground'\s*=>[\s\S]*?^[ \t]*: DashboardBackgroundConfiguration::defaults\(\),/m;
+          if (propertyPattern.test(candidate)) {
+            candidate = candidate.replace(propertyPattern, property);
+          } else {
             const anchor = "'name' => config('app.name'),";
             const index = candidate.indexOf(anchor);
             if (index < 0) throw new Error('Cannot preserve dashboardBackground share: app name share anchor is missing.');
-            const insertAt = index + anchor.length;
-            candidate = candidate.slice(0, insertAt) + '\n' + property + candidate.slice(insertAt);
+            const propertyStart = index + anchor.length;
+            candidate = candidate.slice(0, propertyStart) + '\n' + property + candidate.slice(propertyStart);
           }
+
           fs.writeFileSync(path, candidate);
           execFileSync('git', ['add', path], { stdio: 'inherit' });
           execFileSync('php', ['-l', path], { stdio: 'inherit' });
-          console.log('Preserved dashboardBackground from exact development baseline.');
+          console.log('Preserved exactly one current dashboardBackground import and share.');
           NODE
 
       - name: Install PHP and frontend dependencies
