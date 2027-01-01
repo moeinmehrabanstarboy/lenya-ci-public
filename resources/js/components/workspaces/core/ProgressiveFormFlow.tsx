@@ -219,7 +219,8 @@ function isFieldGroup(node: ReactNode): boolean {
         (typeof node.type === 'function' &&
             (propsOf(node).children !== undefined ||
                 propsOf(node).label !== undefined ||
-                propsOf(node)['aria-label'] !== undefined));
+                propsOf(node)['aria-label'] !== undefined ||
+                propsOf(node).placeholder !== undefined));
 
     const isLegendGroup =
         typeof node.type === 'string' &&
