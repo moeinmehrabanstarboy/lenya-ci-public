@@ -2894,6 +2894,22 @@
     color: var(--lenya-color-interactive) !important;
 }
 
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :is(.dashboard-reset-filters, button[data-slot='button'], a[data-slot='button']) {
+    border-color: transparent !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :is(.dashboard-reset-filters, button[data-slot='button'], a[data-slot='button']):is(:hover, :focus-visible) {
+    background-color: var(--lenya-color-surface-secondary) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
 /* The first and every following workspace group remain structural sections. */
 :is(.lenya-app-content, .dashboard-experience) .dashboard-workspace-section {
     border: 0 !important;
