@@ -2,11 +2,31 @@
 
 @import 'tw-animate-css';
 @import './app-ui-system.css';
+@import './required-field-motion.css';
+@import './lenya-docs.css';
 @import './lenya-design-system.css';
+@import './liquid-glass-system.css';
+@import './lenya-theme-palettes.css';
+@import './lenya-scrollbar.css';
 @import './operations-workspace.css';
 @import './workspace-command-page.css';
+@import './business-workspace-onboarding.css';
 @import './financial-command-page.css';
 @import './money-input.css';
+@import './route-transition.css';
+@import './loading-experience.css';
+@import './growth-agent-experience.css';
+@import './media-upload.css';
+@import './liquid-glass-components.css';
+@import './liquid-glass-shell.css';
+@import './liquid-glass-dashboard.css';
+@import './liquid-glass-responsive.css';
+@import './liquid-glass-page-coverage.css';
+@import './liquid-glass-specialist.css';
+@import './liquid-glass-marketing.css';
+@import './calendar-liquid-glass.css';
+@import './liquid-glass-unified-surfaces.css';
+@import './auth-experience.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -87,7 +107,7 @@
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.52 0 0);
+    --muted-foreground: oklch(0.45 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
@@ -160,5 +180,86 @@
     :where(input, select, textarea):focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
+    }
+}
+
+/* Shared, height-aware motion for Lenya's form disclosure cards. */
+@keyframes lenya-task-disclosure-open {
+    from {
+        height: 0;
+        opacity: 0;
+        transform: translate3d(0, -0.35rem, 0);
+    }
+
+    to {
+        height: var(--radix-collapsible-content-height);
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes lenya-task-disclosure-close {
+    from {
+        height: var(--radix-collapsible-content-height);
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+
+    to {
+        height: 0;
+        opacity: 0;
+        transform: translate3d(0, -0.2rem, 0);
+    }
+}
+
+.lenya-task-disclosure__content[data-state='open'] {
+    animation: lenya-task-disclosure-open 360ms cubic-bezier(0.22, 1, 0.36, 1)
+        both;
+}
+
+.lenya-task-disclosure__content[data-state='closed'] {
+    animation: lenya-task-disclosure-close 260ms cubic-bezier(0.4, 0, 0.2, 1)
+        both;
+}
+
+.lenya-task-disclosure__trigger[data-state='open'] {
+    background-color: color-mix(in oklch, var(--muted) 34%, transparent);
+}
+
+.lenya-task-disclosure__trigger {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.lenya-task-disclosure__trigger .lenya-task-disclosure__chevron {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lenya-task-disclosure__trigger[data-state='open']
+    .lenya-task-disclosure__chevron {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-task-disclosure__content[data-state='open'],
+    .lenya-task-disclosure__content[data-state='closed'] {
+        animation-duration: 1ms;
+    }
+
+    .lenya-task-disclosure__trigger,
+    .lenya-task-disclosure__trigger .lenya-task-disclosure__chevron {
+        transition-duration: 1ms !important;
+    }
+}
+
+/* Suppress pointer-only focus rings while retaining visible keyboard navigation focus. */
+@layer base {
+    :root[data-input-modality='pointer']
+        :where(a, button, input, select, textarea, [tabindex]):focus-visible,
+    :root[data-input-modality='pointer']
+        :where(a, button, input, select, textarea, [tabindex]):focus:not(
+            :focus-visible
+        ) {
+        outline: none !important;
+        box-shadow: none !important;
     }
 }

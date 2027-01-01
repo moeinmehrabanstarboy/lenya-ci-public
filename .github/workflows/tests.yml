@@ -5,6 +5,7 @@ name: tests
 # Re-run quality checks after the final gaming and restaurant test corrections.
 # Re-run quality checks after the final UX contract formatting.
 # Keep the validation branch in the push CI matrix.
+# Revalidate the exact Customer 360 formatter output and Intelligence merge candidate.
 
 on:
   push:
@@ -26,6 +27,7 @@ on:
       - 'resources/js/**'
       - 'resources/css/**'
       - 'tests/**'
+      - 'scripts/qa/**'
       - 'composer.json'
       - 'composer.lock'
       - 'package.json'
@@ -46,6 +48,7 @@ on:
       - 'resources/js/**'
       - 'resources/css/**'
       - 'tests/**'
+      - 'scripts/qa/**'
       - 'composer.json'
       - 'composer.lock'
       - 'package.json'
@@ -260,6 +263,8 @@ jobs:
   quality:
     needs: [format, format-commit]
     if: ${{ always() && (needs.format.result == 'success' || needs.format.result == 'skipped') && needs.format.outputs.needs_commit != 'true' }}
+    outputs:
+      liquid_glass_needs_commit: ${{ steps.liquid_glass_format.outputs.needs_commit }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -268,6 +273,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup PHP
@@ -292,6 +298,28 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
+
+      - name: Export runtime Laravel route inventory
+        run: php scripts/qa/export-runtime-route-inventory.php
+
+      - name: Export runtime Inertia page-to-route inventory
+        run: |
+          php -l scripts/qa/export-inertia-page-route-inventory.php
+          php scripts/qa/export-inertia-page-route-inventory.php
+          test -s runtime-page-route-inventory.json
+          php -r '$inventory = json_decode(file_get_contents("runtime-page-route-inventory.json"), true, 512, JSON_THROW_ON_ERROR); printf("PAGE_MAP_ARTIFACT=%d; LINKED=%d; UNMAPPED=%d; LINKS=%d\\n", $inventory["scope_page_count"], $inventory["mapped_page_count"], $inventory["unmapped_page_count"], $inventory["route_mapping_count"]);'
+
+      - name: Upload runtime Laravel route inventory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: assistant-1-runtime-route-inventory-${{ github.sha }}
+          path: |
+            runtime-route-inventory.json
+            runtime-route-inventory.stderr
+            runtime-page-route-inventory.json
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Validate AI load-test tooling on development
         run: |
@@ -340,8 +368,60 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Format and validate Liquid Glass branch changes
+        id: liquid_glass_format
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' }}
+        env:
+          LIQUID_GLASS_BASE_SHA: 64fc653eaccf9cd228c98ce4066a4f86be7f2de8
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "$LIQUID_GLASS_BASE_SHA"
+          git merge-base "$LIQUID_GLASS_BASE_SHA" HEAD >/dev/null
+          changed_files_output="$(git diff --name-only --diff-filter=ACMR "$LIQUID_GLASS_BASE_SHA"...HEAD -- \
+            '*.js' '*.jsx' '*.ts' '*.tsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.html')"
+          changed_files=()
+          format_output_dir="$RUNNER_TEMP/lenya-liquid-glass-formatted"
+          mkdir -p "$format_output_dir"
+          echo "$(git rev-parse HEAD)" > "$format_output_dir/BASE_HEAD_SHA"
+
+          if [ -n "$changed_files_output" ]; then
+            mapfile -t changed_files <<< "$changed_files_output"
+          fi
+
+          if [ "${#changed_files[@]}" -gt 0 ]; then
+            ./node_modules/.bin/vp fmt "${changed_files[@]}"
+            ./node_modules/.bin/vp fmt --check "${changed_files[@]}"
+
+            for file in "${changed_files[@]}"; do
+              mkdir -p "$format_output_dir/$(dirname "$file")"
+              cp "$file" "$format_output_dir/$file"
+            done
+          else
+            echo "No changed frontend files require Liquid Glass Oxfmt validation."
+          fi
+
+          needs_commit=false
+          if [ "${#changed_files[@]}" -gt 0 ] && ! git diff --quiet -- "${changed_files[@]}"; then
+            needs_commit=true
+          fi
+          echo "needs_commit=$needs_commit" >> "$GITHUB_OUTPUT"
+
+      - name: Upload canonical Liquid Glass formatter output
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: liquid-glass-formatted-files-${{ github.run_id }}
+          path: ${{ runner.temp }}/lenya-liquid-glass-formatted/
+          if-no-files-found: warn
+          retention-days: 3
+
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
+
+      - name: Validate Liquid Glass TypeScript
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' }}
+        run: npm run types:check
 
       - name: Run static quality checks
         run: composer ci:check:static
@@ -358,8 +438,71 @@ jobs:
       - name: Run SQLite loyalty regression tests (separate ownership boundary)
         run: php artisan test tests/Feature/Loyalty/LoyaltyLedgerWorkflowTest.php
 
+  liquid-glass-format-commit:
+    name: Commit verified Liquid Glass formatter output
+    needs: quality
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-liquid-glass-experience' && needs.quality.outputs.liquid_glass_needs_commit == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout exact formatter base commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Download canonical formatter output
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: liquid-glass-formatted-files-${{ github.run_id }}
+          path: liquid-glass-format-output
+
+      - name: Apply and commit only against the exact branch head
+        env:
+          EXPECTED_BRANCH: feature/lenya-liquid-glass-experience
+          EXPECTED_EVENT_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          root="liquid-glass-format-output"
+          test -s "$root/BASE_HEAD_SHA"
+          base_head_sha="$(cat "$root/BASE_HEAD_SHA")"
+          test "$base_head_sha" = "$EXPECTED_EVENT_SHA"
+          test "$(git rev-parse HEAD)" = "$base_head_sha"
+
+          remote_head="$(git ls-remote origin "refs/heads/$EXPECTED_BRANCH" | awk '{print $1}')"
+          test "$remote_head" = "$base_head_sha"
+
+          mapfile -t formatted_files < <(find "$root" -type f ! -name BASE_HEAD_SHA -printf '%P\n' | sort)
+          test "${#formatted_files[@]}" -gt 0
+
+          for file in "${formatted_files[@]}"; do
+            case "$file" in
+              resources/css/*|resources/js/*|tests/*) ;;
+              *) echo "Unexpected formatter path: $file" >&2; exit 1 ;;
+            esac
+            test -f "$file"
+            cp -- "$root/$file" "$file"
+            git add -- "$file"
+          done
+
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "Formatter output matches the branch; no formatting commit is needed."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "style(liquid-glass): apply canonical formatter output"
+          git push origin "HEAD:refs/heads/$EXPECTED_BRANCH"
+
   assistant4-browser:
-    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10' || github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09')) }}
+    if: ${{ (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-2026-12-10' || github.event.pull_request.head.ref == 'feat/ai-live-inference-e2e-final-2026-12-10' || github.event.pull_request.head.ref == 'coordinator/ai-development-integration-2026-12-10' || github.event.pull_request.head.ref == 'ai-200-assistant-4-ui-voice' || github.event.pull_request.head.ref == 'verify/assistant4-browser-qa-2026-12-09' || github.event.pull_request.head.ref == 'verify/assistant4-browser-candidate-2026-12-09' || github.event.pull_request.head.ref == 'verify/lenya-ai-four-assistants-2026-12-09')) || (github.event_name == 'push' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/verify/assistant4-browser-qa-2026-12-09' || github.ref == 'refs/heads/verify/assistant4-browser-candidate-2026-12-09')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:

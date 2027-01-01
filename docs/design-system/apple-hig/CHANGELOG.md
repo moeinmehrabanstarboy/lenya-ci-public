@@ -90,3 +90,15 @@
 - Added bounded Vite retry/module warm-up, explicit recovery toggle locator with rendered-content diagnostics, and exact selector for the manual setup-key input.
 - Captures initial recovery UI to improve diagnostics and screenshot artifact coverage.
 - Corrective commit: `88ca0d113837d706204deab569108de5d0a1d960`; rerun queued.
+
+
+## 2026-12-30 — Premium workspace navigation scrollbar
+- Restored the workspace sidebar's previously hidden scrollbar as a subtle, rounded, theme-aware native scroll rail with a transparent track and restrained hover/focus/active states.
+- Preserved browser-native scrolling and reduced-motion behavior. The scrollbar position now follows the shell's locale direction, placing it on the left side of the right-hand sidebar in RTL.
+- Updated the SPA navigation source contract to cover visibility, thumb styling, and locale-aware direction. Real-browser visual QA remains pending.
+
+
+## 2026-12-30 — Global viewport scrollbar
+- Added a shared application stylesheet for a slim, rounded and theme-aware viewport scrollbar with a transparent track and subtle interactive thumb.
+- RTL documents keep the native rail on the left; LTR documents keep it on the right. The style preserves native scrolling and explicitly respects reduced-motion preferences.
+- Added design-system source-contract assertions; manual browser appearance checks remain outstanding.

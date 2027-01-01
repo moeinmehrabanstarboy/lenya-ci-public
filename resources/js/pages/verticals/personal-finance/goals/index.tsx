@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Archive,
     CalendarClock,
@@ -20,7 +20,9 @@ import {
     ProgressLine,
     SectionCard,
 } from '@/components/verticals/personal-finance/finance-kit';
-import { formatPersianDate } from '@/lib/persian-calendar';
+import { formatCurrencyAmountInLocale } from '@/lib/finance';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
+import { formatLocaleDate, normalizeLocale, translate } from '@/lib/locale';
 
 type Account = { id: number; name: string; currency: string };
 type Goal = {
@@ -39,8 +41,6 @@ type Props = {
     goals: Goal[];
     accounts: Account[];
 };
-
-const digitMap = '۰۱۲۳۴۵۶۷۸۹';
 
 function units(value: string): bigint {
     const normalized = value.startsWith('-') ? value.slice(1) : value;
@@ -61,31 +61,16 @@ function decimalFromUnits(value: bigint): string {
     );
 }
 
-function money(value: string, currency: string): string {
-    const amount = units(value);
-    const negative = amount < 0n;
-    const absolute = negative ? -amount : amount;
-    const whole = absolute / 10000n;
-    const fraction = (absolute % 10000n)
-        .toString()
-        .padStart(4, '0')
-        .replace(/0+$/, '');
-    const formattedWhole = new Intl.NumberFormat('fa-IR').format(whole);
-    const formattedFraction = fraction.replace(
-        /\d/g,
-        (digit) => digitMap[Number(digit)],
-    );
-    return (
-        (negative ? '−' : '') +
-        formattedWhole +
-        (formattedFraction ? '٫' + formattedFraction : '') +
-        ' ' +
-        currency
+function money(value: string, currency: string, locale: string): string {
+    return formatCurrencyAmountInLocale(
+        value,
+        currency,
+        locale as 'fa' | 'en' | 'zh' | 'fr' | 'ru',
     );
 }
 
-function dateLabel(value: string): string {
-    return formatPersianDate(value);
+function dateLabel(value: string, locale: string): string {
+    return formatLocaleDate(value, locale);
 }
 
 function percent(saved: string, target: string): number {
@@ -99,6 +84,11 @@ export default function PersonalFinanceGoals({
     goals,
     accounts,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const t = (
+        key: string,
+        replacements?: Readonly<Record<string, string | number>>,
+    ) => translate(locale, 'personalFinance.goals.' + key, replacements);
     const [formOpen, setFormOpen] = useState(false);
     const [updatingId, setUpdatingId] = useState<number | null>(null);
     const statusMutationRef = useRef(false);
@@ -138,6 +128,10 @@ export default function PersonalFinanceGoals({
         }));
         form.post('/personal-finance/goals', {
             onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'personal-finance',
+                    'personal-finance.saving-goal.create',
+                );
                 form.reset();
                 setFormOpen(false);
             },
@@ -147,11 +141,10 @@ export default function PersonalFinanceGoals({
     const toggleStatus = (goal: Goal) => {
         if (statusMutationRef.current) return;
 
-        const message = goal.isActive
-            ? 'هدف «' +
-              goal.name +
-              '» بایگانی شود؟ مانده حساب و تراکنش‌های آن تغییر نمی‌کنند.'
-            : 'هدف «' + goal.name + '» دوباره فعال شود؟';
+        const message = t(
+            goal.isActive ? 'status.archiveConfirm' : 'status.activateConfirm',
+            { name: goal.name },
+        );
 
         if (!window.confirm(message)) return;
 
@@ -159,7 +152,7 @@ export default function PersonalFinanceGoals({
         setUpdatingId(goal.id);
         setStatusFeedback({
             type: 'status',
-            message: 'در حال تغییر وضعیت هدف…',
+            message: t('status.updating'),
         });
         router.patch(
             '/personal-finance/goals/' + goal.id + '/status',
@@ -171,15 +164,16 @@ export default function PersonalFinanceGoals({
                 onSuccess: () =>
                     setStatusFeedback({
                         type: 'status',
-                        message: goal.isActive
-                            ? 'هدف بایگانی شد.'
-                            : 'هدف دوباره فعال شد.',
+                        message: t(
+                            goal.isActive
+                                ? 'status.archived'
+                                : 'status.reactivated',
+                        ),
                     }),
                 onError: () =>
                     setStatusFeedback({
                         type: 'alert',
-                        message:
-                            'تغییر وضعیت هدف انجام نشد. وضعیت و دسترسی را بررسی کنید.',
+                        message: t('status.error'),
                     }),
                 onFinish: () => {
                     statusMutationRef.current = false;
@@ -191,38 +185,40 @@ export default function PersonalFinanceGoals({
 
     return (
         <FinanceShell
-            title="اهداف پس‌انداز"
-            subtitle={
-                'پیشرفت هدف‌ها از مانده واقعی حساب‌های انتخاب‌شده در دفترکل «' +
-                workspace.name +
-                '» محاسبه می‌شود.'
-            }
+            title={t('title')}
+            subtitle={t('subtitle', { workspace: workspace.name })}
             active="/personal-finance/goals"
             live
             actions={
-                <Button onClick={openForm}>
-                    <Plus className="size-4" /> هدف جدید
+                <Button
+                    onClick={openForm}
+                    data-lenya-tour-target="finance-goals-create"
+                >
+                    <Plus className="size-4" /> {t('action.new')}
                 </Button>
             }
         >
-            <section className="grid gap-3 sm:grid-cols-3">
+            <section
+                className="grid gap-3 sm:grid-cols-3"
+                data-lenya-tour-target="finance-goals-overview"
+            >
                 <MetricCard
-                    label="هدف‌های فعال"
+                    label={t('metric.active')}
                     value={String(active.length)}
-                    hint="حساب‌های اختصاص‌یافته"
+                    hint={t('metric.activeHint')}
                     icon={<Target className="size-5" />}
                 />
                 <MetricCard
-                    label="هدف‌های تکمیل‌شده"
+                    label={t('metric.completed')}
                     value={String(completed.length)}
-                    hint="بر اساس مانده حساب"
+                    hint={t('metric.completedHint')}
                     tone="positive"
                     icon={<CheckCircle2 className="size-5" />}
                 />
                 <MetricCard
-                    label="حساب‌های قابل اتصال"
+                    label={t('metric.accounts')}
                     value={String(accounts.length)}
-                    hint="حساب فعال بدون هدف"
+                    hint={t('metric.accountsHint')}
                     icon={<TrendingUp className="size-5" />}
                 />
             </section>
@@ -242,19 +238,19 @@ export default function PersonalFinanceGoals({
 
             {formOpen && (
                 <SectionCard
-                    title="تعریف هدف پس‌انداز"
-                    description="هر هدف به یک حساب اختصاصی متصل می‌شود. واریزها و برداشت‌های ثبت‌شده در همان حساب، پیشرفت هدف را به‌روز می‌کنند."
+                    title={t('form.title')}
+                    description={t('form.description')}
                 >
                     {accounts.length === 0 ? (
                         <div className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
-                            حساب فعالِ بدون هدف در دسترس نیست. ابتدا در{' '}
+                            {t('form.noAccounts')}{' '}
                             <Link
                                 className="font-medium text-primary underline"
                                 href="/personal-finance/accounts"
                             >
-                                صفحه حساب‌ها
+                                {t('form.accountsPage')}
                             </Link>{' '}
-                            یک حساب پس‌انداز بسازید یا حسابی را آزاد کنید.
+                            {t('form.noAccountsHint')}
                         </div>
                     ) : (
                         <form
@@ -262,7 +258,7 @@ export default function PersonalFinanceGoals({
                             className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
                         >
                             <label className="space-y-1 text-sm">
-                                نام هدف
+                                {t('field.name')}
                                 <Input
                                     value={form.data.name}
                                     onChange={(event) =>
@@ -270,11 +266,11 @@ export default function PersonalFinanceGoals({
                                     }
                                     maxLength={120}
                                     required
-                                    placeholder="مثلاً صندوق اضطراری"
+                                    placeholder={t('field.namePlaceholder')}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                حساب پس‌انداز
+                                {t('field.account')}
                                 <FinanceSelect
                                     value={form.data.financial_account_id}
                                     onValueChange={(value) =>
@@ -283,24 +279,27 @@ export default function PersonalFinanceGoals({
                                             value,
                                         )
                                     }
-                                    ariaLabel="حساب پس‌انداز"
-                                    placeholder="انتخاب حساب پس‌انداز"
-                                    menuLabel="حساب مقصد پس‌انداز را انتخاب کنید"
+                                    ariaLabel={t('field.account')}
+                                    placeholder={t('field.accountPlaceholder')}
+                                    menuLabel={t('field.accountMenu')}
                                     required
                                     density="compact"
                                     options={accounts.map((account) => ({
                                         value: String(account.id),
                                         label: account.name,
-                                        description:
-                                            'حساب پس‌انداز · واحد پول ' +
-                                            account.currency,
+                                        description: t(
+                                            'field.accountDescription',
+                                            {
+                                                currency: account.currency,
+                                            },
+                                        ),
                                         metadata: account.currency,
                                         tone: 'emerald',
                                     }))}
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                مبلغ هدف
+                                {t('field.targetAmount')}
                                 <MoneyInput
                                     value={form.data.target_amount}
                                     onValueChange={(value) =>
@@ -318,17 +317,30 @@ export default function PersonalFinanceGoals({
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
-                                تاریخ هدف (اختیاری)
-                                <PersianDateInput
-                                    type="date"
-                                    value={form.data.target_date}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'target_date',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
+                                {t('field.targetDate')}
+                                {locale === 'fa' ? (
+                                    <PersianDateInput
+                                        type="date"
+                                        value={form.data.target_date}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'target_date',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                ) : (
+                                    <Input
+                                        type="date"
+                                        value={form.data.target_date}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'target_date',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                )}
                             </label>
                             {Object.values(form.errors).length > 0 && (
                                 <p
@@ -344,15 +356,15 @@ export default function PersonalFinanceGoals({
                                     disabled={form.processing}
                                 >
                                     {form.processing
-                                        ? 'در حال ذخیره…'
-                                        : 'ذخیره هدف'}
+                                        ? t('form.saving')
+                                        : t('form.save')}
                                 </Button>
                                 <Button
                                     type="button"
                                     variant="outline"
                                     onClick={() => setFormOpen(false)}
                                 >
-                                    انصراف
+                                    {t('form.cancel')}
                                 </Button>
                             </div>
                         </form>
@@ -361,14 +373,14 @@ export default function PersonalFinanceGoals({
             )}
 
             <SectionCard
-                title="هدف‌های پس‌انداز"
-                description={
-                    goals.length +
-                    ' هدف ثبت‌شده · مانده‌ها مستقیماً از دفترکل خوانده می‌شوند'
-                }
+                title={t('list.title')}
+                description={t('list.description', { count: goals.length })}
             >
                 {goals.length > 0 ? (
-                    <div className="grid gap-4 lg:grid-cols-2">
+                    <div
+                        className="grid gap-4 lg:grid-cols-2"
+                        data-lenya-tour-target="finance-goals-list"
+                    >
                         {goals.map((goal) => {
                             const progress = percent(
                                 goal.savedAmount,
@@ -381,6 +393,7 @@ export default function PersonalFinanceGoals({
                             const remainingText = money(
                                 decimalFromUnits(reached ? 0n : remaining),
                                 goal.currency,
+                                locale,
                             );
                             return (
                                 <article
@@ -396,9 +409,13 @@ export default function PersonalFinanceGoals({
                                                 <span className="rounded-full bg-muted px-2.5 py-1 text-xs">
                                                     {goal.isActive
                                                         ? reached
-                                                            ? 'تکمیل‌شده'
-                                                            : 'فعال'
-                                                        : 'بایگانی‌شده'}
+                                                            ? t(
+                                                                  'status.completed',
+                                                              )
+                                                            : t('status.active')
+                                                        : t(
+                                                              'status.archivedLabel',
+                                                          )}
                                                 </span>
                                             </div>
                                             <p className="mt-1 text-sm text-muted-foreground">
@@ -408,8 +425,11 @@ export default function PersonalFinanceGoals({
                                             {goal.targetDate && (
                                                 <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                                                     <CalendarClock className="size-3.5" />{' '}
-                                                    موعد{' '}
-                                                    {dateLabel(goal.targetDate)}
+                                                    {t('card.dueDate')}{' '}
+                                                    {dateLabel(
+                                                        goal.targetDate,
+                                                        locale,
+                                                    )}
                                                 </p>
                                             )}
                                         </div>
@@ -420,23 +440,25 @@ export default function PersonalFinanceGoals({
                                     <div className="flex items-end justify-between gap-2">
                                         <div>
                                             <p className="text-xs text-muted-foreground">
-                                                مانده حساب
+                                                {t('card.balance')}
                                             </p>
                                             <p className="mt-1 text-xl font-bold tabular-nums">
                                                 {money(
                                                     goal.savedAmount,
                                                     goal.currency,
+                                                    locale,
                                                 )}
                                             </p>
                                         </div>
                                         <div className="text-left">
                                             <p className="text-xs text-muted-foreground">
-                                                مبلغ هدف
+                                                {t('card.target')}
                                             </p>
                                             <p className="mt-1 font-semibold tabular-nums">
                                                 {money(
                                                     goal.targetAmount,
                                                     goal.currency,
+                                                    locale,
                                                 )}
                                             </p>
                                         </div>
@@ -446,7 +468,11 @@ export default function PersonalFinanceGoals({
                                             0,
                                             Math.min(100, progress),
                                         )}
-                                        label={'پیشرفت هدف ' + goal.name}
+                                        label={translate(
+                                            locale,
+                                            'personalFinance.goals.progress',
+                                            { name: goal.name },
+                                        )}
                                         color={
                                             reached
                                                 ? 'bg-emerald-500'
@@ -457,15 +483,21 @@ export default function PersonalFinanceGoals({
                                     />
                                     <div className="flex justify-between gap-2 text-xs text-muted-foreground">
                                         <span>
-                                            {new Intl.NumberFormat('fa-IR', {
-                                                maximumFractionDigits: 1,
-                                            }).format(Math.max(0, progress))}
-                                            ٪ تکمیل
+                                            {t('card.percentComplete', {
+                                                value: new Intl.NumberFormat(
+                                                    locale,
+                                                    {
+                                                        maximumFractionDigits: 1,
+                                                    },
+                                                ).format(Math.max(0, progress)),
+                                            })}
                                         </span>
                                         <span>
                                             {reached
-                                                ? 'به هدف رسیده‌اید'
-                                                : 'باقی‌مانده: ' + remainingText}
+                                                ? t('card.achieved')
+                                                : t('card.remaining', {
+                                                      amount: remainingText,
+                                                  })}
                                         </span>
                                     </div>
                                     <div className="flex justify-end border-t pt-3">
@@ -477,10 +509,10 @@ export default function PersonalFinanceGoals({
                                         >
                                             <Archive className="size-4" />{' '}
                                             {updatingId === goal.id
-                                                ? 'در حال ذخیره…'
+                                                ? t('status.updating')
                                                 : goal.isActive
-                                                  ? 'بایگانی هدف'
-                                                  : 'فعال‌سازی مجدد'}
+                                                  ? t('card.archive')
+                                                  : t('card.activate')}
                                         </Button>
                                     </div>
                                 </article>
@@ -488,17 +520,17 @@ export default function PersonalFinanceGoals({
                         })}
                     </div>
                 ) : (
-                    <div className="rounded-xl border border-dashed p-8 text-center">
+                    <div
+                        className="rounded-xl border border-dashed p-8 text-center"
+                        data-lenya-tour-target="finance-goals-list"
+                    >
                         <Target className="mx-auto size-7 text-muted-foreground" />
-                        <p className="mt-3 font-medium">
-                            هنوز هدف پس‌اندازی ثبت نشده است.
-                        </p>
+                        <p className="mt-3 font-medium">{t('empty.title')}</p>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            یک حساب را به هدف اختصاص دهید؛ مانده فعلی و
-                            تراکنش‌های بعدی آن، پیشرفت را مشخص می‌کنند.
+                            {t('empty.description')}
                         </p>
                         <Button className="mt-4" onClick={openForm}>
-                            <Plus className="size-4" /> ساخت اولین هدف
+                            <Plus className="size-4" /> {t('empty.action')}
                         </Button>
                     </div>
                 )}

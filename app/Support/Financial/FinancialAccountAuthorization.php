@@ -189,6 +189,15 @@ class FinancialAccountAuthorization
             );
         }
 
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $accountIsEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot access financial information.');
+        }
+
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
             throw new AuthorizationException('Workspace does not belong to the active Tenant.');
         }

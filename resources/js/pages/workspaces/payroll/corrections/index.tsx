@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -8,7 +10,10 @@ import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSectio
 import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatPersianDate } from '@/lib/persian-calendar';
+import {
+    formatPersianDate,
+    formatPersianDateTime,
+} from '@/lib/persian-calendar';
 
 type Run = {
     id: number;
@@ -382,22 +387,8 @@ export default function PayrollCorrectionsIndex(props: Props) {
         );
     }
 
-    const formatDate = (value: string | null) => {
-        if (!value) {
-            return '—';
-        }
-
-        const date = new Date(value);
-        if (Number.isNaN(date.getTime())) {
-            return value;
-        }
-
-        return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-            timeZone: props.workspace.timezone,
-        }).format(date);
-    };
+    const formatDate = (value: string | null) =>
+        formatPersianDateTime(value, props.workspace.timezone);
 
     return (
         <>
@@ -406,30 +397,37 @@ export default function PayrollCorrectionsIndex(props: Props) {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                    <div className="space-y-2">
-                        <Link
-                            href={
-                                '/workspaces/' + props.workspace.id + '/payroll'
-                            }
-                            className="text-sm text-muted-foreground hover:underline"
-                        >
-                            بازگشت به حقوق و دستمزد
-                        </Link>
-                        <h1 className="text-2xl font-bold">
-                            اصلاح حقوق دوره‌های نهایی‌شده
-                        </h1>
-                        <p className="text-sm leading-6 text-muted-foreground">
+                <PageContextHeader
+                    title={<>اصلاح حقوق دوره‌های نهایی‌شده</>}
+                    description={
+                        <>
                             اصلاحیه مستقل با دلیل، Snapshot رمزنگاری‌شده،
                             تأییدکننده جداگانه و سند معکوس/جایگزین؛ اجرای اصلی و
                             فیش‌های صادرشده بازنویسی نمی‌شوند.
-                        </p>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/payroll'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به حقوق و دستمزد
+                            </Link>
+                        </>
+                    }
+                >
+                    <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                        <div className="rounded-lg border px-4 py-2 text-sm">
+                            ارز سازمان:{' '}
+                            <strong>{props.workspace.currency ?? '—'}</strong>
+                        </div>
                     </div>
-                    <div className="rounded-lg border px-4 py-2 text-sm">
-                        ارز سازمان:{' '}
-                        <strong>{props.workspace.currency ?? '—'}</strong>
-                    </div>
-                </header>
+                </PageContextHeader>
 
                 {message ? (
                     <p role="status" className="rounded-lg border p-3 text-sm">
@@ -461,7 +459,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                             id="correction-run"
                             value={props.selectedRunId?.toString() ?? ''}
                             onChange={(event) => chooseRun(event.target.value)}
-                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                         >
                             <option value="">انتخاب اجرای ثبت‌شده</option>
                             {props.runs.map((run) => (
@@ -590,7 +588,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                    className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                 >
                                                     <option value="">
                                                         انتخاب فیش
@@ -631,7 +629,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                    className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                 >
                                                     <option value="earning">
                                                         حقوق و مزایا
@@ -699,7 +697,7 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                    className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                 >
                                                     <option value="">
                                                         انتخاب حساب معین
@@ -991,7 +989,12 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                         ) : null}
 
                                         {lines.length > 0 ? (
-                                            <div className="overflow-x-auto rounded-lg border">
+                                            <div
+                                                role="region"
+                                                aria-label="جدول خطوط و مقایسه اصلاحیه حقوق؛ پیمایش افقی"
+                                                tabIndex={0}
+                                                className="overflow-x-auto rounded-lg border"
+                                            >
                                                 <table className="w-full min-w-[42rem] text-xs">
                                                     <thead className="bg-muted/40 text-right">
                                                         <tr>
@@ -1065,7 +1068,12 @@ export default function PayrollCorrectionsIndex(props: Props) {
                                                     مقایسه فیش‌های متأثر از
                                                     اصلاحیه
                                                 </h3>
-                                                <div className="overflow-x-auto rounded-lg border">
+                                                <div
+                                                    role="region"
+                                                    aria-label="جدول خطوط و مقایسه اصلاحیه حقوق 2؛ پیمایش افقی"
+                                                    tabIndex={0}
+                                                    className="overflow-x-auto rounded-lg border"
+                                                >
                                                     <table className="w-full min-w-[42rem] text-xs">
                                                         <thead className="bg-muted/40 text-right">
                                                             <tr>

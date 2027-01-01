@@ -1,9 +1,17 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+
+import { PageContextHeader } from '@/components/page-context-header';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import type { SmartFormSchema } from '@/lib/smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Account = {
     id: number;
@@ -38,52 +46,256 @@ type Paginator = {
     current_page: number;
     last_page: number;
 };
+type ReconciliationRun = {
+    id: number;
+    financial_account_id: number;
+    account_name: string;
+    period_start: string;
+    period_end: string;
+    currency: string;
+    opening_statement_balance: string;
+    statement_movement: string;
+    calculated_statement_balance: string;
+    closing_statement_balance: string;
+    statement_difference: string;
+    ledger_balance: string;
+    ledger_difference: string;
+    transaction_count: number;
+    matched_count: number;
+    unmatched_count: number;
+    ignored_count: number;
+    status: 'closed_balanced' | 'closed_with_discrepancy';
+    discrepancy_reason: string | null;
+    closed_at: string;
+    created_by_name: string | null;
+};
 type Props = {
     workspace: { id: number; name: string };
     canManage: boolean;
     accounts: Account[];
     transactions: Paginator;
+    reconciliationRuns: ReconciliationRun[];
     filters: { account_id: string | number; status: string };
     errors?: Record<string, string>;
     flash?: { success?: string };
 };
 
 export default function BankReconciliationPage() {
-    const props = usePage().props as unknown as Props;
+    const page = usePage<{ locale?: string }>();
+    const props = page.props as unknown as Props;
+    const locale = normalizeLocale(page.props.locale);
     const upload = useForm<{ financial_account_id: string; file: File | null }>(
         { financial_account_id: '', file: null },
     );
+    const uploadValidation = useSmartFormValidation(
+        { financial_account_id: upload.data.financial_account_id },
+        {
+            financial_account_id: {
+                label: translate(locale, 'bankReconciliation.field.account'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+        },
+        locale,
+    );
+    const [uploadInputKey, setUploadInputKey] = useState(0);
+    const reconciliationForm = useForm({
+        financial_account_id: '',
+        period_start: '',
+        period_end: '',
+        opening_statement_balance: '',
+        closing_statement_balance: '',
+        discrepancy_reason: '',
+        idempotency_key: '',
+    });
     const [entryIds, setEntryIds] = useState<Record<number, string>>({});
     const [ignoreReasons, setIgnoreReasons] = useState<Record<number, string>>(
         {},
     );
     const [notice, setNotice] = useState(props.flash?.success ?? '');
     const [busy, setBusy] = useState<number | null>(null);
+    const actionValues = useMemo(() => {
+        const values: Record<string, string> = {};
+        props.transactions.data.forEach((item) => {
+            values[`match.${item.id}.ledger_entry_id`] =
+                entryIds[item.id] ?? '';
+            values[`ignore.${item.id}.reason`] = ignoreReasons[item.id] ?? '';
+        });
+        return values;
+    }, [props.transactions.data, entryIds, ignoreReasons]);
+    const actionSchema = useMemo(() => {
+        const schema: SmartFormSchema<Record<string, string>> = {};
+        props.transactions.data.forEach((item) => {
+            schema[`match.${item.id}.ledger_entry_id`] = {
+                label: translate(
+                    locale,
+                    'bankReconciliation.field.ledgerEntry',
+                ),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`ignore.${item.id}.reason`] = {
+                label: translate(
+                    locale,
+                    'bankReconciliation.field.ignoreReason',
+                ),
+                required: true,
+                minLength: 5,
+                maxLength: 500,
+            };
+        });
+        return schema;
+    }, [props.transactions.data, locale]);
+    const actionValidation = useSmartFormValidation(
+        actionValues,
+        actionSchema,
+        locale,
+    );
+
+    function actionFieldKey(
+        transactionId: number,
+        action: 'match' | 'ignore',
+        field: string,
+    ): string {
+        return `${action}.${transactionId}.${field}`;
+    }
+
+    function focusActionField(transactionId: number, field: string): void {
+        window.requestAnimationFrame(() => {
+            document.getElementById(`bank-${field}-${transactionId}`)?.focus();
+        });
+    }
+
+    function getUploadFileError(file: File | null): string | null {
+        if (!file || file.size < 1) {
+            return translate(locale, 'bankReconciliation.upload.required');
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            return translate(locale, 'bankReconciliation.upload.size');
+        }
+
+        const extension = file.name.split('.').pop()?.toLowerCase();
+        if (!extension || !['csv', 'txt'].includes(extension)) {
+            return translate(locale, 'bankReconciliation.upload.format');
+        }
+
+        return null;
+    }
+
+    function focusUploadError(): void {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    '#bank-reconciliation-upload-form [aria-invalid="true"]',
+                )
+                ?.focus();
+        });
+    }
 
     function importFile(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (upload.processing) return;
+
+        const accountValid = uploadValidation.validate();
+        const fileError = getUploadFileError(upload.data.file);
+        if (!accountValid || fileError) {
+            if (fileError) upload.setError('file', fileError);
+            focusUploadError();
+            return;
+        }
+
+        upload.clearErrors('file');
         upload.post(
             '/workspaces/' + props.workspace.id + '/bank-reconciliation/import',
             {
                 forceFormData: true,
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.import',
+                    );
                     setNotice('فایل بانکی وارد شد.');
                     upload.reset('file');
+                    upload.clearErrors();
+                    uploadValidation.clearErrors();
+                    setUploadInputKey((current) => current + 1);
+                },
+                onError: () => {
+                    setNotice(
+                        'ورود فایل انجام نشد؛ قالب CSV و حساب بانکی را بررسی کنید.',
+                    );
+                    focusUploadError();
+                },
+            },
+        );
+    }
+    function closeReconciliationPeriod(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (
+            !reconciliationForm.data.financial_account_id ||
+            !reconciliationForm.data.period_start ||
+            !reconciliationForm.data.period_end ||
+            reconciliationForm.data.opening_statement_balance.trim() === '' ||
+            reconciliationForm.data.closing_statement_balance.trim() === ''
+        ) {
+            setNotice('حساب، بازه و هر دو مانده صورت‌حساب را وارد کنید.');
+            return;
+        }
+
+        reconciliationForm.transform((data) => ({
+            ...data,
+            financial_account_id: Number(data.financial_account_id),
+            idempotency_key:
+                data.idempotency_key ||
+                (globalThis.crypto?.randomUUID?.() ??
+                    'bank-recon-' + Date.now()),
+        }));
+        reconciliationForm.post(
+            '/workspaces/' + props.workspace.id + '/bank-reconciliation/runs',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setNotice(
+                        'دوره تطبیق بانکی با ثبت snapshot و نتیجه مغایرت بسته شد.',
+                    );
+                    reconciliationForm.reset();
                 },
                 onError: () =>
                     setNotice(
-                        'ورود فایل انجام نشد؛ قالب CSV و حساب بانکی را بررسی کنید.',
+                        'تطبیق دوره ثبت نشد؛ مانده‌ها و توضیح مغایرت را بررسی کنید.',
                     ),
             },
         );
     }
+
     function match(item: Transaction) {
-        const entryId = entryIds[item.id];
-        if (!entryId || busy !== null) {
-            setNotice('شناسه ثبت دفترکل را وارد کنید.');
+        if (busy !== null) return;
+
+        const field = actionFieldKey(item.id, 'match', 'ledger_entry_id');
+        if (!actionValidation.validateField(field)) {
+            setNotice(translate(locale, 'forms.validation.summary'));
+            focusActionField(item.id, 'ledger-entry');
             return;
         }
+
+        const entryId = (entryIds[item.id] ?? '').trim();
+        if (
+            !window.confirm(
+                translate(locale, 'bankReconciliation.confirm.match', {
+                    transaction: item.id,
+                    entry: entryId,
+                }),
+            )
+        ) {
+            return;
+        }
+
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -94,7 +306,14 @@ export default function BankReconciliationPage() {
             { ledger_entry_id: entryId },
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice('تراکنش بانکی تطبیق داده شد.'),
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.match',
+                    );
+                    setNotice('تراکنش بانکی تطبیق داده شد.');
+                    actionValidation.clearFieldError(field);
+                },
                 onError: () =>
                     setNotice(
                         'تطبیق انجام نشد؛ حساب، مبلغ، جهت و تاریخ باید دقیقاً یکسان باشند.',
@@ -108,6 +327,15 @@ export default function BankReconciliationPage() {
         if (!item.chequeMatchable || busy !== null) {
             return;
         }
+        if (
+            !window.confirm(
+                translate(locale, 'bankReconciliation.confirm.chequeMatch', {
+                    transaction: item.id,
+                }),
+            )
+        ) {
+            return;
+        }
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -118,8 +346,13 @@ export default function BankReconciliationPage() {
             {},
             {
                 preserveScroll: true,
-                onSuccess: () =>
-                    setNotice('تراکنش بانکی با پرداخت چک تطبیق داده شد.'),
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.cheque_match',
+                    );
+                    setNotice('تراکنش بانکی با پرداخت چک تطبیق داده شد.');
+                },
                 onError: () =>
                     setNotice(
                         'تطبیق خودکار چک انجام نشد؛ مرجع، حساب، مبلغ، ارز و تاریخ پرداخت را بررسی کنید.',
@@ -130,14 +363,25 @@ export default function BankReconciliationPage() {
     }
 
     function ignore(item: Transaction) {
-        const reason = (ignoreReasons[item.id] ?? '').trim();
-        if (reason.length < 5 || reason.length > 500 || busy !== null) {
-            setNotice(
-                'برای نادیده‌گرفتن تراکنش، دلیل ۵ تا ۵۰۰ نویسه‌ای وارد کنید.',
-            );
+        if (busy !== null) return;
+
+        const field = actionFieldKey(item.id, 'ignore', 'reason');
+        if (!actionValidation.validateField(field)) {
+            setNotice(translate(locale, 'forms.validation.summary'));
+            focusActionField(item.id, 'ignore-reason');
             return;
         }
 
+        const reason = (ignoreReasons[item.id] ?? '').trim();
+        if (
+            !window.confirm(
+                translate(locale, 'bankReconciliation.confirm.ignore', {
+                    transaction: item.id,
+                }),
+            )
+        ) {
+            return;
+        }
         setBusy(item.id);
         router.post(
             '/workspaces/' +
@@ -149,11 +393,16 @@ export default function BankReconciliationPage() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.ignore',
+                    );
                     setNotice('تراکنش با ثبت دلیل از صف تطبیق خارج شد.');
                     setIgnoreReasons((values) => ({
                         ...values,
                         [item.id]: '',
                     }));
+                    actionValidation.clearFieldError(field);
                 },
                 onError: () =>
                     setNotice(
@@ -168,6 +417,15 @@ export default function BankReconciliationPage() {
         if (busy !== null) {
             return;
         }
+        if (
+            !window.confirm(
+                translate(locale, 'bankReconciliation.confirm.restore', {
+                    transaction: item.id,
+                }),
+            )
+        ) {
+            return;
+        }
 
         setBusy(item.id);
         router.post(
@@ -179,7 +437,13 @@ export default function BankReconciliationPage() {
             {},
             {
                 preserveScroll: true,
-                onSuccess: () => setNotice('تراکنش به صف تطبیق بازگردانده شد.'),
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.restore',
+                    );
+                    setNotice('تراکنش به صف تطبیق بازگردانده شد.');
+                },
                 onError: () =>
                     setNotice(
                         'بازگردانی انجام نشد؛ وضعیت و دسترسی تراکنش را بررسی کنید.',
@@ -196,21 +460,29 @@ export default function BankReconciliationPage() {
                 dir="rtl"
                 className="financial-command-page financial-command-page--bank mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/ledger'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به دفترکل
-                    </Link>
-                    <h1 className="text-2xl font-bold">
-                        تطبیق بانکی و ورود تراکنش‌ها
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        فایل CSV را با ستون‌های date, amount, currency و در صورت
-                        نیاز description, reference وارد کنید.
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>تطبیق بانکی و ورود تراکنش‌ها</>}
+                    description={
+                        <>
+                            فایل CSV را با ستون‌های date, amount, currency و در
+                            صورت نیاز description, reference وارد کنید.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/ledger'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به دفترکل
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
                 {!props.canManage ? (
                     <p className="finance-permission-notice" role="status">
                         تراکنش‌های بانکی قابل مشاهده‌اند؛ برای ورود فایل، تطبیق یا
@@ -263,20 +535,49 @@ export default function BankReconciliationPage() {
                         description="فایل صورت‌حساب را بارگذاری کنید تا تراکنش‌ها برای تطبیق آماده شوند."
                     >
                         <form
+                            id="bank-reconciliation-upload-form"
+                            noValidate
                             onSubmit={importFile}
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <label className="space-y-1 text-sm">
-                                حساب بانکی
+                                {translate(
+                                    locale,
+                                    'bankReconciliation.field.account',
+                                )}
                                 <select
+                                    id="bank-reconciliation-account"
                                     required
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={upload.data.financial_account_id}
-                                    onChange={(e) =>
+                                    onChange={(event) => {
                                         upload.setData(
                                             'financial_account_id',
-                                            e.target.value,
+                                            event.target.value,
+                                        );
+                                        upload.clearErrors(
+                                            'financial_account_id',
+                                        );
+                                        uploadValidation.clearFieldError(
+                                            'financial_account_id',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        uploadValidation.validateField(
+                                            'financial_account_id',
                                         )
+                                    }
+                                    aria-invalid={Boolean(
+                                        upload.errors.financial_account_id ??
+                                        uploadValidation.errors
+                                            .financial_account_id,
+                                    )}
+                                    aria-describedby={
+                                        upload.errors.financial_account_id ||
+                                        uploadValidation.errors
+                                            .financial_account_id
+                                            ? 'bank-reconciliation-account-error'
+                                            : undefined
                                     }
                                 >
                                     <option value="">انتخاب حساب</option>
@@ -288,28 +589,57 @@ export default function BankReconciliationPage() {
                                             </option>
                                         ))}
                                 </select>
+                                <InputError
+                                    id="bank-reconciliation-account-error"
+                                    role="alert"
+                                    message={
+                                        upload.errors.financial_account_id ??
+                                        uploadValidation.errors
+                                            .financial_account_id
+                                    }
+                                />
                             </label>
                             <label className="space-y-1 text-sm">
-                                فایل CSV
+                                {translate(
+                                    locale,
+                                    'bankReconciliation.field.file',
+                                )}
                                 <input
+                                    key={uploadInputKey}
+                                    id="bank-reconciliation-file"
                                     required
                                     type="file"
                                     accept=".csv,.txt,text/csv,text/plain"
-                                    className="block h-10 w-full rounded-md border bg-background p-2 text-sm"
-                                    onChange={(e) =>
-                                        upload.setData(
-                                            'file',
-                                            e.target.files?.[0] ?? null,
-                                        )
+                                    aria-invalid={Boolean(upload.errors.file)}
+                                    aria-describedby={
+                                        upload.errors.file
+                                            ? 'bank-reconciliation-file-error'
+                                            : undefined
+                                    }
+                                    className="block h-11 w-full rounded-md border bg-background p-2 text-sm"
+                                    onChange={(event) => {
+                                        const selectedFile =
+                                            event.target.files?.[0] ?? null;
+                                        upload.setData('file', selectedFile);
+                                        upload.clearErrors('file');
+                                        const error = selectedFile
+                                            ? getUploadFileError(selectedFile)
+                                            : null;
+                                        if (error)
+                                            upload.setError('file', error);
+                                    }}
+                                />
+                                <InputError
+                                    id="bank-reconciliation-file-error"
+                                    role="alert"
+                                    message={
+                                        upload.errors.file ?? props.errors?.file
                                     }
                                 />
                             </label>
                             <button
-                                disabled={
-                                    upload.processing ||
-                                    !upload.data.file ||
-                                    !upload.data.financial_account_id
-                                }
+                                type="submit"
+                                disabled={upload.processing}
                                 className="self-end rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
                             >
                                 {upload.processing
@@ -319,6 +649,271 @@ export default function BankReconciliationPage() {
                         </form>
                     </BusinessTaskSection>
                 )}
+                {props.canManage &&
+                props.accounts.some((account) => account.is_active) ? (
+                    <BusinessTaskSection
+                        className="bank-reconciliation-period-card"
+                        title="بستن دوره تطبیق بانکی"
+                        description="مانده اول و آخر صورت‌حساب را ثبت کنید. سامانه گردش واردشده، مانده دفترکل، تراکنش‌های باز و اختلاف‌ها را محاسبه و نتیجه را به‌صورت snapshot تغییرناپذیر نگهداری می‌کند."
+                    >
+                        <form
+                            onSubmit={closeReconciliationPeriod}
+                            className="space-y-3"
+                        >
+                            <div className="grid gap-3 md:grid-cols-3">
+                                <label className="space-y-1 text-sm">
+                                    حساب بانکی
+                                    <select
+                                        required
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={
+                                            reconciliationForm.data
+                                                .financial_account_id
+                                        }
+                                        onChange={(event) =>
+                                            reconciliationForm.setData(
+                                                'financial_account_id',
+                                                event.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="">انتخاب حساب</option>
+                                        {props.accounts
+                                            .filter(
+                                                (account) => account.is_active,
+                                            )
+                                            .map((account) => (
+                                                <option
+                                                    key={account.id}
+                                                    value={account.id}
+                                                >
+                                                    {account.name} ·{' '}
+                                                    {account.currency}
+                                                </option>
+                                            ))}
+                                    </select>
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    شروع دوره
+                                    <PersianDateInput
+                                        id="reconciliation-period-start"
+                                        required
+                                        type="date"
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={
+                                            reconciliationForm.data.period_start
+                                        }
+                                        onChange={(event) =>
+                                            reconciliationForm.setData(
+                                                'period_start',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    پایان دوره
+                                    <PersianDateInput
+                                        id="reconciliation-period-end"
+                                        required
+                                        type="date"
+                                        className="h-10 w-full rounded-md border bg-background px-3"
+                                        value={
+                                            reconciliationForm.data.period_end
+                                        }
+                                        onChange={(event) =>
+                                            reconciliationForm.setData(
+                                                'period_end',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    مانده ابتدای صورت‌حساب
+                                    <input
+                                        required
+                                        inputMode="decimal"
+                                        className="h-10 w-full rounded-md border bg-background px-3 tabular-nums"
+                                        value={
+                                            reconciliationForm.data
+                                                .opening_statement_balance
+                                        }
+                                        onChange={(event) =>
+                                            reconciliationForm.setData(
+                                                'opening_statement_balance',
+                                                event.target.value,
+                                            )
+                                        }
+                                        placeholder="0.0000"
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    مانده پایان صورت‌حساب
+                                    <input
+                                        required
+                                        inputMode="decimal"
+                                        className="h-10 w-full rounded-md border bg-background px-3 tabular-nums"
+                                        value={
+                                            reconciliationForm.data
+                                                .closing_statement_balance
+                                        }
+                                        onChange={(event) =>
+                                            reconciliationForm.setData(
+                                                'closing_statement_balance',
+                                                event.target.value,
+                                            )
+                                        }
+                                        placeholder="0.0000"
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm md:col-span-3">
+                                    توضیح اختلاف یا موارد باز (در صورت وجود)
+                                    <textarea
+                                        rows={2}
+                                        maxLength={1000}
+                                        className="w-full rounded-md border bg-background px-3 py-2"
+                                        value={
+                                            reconciliationForm.data
+                                                .discrepancy_reason
+                                        }
+                                        onChange={(event) =>
+                                            reconciliationForm.setData(
+                                                'discrepancy_reason',
+                                                event.target.value,
+                                            )
+                                        }
+                                        placeholder="توضیح مستند اختلاف مانده، ردیف‌های تطبیق‌نیافته یا نادیده‌گرفته‌شده"
+                                    />
+                                </label>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <p className="text-xs text-muted-foreground">
+                                    دوره حداکثر ۳۶۶ روز است. وجود اختلاف یا
+                                    تراکنش باز بدون توضیح مستند مانع بستن دوره
+                                    می‌شود.
+                                </p>
+                                <button
+                                    type="submit"
+                                    disabled={reconciliationForm.processing}
+                                    className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                                >
+                                    {reconciliationForm.processing
+                                        ? 'در حال محاسبه و ثبت…'
+                                        : 'محاسبه و بستن دوره'}
+                                </button>
+                            </div>
+                            {Object.entries(reconciliationForm.errors).map(
+                                ([field, message]) => (
+                                    <p
+                                        key={field}
+                                        role="alert"
+                                        className="text-xs text-destructive"
+                                    >
+                                        {message}
+                                    </p>
+                                ),
+                            )}
+                        </form>
+                    </BusinessTaskSection>
+                ) : null}
+                <section className="space-y-3 rounded-xl border p-4">
+                    <h2 className="font-semibold">سوابق دوره‌های بسته‌شده</h2>
+                    {props.reconciliationRuns.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            هنوز دوره‌ای برای این حساب‌ها بسته نشده است.
+                        </p>
+                    ) : (
+                        <div
+                            role="region"
+                            aria-label="سوابق دوره‌های بسته‌شده؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
+                            <table className="w-full min-w-[980px] text-sm">
+                                <thead>
+                                    <tr className="border-b text-right">
+                                        <th className="p-2">حساب</th>
+                                        <th className="p-2">دوره</th>
+                                        <th className="p-2">مانده صورت‌حساب</th>
+                                        <th className="p-2">مانده دفترکل</th>
+                                        <th className="p-2">اختلاف</th>
+                                        <th className="p-2">تراکنش‌ها</th>
+                                        <th className="p-2">وضعیت</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {props.reconciliationRuns.map((run) => (
+                                        <tr
+                                            key={run.id}
+                                            className="border-b align-top"
+                                        >
+                                            <td className="p-2">
+                                                {run.account_name} ·{' '}
+                                                {run.currency}
+                                            </td>
+                                            <td className="p-2 whitespace-nowrap">
+                                                {formatPersianDate(
+                                                    run.period_start,
+                                                )}{' '}
+                                                تا{' '}
+                                                {formatPersianDate(
+                                                    run.period_end,
+                                                )}
+                                            </td>
+                                            <td className="p-2 tabular-nums">
+                                                {run.closing_statement_balance}
+                                            </td>
+                                            <td className="p-2 tabular-nums">
+                                                {run.ledger_balance}
+                                            </td>
+                                            <td className="p-2 tabular-nums">
+                                                <div>
+                                                    صورت‌حساب:{' '}
+                                                    {run.statement_difference}
+                                                </div>
+                                                <div>
+                                                    دفترکل:{' '}
+                                                    {run.ledger_difference}
+                                                </div>
+                                            </td>
+                                            <td className="p-2">
+                                                <div>
+                                                    {run.transaction_count} کل
+                                                </div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    {run.matched_count} تطبیق ·{' '}
+                                                    {run.unmatched_count} باز ·{' '}
+                                                    {run.ignored_count} نادیده
+                                                </div>
+                                            </td>
+                                            <td className="p-2">
+                                                <span
+                                                    className={
+                                                        run.status ===
+                                                        'closed_balanced'
+                                                            ? 'font-medium text-emerald-700'
+                                                            : 'font-medium text-amber-700'
+                                                    }
+                                                >
+                                                    {run.status ===
+                                                    'closed_balanced'
+                                                        ? 'متوازن'
+                                                        : 'بسته‌شده با مغایرت'}
+                                                </span>
+                                                {run.discrepancy_reason ? (
+                                                    <p className="mt-1 max-w-xs text-xs whitespace-normal text-muted-foreground">
+                                                        {run.discrepancy_reason}
+                                                    </p>
+                                                ) : null}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
@@ -337,7 +932,7 @@ export default function BankReconciliationPage() {
                 >
                     <select
                         aria-label="فیلتر بر اساس حساب بانکی"
-                        className="h-10 rounded-md border bg-background px-3"
+                        className="h-11 rounded-md border bg-background px-3"
                         value={String(props.filters.account_id ?? '')}
                         onChange={(e) =>
                             router.get(
@@ -361,7 +956,7 @@ export default function BankReconciliationPage() {
                     </select>
                     <select
                         aria-label="فیلتر بر اساس وضعیت تطبیق"
-                        className="h-10 rounded-md border bg-background px-3"
+                        className="h-11 rounded-md border bg-background px-3"
                         value={props.filters.status}
                         onChange={(e) =>
                             router.get(
@@ -461,19 +1056,77 @@ export default function BankReconciliationPage() {
                                                 : 'تطبیق با چک'}
                                         </button>
                                     )}
-                                    <input
-                                        aria-label="شناسه ثبت دفترکل"
-                                        inputMode="numeric"
-                                        placeholder="شناسه سند دفترکل"
-                                        className="h-10 w-40 rounded-md border bg-background px-3 text-sm"
-                                        value={entryIds[item.id] ?? ''}
-                                        onChange={(e) =>
-                                            setEntryIds((v) => ({
-                                                ...v,
-                                                [item.id]: e.target.value,
-                                            }))
-                                        }
-                                    />
+                                    <div className="min-w-40 space-y-1">
+                                        <input
+                                            id={`bank-ledger-entry-${item.id}`}
+                                            aria-label={translate(
+                                                locale,
+                                                'bankReconciliation.field.ledgerEntry',
+                                            )}
+                                            inputMode="numeric"
+                                            pattern="[1-9][0-9]*"
+                                            required
+                                            placeholder="شناسه سند دفترکل"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
+                                            value={entryIds[item.id] ?? ''}
+                                            onChange={(event) => {
+                                                setEntryIds((current) => ({
+                                                    ...current,
+                                                    [item.id]:
+                                                        event.target.value,
+                                                }));
+                                                actionValidation.clearFieldError(
+                                                    actionFieldKey(
+                                                        item.id,
+                                                        'match',
+                                                        'ledger_entry_id',
+                                                    ),
+                                                );
+                                            }}
+                                            onBlur={() =>
+                                                actionValidation.validateField(
+                                                    actionFieldKey(
+                                                        item.id,
+                                                        'match',
+                                                        'ledger_entry_id',
+                                                    ),
+                                                )
+                                            }
+                                            aria-invalid={Boolean(
+                                                actionValidation.errors[
+                                                    actionFieldKey(
+                                                        item.id,
+                                                        'match',
+                                                        'ledger_entry_id',
+                                                    )
+                                                ],
+                                            )}
+                                            aria-describedby={
+                                                actionValidation.errors[
+                                                    actionFieldKey(
+                                                        item.id,
+                                                        'match',
+                                                        'ledger_entry_id',
+                                                    )
+                                                ]
+                                                    ? `bank-ledger-entry-error-${item.id}`
+                                                    : undefined
+                                            }
+                                        />
+                                        <InputError
+                                            id={`bank-ledger-entry-error-${item.id}`}
+                                            role="alert"
+                                            message={
+                                                actionValidation.errors[
+                                                    actionFieldKey(
+                                                        item.id,
+                                                        'match',
+                                                        'ledger_entry_id',
+                                                    )
+                                                ]
+                                            }
+                                        />
+                                    </div>
                                     <button
                                         type="button"
                                         aria-label={
@@ -491,6 +1144,7 @@ export default function BankReconciliationPage() {
                                     </button>
                                     <BankMultiAllocationForm
                                         workspaceId={props.workspace.id}
+                                        locale={locale}
                                         transactionId={item.id}
                                         amount={item.amount}
                                         currency={item.currency}
@@ -504,12 +1158,19 @@ export default function BankReconciliationPage() {
                                     />
                                     <div className="flex w-full flex-wrap items-end gap-2">
                                         <label className="min-w-52 flex-1 space-y-1 text-xs">
-                                            <span>دلیل نادیده‌گرفتن</span>
+                                            <span>
+                                                {translate(
+                                                    locale,
+                                                    'bankReconciliation.field.ignoreReason',
+                                                )}
+                                            </span>
                                             <textarea
+                                                id={`bank-ignore-reason-${item.id}`}
+                                                required
                                                 value={
                                                     ignoreReasons[item.id] ?? ''
                                                 }
-                                                onChange={(event) =>
+                                                onChange={(event) => {
                                                     setIgnoreReasons(
                                                         (values) => ({
                                                             ...values,
@@ -517,16 +1178,69 @@ export default function BankReconciliationPage() {
                                                                 event.target
                                                                     .value,
                                                         }),
+                                                    );
+                                                    actionValidation.clearFieldError(
+                                                        actionFieldKey(
+                                                            item.id,
+                                                            'ignore',
+                                                            'reason',
+                                                        ),
+                                                    );
+                                                }}
+                                                onBlur={() =>
+                                                    actionValidation.validateField(
+                                                        actionFieldKey(
+                                                            item.id,
+                                                            'ignore',
+                                                            'reason',
+                                                        ),
                                                     )
                                                 }
                                                 minLength={5}
                                                 maxLength={500}
+                                                aria-invalid={Boolean(
+                                                    actionValidation.errors[
+                                                        actionFieldKey(
+                                                            item.id,
+                                                            'ignore',
+                                                            'reason',
+                                                        )
+                                                    ],
+                                                )}
+                                                aria-describedby={
+                                                    actionValidation.errors[
+                                                        actionFieldKey(
+                                                            item.id,
+                                                            'ignore',
+                                                            'reason',
+                                                        )
+                                                    ]
+                                                        ? `bank-ignore-reason-error-${item.id}`
+                                                        : undefined
+                                                }
                                                 rows={2}
                                                 aria-label={
-                                                    'دلیل نادیده‌گرفتن تراکنش ' +
+                                                    translate(
+                                                        locale,
+                                                        'bankReconciliation.field.ignoreReason',
+                                                    ) +
+                                                    ' · ' +
                                                     item.id
                                                 }
                                                 className="w-full rounded-md border bg-background p-2 text-sm"
+                                            />
+                                            <InputError
+                                                id={`bank-ignore-reason-error-${item.id}`}
+                                                role="alert"
+                                                message={
+                                                    actionValidation.errors[
+                                                        actionFieldKey(
+                                                            item.id,
+                                                            'ignore',
+                                                            'reason',
+                                                        )
+                                                    ]
+                                                }
                                             />
                                         </label>
                                         <button
@@ -598,6 +1312,7 @@ function BankMultiAllocationForm({
     amount,
     currency,
     currencyPrecision,
+    locale,
     busy,
     onStarted,
     onFinished,
@@ -608,6 +1323,7 @@ function BankMultiAllocationForm({
     amount: string;
     currency: string;
     currencyPrecision: number;
+    locale: string;
     busy: boolean;
     onStarted: () => void;
     onFinished: () => void;
@@ -619,6 +1335,51 @@ function BankMultiAllocationForm({
             { ledger_entry_id: '', amount: '' },
         ],
     });
+    const allocationValues = useMemo(() => {
+        const values: Record<string, string> = {};
+        form.data.allocations.forEach((allocation, index) => {
+            values[`allocations.${index}.ledger_entry_id`] =
+                allocation.ledger_entry_id;
+            values[`allocations.${index}.amount`] = allocation.amount;
+        });
+        return values;
+    }, [form.data.allocations]);
+    const allocationSchema = useMemo(() => {
+        const schema: SmartFormSchema<Record<string, string>> = {};
+        form.data.allocations.forEach((_, index) => {
+            schema[`allocations.${index}.ledger_entry_id`] = {
+                label: translate(
+                    locale,
+                    'bankReconciliation.field.ledgerEntry',
+                ),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`allocations.${index}.amount`] = {
+                label: translate(
+                    locale,
+                    'bankReconciliation.field.allocationAmount',
+                ),
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                maxIntegerDigits: 16,
+                decimalPlaces: 4,
+            };
+        });
+        return schema;
+    }, [form.data.allocations.length, locale]);
+    const validation = useSmartFormValidation(
+        allocationValues,
+        allocationSchema,
+        locale,
+    );
+    const allocationServerErrors = form.errors as Record<
+        string,
+        string | undefined
+    >;
 
     function updateAllocation(
         index: number,
@@ -632,6 +1393,10 @@ function BankMultiAllocationForm({
                     ? { ...allocation, [field]: value }
                     : allocation,
             ),
+        );
+        form.clearErrors();
+        validation.clearFieldError(
+            `allocations.${index}.${field}` as keyof typeof allocationValues,
         );
     }
 
@@ -709,10 +1474,34 @@ function BankMultiAllocationForm({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (busy || form.processing) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        `#bank-allocation-form-${transactionId} [aria-invalid="true"]`,
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+
         if (!exactAllocation) {
             onNotice(
                 'شناسه‌ها باید یکتا باشند و جمع تخصیص‌ها با دقت اعشار ارز دقیقاً برابر مبلغ بانکی شود.',
             );
+            return;
+        }
+
+        if (
+            !window.confirm(
+                translate(locale, 'bankReconciliation.confirm.allocate', {
+                    transaction: transactionId,
+                    count: form.data.allocations.length,
+                }),
+            )
+        ) {
             return;
         }
 
@@ -726,7 +1515,12 @@ function BankMultiAllocationForm({
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.bank_reconciliation.allocate',
+                    );
                     form.reset();
+                    validation.clearErrors();
                     onNotice('تراکنش بانکی به چند سند دفترکل تخصیص داده شد.');
                 },
                 onError: () =>
@@ -743,7 +1537,12 @@ function BankMultiAllocationForm({
             <summary className="cursor-pointer text-sm font-medium">
                 تخصیص به چند سند دفترکل
             </summary>
-            <form onSubmit={submit} className="mt-3 space-y-3">
+            <form
+                id={`bank-allocation-form-${transactionId}`}
+                noValidate
+                onSubmit={submit}
+                className="mt-3 space-y-3"
+            >
                 <p className="text-xs leading-6 text-muted-foreground">
                     مبلغ تراکنش: {amount} {currency}. جمع مبالغ تخصیص باید دقیقاً
                     برابر قدرمطلق مبلغ بانکی باشد. هر سند باید به همین حساب،
@@ -757,7 +1556,10 @@ function BankMultiAllocationForm({
                     >
                         <label className="space-y-1">
                             <span className="block text-xs text-muted-foreground">
-                                شناسه سند دفترکل
+                                {translate(
+                                    locale,
+                                    'bankReconciliation.field.ledgerEntry',
+                                )}
                             </span>
                             <input
                                 required
@@ -770,13 +1572,52 @@ function BankMultiAllocationForm({
                                         event.target.value,
                                     )
                                 }
+                                onBlur={() =>
+                                    validation.validateField(
+                                        `allocations.${index}.ledger_entry_id` as keyof typeof allocationValues,
+                                    )
+                                }
+                                aria-invalid={Boolean(
+                                    allocationServerErrors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ] ??
+                                    validation.errors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ],
+                                )}
+                                aria-describedby={
+                                    (allocationServerErrors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ] ??
+                                    validation.errors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ])
+                                        ? `allocation-entry-error-${transactionId}-${index}`
+                                        : undefined
+                                }
                                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                                 placeholder="مثلاً 125"
+                            />
+                            <InputError
+                                id={`allocation-entry-error-${transactionId}-${index}`}
+                                role="alert"
+                                message={
+                                    allocationServerErrors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ] ??
+                                    validation.errors[
+                                        `allocations.${index}.ledger_entry_id`
+                                    ]
+                                }
                             />
                         </label>
                         <label className="space-y-1">
                             <span className="block text-xs text-muted-foreground">
-                                مبلغ تخصیص ({currency})
+                                {translate(
+                                    locale,
+                                    'bankReconciliation.field.allocationAmount',
+                                )}{' '}
+                                ({currency})
                             </span>
                             <input
                                 required
@@ -791,20 +1632,57 @@ function BankMultiAllocationForm({
                                         event.target.value,
                                     )
                                 }
+                                onBlur={() =>
+                                    validation.validateField(
+                                        `allocations.${index}.amount` as keyof typeof allocationValues,
+                                    )
+                                }
+                                aria-invalid={Boolean(
+                                    allocationServerErrors[
+                                        `allocations.${index}.amount`
+                                    ] ??
+                                    validation.errors[
+                                        `allocations.${index}.amount`
+                                    ],
+                                )}
+                                aria-describedby={
+                                    (allocationServerErrors[
+                                        `allocations.${index}.amount`
+                                    ] ??
+                                    validation.errors[
+                                        `allocations.${index}.amount`
+                                    ])
+                                        ? `allocation-amount-error-${transactionId}-${index}`
+                                        : undefined
+                                }
                                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                            />
+                            <InputError
+                                id={`allocation-amount-error-${transactionId}-${index}`}
+                                role="alert"
+                                message={
+                                    allocationServerErrors[
+                                        `allocations.${index}.amount`
+                                    ] ??
+                                    validation.errors[
+                                        `allocations.${index}.amount`
+                                    ]
+                                }
                             />
                         </label>
                         {form.data.allocations.length > 2 ? (
                             <button
                                 type="button"
-                                onClick={() =>
+                                onClick={() => {
                                     form.setData(
                                         'allocations',
                                         form.data.allocations.filter(
                                             (_, rowIndex) => rowIndex !== index,
                                         ),
-                                    )
-                                }
+                                    );
+                                    form.clearErrors();
+                                    validation.clearErrors();
+                                }}
                                 className="self-end rounded-md border px-3 py-2 text-xs"
                             >
                                 حذف ردیف
@@ -835,19 +1713,21 @@ function BankMultiAllocationForm({
                     <button
                         type="button"
                         disabled={form.data.allocations.length >= 20}
-                        onClick={() =>
+                        onClick={() => {
                             form.setData('allocations', [
                                 ...form.data.allocations,
                                 { ledger_entry_id: '', amount: '' },
-                            ])
-                        }
+                            ]);
+                            form.clearErrors();
+                            validation.clearErrors();
+                        }}
                         className="rounded-md border px-3 py-2 text-xs disabled:opacity-50"
                     >
                         افزودن سند
                     </button>
                     <button
                         type="submit"
-                        disabled={busy || form.processing || !exactAllocation}
+                        disabled={busy || form.processing}
                         className="rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground disabled:opacity-50"
                     >
                         {form.processing
@@ -860,6 +1740,14 @@ function BankMultiAllocationForm({
                         {form.errors.allocations}
                     </p>
                 ) : null}
+                {(Object.keys(validation.errors).length > 0 ||
+                    Object.entries(form.errors).some(([key]) =>
+                        key.startsWith('allocations.'),
+                    )) && (
+                    <p role="alert" className="text-xs text-destructive">
+                        {translate(locale, 'forms.validation.summary')}
+                    </p>
+                )}
                 {Object.entries(form.errors)
                     .filter(([field]) => field.startsWith('allocations.'))
                     .map(([field, message]) => (

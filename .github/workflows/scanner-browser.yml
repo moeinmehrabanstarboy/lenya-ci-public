@@ -1,0 +1,206 @@
+name: scanner-browser
+
+on:
+  push:
+    branches:
+      - development
+      - 'feature/**'
+    paths:
+      - 'resources/js/components/workspaces/operations/universal-scanner-dialog.tsx'
+      - 'resources/js/components/workspaces/operations/operations-live-page.tsx'
+      - 'resources/js/lib/locale.ts'
+      - 'resources/js/pages/workspaces/branches/transfers/index.tsx'
+      - 'resources/js/pages/workspaces/fixed-assets/index.tsx'
+      - 'resources/js/lib/universal-scanner-*.mjs'
+      - 'resources/js/lib/universal-scanner-*.ts'
+      - 'tests/Browser/Scanner/**'
+      - 'tests/Frontend/Scanner/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/scanner-browser.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'resources/js/components/workspaces/operations/universal-scanner-dialog.tsx'
+      - 'resources/js/components/workspaces/operations/operations-live-page.tsx'
+      - 'resources/js/lib/locale.ts'
+      - 'resources/js/pages/workspaces/branches/transfers/index.tsx'
+      - 'resources/js/pages/workspaces/fixed-assets/index.tsx'
+      - 'resources/js/lib/universal-scanner-*.mjs'
+      - 'resources/js/lib/universal-scanner-*.ts'
+      - 'tests/Browser/Scanner/**'
+      - 'tests/Frontend/Scanner/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/scanner-browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scanner-browser-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  browser:
+    name: Universal Scanner HID, camera and accessibility Playwright QA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout scanner revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          extensions: intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare Laravel and Wayfinder
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan config:clear
+          php artisan wayfinder:generate --with-form
+          php -l tests/Browser/Scanner/router.php
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Format scanner and operations integration sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          scanner_files=(
+            resources/js/lib/universal-scanner-core.mjs
+            resources/js/components/workspaces/operations/operations-live-page.tsx
+            resources/js/lib/locale.ts
+            resources/js/pages/workspaces/branches/transfers/index.tsx
+            resources/js/pages/workspaces/fixed-assets/index.tsx
+            tests/Frontend/Scanner/universal-scanner.test.mjs
+            tests/Frontend/Scanner/universal-scanner-integration.test.mjs
+            tests/Browser/Scanner/harness.tsx
+            tests/Browser/Scanner/fixture.html
+            tests/Browser/Scanner/scanner.browser.test.mjs
+            tests/Browser/Scanner/README.md
+          )
+          ./node_modules/.bin/vp fmt "${scanner_files[@]}"
+          ./node_modules/.bin/vp fmt --check "${scanner_files[@]}"
+
+      - name: Commit canonical formatter output on the scanner feature branch
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/lenya-universal-scanner' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_head="${GITHUB_SHA}"
+          current_head="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/feature/lenya-universal-scanner" --jq '.object.sha')"
+          if [ "$current_head" != "$expected_head" ]; then
+            echo "::notice::Scanner branch advanced during this run; keeping the newer branch head and skipping this formatter push."
+            exit 0
+          fi
+
+          scanner_files=(
+            resources/js/lib/universal-scanner-core.mjs
+            resources/js/components/workspaces/operations/operations-live-page.tsx
+            resources/js/lib/locale.ts
+            resources/js/pages/workspaces/branches/transfers/index.tsx
+            resources/js/pages/workspaces/fixed-assets/index.tsx
+            tests/Frontend/Scanner/universal-scanner.test.mjs
+            tests/Frontend/Scanner/universal-scanner-integration.test.mjs
+            tests/Browser/Scanner/harness.tsx
+            tests/Browser/Scanner/fixture.html
+            tests/Browser/Scanner/scanner.browser.test.mjs
+            tests/Browser/Scanner/README.md
+          )
+          git add -- "${scanner_files[@]}"
+          if git diff --cached --quiet; then
+            echo "Scanner sources already match the canonical formatter."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "style(scanner): apply canonical formatter output"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/feature/lenya-universal-scanner
+
+      - name: Upload canonical scanner formatter output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scanner-formatted-source-${{ github.run_id }}
+          path: |
+            resources/js/lib/universal-scanner-core.mjs
+            resources/js/components/workspaces/operations/operations-live-page.tsx
+            resources/js/lib/locale.ts
+            resources/js/pages/workspaces/branches/transfers/index.tsx
+            resources/js/pages/workspaces/fixed-assets/index.tsx
+            tests/Frontend/Scanner/universal-scanner.test.mjs
+            tests/Frontend/Scanner/universal-scanner-integration.test.mjs
+            tests/Browser/Scanner/harness.tsx
+            tests/Browser/Scanner/fixture.html
+            tests/Browser/Scanner/scanner.browser.test.mjs
+            tests/Browser/Scanner/README.md
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Install isolated Playwright and Axe dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright@1.65.2 @axe-core/playwright@4.14.1
+          npx playwright install --with-deps chromium
+
+      - name: Start Vite module server and isolated scanner fixture server
+        shell: bash
+        run: |
+          set -euo pipefail
+          LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --force --cors --host 127.0.0.1 --port 4174 > /tmp/lenya-scanner-vite.log 2>&1 &
+          php -S 127.0.0.1:4175 -t . tests/Browser/Scanner/router.php > /tmp/lenya-scanner-fixture.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4175/scanner-browser | grep -q 'harness.tsx' && \
+              curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/tests/Browser/Scanner/harness.tsx >/dev/null && \
+              curl --fail --silent --show-error --connect-timeout 2 --max-time 10 http://127.0.0.1:4174/@react-refresh >/dev/null; then
+              sleep 8
+              echo "Static scanner HTML and Vite TSX module servers are ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lenya-scanner-vite.log
+          cat /tmp/lenya-scanner-fixture.log
+          exit 1
+
+      - name: Run scanner HID, camera and accessibility browser tests
+        run: npm run test:browser:scanner
+
+      - name: Upload scanner browser screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scanner-browser-screenshots-${{ github.run_id }}
+          path: artifacts/scanner-browser/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Show scanner fixture logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/lenya-scanner-fixture.log ]; then tail -n 120 /tmp/lenya-scanner-fixture.log; fi
+          if [ -f /tmp/lenya-scanner-vite.log ]; then tail -n 180 /tmp/lenya-scanner-vite.log; fi

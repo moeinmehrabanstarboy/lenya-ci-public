@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { LogOut, Settings } from 'lucide-react';
 import {
     DropdownMenuGroup,
@@ -11,12 +11,14 @@ import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
+import { translate } from '@/lib/locale';
 
 type Props = {
     user: User;
 };
 
 export function UserMenuContent({ user }: Props) {
+    const locale = usePage<{ locale?: string }>().props.locale;
     const cleanup = useMobileNavigation();
 
     const handleLogout = () => {
@@ -44,7 +46,7 @@ export function UserMenuContent({ user }: Props) {
                             aria-hidden="true"
                             className="size-4 shrink-0"
                         />
-                        تنظیمات
+                        {translate(locale, 'user.settings')}
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -58,7 +60,7 @@ export function UserMenuContent({ user }: Props) {
                     data-test="logout-button"
                 >
                     <LogOut aria-hidden="true" className="size-4 shrink-0" />
-                    خروج از حساب
+                    {translate(locale, 'user.logout')}
                 </Link>
             </DropdownMenuItem>
         </>

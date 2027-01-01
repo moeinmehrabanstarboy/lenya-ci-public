@@ -114,6 +114,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (Schema::hasTable('financial_cheque_settlement_allocations')
+            && DB::table('financial_cheque_settlement_allocations')->exists()) {
+            throw new RuntimeException(
+                'Cheque settlement allocations are immutable financial evidence; retain/export them before rollback.',
+            );
+        }
+
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::UPDATE_TRIGGER);
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::DELETE_TRIGGER);
         Schema::dropIfExists('financial_cheque_settlement_allocations');

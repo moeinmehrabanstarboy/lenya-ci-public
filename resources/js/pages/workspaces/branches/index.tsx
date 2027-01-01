@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -15,6 +17,9 @@ import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import BranchCard, {
     type CoreBranch,
 } from '@/components/workspaces/core/BranchCard';
@@ -43,6 +48,7 @@ type Props = {
     activeBranchCount: number;
     isReadOnly: boolean;
     canManageBranches: boolean;
+    locale?: string;
     filters: {
         search: string;
         status: 'all' | 'active' | 'inactive';
@@ -77,18 +83,28 @@ const defaults: BranchForm = {
 
 const textFields: {
     key: keyof Omit<BranchForm, 'is_main' | 'status'>;
-    label: string;
+    labelKey: string;
     type?: string;
     required?: boolean;
     maxLength?: number;
 }[] = [
-    { key: 'name', label: 'نام شعبه', required: true, maxLength: 150 },
-    { key: 'phone', label: 'تلفن', maxLength: 30 },
-    { key: 'email', label: 'ایمیل', type: 'email', maxLength: 150 },
-    { key: 'country_code', label: 'کد کشور (دو حرفی)', maxLength: 2 },
-    { key: 'province', label: 'استان / ایالت', maxLength: 100 },
-    { key: 'city', label: 'شهر', maxLength: 100 },
-    { key: 'postal_code', label: 'کد پستی', maxLength: 20 },
+    {
+        key: 'name',
+        labelKey: 'branch.field.name',
+        required: true,
+        maxLength: 150,
+    },
+    { key: 'phone', labelKey: 'branch.field.phone', maxLength: 30 },
+    {
+        key: 'email',
+        labelKey: 'branch.field.email',
+        type: 'email',
+        maxLength: 150,
+    },
+    { key: 'country_code', labelKey: 'branch.field.countryCode', maxLength: 2 },
+    { key: 'province', labelKey: 'branch.field.province', maxLength: 100 },
+    { key: 'city', labelKey: 'branch.field.city', maxLength: 100 },
+    { key: 'postal_code', labelKey: 'branch.field.postalCode', maxLength: 20 },
 ];
 
 export default function WorkspaceBranches({
@@ -100,7 +116,11 @@ export default function WorkspaceBranches({
     isReadOnly,
     canManageBranches,
     filters,
+    locale: localePreference,
 }: Props) {
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
+    const numberLocale = locale === 'fa' ? 'fa-IR' : locale;
     const [editing, setEditing] = useState<Branch | null>(null);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const formPanelRef = useRef<HTMLDivElement>(null);
@@ -125,6 +145,47 @@ export default function WorkspaceBranches({
         'all' | 'active' | 'inactive'
     >(filters.status);
     const form = useForm<BranchForm>(defaults);
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            name: {
+                label: translate(locale, 'branch.field.name'),
+                required: true,
+                maxLength: 150,
+            },
+            phone: {
+                label: translate(locale, 'branch.field.phone'),
+                maxLength: 30,
+            },
+            email: {
+                label: translate(locale, 'branch.field.email'),
+                type: 'email',
+                maxLength: 150,
+            },
+            country_code: {
+                label: translate(locale, 'branch.field.countryCode'),
+                minLength: 2,
+                maxLength: 2,
+            },
+            province: {
+                label: translate(locale, 'branch.field.province'),
+                maxLength: 100,
+            },
+            city: {
+                label: translate(locale, 'branch.field.city'),
+                maxLength: 100,
+            },
+            address: {
+                label: translate(locale, 'branch.field.address'),
+                maxLength: 1000,
+            },
+            postal_code: {
+                label: translate(locale, 'branch.field.postalCode'),
+                maxLength: 20,
+            },
+        },
+        locale,
+    );
     const visibleBranches = branches.data;
     const activeTone =
         activeBranchCount >= 8
@@ -136,7 +197,7 @@ export default function WorkspaceBranches({
         healthy:
             'border-emerald-500/25 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300',
         warning:
-            'border-amber-500/25 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+            'border-amber-500/25 bg-amber-500/5 text-amber-800 dark:text-amber-300',
         critical:
             'border-rose-500/25 bg-rose-500/5 text-rose-700 dark:text-rose-300',
     }[activeTone];
@@ -155,7 +216,7 @@ export default function WorkspaceBranches({
     const quotaToneClasses = {
         healthy: 'border-border/70 bg-muted/40 text-muted-foreground',
         warning:
-            'border-amber-500/25 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+            'border-amber-500/25 bg-amber-500/5 text-amber-800 dark:text-amber-300',
         critical:
             'border-rose-500/25 bg-rose-500/5 text-rose-700 dark:text-rose-300',
     }[quotaTone];
@@ -166,10 +227,10 @@ export default function WorkspaceBranches({
     }[quotaTone];
     const capacityNotice =
         branchQuota.remaining === 0
-            ? 'تمام ظرفیت شعب استفاده شده است.'
+            ? translate(locale, 'branch.management.capacityFull')
             : activeBranchCount >= 8 ||
                 (branchQuota.remaining !== null && branchQuota.remaining <= 2)
-              ? 'در حال استفاده از آخرین ظرفیت شعب هستید.'
+              ? translate(locale, 'branch.management.capacityNear')
               : null;
     const toastId = toast?.id ?? null;
 
@@ -262,12 +323,30 @@ export default function WorkspaceBranches({
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (form.processing) return;
+        if (!validation.validate()) {
+            setFeedback({
+                type: 'alert',
+                message: translate(locale, 'branch.validation.fixErrors'),
+            });
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#branch-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+        validation.clearErrors();
         const wasEditing = Boolean(editing);
         setFeedback({
             type: 'status',
-            message: wasEditing
-                ? 'در حال ذخیره تغییرات شعبه…'
-                : 'در حال ثبت شعبه…',
+            message: translate(
+                locale,
+                wasEditing
+                    ? 'branch.management.formSavingEdit'
+                    : 'branch.management.formSavingCreate',
+            ),
         });
         const options = {
             preserveScroll: true,
@@ -275,15 +354,23 @@ export default function WorkspaceBranches({
                 setEditing(null);
                 form.reset();
                 form.clearErrors();
+                validation.clearErrors();
 
                 if (wasEditing) {
                     setFeedback({
                         type: 'status',
-                        message: 'تغییرات شعبه با موفقیت ذخیره شد.',
+                        message: translate(
+                            locale,
+                            'branch.management.formSaved',
+                        ),
                     });
                     return;
                 }
 
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.branch.create',
+                );
                 setIsFormOpen(false);
                 setFeedback(null);
                 toastSequenceRef.current += 1;
@@ -295,8 +382,7 @@ export default function WorkspaceBranches({
             onError: () =>
                 setFeedback({
                     type: 'alert',
-                    message:
-                        'ثبت اطلاعات شعبه انجام نشد. خطاهای فرم را بررسی کنید.',
+                    message: translate(locale, 'branch.management.formFailed'),
                 }),
         };
         if (editing) {
@@ -325,6 +411,7 @@ export default function WorkspaceBranches({
             status: branch.status,
         });
         form.clearErrors();
+        validation.clearErrors();
         document
             .getElementById('branch-form')
             ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -338,6 +425,7 @@ export default function WorkspaceBranches({
         setDeleteError('');
         form.reset();
         form.clearErrors();
+        validation.clearErrors();
     }
 
     function requestDelete(branch: Branch) {
@@ -356,7 +444,10 @@ export default function WorkspaceBranches({
         if (!pendingDelete || deleting) return;
         if (pendingDelete.is_main && replacementBranchId === '') {
             setDeleteError(
-                'برای حذف شعبه اصلی، یک شعبه فعال جایگزین انتخاب کنید.',
+                translate(
+                    locale,
+                    'branch.management.deleteMainNeedsReplacement',
+                ),
             );
             return;
         }
@@ -372,15 +463,18 @@ export default function WorkspaceBranches({
                 setReplacementBranchId('');
                 setFeedback({
                     type: 'status',
-                    message: pendingDelete.is_main
-                        ? 'شعبه حذف شد و شعبه جایگزین به‌عنوان شعبه اصلی تعیین شد.'
-                        : 'شعبه با موفقیت حذف شد.',
+                    message: translate(
+                        locale,
+                        pendingDelete.is_main
+                            ? 'branch.management.deleteMainSuccess'
+                            : 'branch.management.deleteSuccess',
+                    ),
                 });
             },
             onError: (errors) =>
                 setDeleteError(
                     errors.replacement_branch_id ??
-                        'حذف شعبه انجام نشد. دسترسی و وضعیت وابستگی‌های شعبه را بررسی کنید.',
+                        translate(locale, 'branch.management.deleteFailed'),
                 ),
             onFinish: () => setDeleting(false),
         });
@@ -391,7 +485,7 @@ export default function WorkspaceBranches({
             {toast && (
                 <div
                     key={toast.id}
-                    dir="rtl"
+                    dir={direction}
                     role="status"
                     aria-live="polite"
                     aria-atomic="true"
@@ -407,88 +501,123 @@ export default function WorkspaceBranches({
                         <CheckCircle2 aria-hidden="true" className="size-5" />
                     </span>
                     <p className="text-sm leading-6 font-semibold">
-                        شعبه جدید با موفقیت ثبت شد
+                        {translate(locale, 'branch.management.createdToast')}
                     </p>
                 </div>
             )}
-            <Head title={'مدیریت شعب ' + workspace.name} />
+            <Head
+                title={
+                    translate(locale, 'branch.management.pageTitle') +
+                    ' · ' +
+                    workspace.name
+                }
+            />
             <div
-                dir="rtl"
+                dir={direction}
                 className="workspace-command-page workspace-command-page--branches workspace-branches-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="workspace-branches-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <Link
-                            href="/dashboard"
-                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowRight aria-hidden="true" className="size-4" />
-                            بازگشت به داشبورد
-                        </Link>
-                        <h1 className="text-2xl font-bold">مدیریت شعب</h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={
+                        <>{translate(locale, 'branch.management.pageTitle')}</>
+                    }
+                    description={
+                        <>
                             {workspace.name} · {workspace.organization}
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" asChild>
-                            <Link
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/branch-reports'
-                                }
+                        </>
+                    }
+                    dataTourTarget="workspace-overview"
+                    actions={
+                        <>
+                            <div>
+                                <Link
+                                    href="/dashboard"
+                                    className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                                >
+                                    <ArrowRight
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    {translate(
+                                        locale,
+                                        'branch.management.backToDashboard',
+                                    )}
+                                </Link>
+                            </div>
+                            <div
+                                data-lenya-tour-target="workspace-actions"
+                                className="flex flex-wrap gap-2"
                             >
-                                <BarChart3
-                                    aria-hidden="true"
-                                    className="ml-2 size-4"
-                                />
-                                گزارش و مقایسه شعب
-                            </Link>
-                        </Button>
-                        {canManageBranches && (
-                            <Button
-                                ref={formTriggerRef}
-                                type="button"
-                                disabled={
-                                    branchQuota.remaining === 0 || isReadOnly
-                                }
-                                aria-expanded={isFormOpen}
-                                aria-controls="branch-form"
-                                onClick={() => {
-                                    if (isFormOpen) {
-                                        setIsFormOpen(false);
-                                        return;
-                                    }
+                                <Button type="button" variant="outline" asChild>
+                                    <Link
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/branch-reports'
+                                        }
+                                    >
+                                        <BarChart3
+                                            aria-hidden="true"
+                                            className="me-2 size-4"
+                                        />
+                                        {translate(
+                                            locale,
+                                            'branch.management.reports',
+                                        )}
+                                    </Link>
+                                </Button>
+                                {canManageBranches && (
+                                    <Button
+                                        ref={formTriggerRef}
+                                        type="button"
+                                        disabled={
+                                            branchQuota.remaining === 0 ||
+                                            isReadOnly
+                                        }
+                                        aria-expanded={isFormOpen}
+                                        aria-controls="branch-form"
+                                        onClick={() => {
+                                            if (isFormOpen) {
+                                                setIsFormOpen(false);
+                                                return;
+                                            }
 
-                                    cancelEdit();
-                                    setIsFormOpen(true);
-                                    window.requestAnimationFrame(() => {
-                                        document
-                                            .getElementById('branch-form')
-                                            ?.scrollIntoView({
-                                                behavior: 'smooth',
-                                                block: 'start',
+                                            cancelEdit();
+                                            setIsFormOpen(true);
+                                            window.requestAnimationFrame(() => {
+                                                document
+                                                    .getElementById(
+                                                        'branch-form',
+                                                    )
+                                                    ?.scrollIntoView({
+                                                        behavior: 'smooth',
+                                                        block: 'start',
+                                                    });
                                             });
-                                    });
-                                }}
-                            >
-                                {isFormOpen ? (
-                                    <X
-                                        aria-hidden="true"
-                                        className="ml-2 size-4"
-                                    />
-                                ) : (
-                                    <Plus
-                                        aria-hidden="true"
-                                        className="ml-2 size-4"
-                                    />
+                                        }}
+                                    >
+                                        {isFormOpen ? (
+                                            <X
+                                                aria-hidden="true"
+                                                className="me-2 size-4"
+                                            />
+                                        ) : (
+                                            <Plus
+                                                aria-hidden="true"
+                                                className="me-2 size-4"
+                                            />
+                                        )}
+                                        {translate(
+                                            locale,
+                                            isFormOpen
+                                                ? 'branch.management.closeForm'
+                                                : 'branch.management.addBranch',
+                                        )}
+                                    </Button>
                                 )}
-                                {isFormOpen ? 'بستن فرم' : 'افزودن شعبه جدید'}
-                            </Button>
-                        )}
-                    </div>
-                </header>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <div
                     className="workspace-branches-quota flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
@@ -502,9 +631,15 @@ export default function WorkspaceBranches({
                             aria-hidden="true"
                             className={`size-2 shrink-0 rounded-full transition-colors duration-300 motion-reduce:transition-none ${activeDotClasses}`}
                         />
-                        <span>شعب فعال:</span>
+                        <span>
+                            {translate(
+                                locale,
+                                'branch.management.activeBranches',
+                            )}
+                            :
+                        </span>
                         <strong className="tabular-nums">
-                            {activeBranchCount.toLocaleString('fa-IR')}
+                            {activeBranchCount.toLocaleString(numberLocale)}
                         </strong>
                     </span>
                     <span
@@ -516,20 +651,36 @@ export default function WorkspaceBranches({
                         />
                         {branchQuota.limit === null ? (
                             <>
-                                سهمیه مصرف‌شده:{' '}
+                                {translate(
+                                    locale,
+                                    'branch.management.quotaUsed',
+                                )}
+                                :{' '}
                                 <strong className="font-semibold text-foreground tabular-nums">
-                                    {branchQuota.used.toLocaleString('fa-IR')}
+                                    {branchQuota.used.toLocaleString(
+                                        numberLocale,
+                                    )}
                                 </strong>
-                                · بدون سقف مشخص
+                                ·{' '}
+                                {translate(
+                                    locale,
+                                    'branch.management.unlimited',
+                                )}
                             </>
                         ) : (
                             <>
-                                سهمیه مصرف‌شده:{' '}
+                                {translate(
+                                    locale,
+                                    'branch.management.quotaUsed',
+                                )}
+                                :{' '}
                                 <strong className="font-semibold tabular-nums">
-                                    {branchQuota.used.toLocaleString('fa-IR')}
+                                    {branchQuota.used.toLocaleString(
+                                        numberLocale,
+                                    )}
                                 </strong>
                                 {' / '}
-                                {branchQuota.limit.toLocaleString('fa-IR')}
+                                {branchQuota.limit.toLocaleString(numberLocale)}
                             </>
                         )}
                     </span>
@@ -537,7 +688,11 @@ export default function WorkspaceBranches({
                         <span
                             className={`font-medium ${quotaToneClasses
                                 .split(' ')
-                                .filter((name) => name.startsWith('text-'))
+                                .filter(
+                                    (name) =>
+                                        name.startsWith('text-') ||
+                                        name.startsWith('dark:text-'),
+                                )
                                 .join(' ')}`}
                         >
                             {capacityNotice}
@@ -545,7 +700,7 @@ export default function WorkspaceBranches({
                     )}
                     {isReadOnly && (
                         <span className="text-muted-foreground">
-                            این فضای کاری در حالت فقط‌خواندنی است.
+                            {translate(locale, 'branch.management.readOnly')}
                         </span>
                     )}
                 </div>
@@ -578,17 +733,27 @@ export default function WorkspaceBranches({
                             <BusinessTaskSection
                                 id="branch-form"
                                 className="workspace-branches-form scroll-mt-6"
-                                title={
-                                    editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'
-                                }
-                                description="فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند."
+                                title={translate(
+                                    locale,
+                                    editing
+                                        ? 'branch.management.formEditTitle'
+                                        : 'branch.management.formCreateTitle',
+                                )}
+                                description={translate(
+                                    locale,
+                                    'branch.management.formDescription',
+                                )}
                             >
-                                <form onSubmit={submit} className="space-y-5">
+                                <form
+                                    noValidate
+                                    onSubmit={submit}
+                                    className="space-y-5"
+                                >
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         {textFields.map(
                                             ({
                                                 key,
-                                                label,
+                                                labelKey,
                                                 type,
                                                 required,
                                                 maxLength,
@@ -602,30 +767,55 @@ export default function WorkspaceBranches({
                                                             'branch-' + key
                                                         }
                                                     >
-                                                        {label}
+                                                        {translate(
+                                                            locale,
+                                                            labelKey,
+                                                        )}
                                                         {required ? ' *' : ''}
                                                     </Label>
                                                     <Input
                                                         id={'branch-' + key}
                                                         type={type ?? 'text'}
+                                                        dir={
+                                                            key === 'email'
+                                                                ? 'ltr'
+                                                                : direction
+                                                        }
                                                         required={required}
                                                         maxLength={maxLength}
                                                         value={form.data[key]}
-                                                        onChange={(event) =>
+                                                        onChange={(event) => {
                                                             form.setData(
                                                                 key,
                                                                 event.target
                                                                     .value,
+                                                            );
+                                                            form.clearErrors(
+                                                                key,
+                                                            );
+                                                            validation.clearFieldError(
+                                                                key,
+                                                            );
+                                                        }}
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                key,
                                                             )
                                                         }
                                                         aria-invalid={Boolean(
-                                                            form.errors[key],
+                                                            form.errors[key] ??
+                                                            validation.errors[
+                                                                key
+                                                            ],
                                                         )}
                                                         className="h-11 rounded-xl bg-background/80 shadow-sm transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
                                                     />
                                                     <InputError
                                                         message={
-                                                            form.errors[key]
+                                                            form.errors[key] ??
+                                                            validation.errors[
+                                                                key
+                                                            ]
                                                         }
                                                     />
                                                 </div>
@@ -633,26 +823,43 @@ export default function WorkspaceBranches({
                                         )}
                                         <div className="space-y-2 sm:col-span-2">
                                             <Label htmlFor="branch-address">
-                                                نشانی
+                                                {translate(
+                                                    locale,
+                                                    'branch.field.address',
+                                                )}
                                             </Label>
                                             <textarea
                                                 id="branch-address"
                                                 rows={3}
+                                                dir={direction}
                                                 maxLength={1000}
                                                 value={form.data.address}
-                                                onChange={(event) =>
+                                                onChange={(event) => {
                                                     form.setData(
                                                         'address',
                                                         event.target.value,
+                                                    );
+                                                    form.clearErrors('address');
+                                                    validation.clearFieldError(
+                                                        'address',
+                                                    );
+                                                }}
+                                                onBlur={() =>
+                                                    validation.validateField(
+                                                        'address',
                                                     )
                                                 }
                                                 aria-invalid={Boolean(
-                                                    form.errors.address,
+                                                    form.errors.address ??
+                                                    validation.errors.address,
                                                 )}
                                                 className="w-full rounded-xl border border-input bg-background/80 px-3 py-3 text-sm shadow-sm transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                                             />
                                             <InputError
-                                                message={form.errors.address}
+                                                message={
+                                                    form.errors.address ??
+                                                    validation.errors.address
+                                                }
                                             />
                                         </div>
                                     </div>
@@ -672,11 +879,17 @@ export default function WorkspaceBranches({
                                                         )
                                                     }
                                                 />
-                                                شعبه اصلی
+                                                {translate(
+                                                    locale,
+                                                    'branch.management.mainBranch',
+                                                )}
                                             </label>
                                             <div className="flex items-center gap-2">
                                                 <Label htmlFor="branch-status">
-                                                    وضعیت
+                                                    {translate(
+                                                        locale,
+                                                        'branch.management.status',
+                                                    )}
                                                 </Label>
                                                 <select
                                                     id="branch-status"
@@ -690,10 +903,16 @@ export default function WorkspaceBranches({
                                                     className="h-11 rounded-xl border border-input bg-background px-3 text-sm shadow-sm transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                                                 >
                                                     <option value="active">
-                                                        فعال
+                                                        {translate(
+                                                            locale,
+                                                            'branch.management.active',
+                                                        )}
                                                     </option>
                                                     <option value="inactive">
-                                                        غیرفعال
+                                                        {translate(
+                                                            locale,
+                                                            'branch.management.inactive',
+                                                        )}
                                                     </option>
                                                 </select>
                                             </div>
@@ -713,9 +932,12 @@ export default function WorkspaceBranches({
                                             >
                                                 <X
                                                     aria-hidden="true"
-                                                    className="ml-1 size-4"
+                                                    className="me-1 size-4"
                                                 />
-                                                بستن فرم
+                                                {translate(
+                                                    locale,
+                                                    'branch.management.closeForm',
+                                                )}
                                             </Button>
                                             <Button
                                                 type="submit"
@@ -727,21 +949,28 @@ export default function WorkspaceBranches({
                                                             isReadOnly))
                                                 }
                                             >
-                                                {form.processing
-                                                    ? 'در حال ذخیره...'
-                                                    : editing
-                                                      ? 'ذخیره تغییرات'
-                                                      : 'ثبت شعبه'}
+                                                {translate(
+                                                    locale,
+                                                    form.processing
+                                                        ? 'branch.management.saving'
+                                                        : editing
+                                                          ? 'branch.management.saveChanges'
+                                                          : 'branch.management.create',
+                                                )}
                                             </Button>
                                         </div>
                                     </div>
-                                    {Object.keys(form.errors).length > 0 && (
+                                    {(Object.keys(form.errors).length > 0 ||
+                                        Object.keys(validation.errors).length >
+                                            0) && (
                                         <p
                                             role="alert"
-                                            className="text-sm text-destructive"
+                                            className="text-sm text-destructive dark:text-destructive-foreground"
                                         >
-                                            ثبت اطلاعات با خطا روبه‌رو شد؛ موارد
-                                            مشخص‌شده را اصلاح کنید.
+                                            {translate(
+                                                locale,
+                                                'branch.validation.fixErrors',
+                                            )}
                                         </p>
                                     )}
                                 </form>
@@ -750,43 +979,78 @@ export default function WorkspaceBranches({
                     </div>
                 )}
 
-                <section className="workspace-branches-list space-y-4">
+                <section
+                    data-lenya-tour-target="workspace-list"
+                    className="workspace-branches-list space-y-4"
+                >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">
-                                فهرست شعب (
-                                {branches.total.toLocaleString('fa-IR')})
+                                {translate(
+                                    locale,
+                                    'branch.management.listTitle',
+                                    {
+                                        total: branches.total.toLocaleString(
+                                            numberLocale,
+                                        ),
+                                    },
+                                )}
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                شعبه اصلی در ابتدای فهرست نمایش داده می‌شود.
+                                {translate(
+                                    locale,
+                                    'branch.management.mainFirst',
+                                )}
                             </p>
                             <p
                                 className="mt-1 text-xs text-muted-foreground"
                                 aria-live="polite"
                                 aria-atomic="true"
                             >
-                                نمایش {branches.from ?? 0} تا {branches.to ?? 0}{' '}
-                                از {branches.total.toLocaleString('fa-IR')} شعبه
+                                {translate(
+                                    locale,
+                                    'branch.management.resultsRange',
+                                    {
+                                        from: (
+                                            branches.from ?? 0
+                                        ).toLocaleString(numberLocale),
+                                        to: (branches.to ?? 0).toLocaleString(
+                                            numberLocale,
+                                        ),
+                                        total: branches.total.toLocaleString(
+                                            numberLocale,
+                                        ),
+                                    },
+                                )}
                             </p>
                         </div>
                         <div className="workspace-branches-toolbar grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem_auto]">
                             <div className="relative">
                                 <Search
                                     aria-hidden="true"
-                                    className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                    className="absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                                 />
                                 <Input
-                                    aria-label="جست‌وجوی شعب"
-                                    placeholder="جست‌وجو بر اساس نام، کد یا شهر"
+                                    aria-label={translate(
+                                        locale,
+                                        'branch.management.searchLabel',
+                                    )}
+                                    placeholder={translate(
+                                        locale,
+                                        'branch.management.searchPlaceholder',
+                                    )}
                                     value={search}
                                     onChange={(event) =>
                                         setSearch(event.target.value)
                                     }
-                                    className="pr-9"
+                                    className="pe-9"
                                 />
                             </div>
                             <select
-                                aria-label="فیلتر وضعیت شعبه"
+                                aria-label={translate(
+                                    locale,
+                                    'branch.management.statusFilter',
+                                )}
                                 value={statusFilter}
                                 onChange={(event) =>
                                     setStatusFilter(
@@ -794,32 +1058,64 @@ export default function WorkspaceBranches({
                                             .value as typeof statusFilter,
                                     )
                                 }
-                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                className="h-11 rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="all">همه وضعیت‌ها</option>
-                                <option value="active">فعال</option>
-                                <option value="inactive">غیرفعال</option>
+                                <option value="all">
+                                    {translate(
+                                        locale,
+                                        'branch.management.allStatuses',
+                                    )}
+                                </option>
+                                <option value="active">
+                                    {translate(
+                                        locale,
+                                        'branch.management.active',
+                                    )}
+                                </option>
+                                <option value="inactive">
+                                    {translate(
+                                        locale,
+                                        'branch.management.inactive',
+                                    )}
+                                </option>
                             </select>
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={applyFilters}
                             >
-                                اعمال فیلتر
+                                {translate(
+                                    locale,
+                                    'branch.management.applyFilters',
+                                )}
                             </Button>
                         </div>
                     </div>
 
                     {branches.total === 0 ? (
                         <WorkspaceEmptyState
-                            title="هنوز شعبه‌ای ثبت نشده است"
-                            description="برای مدیریت چند موقعیت کاری، اولین شعبه را اضافه کنید. در صورت ایجاد خودکار شعبه اصلی، آن شعبه در فهرست مشخص می‌شود."
+                            title={translate(
+                                locale,
+                                'branch.management.emptyTitle',
+                            )}
+                            description={translate(
+                                locale,
+                                'branch.management.emptyDescription',
+                            )}
                         />
                     ) : visibleBranches.length === 0 ? (
                         <div className="workspace-branches-no-results rounded-xl border border-dashed p-8 text-center">
-                            <p className="font-medium">نتیجه‌ای پیدا نشد</p>
+                            <p className="font-medium">
+                                {translate(
+                                    locale,
+                                    'branch.management.noResults',
+                                )}
+                            </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید.
+                                {translate(
+                                    locale,
+                                    'branch.management.noResultsDescription',
+                                )}
                             </p>
                             <Button
                                 type="button"
@@ -830,7 +1126,10 @@ export default function WorkspaceBranches({
                                     setStatusFilter('all');
                                 }}
                             >
-                                پاک‌کردن جست‌وجو و فیلترها
+                                {translate(
+                                    locale,
+                                    'branch.management.clearFilters',
+                                )}
                             </Button>
                         </div>
                     ) : (
@@ -850,9 +1149,19 @@ export default function WorkspaceBranches({
                     {branches.last_page > 1 && (
                         <div className="workspace-branches-pagination flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
                             <p className="text-sm text-muted-foreground">
-                                صفحه{' '}
-                                {branches.current_page.toLocaleString('fa-IR')}{' '}
-                                از {branches.last_page.toLocaleString('fa-IR')}
+                                {translate(
+                                    locale,
+                                    'branch.management.pagination',
+                                    {
+                                        current:
+                                            branches.current_page.toLocaleString(
+                                                numberLocale,
+                                            ),
+                                        last: branches.last_page.toLocaleString(
+                                            numberLocale,
+                                        ),
+                                    },
+                                )}
                             </p>
                             <div className="flex gap-2">
                                 {branches.prev_page_url && (
@@ -861,7 +1170,10 @@ export default function WorkspaceBranches({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
                                     >
-                                        صفحه قبل
+                                        {translate(
+                                            locale,
+                                            'branch.management.previous',
+                                        )}
                                     </Link>
                                 )}
                                 {branches.next_page_url && (
@@ -870,7 +1182,10 @@ export default function WorkspaceBranches({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
                                     >
-                                        صفحه بعد
+                                        {translate(
+                                            locale,
+                                            'branch.management.next',
+                                        )}
                                     </Link>
                                 )}
                             </div>
@@ -886,21 +1201,33 @@ export default function WorkspaceBranches({
                         className="workspace-branches-delete rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:p-5"
                     >
                         <h2 id="delete-branch-title" className="font-semibold">
-                            تأیید حذف شعبه
+                            {translate(locale, 'branch.management.deleteTitle')}
                         </h2>
                         <p
                             id="delete-branch-description"
                             className="mt-1 text-sm text-muted-foreground"
                         >
-                            آیا از حذف «{pendingDelete.name}» مطمئن هستید؟
-                            {pendingDelete.is_main
-                                ? ' حذف شعبه اصلی فقط با تعیین یک شعبه فعال جایگزین انجام می‌شود.'
-                                : ' سوابق وابسته مانع حذف فیزیکی خواهند شد.'}
+                            {translate(
+                                locale,
+                                'branch.management.deleteConfirm',
+                                {
+                                    name: pendingDelete.name,
+                                },
+                            )}{' '}
+                            {translate(
+                                locale,
+                                pendingDelete.is_main
+                                    ? 'branch.management.deleteMainDescription'
+                                    : 'branch.management.deleteRecordsDescription',
+                            )}
                         </p>
                         {pendingDelete.is_main && (
                             <div className="mt-4 max-w-md space-y-2">
                                 <Label htmlFor="replacement-branch">
-                                    شعبه اصلی جایگزین
+                                    {translate(
+                                        locale,
+                                        'branch.management.replacementLabel',
+                                    )}
                                 </Label>
                                 <select
                                     id="replacement-branch"
@@ -912,9 +1239,14 @@ export default function WorkspaceBranches({
                                                 : '',
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
-                                    <option value="">انتخاب شعبه فعال</option>
+                                    <option value="">
+                                        {translate(
+                                            locale,
+                                            'branch.management.replacementPlaceholder',
+                                        )}
+                                    </option>
                                     {replacementBranches
                                         .filter(
                                             (branch) =>
@@ -932,9 +1264,11 @@ export default function WorkspaceBranches({
                                 {!replacementBranches.some(
                                     (branch) => branch.id !== pendingDelete.id,
                                 ) && (
-                                    <p className="text-sm text-destructive">
-                                        شعبه فعال دیگری برای جایگزینی وجود
-                                        ندارد؛ ابتدا یک شعبه فعال ایجاد کنید.
+                                    <p className="text-sm text-destructive dark:text-destructive-foreground">
+                                        {translate(
+                                            locale,
+                                            'branch.management.replacementEmpty',
+                                        )}
                                     </p>
                                 )}
                             </div>
@@ -950,7 +1284,12 @@ export default function WorkspaceBranches({
                                 }
                                 onClick={confirmDelete}
                             >
-                                {deleting ? 'در حال حذف...' : 'حذف شعبه'}
+                                {translate(
+                                    locale,
+                                    deleting
+                                        ? 'branch.management.deleting'
+                                        : 'branch.management.delete',
+                                )}
                             </Button>
                             <Button
                                 type="button"
@@ -962,7 +1301,7 @@ export default function WorkspaceBranches({
                                     setDeleteError('');
                                 }}
                             >
-                                انصراف
+                                {translate(locale, 'branch.management.cancel')}
                             </Button>
                         </div>
                         {(deleting || deleteError) && (
@@ -972,7 +1311,12 @@ export default function WorkspaceBranches({
                                 aria-atomic="true"
                                 className="mt-3 text-sm text-muted-foreground"
                             >
-                                {deleting ? 'در حال حذف شعبه...' : deleteError}
+                                {deleting
+                                    ? translate(
+                                          locale,
+                                          'branch.management.deletingBranch',
+                                      )
+                                    : deleteError}
                             </p>
                         )}
                     </section>

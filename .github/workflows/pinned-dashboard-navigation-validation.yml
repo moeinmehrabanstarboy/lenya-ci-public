@@ -1,0 +1,136 @@
+name: Pinned dashboard navigation
+
+on:
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/pages/features/**'
+      - 'resources/js/lib/locale.ts'
+      - 'tests/Frontend/Dashboard/dashboard-localization.test.mjs'
+      - 'tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs'
+      - '.github/workflows/pinned-dashboard-navigation-validation.yml'
+  push:
+    branches:
+      - feature/pinned-dashboard-navigation-loading
+      - feature/settings-experience-polish
+      - development
+    paths:
+      - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/pages/features/**'
+      - 'resources/js/lib/locale.ts'
+      - 'tests/Frontend/Dashboard/dashboard-localization.test.mjs'
+      - 'tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs'
+      - '.github/workflows/pinned-dashboard-navigation-validation.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pinned-dashboard-navigation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-and-build:
+    name: Pinned dashboard navigation contract and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: intl, mbstring, dom, fileinfo, pdo_sqlite, sqlite3, curl, xml, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Format scoped frontend files on this feature branch
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/pinned-dashboard-navigation-loading' || github.ref == 'refs/heads/feature/settings-experience-polish')
+        run: |
+          set -euo pipefail
+
+          files=(
+            resources/js/pages/dashboard.tsx
+            resources/js/pages/features/index.tsx
+            resources/js/lib/locale.ts
+            tests/Frontend/Dashboard/dashboard-localization.test.mjs
+            tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs
+          )
+
+          # Only fast-forward past the checkpoint-only commits that may land
+          # while this CI job is preparing the formatter. Never absorb code work.
+          git fetch origin "$GITHUB_REF"
+          remote_sha="$(git rev-parse FETCH_HEAD)"
+          if [[ "$remote_sha" != "$GITHUB_SHA" ]]; then
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" "$remote_sha"; then
+              echo "Remote feature branch is not a descendant of this checkout." >&2
+              exit 1
+            fi
+
+            changed_paths="$(git diff --name-only "$GITHUB_SHA" "$remote_sha")"
+            if [[ "$changed_paths" != "docs/DEVELOPMENT_CHECKPOINT.md" ]]; then
+              echo "Feature branch contains concurrent non-checkpoint changes; refusing to format or push." >&2
+              printf '%s\\n' "$changed_paths"
+              exit 1
+            fi
+
+            git merge --ff-only "$remote_sha"
+          fi
+
+          ./node_modules/.bin/vp fmt "${files[@]}"
+          ./node_modules/.bin/vp fmt --check "${files[@]}"
+
+          if ! git diff --quiet -- "${files[@]}"; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- "${files[@]}"
+            git commit -m "style(frontend): format pinned navigation experience"
+
+            git fetch origin "$GITHUB_REF"
+            latest_remote_sha="$(git rev-parse FETCH_HEAD)"
+            if [[ "$latest_remote_sha" != "$remote_sha" ]]; then
+              echo "Feature branch advanced during formatting; refusing to push." >&2
+              exit 1
+            fi
+
+            git push origin "HEAD:${GITHUB_REF#refs/heads/}"
+          fi
+
+      - name: Check Oxfmt on changed frontend files
+        run: |
+          ./node_modules/.bin/vp fmt --check \
+            resources/js/pages/dashboard.tsx \
+            resources/js/pages/features/index.tsx \
+            resources/js/lib/locale.ts \
+            tests/Frontend/Dashboard/dashboard-localization.test.mjs \
+            tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs
+
+      - name: Run focused dashboard and feature discovery contracts
+        run: node --test tests/Frontend/Dashboard/dashboard-localization.test.mjs tests/Frontend/DesignSystem/feature-discovery-accessibility.test.mjs
+
+      - name: Build production frontend assets
+        run: npm run build

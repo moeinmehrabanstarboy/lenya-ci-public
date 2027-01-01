@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
 
 type Industry = {
     id: number;
@@ -66,38 +67,37 @@ export default function GrowthIndustries({ industries }: Props) {
     ] as const;
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'صنایع هدف', href: '/admin/growth/industries' },
-            ]}
-        >
+        <>
             <Head title="مدیریت صنایع | Lenya Growth" />
             <div
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--industries space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="text-sm font-bold text-emerald-600">
-                            LENYA GROWTH / INDUSTRIES
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            بازارها و صنایع هدف
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>بازارها و صنایع هدف</>}
+                    description={
+                        <>
                             برای هر صنعت، مخاطب، چالش‌ها، ارزش پیشنهادی و
                             سناریوهای Agent را مستقل مدیریت کنید.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/growth"
-                        className="rounded-lg border px-4 py-2 text-sm"
-                    >
-                        بازگشت به داشبورد
-                    </Link>
-                </header>
-                <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-lg border px-4 py-2 text-sm"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / INDUSTRIES</>}
+                    dataTourTarget="admin-growth-industries-overview"
+                ></PageContextHeader>
+                <section
+                    className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+                    data-lenya-tour-target="admin-growth-industries-list"
+                >
                     {industries.data.map((industry) => (
                         <article
                             key={industry.id}
@@ -105,7 +105,7 @@ export default function GrowthIndustries({ industries }: Props) {
                         >
                             <div className="flex items-start justify-between gap-3">
                                 <div>
-                                    <p className="text-xs font-bold tracking-wider text-emerald-600 uppercase">
+                                    <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase dark:text-emerald-300">
                                         {industry.slug}
                                     </p>
                                     <h2 className="mt-2 text-xl font-black">
@@ -151,6 +151,7 @@ export default function GrowthIndustries({ industries }: Props) {
                                 </div>
                             </div>
                             <button
+                                data-lenya-tour-target="admin-growth-industries-edit"
                                 onClick={() => edit(industry)}
                                 className="mt-5 w-full rounded-lg border px-4 py-2 text-sm font-bold hover:bg-muted"
                             >
@@ -184,7 +185,7 @@ export default function GrowthIndustries({ industries }: Props) {
                                     onChange={(e) =>
                                         form.setData('name_fa', e.target.value)
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -194,7 +195,7 @@ export default function GrowthIndustries({ industries }: Props) {
                                     onChange={(e) =>
                                         form.setData('status', e.target.value)
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 >
                                     <option value="active">فعال</option>
                                     <option value="draft">پیش‌نویس</option>
@@ -251,6 +252,6 @@ export default function GrowthIndustries({ industries }: Props) {
                     </form>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }

@@ -195,6 +195,7 @@ class WorkspaceLedgerController extends Controller
             'canManageWorkspaceWide' => $branchScope === null && $authorization->canManage($workspace, $tenant, $request->user()),
             'canViewReports' => $canViewReports,
             'canViewTaxInvoices' => $canViewTaxInvoices,
+            'returnToPayroll' => $request->query('return') === 'payroll',
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
@@ -423,6 +424,12 @@ class WorkspaceLedgerController extends Controller
             $validated['name'],
             isset($validated['branch_id']) ? (int) $validated['branch_id'] : null,
         );
+
+        if ($request->query('return') === 'payroll') {
+            return redirect()
+                ->to(route('workspaces.ledger.index', $workspace).'?return=payroll#cost-centers')
+                ->with('status', 'cost-center-created');
+        }
 
         return back()->with('status', 'cost-center-created');
     }

@@ -1,5 +1,8 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
+
+import { PageContextHeader } from '@/components/page-context-header';
+import { formatPersianDate } from '@/lib/persian-calendar';
+import MediaDropzone from '@/components/media/media-dropzone';
 
 type MediaAsset = {
     id: number;
@@ -23,11 +26,23 @@ type Props = {
         last_page: number;
         total: number;
     };
+    storageQuota: {
+        limit_bytes: number;
+        used_bytes: number;
+        available_bytes: number;
+        used_percent: number;
+    };
 };
 
-export default function GrowthMedia({ assets }: Props) {
+function formatMiB(bytes: number): string {
+    return (bytes / 1024 / 1024).toLocaleString('fa-IR', {
+        maximumFractionDigits: 1,
+    });
+}
+
+export default function GrowthMedia({ assets, storageQuota }: Props) {
     const form = useForm({
-        file: null as File | null,
+        files: [] as File[],
         alt_text: '',
         caption: '',
         retention_days: '365',
@@ -85,68 +100,119 @@ export default function GrowthMedia({ assets }: Props) {
     }
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'کتابخانه رسانه', href: '/admin/growth/media' },
-            ]}
-        >
+        <>
             <Head title="کتابخانه رسانه | Lenya Growth" />
             <div
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--media space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="text-sm font-bold text-emerald-600">
-                            LENYA GROWTH / MEDIA
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            کتابخانه رسانه
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            فایل‌های خصوصی، متادیتا، هش یکپارچگی و مهلت نگهداری.
+                <PageContextHeader
+                    title={<>کتابخانه رسانه</>}
+                    description={
+                        <>فایل‌های خصوصی، متادیتا، هش یکپارچگی و مهلت نگهداری.</>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth/content"
+                                className="rounded-lg border px-4 py-2 text-sm font-semibold"
+                            >
+                                بازگشت به استودیوی محتوا
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / MEDIA</>}
+                    dataTourTarget="admin-growth-media-overview"
+                ></PageContextHeader>
+
+                <section
+                    aria-label="ظرفیت فضای بارگذاری سرور"
+                    className="grid gap-3 rounded-2xl border bg-card p-5 sm:grid-cols-[1fr_auto]"
+                >
+                    <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="font-black">فضای بارگذاری سرور</h2>
+                            <span className="text-sm font-bold tabular-nums">
+                                {formatMiB(storageQuota.used_bytes)} از{' '}
+                                {formatMiB(storageQuota.limit_bytes)} مگابایت
+                            </span>
+                        </div>
+                        <div
+                            role="progressbar"
+                            aria-label="میزان مصرف فضای بارگذاری"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={storageQuota.used_percent}
+                            className="h-2 overflow-hidden rounded-full bg-muted"
+                        >
+                            <div
+                                className="h-full rounded-full bg-primary transition-[width]"
+                                style={{
+                                    width:
+                                        String(
+                                            Math.min(
+                                                100,
+                                                Math.max(
+                                                    0,
+                                                    storageQuota.used_percent,
+                                                ),
+                                            ),
+                                        ) + '%',
+                                }}
+                            />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            این سهمیه بین اسناد پروژه‌ها و رسانه‌های Growth مشترک
+                            است.
                         </p>
                     </div>
-                    <Link
-                        href="/admin/growth/content"
-                        className="rounded-lg border px-4 py-2 text-sm font-semibold"
-                    >
-                        بازگشت به استودیوی محتوا
-                    </Link>
-                </header>
+                    <div className="self-center text-sm text-muted-foreground sm:text-left">
+                        <span className="font-bold text-foreground">
+                            {formatMiB(storageQuota.available_bytes)} مگابایت
+                        </span>
+                        <span className="mr-1">باقی‌مانده</span>
+                    </div>
+                </section>
 
                 <form
                     onSubmit={submit}
+                    data-lenya-tour-target="admin-growth-media-upload"
                     className="grid gap-4 rounded-2xl border bg-card p-5 md:grid-cols-2"
                 >
                     <div className="md:col-span-2">
                         <h2 className="font-black">افزودن رسانه</h2>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            JPG، PNG، WebP یا PDF تا ۱۰ مگابایت؛ فایل‌ها در فضای
-                            خصوصی ذخیره می‌شوند و URL عمومی ندارند.
+                            JPG، PNG، WebP یا PDF تا ۱۰ مگابایت برای هر فایل؛
+                            حداکثر ۱۰ فایل در هر نوبت، با ذخیره‌سازی خصوصی و بدون
+                            URL عمومی.
                         </p>
                     </div>
-                    <label className="grid gap-2 text-sm md:col-span-2">
-                        فایل
-                        <input
-                            required
-                            type="file"
+                    <div className="md:col-span-2">
+                        <MediaDropzone
+                            title="افزودن رسانه به کتابخانه"
+                            description="تصاویر و PDF را یک‌جا انتخاب کنید یا مستقیم داخل این کادر بکشید."
                             accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
-                            onChange={(event) =>
-                                form.setData(
-                                    'file',
-                                    event.target.files?.[0] ?? null,
-                                )
+                            files={form.data.files}
+                            onFilesChange={(files) =>
+                                form.setData('files', files)
                             }
-                            className="rounded-lg border bg-background p-3"
+                            multiple
+                            maxFiles={10}
+                            maxFileSize={10 * 1024 * 1024}
+                            disabled={form.processing}
+                            uploading={form.processing}
+                            progress={form.progress?.percentage ?? null}
+                            error={
+                                Object.entries(form.errors)
+                                    .filter(
+                                        ([field]) =>
+                                            field === 'files' ||
+                                            field.startsWith('files.'),
+                                    )
+                                    .map(([, message]) => message)[0] ?? null
+                            }
                         />
-                        {form.errors.file && (
-                            <span className="text-xs text-rose-600">
-                                {form.errors.file}
-                            </span>
-                        )}
-                    </label>
+                    </div>
                     <label className="grid gap-1 text-sm">
                         متن جایگزین (Alt)
                         <input
@@ -155,7 +221,7 @@ export default function GrowthMedia({ assets }: Props) {
                                 form.setData('alt_text', event.target.value)
                             }
                             maxLength={180}
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -172,7 +238,7 @@ export default function GrowthMedia({ assets }: Props) {
                                     event.target.value,
                                 )
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm md:col-span-2">
@@ -189,15 +255,20 @@ export default function GrowthMedia({ assets }: Props) {
                     </label>
                     <div className="md:col-span-2">
                         <button
-                            disabled={form.processing || !form.data.file}
+                            disabled={
+                                form.processing || form.data.files.length === 0
+                            }
                             className="rounded-lg bg-primary px-6 py-3 font-bold text-primary-foreground disabled:opacity-40"
                         >
-                            ذخیره خصوصی رسانه
+                            ذخیره خصوصی رسانه‌های انتخاب‌شده
                         </button>
                     </div>
                 </form>
 
-                <section className="space-y-4">
+                <section
+                    className="space-y-4"
+                    data-lenya-tour-target="admin-growth-media-library"
+                >
                     <div className="flex items-center justify-between">
                         <h2 className="font-black">رسانه‌های ثبت‌شده</h2>
                         <span className="text-sm text-muted-foreground">
@@ -254,9 +325,9 @@ export default function GrowthMedia({ assets }: Props) {
                                     <p>
                                         نگهداری تا:{' '}
                                         {asset.retention_until
-                                            ? new Date(
+                                            ? formatPersianDate(
                                                   asset.retention_until,
-                                              ).toLocaleDateString('fa-IR')
+                                              )
                                             : 'بدون مهلت'}
                                     </p>
                                     <p>ثبت‌کننده: {asset.creator || '—'}</p>
@@ -271,6 +342,7 @@ export default function GrowthMedia({ assets }: Props) {
                                             asset.id +
                                             '/download'
                                         }
+                                        download
                                         className="rounded-lg border px-3 py-2 text-xs font-semibold"
                                     >
                                         دریافت امن
@@ -285,7 +357,7 @@ export default function GrowthMedia({ assets }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => removeAsset(asset)}
-                                        className="rounded-lg border border-rose-500/30 px-3 py-2 text-xs font-semibold text-rose-600"
+                                        className="rounded-lg border border-rose-500/30 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-400"
                                     >
                                         حذف
                                     </button>
@@ -334,6 +406,6 @@ export default function GrowthMedia({ assets }: Props) {
                     )}
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }

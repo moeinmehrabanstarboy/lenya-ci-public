@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -28,7 +29,7 @@ class ManageWorkspaceMembers
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
-            $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
+            $actorMembership = $this->lockAndAssertActorMembership($lockedWorkspace, $tenant, $actor);
 
             if ($role === 'admin' && $actorMembership?->role !== 'owner') {
                 throw new AuthorizationException('Only the workspace owner can grant the admin role.');
@@ -37,11 +38,14 @@ class ManageWorkspaceMembers
             $normalizedEmail = Str::lower(trim($email));
             $member = $tenant->users()
                 ->whereRaw('LOWER(users.email) = ?', [$normalizedEmail])
+                ->lockForUpdate()
                 ->first();
 
-            if (! $member) {
+            if (! $member
+                || ! $this->accountIsEnabled($member)
+                || ! $this->hasActiveTenantMembership($tenant, $member)) {
                 throw ValidationException::withMessages([
-                    'email' => 'این کاربر عضو فضای حساب فعال نیست.',
+                    'email' => 'کاربر باید حساب اصلی و عضویت فعال در Tenant داشته باشد.',
                 ]);
             }
 
@@ -87,6 +91,15 @@ class ManageWorkspaceMembers
                     ],
                 );
 
+                app(RecordPlatformIntelligenceEvent::class)->record(
+                    eventName: 'feature.used',
+                    userId: (int) $actor->getKey(),
+                    tenantId: (int) $tenant->getKey(),
+                    workspaceId: (int) $lockedWorkspace->getKey(),
+                    module: 'workspace',
+                    properties: ['feature_key' => 'workspace.member.add'],
+                );
+
                 return;
             }
 
@@ -104,6 +117,15 @@ class ManageWorkspaceMembers
                 (int) $member->getKey(),
                 ['role' => $role, 'status' => 'active'],
             );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: 'workspace',
+                properties: ['feature_key' => 'workspace.member.add'],
+            );
         });
     }
 
@@ -114,14 +136,18 @@ class ManageWorkspaceMembers
         User $member,
         string $role,
         string $status,
-    ): void {
+    ): bool {
         $this->assertStatus($status);
 
-        DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): void {
+        return DB::transaction(function () use ($workspace, $tenant, $actor, $member, $role, $status): bool {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->assertRole($lockedWorkspace, $tenant, $role);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
-            $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
+            $actorMembership = $this->lockAndAssertActorMembership($lockedWorkspace, $tenant, $actor);
+            $member = User::query()
+                ->whereKey($member->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
             abort_unless($membership && $actorMembership, 404);
@@ -149,7 +175,7 @@ class ManageWorkspaceMembers
             ];
 
             if ($before === $after) {
-                return;
+                return false;
             }
 
             $currentPermissions = $this->workspacePermissions->permissionsFor($membership->role, (int) $lockedWorkspace->getKey());
@@ -160,6 +186,22 @@ class ManageWorkspaceMembers
             // Activations or permission grants require an eligible writable workspace.
             $requiresWriteEntitlement = $grantsAdditionalPermissions
                 || ($status === 'active' && $membership->status !== 'active');
+
+            if ($status === 'active'
+                && (! $this->accountIsEnabled($member)
+                    || ! $this->hasActiveTenantMembership($tenant, $member))) {
+                throw ValidationException::withMessages([
+                    'status' => 'برای فعال‌سازی عضو، حساب اصلی و عضویت فعال Tenant لازم است.',
+                ]);
+            }
+
+            if ($grantsAdditionalPermissions
+                && (! $this->accountIsEnabled($member)
+                    || ! $this->hasActiveTenantMembership($tenant, $member))) {
+                throw ValidationException::withMessages([
+                    'role' => 'افزایش مجوزهای عضو غیرفعال یا معلق مجاز نیست.',
+                ]);
+            }
 
             if ($requiresWriteEntitlement) {
                 $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true, 'members.manage');
@@ -191,6 +233,17 @@ class ManageWorkspaceMembers
                 (int) $member->getKey(),
                 ['before' => $before, 'after' => $after],
             );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: 'workspace',
+                properties: ['feature_key' => 'workspace.member.update'],
+            );
+
+            return true;
         });
     }
 
@@ -199,7 +252,7 @@ class ManageWorkspaceMembers
         DB::transaction(function () use ($workspace, $tenant, $actor, $member): void {
             $lockedWorkspace = $this->lockWorkspace($workspace, $tenant);
             $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, false, 'members.manage');
-            $actorMembership = $this->membership($lockedWorkspace, $tenant, $actor);
+            $actorMembership = $this->lockAndAssertActorMembership($lockedWorkspace, $tenant, $actor);
             $membership = $this->membership($lockedWorkspace, $tenant, $member);
 
             abort_unless($membership && $actorMembership, 404);
@@ -232,6 +285,15 @@ class ManageWorkspaceMembers
                 'workspace.member.removed',
                 (int) $member->getKey(),
                 ['role' => $membership->role, 'status' => $membership->status],
+            );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: 'workspace',
+                properties: ['feature_key' => 'workspace.member.remove'],
             );
         });
     }
@@ -281,6 +343,52 @@ class ManageWorkspaceMembers
             ->firstOrFail();
     }
 
+    private function lockAndAssertActorMembership(Workspace $workspace, Tenant $tenant, User $actor): object
+    {
+        // Recheck identity state under locks after the optimistic authorization
+        // read. This serializes role changes with account disablement and Tenant
+        // suspension so a stale owner/admin grant cannot mutate members.
+        $lockedActor = User::query()
+            ->whereKey($actor->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        if (! $lockedActor || $lockedActor->disabled_at !== null) {
+            throw new AuthorizationException('Disabled or missing accounts cannot manage Workspace members.');
+        }
+
+        $tenantMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $lockedActor->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        if (! $tenantMembership || $tenantMembership->status !== 'active') {
+            throw new AuthorizationException('An active Tenant membership is required to manage Workspace members.');
+        }
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $lockedActor->getKey())
+            ->lockForUpdate()
+            ->first();
+
+        if (
+            ! $membership
+            || $membership->status !== 'active'
+            || ! $this->workspacePermissions->allows(
+                (string) $membership->role,
+                'members.manage',
+                (int) $workspace->getKey(),
+            )
+        ) {
+            throw new AuthorizationException('An active Workspace member with member-management permission is required.');
+        }
+
+        return $membership;
+    }
+
     private function membership(Workspace $workspace, Tenant $tenant, User $member): ?object
     {
         return DB::table('workspace_user')
@@ -291,10 +399,28 @@ class ManageWorkspaceMembers
             ->first();
     }
 
+    private function accountIsEnabled(User $user): bool
+    {
+        return DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+    }
+
+    private function hasActiveTenantMembership(Tenant $tenant, User $user): bool
+    {
+        return DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $user->getKey())
+            ->where('status', 'active')
+            ->exists();
+    }
+
     private function assertRole(Workspace $workspace, Tenant $tenant, string $role): void
     {
-        if (! in_array($role, ['member', 'manager', 'admin'], true)
-            && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $role)) {
+        if ($role === 'owner'
+            || (! in_array($role, ['member', 'manager', 'admin'], true)
+                && ! $this->workspacePermissions->isAssignableRole($workspace, $tenant, $role))) {
             throw ValidationException::withMessages([
                 'role' => 'نقش انتخاب‌شده معتبر نیست.',
             ]);

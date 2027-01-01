@@ -5,14 +5,18 @@ namespace Tests\Feature\Financial;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
+use App\Models\LedgerEntry;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\BuildFinancialReport;
+use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
+use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -84,6 +88,250 @@ class FinancialReportTest extends TestCase
         $this->assertEquals(40, (float) $categories['expense']['total']);
     }
 
+    public function test_report_folds_fractional_amounts_without_driver_float_drift(): void
+    {
+        [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'جمع دقیق اعشار',
+        );
+
+        $categoryId = (int) $category->getKey();
+        $record = app(RecordFinancialTransaction::class);
+        foreach (['0.1000', '0.2000'] as $index => $amount) {
+            $record->execute(
+                $workspace,
+                $owner,
+                [
+                    ...$this->transactionData('income', $account, $category, $branch),
+                    'amount' => $amount,
+                    'idempotency_key' => 'financial-report-decimal-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                ],
+            );
+        }
+
+        $report = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            ['branch_id' => $branch->getKey()],
+        );
+
+        $summary = collect($report['summary'])->firstWhere('currency', 'USD');
+        $this->assertNotNull($summary);
+        $this->assertSame('0.3000', $summary['incomeTotal']);
+        $this->assertSame('0.0000', $summary['expenseTotal']);
+        $this->assertSame('0.3000', $summary['netTotal']);
+
+        $categoryReport = collect($report['categories'])->firstWhere('id', $categoryId);
+        $this->assertNotNull($categoryReport);
+        $this->assertSame('0.3000', $categoryReport['total']);
+
+        $baseSummary = collect($report['baseSummaries'])->firstWhere('baseCurrency', 'USD');
+        $this->assertNotNull($baseSummary);
+        $this->assertSame('0.3000', $baseSummary['incomeTotal']);
+        $this->assertSame('0.3000', $baseSummary['netTotal']);
+
+        app(ChartOfAccounts::class)->ensure($workspace, $owner);
+        $cashChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $account->getKey())
+            ->firstOrFail();
+        $incomeChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $categoryId)
+            ->firstOrFail();
+
+        $journal = app(PostFinancialJournalEntry::class);
+        foreach (['0.1000', '0.2000'] as $index => $amount) {
+            $journal->execute($workspace, $owner, [
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+                'description' => 'ثبت اعشاری گزارش',
+                'idempotency_key' => 'financial-report-journal-decimal-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'lines' => [
+                    ['chart_account_id' => $cashChart->id, 'side' => 'debit', 'amount' => $amount],
+                    ['chart_account_id' => $incomeChart->id, 'side' => 'credit', 'amount' => $amount],
+                ],
+            ]);
+        }
+
+        $combinedReport = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            ['branch_id' => $branch->getKey()],
+        );
+        $combinedSummary = collect($combinedReport['summary'])->firstWhere('currency', 'USD');
+        $combinedBaseSummary = collect($combinedReport['baseSummaries'])->firstWhere('baseCurrency', 'USD');
+        $combinedCategory = collect($combinedReport['categories'])->firstWhere('id', $categoryId);
+        $incomeChartTotal = collect($combinedReport['chartAccounts'])->firstWhere('id', $incomeChart->id);
+
+        $this->assertSame('0.6000', $combinedSummary['incomeTotal']);
+        $this->assertSame('0.6000', $combinedBaseSummary['incomeTotal']);
+        $this->assertSame('0.6000', $combinedCategory['total']);
+        $this->assertSame('0.3000', $incomeChartTotal['total']);
+    }
+
+    public function test_base_report_distinguishes_legacy_base_entries_from_unconvertible_foreign_entries(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+            ]);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد تاریخی',
+        );
+
+        // Legacy rows are inserted in their original shape with no FX snapshot;
+        // never mutate a posted entry to simulate pre-snapshot history.
+        $baseEntry = $this->createLegacyEntry(
+            $workspace,
+            $owner,
+            $account,
+            $category,
+            $branch,
+            'USD',
+            '10.0000',
+            'report-legacy-base-entry-0001',
+        );
+        $foreignEntry = $this->createLegacyEntry(
+            $workspace,
+            $owner,
+            $account,
+            $category,
+            $branch,
+            'EUR',
+            '7.0000',
+            'report-legacy-foreign-entry-0001',
+        );
+
+        $report = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            ['branch_id' => $branch->getKey()],
+        );
+        $baseSummary = collect($report['baseSummaries'])->firstWhere('baseCurrency', 'USD');
+
+        $this->assertNotNull($baseSummary);
+        $this->assertSame('10.0000', $baseSummary['incomeTotal']);
+        $this->assertSame('0.0000', $baseSummary['expenseTotal']);
+        $this->assertSame(1, $baseSummary['missingConversionCount']);
+        $this->assertSame(1, $baseSummary['assumedBaseCurrencyCount']);
+    }
+
+    public function test_report_category_totals_include_journal_entries_and_their_reversals(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد روزنامه',
+        );
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه روزنامه',
+        );
+
+        app(ChartOfAccounts::class)->ensure($workspace, $owner);
+
+        $cashChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $cash->getKey())
+            ->firstOrFail();
+        $incomeChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $incomeCategory->getKey())
+            ->firstOrFail();
+        $expenseChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $expenseCategory->getKey())
+            ->firstOrFail();
+
+        $journal = app(PostFinancialJournalEntry::class);
+        $incomeEntryId = $journal->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+            'description' => 'ثبت درآمد روزنامه',
+            'idempotency_key' => 'report-journal-income-0001',
+            'lines' => [
+                ['chart_account_id' => $cashChart->id, 'side' => 'debit', 'amount' => '85.0000'],
+                ['chart_account_id' => $incomeChart->id, 'side' => 'credit', 'amount' => '85.0000'],
+            ],
+        ]);
+
+        $expenseEntryId = $journal->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+            'description' => 'ثبت هزینه روزنامه',
+            'idempotency_key' => 'report-journal-expense-0001',
+            'lines' => [
+                ['chart_account_id' => $expenseChart->id, 'side' => 'debit', 'amount' => '20.0000'],
+                ['chart_account_id' => $cashChart->id, 'side' => 'credit', 'amount' => '20.0000'],
+            ],
+        ]);
+
+        $reversedExpenseId = $journal->execute($workspace, $owner, [
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+            'description' => 'ثبت هزینه برگشت‌خورده',
+            'idempotency_key' => 'report-journal-expense-0002',
+            'lines' => [
+                ['chart_account_id' => $expenseChart->id, 'side' => 'debit', 'amount' => '5.0000'],
+                ['chart_account_id' => $cashChart->id, 'side' => 'credit', 'amount' => '5.0000'],
+            ],
+        ]);
+        app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            LedgerEntry::query()->findOrFail($reversedExpenseId),
+            $owner,
+            'برگشت آزمایشی گزارش',
+        );
+
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $incomeEntryId,
+            'category_id' => $incomeCategory->getKey(),
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $expenseEntryId,
+            'category_id' => $expenseCategory->getKey(),
+        ]);
+
+        $report = app(BuildFinancialReport::class)->execute(
+            $workspace,
+            $owner,
+            ['branch_id' => $branch->getKey()],
+        );
+        $categories = collect($report['categories'])->keyBy('id');
+        $summary = collect($report['summary'])->firstWhere('currency', 'USD');
+
+        $this->assertNotNull($summary);
+        $this->assertSame('85.0000', $summary['incomeTotal']);
+        $this->assertSame('20.0000', $summary['expenseTotal']);
+        $this->assertSame('85.0000', $categories[$incomeCategory->getKey()]['total']);
+        $this->assertSame('20.0000', $categories[$expenseCategory->getKey()]['total']);
+    }
+
     public function test_report_date_filters_use_the_organization_timezone(): void
     {
         [$owner, , $workspace, $branch, $account] = $this->createFinancialWorkspace();
@@ -129,6 +377,94 @@ class FinancialReportTest extends TestCase
 
         $this->assertCount(1, $report['summary']);
         $this->assertEquals(10, (float) $report['summary'][0]['incomeTotal']);
+    }
+
+
+
+    public function test_financial_analytics_compares_equal_length_adjacent_periods_without_float_arithmetic(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $account] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+                'timezone' => 'Europe/Berlin',
+            ]);
+
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد مقایسه',
+        );
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه مقایسه',
+        );
+        $record = app(RecordFinancialTransaction::class);
+
+        foreach ([
+            ['income', $incomeCategory, '50.0000', '2026-03-27 10:00:00'],
+            ['income', $incomeCategory, '50.0000', '2026-03-28 10:00:00'],
+            ['expense', $expenseCategory, '20.0000', '2026-03-27 12:00:00'],
+            ['expense', $expenseCategory, '10.0000', '2026-03-28 12:00:00'],
+            ['income', $incomeCategory, '60.0000', '2026-03-29 10:00:00'],
+            ['income', $incomeCategory, '80.0000', '2026-03-30 10:00:00'],
+            ['expense', $expenseCategory, '15.0000', '2026-03-29 12:00:00'],
+            ['expense', $expenseCategory, '25.0000', '2026-03-30 12:00:00'],
+        ] as $index => [$type, $category, $amount, $occurredAt]) {
+            $record->execute(
+                $workspace,
+                $owner,
+                [
+                    ...$this->transactionData($type, $account, $category, $branch),
+                    'amount' => $amount,
+                    'occurred_at' => $occurredAt,
+                    'idempotency_key' => 'financial-period-compare-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                ],
+            );
+        }
+
+        $analytics = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'from' => '2026-03-29',
+                'to' => '2026-03-30',
+            ],
+        );
+
+        $comparison = $analytics['profitLoss']['comparison'];
+        $this->assertNotNull($comparison);
+        $this->assertSame('2026-03-27', $comparison['from']);
+        $this->assertSame('2026-03-28', $comparison['to']);
+        $this->assertSame(2, $comparison['periodDays']);
+        $this->assertCount(1, $comparison['byCurrency']);
+        $this->assertSame('USD', $comparison['byCurrency'][0]['currency']);
+        $this->assertSame('100.0000', $comparison['byCurrency'][0]['previousIncome']);
+        $this->assertSame('140.0000', $comparison['byCurrency'][0]['currentIncome']);
+        $this->assertSame('40.0000', $comparison['byCurrency'][0]['incomeChange']);
+        $this->assertSame('30.0000', $comparison['byCurrency'][0]['previousExpense']);
+        $this->assertSame('40.0000', $comparison['byCurrency'][0]['currentExpense']);
+        $this->assertSame('10.0000', $comparison['byCurrency'][0]['expenseChange']);
+        $this->assertSame('70.0000', $comparison['byCurrency'][0]['previousNet']);
+        $this->assertSame('100.0000', $comparison['byCurrency'][0]['currentNet']);
+        $this->assertSame('30.0000', $comparison['byCurrency'][0]['netChange']);
+        $this->assertSame('140.0000', $analytics['profitLoss']['income']);
+        $this->assertSame('40.0000', $analytics['profitLoss']['expense']);
+        $this->assertSame('100.0000', $analytics['profitLoss']['net']);
+
+        $withoutSelectedInterval = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+            [],
+        );
+        $this->assertNull($withoutSelectedInterval['profitLoss']['comparison']);
     }
 
     public function test_report_csv_export_is_utf8_and_neutralizes_formula_like_category_names(): void
@@ -523,6 +859,117 @@ class FinancialReportTest extends TestCase
     /**
      * @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: FinancialAccount}
      */
+
+
+    public function test_financial_analytics_compares_multiple_currencies_without_implicit_conversion(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $usdAccount] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update([
+                'currency' => 'USD',
+                'currency_precision' => 2,
+                'rounding_mode' => 'half_up',
+                'timezone' => 'UTC',
+            ]);
+
+        app(ManageWorkspaceExchangeRates::class)->record($workspace, $owner, [
+            'quote_currency' => 'EUR',
+            'rate' => '1.1000',
+            'effective_on' => '2026-02-01',
+            'source' => 'manual',
+            'source_reference' => 'FX-REPORT-TEST-2026-02',
+        ]);
+
+        $eurAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب ارزی گزارش',
+            'type' => 'bank',
+            'currency' => 'EUR',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد چندارزی',
+        );
+        $expenseCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه چندارزی',
+        );
+        $record = app(RecordFinancialTransaction::class);
+
+        $entries = [
+            ['USD', $usdAccount, 'income', '10.0000', '2026-02-01 10:00:00'],
+            ['USD', $usdAccount, 'expense', '4.0000', '2026-02-01 11:00:00'],
+            ['USD', $usdAccount, 'income', '20.0000', '2026-02-02 10:00:00'],
+            ['USD', $usdAccount, 'expense', '5.0000', '2026-02-02 11:00:00'],
+            ['EUR', $eurAccount, 'income', '100.0000', '2026-02-01 12:00:00'],
+            ['EUR', $eurAccount, 'expense', '20.0000', '2026-02-01 13:00:00'],
+            ['EUR', $eurAccount, 'income', '200.0000', '2026-02-02 12:00:00'],
+            ['EUR', $eurAccount, 'expense', '30.0000', '2026-02-02 13:00:00'],
+        ];
+
+        foreach ($entries as $index => [$currency, $account, $type, $amount, $occurredAt]) {
+            $record->execute(
+                $workspace,
+                $owner,
+                [
+                    ...$this->transactionData(
+                        $type,
+                        $account,
+                        $type === 'income' ? $incomeCategory : $expenseCategory,
+                        $branch,
+                    ),
+                    'amount' => $amount,
+                    'occurred_at' => $occurredAt,
+                    'idempotency_key' => 'financial-multicurrency-report-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                ],
+            );
+        }
+
+        $analytics = app(FinancialDocumentService::class)->analytics(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'from' => '2026-02-02',
+                'to' => '2026-02-02',
+            ],
+        );
+
+        $comparison = $analytics['profitLoss']['comparison'];
+        $this->assertNotNull($comparison);
+        $this->assertSame('2026-02-01', $comparison['from']);
+        $this->assertSame('2026-02-01', $comparison['to']);
+        $this->assertSame(1, $comparison['periodDays']);
+        $this->assertSame(
+            ['EUR', 'USD'],
+            array_column($comparison['byCurrency'], 'currency'),
+        );
+
+        $eur = collect($comparison['byCurrency'])->firstWhere('currency', 'EUR');
+        $usd = collect($comparison['byCurrency'])->firstWhere('currency', 'USD');
+
+        $this->assertSame('100.0000', $eur['previousIncome']);
+        $this->assertSame('200.0000', $eur['currentIncome']);
+        $this->assertSame('20.0000', $eur['previousExpense']);
+        $this->assertSame('30.0000', $eur['currentExpense']);
+        $this->assertSame('80.0000', $eur['previousNet']);
+        $this->assertSame('170.0000', $eur['currentNet']);
+        $this->assertSame('90.0000', $eur['netChange']);
+
+        $this->assertSame('10.0000', $usd['previousIncome']);
+        $this->assertSame('20.0000', $usd['currentIncome']);
+        $this->assertSame('4.0000', $usd['previousExpense']);
+        $this->assertSame('5.0000', $usd['currentExpense']);
+        $this->assertSame('6.0000', $usd['previousNet']);
+        $this->assertSame('15.0000', $usd['currentNet']);
+        $this->assertSame('9.0000', $usd['netChange']);
+    }
+
     private function createFinancialWorkspace(): array
     {
         $owner = User::factory()->create();
@@ -539,6 +986,18 @@ class FinancialReportTest extends TestCase
             [
                 'name' => 'سازمان گزارش',
                 'business_type' => 'retail',
+                'currency' => 'USD',
+            ],
+        );
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record(
+            $workspace,
+            $owner,
+            [
+                'quote_currency' => 'EUR',
+                'rate' => '1.0800',
+                'effective_on' => '2020-01-01',
+                'source' => 'manual',
             ],
         );
 
@@ -564,6 +1023,86 @@ class FinancialReportTest extends TestCase
         );
 
         return [$owner, $tenant, $workspace, $branch, $account];
+    }
+
+    private function createLegacyEntry(
+        Workspace $workspace,
+        User $owner,
+        FinancialAccount $account,
+        FinancialCategory $category,
+        Branch $branch,
+        string $currency,
+        string $amount,
+        string $key,
+    ): LedgerEntry {
+        app(ChartOfAccounts::class)->ensure($workspace, $owner);
+        $cashChartId = app(ChartOfAccounts::class)->idForFinancialAccount(
+            (int) $workspace->tenant_id,
+            (int) $workspace->getKey(),
+            (int) $account->getKey(),
+        );
+        $categoryChartId = app(ChartOfAccounts::class)->idForFinancialCategory(
+            (int) $workspace->tenant_id,
+            (int) $workspace->getKey(),
+            (int) $category->getKey(),
+        );
+        $occurredAt = now()->subDay()->setTime(12, 0)->toDateTimeString();
+        $idempotencyKey = hash('sha256', $key);
+        $entryId = (int) DB::table('ledger_entries')->insertGetId([
+            'tenant_id' => $workspace->tenant_id,
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'type' => 'income',
+            'amount' => $amount,
+            'currency' => strtoupper($currency),
+            'base_currency' => null,
+            'exchange_rate' => null,
+            'base_amount' => null,
+            'description' => 'ثبت تاریخی بدون Snapshot نرخ ارز',
+            'occurred_at' => $occurredAt,
+            'created_by' => $owner->getKey(),
+            'reversal_of_id' => null,
+            'idempotency_key' => $idempotencyKey,
+            'idempotency_hash' => hash('sha256', $idempotencyKey),
+            'created_at' => $occurredAt,
+            'updated_at' => $occurredAt,
+        ]);
+        DB::table('ledger_lines')->insert([
+            [
+                'tenant_id' => $workspace->tenant_id,
+                'workspace_id' => $workspace->getKey(),
+                'ledger_entry_id' => $entryId,
+                'financial_account_id' => $account->getKey(),
+                'category_id' => null,
+                'cost_center_id' => null,
+                'chart_account_id' => $cashChartId,
+                'line_number' => 1,
+                'side' => 'debit',
+                'amount' => $amount,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ],
+            [
+                'tenant_id' => $workspace->tenant_id,
+                'workspace_id' => $workspace->getKey(),
+                'ledger_entry_id' => $entryId,
+                'financial_account_id' => null,
+                'category_id' => $category->getKey(),
+                'cost_center_id' => null,
+                'chart_account_id' => $categoryChartId,
+                'line_number' => 2,
+                'side' => 'credit',
+                'amount' => $amount,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ],
+        ]);
+
+        return LedgerEntry::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($entryId)
+            ->firstOrFail();
     }
 
     private function transactionData(

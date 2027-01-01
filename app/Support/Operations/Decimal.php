@@ -114,15 +114,26 @@ final class Decimal
 
     public static function subtract(string|int|float $a, string|int|float $b): string
     {
-        [$leftSign, $left] = self::scaled($a);
-        [$rightSign, $right] = self::scaled($b);
-        $result = self::addSigned($leftSign, $left, -$rightSign, $right);
+        $result = self::subtractSigned($a, $b);
 
         if (str_starts_with($result, '-')) {
             throw new InvalidArgumentException('Negative decimal result.');
         }
 
         return $result;
+    }
+
+    /**
+     * Return an exact signed decimal difference without converting through float.
+     * Use this for net balances, valuation variances and reconciliation deltas
+     * where a legitimate negative result must be retained.
+     */
+    public static function subtractSigned(string|int|float $a, string|int|float $b): string
+    {
+        [$leftSign, $left] = self::scaled($a);
+        [$rightSign, $right] = self::scaled($b);
+
+        return self::addSigned($leftSign, $left, -$rightSign, $right);
     }
 
     /**

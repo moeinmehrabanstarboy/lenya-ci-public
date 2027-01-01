@@ -61,6 +61,119 @@ class StripeWebhookTest extends TestCase
             1,
             PaymentWebhookEvent::query()->where('provider', 'stripe')->where('event_id', 'evt_test_replay')->count(),
         );
+        $record = PaymentWebhookEvent::query()
+            ->where('provider', 'stripe')
+            ->where('event_id', 'evt_test_replay')
+            ->firstOrFail();
+        $this->assertNotNull($record->processed_at);
+    }
+
+    public function test_preexisting_incomplete_stripe_event_is_reprocessed_on_a_valid_signed_replay(): void
+    {
+        Config::set('services.stripe.webhook_secret', 'whsec_test');
+        PaymentWebhookEvent::query()->create([
+            'provider' => 'stripe',
+            'event_id' => 'evt_legacy_unprocessed',
+            'event_type' => 'customer.updated',
+            'processed_at' => null,
+        ]);
+
+        $this->sendStripeEvent([
+            'id' => 'evt_legacy_unprocessed',
+            'type' => 'customer.updated',
+            'data' => ['object' => ['id' => 'cus_legacy']],
+        ]);
+
+        $record = PaymentWebhookEvent::query()
+            ->where('provider', 'stripe')
+            ->where('event_id', 'evt_legacy_unprocessed')
+            ->firstOrFail();
+        $this->assertNotNull($record->processed_at);
+        $this->assertSame('customer.updated', $record->event_type);
+        $this->assertSame(1, PaymentWebhookEvent::query()
+            ->where('provider', 'stripe')
+            ->where('event_id', 'evt_legacy_unprocessed')
+            ->count());
+    }
+
+    public function test_incomplete_stripe_event_is_not_acknowledged_when_processing_fails(): void
+    {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('This deterministic trigger regression currently targets SQLite.');
+        }
+
+        Config::set('services.stripe.webhook_secret', 'whsec_test');
+        PaymentWebhookEvent::query()->create([
+            'provider' => 'stripe',
+            'event_id' => 'evt_legacy_db_failure',
+            'event_type' => 'customer.updated',
+            'processed_at' => null,
+        ]);
+
+        DB::unprepared(<<<'SQL'
+CREATE TRIGGER stripe_webhook_test_fail_processing
+BEFORE UPDATE OF processed_at ON payment_webhook_events
+WHEN NEW.processed_at IS NOT NULL
+BEGIN
+    SELECT RAISE(ABORT, 'simulated transient processing failure');
+END;
+SQL);
+
+        $payload = json_encode([
+            'id' => 'evt_legacy_db_failure',
+            'type' => 'customer.updated',
+            'data' => ['object' => ['id' => 'cus_retry_required']],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$payload, 'whsec_test');
+
+        try {
+            $this->call('POST', '/webhooks/stripe', [], [], [], [
+                'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+                'CONTENT_TYPE' => 'application/json',
+            ], $payload)->assertServerError();
+        } finally {
+            DB::unprepared('DROP TRIGGER IF EXISTS stripe_webhook_test_fail_processing');
+        }
+
+        $record = PaymentWebhookEvent::query()
+            ->where('provider', 'stripe')
+            ->where('event_id', 'evt_legacy_db_failure')
+            ->firstOrFail();
+
+        $this->assertNull($record->processed_at);
+        $this->assertDatabaseCount('payment_webhook_events', 1);
+    }
+
+    public function test_incomplete_stripe_event_replay_with_a_different_type_is_rejected(): void
+    {
+        Config::set('services.stripe.webhook_secret', 'whsec_test');
+        PaymentWebhookEvent::query()->create([
+            'provider' => 'stripe',
+            'event_id' => 'evt_legacy_type_conflict',
+            'event_type' => 'customer.updated',
+            'processed_at' => null,
+        ]);
+
+        $payload = json_encode([
+            'id' => 'evt_legacy_type_conflict',
+            'type' => 'invoice.paid',
+            'data' => ['object' => []],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$payload, 'whsec_test');
+
+        $this->call('POST', '/webhooks/stripe', [], [], [], [
+            'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertBadRequest();
+
+        $record = PaymentWebhookEvent::query()
+            ->where('provider', 'stripe')
+            ->where('event_id', 'evt_legacy_type_conflict')
+            ->firstOrFail();
+        $this->assertNull($record->processed_at);
+        $this->assertSame('customer.updated', $record->event_type);
     }
 
     public function test_checkout_webhook_accepts_exact_plan_subtotal_with_additional_tax(): void
@@ -133,6 +246,33 @@ class StripeWebhookTest extends TestCase
             'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
             'CONTENT_TYPE' => 'application/json',
         ], $payload)->assertBadRequest();
+
+        $this->assertDatabaseCount('payment_webhook_events', 0);
+    }
+
+    public function test_signed_event_identifiers_are_bounded_before_persistence(): void
+    {
+        $secret = 'whsec_test';
+        Config::set('services.stripe.webhook_secret', $secret);
+
+        $invalidEvents = [
+            ['id' => str_repeat('e', 256), 'type' => 'customer.updated'],
+            ['id' => 'evt_type_too_long', 'type' => str_repeat('a', 121)],
+        ];
+
+        foreach ($invalidEvents as $invalidEvent) {
+            $payload = json_encode([
+                ...$invalidEvent,
+                'data' => ['object' => ['id' => 'cus_test']],
+            ], JSON_THROW_ON_ERROR);
+            $timestamp = time();
+            $signature = hash_hmac('sha256', $timestamp.'.'.$payload, $secret);
+
+            $this->call('POST', '/webhooks/stripe', [], [], [], [
+                'HTTP_STRIPE_SIGNATURE' => 't='.$timestamp.',v1='.$signature,
+                'CONTENT_TYPE' => 'application/json',
+            ], $payload)->assertBadRequest();
+        }
 
         $this->assertDatabaseCount('payment_webhook_events', 0);
     }
@@ -214,6 +354,69 @@ class StripeWebhookTest extends TestCase
             1,
             Payment::query()->where('provider_invoice_id', 'in_test_failed_invoice')->count(),
         );
+    }
+
+    public function test_failed_invoice_with_zero_amount_or_different_currency_is_not_recorded_as_a_payment(): void
+    {
+        config(['services.stripe.webhook_secret' => 'whsec_test']);
+
+        $user = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $plan = Plan::query()->where('code', 'business')->firstOrFail();
+        $subscription = $tenant->subscription()->firstOrFail();
+        $subscription->forceFill([
+            'plan_id' => $plan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'payment_provider' => 'stripe',
+            'provider_subscription_id' => 'sub_invalid_failed_invoice',
+            'starts_at' => now()->subMonth(),
+            'ends_at' => now()->addMonth(),
+        ])->save();
+
+        Payment::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => $subscription->getKey(),
+            'plan_id' => $plan->getKey(),
+            'provider' => 'stripe',
+            'provider_payment_id' => 'pi_invalid_failed_invoice',
+            'provider_subscription_id' => 'sub_invalid_failed_invoice',
+            'status' => 'paid',
+            'amount' => 1299,
+            'currency' => 'EUR',
+            'billing_interval' => 'month',
+        ]);
+
+        $this->sendStripeEvent([
+            'id' => 'evt_failed_invoice_currency_mismatch',
+            'type' => 'invoice.payment_failed',
+            'created' => time(),
+            'data' => ['object' => [
+                'id' => 'in_failed_invoice_currency_mismatch',
+                'subscription' => 'sub_invalid_failed_invoice',
+                'amount_due' => 1299,
+                'currency' => 'usd',
+            ]],
+        ]);
+
+        $this->sendStripeEvent([
+            'id' => 'evt_failed_invoice_zero_amount',
+            'type' => 'invoice.payment_failed',
+            'created' => time(),
+            'data' => ['object' => [
+                'id' => 'in_failed_invoice_zero_amount',
+                'subscription' => 'sub_invalid_failed_invoice',
+                'amount_due' => 0,
+                'currency' => 'eur',
+            ]],
+        ]);
+
+        $this->assertDatabaseMissing('payments', [
+            'provider_invoice_id' => 'in_failed_invoice_currency_mismatch',
+        ]);
+        $this->assertDatabaseMissing('payments', [
+            'provider_invoice_id' => 'in_failed_invoice_zero_amount',
+        ]);
+        $this->assertSame(Subscription::STATUS_PAST_DUE, $subscription->fresh()->status);
     }
 
     public function test_partial_stripe_refund_does_not_mark_payment_fully_refunded_and_replay_is_idempotent(): void

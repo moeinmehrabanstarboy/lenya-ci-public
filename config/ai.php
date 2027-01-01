@@ -1,19 +1,22 @@
 <?php
 
 return [
-    'history_messages' => (int) env('AI_HISTORY_MESSAGES', 20),
+    'history_messages' => (int) env('AI_HISTORY_MESSAGES', 10),
     'max_message_chars' => (int) env('AI_MAX_MESSAGE_CHARS', 12000),
     'max_response_chars' => (int) env('AI_MAX_RESPONSE_CHARS', 60000),
     'max_tool_preview_bytes' => (int) env('AI_MAX_TOOL_PREVIEW_BYTES', env('AI_MAX_TOOL_PREVIEW_CHARS', 20000)),
     'max_tool_arguments_bytes' => (int) env('AI_MAX_TOOL_ARGUMENTS_BYTES', env('AI_MAX_TOOL_ARGUMENTS_CHARS', 12000)),
-    'max_context_chars' => (int) env('AI_MAX_CONTEXT_CHARS', 16000),
-    'max_context_provider_chars' => (int) env('AI_MAX_CONTEXT_PROVIDER_CHARS', 8000),
-    'max_history_chars' => (int) env('AI_MAX_HISTORY_CHARS', 24000),
-    'max_tool_definitions' => (int) env('AI_MAX_TOOL_DEFINITIONS', 32),
-    'max_tool_definitions_bytes' => (int) env('AI_MAX_TOOL_DEFINITIONS_BYTES', env('AI_MAX_TOOL_DEFINITIONS_CHARS', 24000)),
+    'max_context_chars' => (int) env('AI_MAX_CONTEXT_CHARS', 10000),
+    'max_context_provider_chars' => (int) env('AI_MAX_CONTEXT_PROVIDER_CHARS', 5000),
+    'max_prompt_chars' => (int) env('AI_MAX_PROMPT_CHARS', 14000),
+    'max_system_prompt_chars' => (int) env('AI_MAX_SYSTEM_PROMPT_CHARS', 9000),
+    'max_history_chars' => (int) env('AI_MAX_HISTORY_CHARS', 8000),
+    'max_tool_definitions' => (int) env('AI_MAX_TOOL_DEFINITIONS', 192),
+    'max_tool_definitions_bytes' => (int) env('AI_MAX_TOOL_DEFINITIONS_BYTES', env('AI_MAX_TOOL_DEFINITIONS_CHARS', 192000)),
 
     'orchestration' => [
-        'max_read_tool_calls' => (int) env('AI_MAX_READ_TOOL_CALLS', 3),
+        'max_read_tool_calls' => (int) env('AI_MAX_READ_TOOL_CALLS', 5),
+        'max_write_previews' => (int) env('AI_MAX_WRITE_PREVIEWS', 3),
     ],
 
     'rate_limit' => [
@@ -64,8 +67,10 @@ return [
         'discovery_cache_seconds' => (int) env('AI_RUNTIME_DISCOVERY_CACHE_SECONDS', 30),
         'connect_timeout' => (int) env('AI_RUNTIME_CONNECT_TIMEOUT', 3),
         'timeout' => (int) env('AI_RUNTIME_TIMEOUT', 60),
+        'keep_alive' => env('AI_RUNTIME_KEEP_ALIVE', '10m'),
         'health_timeout' => (int) env('AI_RUNTIME_HEALTH_TIMEOUT', 2),
-        'max_tokens' => (int) env('AI_RUNTIME_MAX_TOKENS', 1024),
+        'max_tokens' => (int) env('AI_RUNTIME_MAX_TOKENS', 512),
+        'max_tools_per_request' => (int) env('AI_RUNTIME_MAX_TOOLS_PER_REQUEST', 8),
         'context_tokens' => (int) env('AI_RUNTIME_CONTEXT_TOKENS', 8192),
         'temperature' => (float) env('AI_RUNTIME_TEMPERATURE', 0.2),
         'think' => (static function (): ?bool {

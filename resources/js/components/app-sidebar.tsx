@@ -2,11 +2,14 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     Building2,
+    ClipboardList,
     Check,
     ChevronsUpDown,
     FolderGit2,
     LayoutGrid,
     Megaphone,
+    Sparkles,
+    Trophy,
 } from 'lucide-react';
 
 import AppLogo from '@/components/app-logo';
@@ -31,44 +34,60 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { normalizeLocale, translate } from '@/lib/locale';
 import type { NavItem, Tenancy } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'داشبورد',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'مستندات',
-        href: 'https://laravel.com/docs',
-        icon: BookOpen,
-    },
-    {
-        title: 'مخزن پروژه',
-        href: 'https://github.com/moeinmehrabanstarboy/lenya-ci-public',
-        icon: FolderGit2,
-    },
-];
-
 export function AppSidebar() {
-    const { tenancy, growth } = usePage<{
+    const { tenancy, growth, locale: localePreference } = usePage<{
         tenancy: Tenancy;
         growth: { isPlatformAdmin: boolean };
+        locale?: string;
     }>().props;
-    const navItems: NavItem[] = growth.isPlatformAdmin
-        ? [
-              ...mainNavItems,
-              {
-                  title: 'بازاریابی',
-                  href: '/admin/growth',
-                  icon: Megaphone,
-              },
-          ]
-        : mainNavItems;
+    const locale = normalizeLocale(localePreference);
+    const navItems: NavItem[] = [
+        {
+            title: translate(locale, 'header.dashboard'),
+            href: dashboard(),
+            icon: LayoutGrid,
+        },
+        { title: 'Lenya Club', href: '/club', icon: Sparkles },
+        {
+            title: translate(locale, 'navigation.adminMissions'),
+            href: '/missions',
+            icon: Trophy,
+        },
+        ...(growth.isPlatformAdmin
+            ? [
+                  {
+                      title: translate(locale, 'navigation.adminMissionManagement'),
+                      href: '/admin/growth/missions',
+                      icon: ClipboardList,
+                  },
+                  {
+                      title: translate(locale, 'navigation.adminClubManagement'),
+                      href: '/admin/growth/club',
+                      icon: Sparkles,
+                  },
+                  {
+                      title: translate(locale, 'navigation.adminGrowth'),
+                      href: '/admin/growth',
+                      icon: Megaphone,
+                  },
+              ]
+            : []),
+    ];
+    const footerNavItems: NavItem[] = [
+        {
+            title: translate(locale, 'contextualHelp.learningCenter'),
+            href: '/docs',
+            icon: BookOpen,
+        },
+        {
+            title: translate(locale, 'header.projectRepository'),
+            href: 'https://github.com/moeinmehrabanstarboy/lenya-ci-public',
+            icon: FolderGit2,
+        },
+    ];
 
     const currentTenant = tenancy.currentTenant;
 
@@ -115,7 +134,7 @@ export function AppSidebar() {
                                                 {currentTenant.name}
                                             </span>
                                             <span className="truncate text-xs text-muted-foreground">
-                                                فضای کاری فعال
+                                                {translate(locale, 'navigation.activeWorkspace')}
                                             </span>
                                         </div>
 
@@ -129,7 +148,7 @@ export function AppSidebar() {
                                     side="bottom"
                                 >
                                     <DropdownMenuLabel>
-                                        انتخاب فضای حساب
+                                        {translate(locale, 'navigation.selectTenant')}
                                     </DropdownMenuLabel>
 
                                     <DropdownMenuSeparator />

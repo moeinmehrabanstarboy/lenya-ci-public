@@ -11,6 +11,7 @@ const visualStyles = read(
 const host = read('resources/js/components/ai/assistant-host.tsx');
 const panel = read('resources/js/components/ai/assistant-floating-panel.tsx');
 const chat = read('resources/js/components/ai/assistant-chat.tsx');
+const chatHook = read('resources/js/hooks/ai/use-ai-chat.ts');
 const panelStyles = read(
     'resources/js/components/ai/assistant-floating-panel.css',
 );
@@ -44,7 +45,8 @@ void test('canvas animation releases browser resources and respects reduced moti
 });
 
 void test('only the AI launcher uses the flame; the launcher retains voice and keyboard access', () => {
-    assert.match(host, /FlameAssistantVisual/);
+    assert.match(host, /<FlameLivingAvatar/);
+    assert.doesNotMatch(host, /FlameAssistantVisual/);
     assert.doesNotMatch(host, /MessageCircle/);
     assert.match(host, /onFlameClick=\{toggleAssistant\}/);
     assert.ok(host.includes("'باز کردن دستیار هوشمند'"));
@@ -77,13 +79,17 @@ void test('floating panel reuses the established AI chat and its three interacti
     assert.match(panel, /'live-voice'/);
 });
 
-void test('flame status is sourced from real runtime, text and voice activity', () => {
+void test('Flame status comes from real runtime, message, tool and voice activity', () => {
     assert.match(
         chat,
-        /runtimeStatus === 'error' \|\| runtimeStatus === 'unavailable'/,
+        /runtimeStatus === 'error' \|\|[\s\S]*runtimeStatus === 'unavailable'/,
     );
+    assert.match(chat, /Boolean\(chat\.error\)/);
+    assert.match(chat, /latestAssistantMessage\?\.status === 'error'/);
+    assert.match(chat, /if \(outputAudioSpeaking\) return 'speaking'/);
+    assert.match(chat, /if \(hasRunningTool\) return 'working'/);
+    assert.match(chat, /if \(replySucceeded\) return 'success'/);
     assert.match(chat, /chat\.sending/);
-    assert.match(chat, /onAssistantStatusChange=\{setComposerStatus\}/);
     assert.match(composer, /liveVoice\.status === 'recording'/);
     assert.match(composer, /liveVoice\.status === 'speaking'/);
     assert.match(composer, /voice\.status === 'transcribing'/);
@@ -93,8 +99,23 @@ void test('flame status is sourced from real runtime, text and voice activity', 
     );
 });
 
+void test('AI chat loads registered navigation targets even when no workspace is active', () => {
+    assert.ok(chat.includes('.listNavigationTargets<unknown>()'));
+    const navigationEffectStart = chat.indexOf('setNavigationTargets([]);');
+    const navigationEffectEnd = chat.indexOf(
+        'useLayoutEffect',
+        navigationEffectStart,
+    );
+    const navigationEffect = chat.slice(
+        navigationEffectStart,
+        navigationEffectEnd,
+    );
+    assert.ok(navigationEffect.includes('.listNavigationTargets<unknown>()'));
+    assert.doesNotMatch(navigationEffect, /if \(!currentWorkspace\?\.id\)/);
+});
+
 void test('full AI page uses the flame and retains text, voice-message and live-voice chat', () => {
-    assert.match(experience, /<FlameAssistantVisual/);
+    assert.match(experience, /<FlameLivingAvatar/);
     assert.match(experience, /<AssistantChat/);
     assert.match(experience, /'voice-message'/);
     assert.match(experience, /'live-voice'/);
@@ -109,6 +130,10 @@ void test('floating modal uses a persistent accessible portal and transitions wi
     assert.ok(panel.includes('if (!portalReady) return null;'));
     assert.ok(panel.includes("role={open ? 'dialog' : undefined}"));
     assert.ok(panel.includes('aria-modal={open ? true : undefined}'));
+    assert.ok(
+        panel.includes("aria-label={open ? 'پنل شناور Lenya AI' : undefined}"),
+    );
+    assert.doesNotMatch(panel, /aria-label="پنل شناور Lenya AI"/);
     assert.ok(panel.includes('aria-hidden={!open}'));
     assert.ok(panel.includes('inert={!open}'));
     assert.ok(panel.includes("data-open={open ? 'true' : 'false'}"));
@@ -150,14 +175,14 @@ void test('launcher flame and microphone have separate spacing', () => {
 void test('text composer stays compact and expands without growing past its limit', () => {
     assert.ok(composer.includes('rows={1}'));
     assert.ok(composer.includes('textarea.scrollHeight'));
-    assert.ok(composer.includes('min-h-10'));
+    assert.ok(composer.includes('min-h-11'));
     assert.ok(composer.includes('max-h-36'));
     const resizeLogic = composer.slice(
         composer.indexOf('const nextHeight'),
         composer.indexOf('textarea.style.overflowY'),
     );
     assert.ok(resizeLogic.includes('144'));
-    assert.ok(panelStyles.includes('height: 40px;'));
+    assert.ok(panelStyles.includes('height: 44px;'));
     assert.ok(panelStyles.includes('max-height: 144px;'));
     assert.ok(composer.includes('rounded-[1.25rem]'));
     assert.ok(composer.includes('text-[13px]'));
@@ -294,4 +319,61 @@ void test('waking and sleeping the launcher toggles the microphone rail', () => 
     assert.match(host, /setAwake\(false\)/);
     assert.match(host, /showMicrophone=\{awake\}/);
     assert.match(visual, /active && showMicrophone \? 'true' : 'false'/);
+});
+
+void test('failed or interrupted streams rotate idempotency identity unless the server confirms the request is still processing', () => {
+    assert.match(
+        chatHook,
+        /stream can be cut after the server has finalized the request/,
+    );
+    assert.match(chatHook, /reason instanceof AiApiError/);
+    assert.match(chatHook, /reason\.code === 'request_in_progress'/);
+    assert.match(
+        chatHook,
+        /requestId: requestStillProcessing\s*\? pending\.requestId\s*:\s*newId\(\)/,
+    );
+    assert.match(
+        chatHook,
+        /controller\.signal\.aborted[\s\S]*?requestId: newId\(\)/,
+    );
+});
+
+void test('floating assistant exposes actionable recovery and polished quick-start prompts', () => {
+    assert.match(chat, /assistant-floating-error/);
+    assert.match(chat, /data-ai-error-state="true"/);
+    assert.match(chat, /onClick=\{\(\) => void chat\.retry\(\)\}/);
+    assert.match(chat, /assistant-floating-suggestions/);
+    assert.match(chat, /handleSend\(suggestion\)/);
+    assert.match(panelStyles, /assistant-floating-error__retry/);
+    assert.match(panelStyles, /assistant-floating-suggestion/);
+    assert.match(panelStyles, /prefers-reduced-motion:\s*reduce/);
+});
+
+void test('floating welcome content and quick-start suggestions share a valid React fragment', () => {
+    const panelWelcome = chat.slice(
+        chat.indexOf(
+            "variant === 'panel' ? (",
+            chat.indexOf('data-chat-messages'),
+        ),
+        chat.indexOf('<div className="mx-auto flex min-h-full max-w-xl'),
+    );
+    assert.match(
+        panelWelcome,
+        /<>[\s\S]*lenya-ai-experience__welcome[\s\S]*assistant-floating-suggestions[\s\S]*<\/>/,
+    );
+});
+
+void test('assistant starts new conversations in the active workspace while preserving private mode without a workspace', () => {
+    assert.match(
+        chat,
+        /const chat = useAiChat\(currentWorkspace \? 'workspace' : 'private'\)/,
+    );
+    assert.match(
+        chatHook,
+        /export function useAiChat\(initialScope: AiScope = 'private'\)/,
+    );
+    assert.match(chatHook, /useState<AiScope>\(initialScope\)/);
+    assert.match(chat, /const currentWorkspace = lockPrivateScope\s*\? null/);
+    assert.match(chat, /value=\{chat\.scope\}/);
+    assert.match(chat, /changeScope\(event\.target\.value as AiScope\)/);
 });

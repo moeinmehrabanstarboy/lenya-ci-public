@@ -4,7 +4,9 @@ name: ai-browser-validation
   push:
     branches:
       - development
+      - feature/lenya-liquid-glass-experience
       - feat/ai-live-inference-e2e-final-2026-12-10
+      - feature/flame-full-application-intelligence
     paths:
       - 'app/Ai/**'
       - 'app/Http/Controllers/Ai/**'

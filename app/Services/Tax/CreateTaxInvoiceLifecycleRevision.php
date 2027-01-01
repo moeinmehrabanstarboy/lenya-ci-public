@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,7 +26,10 @@ final class CreateTaxInvoiceLifecycleRevision
         'inty', 'inp', 'tob', 'bid', 'tinb', 'bpc', 'bbc', 'bpn', 'tins',
     ];
 
-    public function __construct(private readonly CurrentTenant $currentTenant) {}
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceAuthorization $authorization,
+    ) {}
 
     /**
      * Create an immutable linked revision draft. This method never transmits
@@ -82,6 +86,14 @@ final class CreateTaxInvoiceLifecycleRevision
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $this->authorization->assertCanManage(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                true,
+                'tax_invoices.manage',
+            );
 
             $original = DB::table('tax_invoice_outbox')
                 ->where('tenant_id', $tenant->getKey())

@@ -1,0 +1,483 @@
+/* Shared Liquid Glass language for Lenya calendar surfaces. */
+[data-slot='persian-date-calendar-overlay'] {
+    background:
+        radial-gradient(
+            ellipse at 50% 8%,
+            rgb(104 150 255 / 10%),
+            transparent 48%
+        ),
+        rgb(7 12 24 / 42%);
+    -webkit-backdrop-filter: blur(10px) saturate(145%);
+    backdrop-filter: blur(10px) saturate(145%);
+}
+
+[data-slot='persian-date-calendar'].persian-date-calendar--glass {
+    position: relative;
+    isolation: isolate;
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: min(44rem, calc(100dvh - 2rem));
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 1px solid color-mix(in srgb, var(--foreground) 13%, transparent);
+    background: color-mix(in srgb, var(--popover) 78%, transparent);
+    color: var(--popover-foreground);
+    -webkit-backdrop-filter: blur(30px) saturate(165%);
+    backdrop-filter: blur(30px) saturate(165%);
+    box-shadow:
+        0 34px 90px rgb(4 10 25 / 28%),
+        0 12px 32px rgb(4 10 25 / 14%),
+        inset 0 1px 0 rgb(255 255 255 / 72%);
+    overscroll-behavior: contain;
+}
+
+[data-slot='persian-date-calendar'].persian-date-calendar--glass::before {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    content: '';
+    inset: 0;
+    border-radius: inherit;
+    background:
+        radial-gradient(
+            ellipse at 12% 0%,
+            rgb(255 255 255 / 58%),
+            transparent 42%
+        ),
+        linear-gradient(145deg, rgb(255 255 255 / 24%), transparent 54%);
+}
+
+.dark [data-slot='persian-date-calendar'].persian-date-calendar--glass {
+    border-color: rgb(255 255 255 / 15%);
+    background: color-mix(in srgb, var(--popover) 72%, rgb(14 22 38 / 28%));
+    box-shadow:
+        0 34px 90px rgb(0 0 0 / 54%),
+        0 12px 32px rgb(0 0 0 / 30%),
+        inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+
+.dark [data-slot='persian-date-calendar'].persian-date-calendar--glass::before {
+    background:
+        radial-gradient(
+            ellipse at 12% 0%,
+            rgb(255 255 255 / 17%),
+            transparent 44%
+        ),
+        linear-gradient(145deg, rgb(255 255 255 / 7%), transparent 55%);
+}
+
+.persian-date-calendar-header,
+.persian-date-calendar-grid,
+.persian-date-calendar-footer {
+    position: relative;
+    z-index: 1;
+}
+
+.persian-date-calendar-header {
+    border-bottom: 1px solid
+        color-mix(in srgb, var(--foreground) 8%, transparent);
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, white 24%, transparent),
+        color-mix(in srgb, var(--primary) 5%, transparent)
+    );
+    padding: 1.1rem 1.2rem 0.85rem;
+}
+
+.dark .persian-date-calendar-header {
+    border-bottom-color: rgb(255 255 255 / 9%);
+    background: linear-gradient(135deg, rgb(255 255 255 / 8%), transparent 72%);
+}
+
+.persian-date-calendar-nav {
+    gap: 1rem;
+}
+
+.persian-date-calendar-month-nav {
+    flex: 0 0 auto;
+    border: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+    background: color-mix(in srgb, var(--background) 42%, transparent);
+    color: var(--foreground);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+}
+
+.persian-date-calendar-month-nav:hover {
+    border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.persian-date-calendar-month p:first-child {
+    font-size: 1.05rem;
+    letter-spacing: -0.025em;
+}
+
+.persian-date-calendar-month p + p {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+}
+
+.persian-date-calendar-grid {
+    gap: 0.35rem;
+    padding: 1rem 1.2rem 1.05rem;
+}
+
+.persian-date-calendar-grid > div {
+    padding-block: 0.4rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
+.persian-date-calendar-day {
+    min-height: 2.55rem;
+    border: 1px solid transparent;
+    border-radius: 0.95rem;
+    color: var(--foreground);
+    font-weight: 600;
+}
+
+.persian-date-calendar-day:not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--primary) 23%, transparent);
+    background: color-mix(in srgb, var(--primary) 9%, transparent);
+    transform: translateY(-1px);
+}
+
+.persian-date-calendar-day[aria-pressed='true'] {
+    border-color: color-mix(in srgb, var(--primary) 65%, transparent);
+    background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--primary) 93%, white),
+        var(--primary)
+    );
+    color: var(--primary-foreground);
+    box-shadow:
+        0 7px 18px color-mix(in srgb, var(--primary) 28%, transparent),
+        inset 0 1px 0 rgb(255 255 255 / 28%);
+}
+
+.persian-date-calendar-day[aria-current='date']:not([aria-pressed='true']) {
+    border-color: color-mix(in srgb, var(--primary) 48%, transparent);
+    background: color-mix(in srgb, var(--primary) 9%, transparent);
+    color: var(--primary);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.persian-date-calendar-day:disabled {
+    opacity: 0.28;
+}
+
+.persian-date-calendar-footer {
+    border-top-color: color-mix(in srgb, var(--foreground) 9%, transparent);
+    background: color-mix(in srgb, var(--background) 20%, transparent);
+    padding: 0.8rem 1.2rem 1rem;
+}
+
+.persian-date-calendar-footer > button {
+    min-height: 2.65rem;
+    border: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+    border-radius: 0.95rem;
+    background: color-mix(in srgb, var(--background) 34%, transparent);
+    transition:
+        transform 180ms ease,
+        background-color 180ms ease,
+        border-color 180ms ease;
+}
+
+.persian-date-calendar-footer > button:first-child {
+    border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+    background: color-mix(in srgb, var(--primary) 9%, transparent);
+}
+
+.persian-date-calendar-footer > button:not(:disabled):hover {
+    transform: translateY(-1px);
+}
+
+.personal-finance-calendar-glass {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
+    background: color-mix(in srgb, var(--card) 76%, transparent);
+    box-shadow:
+        0 18px 50px rgb(20 32 56 / 7%),
+        inset 0 1px 0 rgb(255 255 255 / 62%);
+}
+
+.personal-finance-calendar-glass::before {
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    content: '';
+    inset: 0;
+    background:
+        radial-gradient(
+            ellipse at 8% 0%,
+            rgb(255 255 255 / 48%),
+            transparent 45%
+        ),
+        linear-gradient(
+            135deg,
+            color-mix(in srgb, var(--primary) 4%, transparent),
+            transparent 65%
+        );
+}
+
+.personal-finance-calendar-glass [data-slot='card-header'],
+.personal-finance-calendar-glass [data-slot='card-content'] {
+    position: relative;
+    z-index: 1;
+}
+
+.dark .personal-finance-calendar-glass {
+    border-color: rgb(255 255 255 / 11%);
+    background: color-mix(in srgb, var(--card) 76%, transparent);
+    box-shadow:
+        0 18px 50px rgb(0 0 0 / 22%),
+        inset 0 1px 0 rgb(255 255 255 / 10%);
+}
+
+.personal-finance-calendar-grid {
+    gap: 0.4rem;
+}
+
+.personal-finance-calendar-weekday {
+    color: var(--muted-foreground);
+    font-weight: 700;
+}
+
+.personal-finance-calendar-day {
+    position: relative;
+    min-width: 0;
+    border-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--background) 28%, transparent);
+    transition:
+        transform 180ms ease,
+        border-color 180ms ease,
+        background-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.personal-finance-calendar-day:hover {
+    border-color: color-mix(in srgb, var(--primary) 32%, transparent);
+    background: color-mix(in srgb, var(--primary) 7%, transparent);
+    transform: translateY(-2px);
+}
+
+.personal-finance-calendar-day[aria-pressed='true'] {
+    border-color: color-mix(in srgb, var(--primary) 48%, transparent);
+    background: color-mix(in srgb, var(--primary) 11%, var(--card));
+    box-shadow:
+        0 8px 22px color-mix(in srgb, var(--primary) 10%, transparent),
+        inset 0 1px 0 rgb(255 255 255 / 65%);
+}
+
+.personal-finance-calendar-day > span:first-child {
+    display: inline-flex;
+    min-width: 1.8rem;
+    min-height: 1.8rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+}
+
+.personal-finance-calendar-day[aria-pressed='true'] > span:first-child {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.dark .personal-finance-calendar-day {
+    border-color: rgb(255 255 255 / 9%);
+    background: rgb(255 255 255 / 3%);
+}
+
+.dark .personal-finance-calendar-day[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--primary) 20%, var(--card));
+}
+
+.uac-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-content) 10%,
+        transparent
+    );
+    background:
+        radial-gradient(
+            ellipse at 7% 0%,
+            rgb(255 255 255 / 38%),
+            transparent 42%
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 78%, transparent);
+    box-shadow:
+        0 20px 55px rgb(17 31 55 / 7%),
+        inset 0 1px 0 rgb(255 255 255 / 62%);
+}
+
+.uac-card::before {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    content: '';
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+        140deg,
+        rgb(255 255 255 / 23%),
+        transparent 54%
+    );
+}
+
+.dark .uac-card {
+    border-color: rgb(255 255 255 / 11%);
+    background:
+        radial-gradient(
+            ellipse at 7% 0%,
+            rgb(255 255 255 / 10%),
+            transparent 42%
+        ),
+        color-mix(in srgb, var(--lenya-color-surface) 78%, transparent);
+    box-shadow:
+        0 20px 55px rgb(0 0 0 / 24%),
+        inset 0 1px 0 rgb(255 255 255 / 10%);
+}
+
+.uac-heading-mark {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 18%,
+        transparent
+    );
+    border-radius: 1rem;
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 10%,
+        transparent
+    );
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 56%);
+}
+
+.uac-stat {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-content) 8%,
+        transparent
+    );
+    border-radius: 1rem;
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-surface-secondary) 64%,
+        transparent
+    );
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 46%);
+}
+
+.dark .uac-stat {
+    border-color: rgb(255 255 255 / 9%);
+    background: rgb(255 255 255 / 4%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+
+.uac-range-picker {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-content) 10%,
+        transparent
+    );
+    border-radius: 999px;
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-surface-secondary) 75%,
+        transparent
+    );
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 46%);
+}
+
+.uac-range-picker button {
+    border-radius: 999px;
+}
+
+.uac-range-picker button[aria-pressed='true'] {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 18%,
+        transparent
+    );
+    background: color-mix(in srgb, var(--lenya-color-surface) 84%, transparent);
+    box-shadow:
+        0 3px 10px rgb(10 20 40 / 8%),
+        inset 0 1px 0 rgb(255 255 255 / 66%);
+}
+
+.uac-calendar-scroll {
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-content) 7%, transparent);
+    border-radius: 1.2rem;
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-surface-secondary) 42%,
+        transparent
+    );
+    padding: 0.75rem;
+}
+
+.uac-day {
+    border-radius: 0.42rem;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
+}
+
+.uac-day[data-selected='true'] {
+    outline-color: var(--lenya-color-content);
+    box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--lenya-color-interactive) 17%, transparent);
+}
+
+.uac-detail,
+.uac-state,
+.uac-empty-note {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-content) 8%,
+        transparent
+    );
+    border-radius: 1.1rem;
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-surface-secondary) 58%,
+        transparent
+    );
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 38%);
+}
+
+.dark .uac-detail,
+.dark .uac-state,
+.dark .uac-empty-note {
+    border-color: rgb(255 255 255 / 9%);
+    background: rgb(255 255 255 / 4%);
+}
+
+@media (max-width: 640px) {
+    .personal-finance-calendar-day {
+        min-height: 3.6rem;
+        border-radius: 0.8rem;
+        padding-inline: 0.2rem;
+    }
+
+    .uac-calendar-scroll {
+        border-radius: 0.95rem;
+        padding: 0.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-slot='persian-date-calendar-overlay'],
+    [data-slot='persian-date-calendar'],
+    [data-slot='persian-date-calendar'] *,
+    .personal-finance-calendar-glass *,
+    .uac-card * {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

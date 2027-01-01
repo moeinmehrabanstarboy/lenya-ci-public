@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useId, useMemo, useState } from 'react';
 import {
     Award,
@@ -30,6 +30,11 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
+
+type PickerPageProps = { locale?: string };
 
 export type FinancialCategoryOption = {
     id: number;
@@ -94,6 +99,18 @@ export const financialCategoryColors = [
     '#64748B',
 ];
 
+const colorKeys: Record<string, string> = {
+    '#0F766E': 'teal',
+    '#D97706': 'amber',
+    '#2563EB': 'blue',
+    '#E11D48': 'rose',
+    '#7C3AED': 'violet',
+    '#0891B2': 'cyan',
+    '#059669': 'green',
+    '#DB2777': 'pink',
+    '#64748B': 'slate',
+};
+
 export function FinancialCategoryPicker({
     categories,
     type,
@@ -102,6 +119,12 @@ export function FinancialCategoryPicker({
     createUrl,
     canCreate = false,
     disabled = false,
+    id,
+    ariaLabel,
+    ariaInvalid = false,
+    ariaDescribedBy,
+    onBlur,
+    label,
 }: {
     categories: FinancialCategoryOption[];
     type: 'income' | 'expense';
@@ -110,6 +133,12 @@ export function FinancialCategoryPicker({
     createUrl?: string;
     canCreate?: boolean;
     disabled?: boolean;
+    id?: string;
+    ariaLabel?: string;
+    ariaInvalid?: boolean;
+    ariaDescribedBy?: string;
+    onBlur?: () => void;
+    label?: string;
 }) {
     const [search, setSearch] = useState('');
     const [showCreate, setShowCreate] = useState(false);
@@ -119,27 +148,113 @@ export function FinancialCategoryPicker({
     const [createError, setCreateError] = useState('');
     const [creating, setCreating] = useState(false);
     const createFormId = useId();
+    const { props } = usePage<PickerPageProps>();
+    const locale = normalizeLocale(props.locale);
+    const validation = useSmartFormValidation(
+        { name: newCategoryName, type },
+        {
+            name: {
+                label: translate(locale, 'forms.field.categoryName'),
+                required: true,
+                maxLength: 120,
+            },
+            type: {
+                label: translate(locale, 'forms.field.categoryType'),
+                required: true,
+            },
+        },
+        locale,
+    );
     const filtered = useMemo(
         () =>
             categories.filter(
                 (item) =>
                     item.type === type &&
                     item.name
-                        .toLocaleLowerCase('fa')
-                        .includes(search.trim().toLocaleLowerCase('fa')),
+                        .toLocaleLowerCase(locale)
+                        .includes(search.trim().toLocaleLowerCase(locale)),
             ),
-        [categories, type, search],
+        [categories, type, search, locale],
     );
     const selected = categories.find((item) => String(item.id) === value);
     const SelectedIcon = selected
         ? icons[selected.icon || 'shapes'] || Shapes
         : Shapes;
+    const createNameInputId = createFormId + '-name';
+    const createNameErrorId = createFormId + '-name-error';
+
+    function submitCreateCategory(): void {
+        const name = newCategoryName.trim();
+        if (!createUrl || !canCreate || creating) return;
+
+        if (!validation.validate()) {
+            setCreateError(translate(locale, 'forms.validation.summary'));
+            window.requestAnimationFrame(() => {
+                document.getElementById(createNameInputId)?.focus();
+            });
+            return;
+        }
+
+        router.post(
+            createUrl,
+            {
+                type,
+                name,
+                icon: newCategoryIcon,
+                color: newCategoryColor,
+            },
+            {
+                preserveScroll: true,
+                onStart: () => setCreating(true),
+                onSuccess: () => {
+                    setShowCreate(false);
+                    setNewCategoryName('');
+                    setNewCategoryIcon('shapes');
+                    setNewCategoryColor('#64748b');
+                    setCreateError('');
+                    validation.clearErrors();
+                    setSearch('');
+                },
+                onError: (errors) => {
+                    setCreateError(
+                        errors.name ||
+                            errors.type ||
+                            translate(locale, 'forms.validation.summary'),
+                    );
+                },
+                onFinish: () => setCreating(false),
+            },
+        );
+    }
 
     return (
-        <div className="space-y-2">
+        <div
+            id={id}
+            className="space-y-2"
+            role="group"
+            aria-label={ariaLabel}
+            aria-invalid={ariaInvalid || undefined}
+            aria-describedby={ariaDescribedBy}
+            tabIndex={ariaInvalid ? -1 : undefined}
+            onBlurCapture={(event) => {
+                const nextTarget = event.relatedTarget;
+                if (
+                    !(nextTarget instanceof Node) ||
+                    !event.currentTarget.contains(nextTarget)
+                ) {
+                    onBlur?.();
+                }
+            }}
+        >
             <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">
-                    {type === 'expense' ? 'دسته هزینه' : 'دسته درآمد'}
+                    {label ??
+                        translate(
+                            locale,
+                            type === 'expense'
+                                ? 'financialCategoryPicker.expense'
+                                : 'financialCategoryPicker.income',
+                        )}
                 </span>
                 {canCreate && createUrl && (
                     <Button
@@ -152,80 +267,86 @@ export function FinancialCategoryPicker({
                         onClick={() => {
                             setShowCreate((current) => !current);
                             setCreateError('');
+                            validation.clearErrors();
                         }}
                     >
                         <Plus className="ml-1 size-4" />
-                        {showCreate ? 'بستن' : 'افزودن دسته'}
+                        {translate(
+                            locale,
+                            showCreate
+                                ? 'financialCategoryPicker.close'
+                                : 'financialCategoryPicker.add',
+                        )}
                     </Button>
                 )}
             </div>
             {showCreate && canCreate && createUrl && (
-                <form
+                <div
                     id={createFormId}
+                    role="group"
+                    aria-label={translate(locale, 'forms.field.categoryName')}
                     className="space-y-3 rounded-xl border border-dashed bg-muted/20 p-3"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        const name = newCategoryName.trim();
-                        if (!createUrl || !canCreate || !name || creating)
-                            return;
-
-                        router.post(
-                            createUrl,
-                            {
-                                type,
-                                name,
-                                icon: newCategoryIcon,
-                                color: newCategoryColor,
-                            },
-                            {
-                                preserveScroll: true,
-                                onStart: () => setCreating(true),
-                                onSuccess: () => {
-                                    setShowCreate(false);
-                                    setNewCategoryName('');
-                                    setNewCategoryIcon('shapes');
-                                    setNewCategoryColor('#64748b');
-                                    setCreateError('');
-                                    setSearch('');
-                                },
-                                onError: (errors) => {
-                                    setCreateError(
-                                        errors.name ||
-                                            errors.type ||
-                                            'ثبت دسته‌بندی انجام نشد.',
-                                    );
-                                },
-                                onFinish: () => setCreating(false),
-                            },
-                        );
-                    }}
                 >
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <Input
+                            id={createNameInputId}
                             autoFocus
                             value={newCategoryName}
-                            onChange={(event) =>
-                                setNewCategoryName(event.target.value)
-                            }
+                            onChange={(event) => {
+                                setNewCategoryName(event.target.value);
+                                setCreateError('');
+                                validation.clearFieldError('name');
+                            }}
+                            onBlur={() => validation.validateField('name')}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    submitCreateCategory();
+                                }
+                            }}
                             maxLength={120}
-                            required
                             disabled={disabled || creating}
-                            aria-label="نام دسته‌بندی جدید"
-                            placeholder="نام دسته‌بندی جدید"
+                            aria-label={translate(
+                                locale,
+                                'forms.field.categoryName',
+                            )}
+                            aria-required="true"
+                            aria-invalid={Boolean(
+                                validation.errors.name || createError,
+                            )}
+                            aria-describedby={
+                                validation.errors.name || createError
+                                    ? createNameErrorId
+                                    : undefined
+                            }
+                            placeholder={translate(
+                                locale,
+                                'forms.field.categoryName',
+                            )}
                         />
                         <Button
-                            type="submit"
+                            type="button"
                             size="sm"
-                            disabled={
-                                disabled || creating || !newCategoryName.trim()
-                            }
+                            onClick={submitCreateCategory}
+                            disabled={disabled || creating}
                         >
-                            {creating ? 'در حال ثبت…' : 'ثبت دسته'}
+                            {creating
+                                ? translate(
+                                      locale,
+                                      'financialCategoryPicker.saving',
+                                  )
+                                : translate(
+                                      locale,
+                                      'financialCategoryPicker.save',
+                                  )}
                         </Button>
                     </div>
                     <div className="space-y-2">
                         <span className="text-xs font-medium text-muted-foreground">
-                            انتخاب آیکون
+                            {translate(
+                                locale,
+                                'financialCategoryPicker.chooseIcon',
+                            )}
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                             {financialCategoryIconChoices.map(
@@ -234,7 +355,11 @@ export function FinancialCategoryPicker({
                                         key={iconName}
                                         type="button"
                                         disabled={disabled || creating}
-                                        aria-label={'آیکون ' + iconName}
+                                        aria-label={translate(
+                                            locale,
+                                            'financialCategoryPicker.icon.' +
+                                                iconName,
+                                        )}
                                         aria-pressed={
                                             newCategoryIcon === iconName
                                         }
@@ -256,7 +381,10 @@ export function FinancialCategoryPicker({
                     </div>
                     <div className="space-y-2">
                         <span className="text-xs font-medium text-muted-foreground">
-                            انتخاب رنگ
+                            {translate(
+                                locale,
+                                'financialCategoryPicker.chooseColor',
+                            )}
                         </span>
                         <div className="flex flex-wrap gap-2">
                             {financialCategoryColors.map((color) => (
@@ -264,7 +392,11 @@ export function FinancialCategoryPicker({
                                     key={color}
                                     type="button"
                                     disabled={disabled || creating}
-                                    aria-label={'رنگ ' + color}
+                                    aria-label={translate(
+                                        locale,
+                                        'financialCategoryPicker.color.' +
+                                            colorKeys[color],
+                                    )}
                                     aria-pressed={newCategoryColor === color}
                                     onClick={() => setNewCategoryColor(color)}
                                     className={
@@ -278,12 +410,13 @@ export function FinancialCategoryPicker({
                             ))}
                         </div>
                     </div>
-                    {createError && (
-                        <p role="alert" className="text-xs text-destructive">
-                            {createError}
-                        </p>
-                    )}
-                </form>
+                    <InputError
+                        id={createNameErrorId}
+                        role="alert"
+                        className="text-xs"
+                        message={validation.errors.name ?? createError}
+                    />
+                </div>
             )}
             <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -291,8 +424,14 @@ export function FinancialCategoryPicker({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     className="pr-9"
-                    placeholder="جست‌وجو میان دسته‌ها…"
-                    aria-label="جست‌وجوی دسته‌بندی"
+                    placeholder={translate(
+                        locale,
+                        'financialCategoryPicker.searchPlaceholder',
+                    )}
+                    aria-label={translate(
+                        locale,
+                        'financialCategoryPicker.search',
+                    )}
                 />
             </div>
             {selected && (
@@ -353,7 +492,7 @@ export function FinancialCategoryPicker({
                 })}
                 {filtered.length === 0 && (
                     <p className="col-span-full rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
-                        دسته‌ای با این نام پیدا نشد.
+                        {translate(locale, 'financialCategoryPicker.empty')}
                     </p>
                 )}
             </div>

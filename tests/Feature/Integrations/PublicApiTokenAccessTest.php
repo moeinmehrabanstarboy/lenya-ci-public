@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Services\Integrations\ApiTokenService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\UserPreferences\UserPreferenceService;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,6 +20,40 @@ use Tests\TestCase;
 final class PublicApiTokenAccessTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_api_validation_errors_follow_the_authenticated_token_owners_locale(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Localized API validation workspace'],
+            ['name' => 'Localized API validation organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        app(UserPreferenceService::class)->update($owner, ['locale' => 'en']);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Localized validation token',
+            ['parties:write'],
+            null,
+        );
+
+        $response = $this->postJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['type' => 'customer'],
+            ['Authorization' => 'Bearer '.$token['token']],
+        )->assertUnprocessable();
+
+        $message = $response->json('errors.name.0');
+        $this->assertIsString($message);
+        $this->assertStringContainsString('required', strtolower($message));
+        $this->assertStringNotContainsString('الزامی', $message);
+    }
 
     public function test_token_authenticates_only_its_workspace_and_enforces_scopes(): void
     {
@@ -90,6 +126,87 @@ final class PublicApiTokenAccessTest extends TestCase
         ]);
     }
 
+    public function test_api_token_is_rejected_when_its_owner_account_is_disabled(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Disabled API token owner'],
+            ['name' => 'Disabled API token owner organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Disabled account token',
+            ['parties:read'],
+            null,
+        );
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['Authorization' => 'Bearer '.$token['token']],
+        )->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        $this->assertDatabaseHas('api_tokens', [
+            'id' => $token['record_id'],
+            'revoked_at' => null,
+        ]);
+    }
+
+    public function test_api_token_is_rejected_when_its_owner_tenant_membership_is_suspended(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Suspended API tenant owner'],
+            ['name' => 'Suspended API tenant owner organization', 'business_type' => 'retail'],
+        );
+        app(CurrentTenant::class)->set($tenant);
+
+        $token = app(ApiTokenService::class)->create(
+            $workspace->getKey(),
+            $owner,
+            'Suspended Tenant token',
+            ['parties:read'],
+            null,
+        );
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->getJson(
+            '/api/v1/workspaces/'.$workspace->getKey().'/parties',
+            ['Authorization' => 'Bearer '.$token['token']],
+        )->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'user_id' => $owner->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('api_tokens', [
+            'id' => $token['record_id'],
+            'revoked_at' => null,
+        ]);
+    }
+
     public function test_read_only_member_cannot_receive_a_stale_one_time_token_secret(): void
     {
         $owner = User::factory()->create();
@@ -129,6 +246,65 @@ final class PublicApiTokenAccessTest extends TestCase
                 ->where('createdToken', null));
 
         $this->assertFalse(session()->has('api_token_secret'));
+    }
+
+    public function test_branch_assigned_member_cannot_open_workspace_api_token_console(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $growth = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growth->id]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای یکپارچه‌سازی محدود'],
+            ['name' => 'سازمان یکپارچه‌سازی محدود', 'business_type' => 'retail'],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه محدود',
+            'status' => 'active',
+        ]);
+
+        $employee = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($employee);
+        $tenant->users()->attach($employee->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($employee->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $employee->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+        $url = route('workspaces.api-tokens.index', [
+            'workspace' => $workspace->getKey(),
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('workspaces/api-tokens/index'));
+
+        $this->actingAs($employee)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ])
+            ->get($url)
+            ->assertForbidden();
     }
 
     public function test_invalid_scope_cannot_be_used_to_mint_a_token(): void

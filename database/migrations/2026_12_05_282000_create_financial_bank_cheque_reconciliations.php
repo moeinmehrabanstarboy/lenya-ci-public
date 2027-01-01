@@ -147,6 +147,17 @@ return new class extends Migration
 
     public function down(): void
     {
+        $hasReconciliationEvidence = Schema::hasTable('financial_bank_cheque_reconciliations')
+            && DB::table('financial_bank_cheque_reconciliations')->exists();
+        $hasReconciliationItems = Schema::hasTable('financial_bank_cheque_reconciliation_items')
+            && DB::table('financial_bank_cheque_reconciliation_items')->exists();
+
+        if ($hasReconciliationEvidence || $hasReconciliationItems) {
+            throw new RuntimeException(
+                'Bank-cheque reconciliation records are immutable financial evidence; retain/export them before rollback.',
+            );
+        }
+
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::HEADER_UPDATE);
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::HEADER_DELETE);
         DB::unprepared('DROP TRIGGER IF EXISTS '.self::ITEM_UPDATE);

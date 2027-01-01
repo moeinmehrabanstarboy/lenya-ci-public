@@ -68,6 +68,7 @@ export type AiActionImpact = {
 
 export type AiActionPreview = {
     id?: string | number;
+    toolKey?: string;
     title: string;
     summary?: string;
     risk?: string;
@@ -105,6 +106,7 @@ export type AiFormPreviewResult = {
     warnings?: string[];
     impact?: AiActionImpact[];
     actionPreview?: AiActionPreview;
+    actionPreviews?: AiActionPreview[];
 };
 
 export type AiFormDraft = {
@@ -117,6 +119,31 @@ export type AiFormDraft = {
     validationErrors?: Record<string, string>;
 };
 
+export type AiFlameGesture =
+    | 'up-nod'
+    | 'hard-nod'
+    | 'soft-nod'
+    | 'small-beat'
+    | 'eye-lead'
+    | 'body-lift'
+    | 'reverse'
+    | 'gap'
+    | 'hold'
+    | 'take'
+    | 'shake'
+    | 'tilt'
+    | 'look-away'
+    | 'glance'
+    | 'lean-in';
+
+export type AiFlameExpression = {
+    pleasure: number;
+    arousal: number;
+    dominance: number;
+    hold?: number;
+    gesture?: AiFlameGesture;
+};
+
 export type AiChatMessage = {
     id: string;
     serverId?: string;
@@ -127,8 +154,10 @@ export type AiChatMessage = {
     citations?: AiCitation[];
     timeline?: AiTimelineItem[];
     actionPreview?: AiActionPreview;
+    actionPreviews?: AiActionPreview[];
     formDraft?: AiFormDraft;
     navigationTargetId?: string;
+    flameExpression?: AiFlameExpression;
     createdAt?: string;
 };
 

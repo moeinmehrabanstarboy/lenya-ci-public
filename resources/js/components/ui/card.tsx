@@ -4,14 +4,36 @@ import BusinessTaskCard from '@/components/workspaces/core/BusinessTaskCard';
 import { cn } from '@/lib/utils';
 
 type CardProps = React.ComponentProps<'div'> & {
+    defaultOpen?: boolean;
     forceCollapsible?: boolean;
+    disableAutoCollapse?: boolean;
+    icon?: React.ReactNode;
+    meta?: React.ReactNode;
+    taskTitle?: React.ReactNode;
+    taskDescription?: React.ReactNode;
 };
 
-function Card({ className, forceCollapsible, ...props }: CardProps) {
+function Card({
+    className,
+    defaultOpen,
+    forceCollapsible,
+    disableAutoCollapse,
+    icon,
+    meta,
+    taskTitle,
+    taskDescription,
+    ...props
+}: CardProps) {
     return (
         <BusinessTaskCard
             {...props}
+            defaultOpen={defaultOpen}
             forceCollapsible={forceCollapsible}
+            disableAutoCollapse={disableAutoCollapse}
+            icon={icon}
+            meta={meta}
+            taskTitle={taskTitle}
+            taskDescription={taskDescription}
             className={className}
             normalClassName={cn(
                 'bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm',

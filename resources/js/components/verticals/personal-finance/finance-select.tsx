@@ -32,6 +32,7 @@ type FinanceSelectProps = {
     disabled?: boolean;
     required?: boolean;
     ariaDescribedBy?: string;
+    ariaInvalid?: boolean;
     density?: 'comfortable' | 'compact';
     className?: string;
 };
@@ -57,6 +58,7 @@ export function FinanceSelect({
     disabled = false,
     required = false,
     ariaDescribedBy,
+    ariaInvalid = false,
     density = 'compact',
     className,
 }: FinanceSelectProps) {
@@ -76,6 +78,7 @@ export function FinanceSelect({
         >
             <SelectTrigger
                 aria-label={ariaLabel}
+                aria-invalid={ariaInvalid || undefined}
                 aria-describedby={ariaDescribedBy}
                 className={cn(
                     'lenya-finance-select-trigger w-full min-w-0 text-right transition-colors disabled:cursor-not-allowed disabled:opacity-60',

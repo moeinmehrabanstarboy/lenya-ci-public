@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import type { FormEvent } from 'react';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 
@@ -77,27 +79,34 @@ export default function PayrollComponentsPage({
                 className="workspace-command-page workspace-command-page--payroll mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8"
                 dir="rtl"
             >
-                <header className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <Link
-                            href={'/workspaces/' + workspace.id + '/payroll'}
-                            className="mb-2 inline-flex items-center gap-2 text-sm text-muted-foreground"
-                        >
-                            <ArrowLeft className="size-4" />
-                            بازگشت به حقوق و دستمزد
-                        </Link>
-                        <h1 className="text-2xl font-semibold">
-                            کاتالوگ مولفه‌های حقوق
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {workspace.name} · تعریف یکپارچه مزایا و کسورات
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            در محاسبه حقوق، کد و مبلغ از ورودی گرفته می‌شود؛ شمول
-                            مالیات و بیمه از همین کاتالوگ تعیین می‌شود.
-                        </p>
+                <PageContextHeader
+                    title={<>کاتالوگ مولفه‌های حقوق</>}
+                    description={
+                        <>{workspace.name} · تعریف یکپارچه مزایا و کسورات</>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' + workspace.id + '/payroll'
+                                }
+                                className="mb-2 inline-flex items-center gap-2 text-sm text-muted-foreground"
+                            >
+                                <ArrowLeft className="size-4" />
+                                بازگشت به حقوق و دستمزد
+                            </Link>
+                        </>
+                    }
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                در محاسبه حقوق، کد و مبلغ از ورودی گرفته می‌شود؛
+                                شمول مالیات و بیمه از همین کاتالوگ تعیین می‌شود.
+                            </p>
+                        </div>
                     </div>
-                </header>
+                </PageContextHeader>
 
                 {canManage && (
                     <BusinessTaskSection
@@ -139,7 +148,7 @@ export default function PayrollComponentsPage({
                                 <Label htmlFor="component-type">نوع</Label>
                                 <select
                                     id="component-type"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.line_type}
                                     onChange={(event) =>
                                         form.setData(
@@ -159,7 +168,7 @@ export default function PayrollComponentsPage({
                                 </Label>
                                 <select
                                     id="component-branch"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.branch_id}
                                     onChange={(event) =>
                                         form.setData(

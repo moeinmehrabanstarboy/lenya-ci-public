@@ -2,16 +2,12 @@ import { useEffect, useId, useRef, type CSSProperties, type Ref } from 'react';
 
 import './flame-assistant-visual.css';
 
-export type FlameAssistantStatus =
-    | 'sleeping'
-    | 'waking'
-    | 'ready'
-    | 'listening'
-    | 'processing'
-    | 'thinking'
-    | 'responding'
-    | 'speaking'
-    | 'error';
+import {
+    FLAME_ASSISTANT_STATUS_LABELS,
+    type FlameAssistantStatus,
+} from './flame-avatar-state';
+
+export type { FlameAssistantStatus } from './flame-avatar-state';
 
 type FlameAssistantVisualProps = {
     active: boolean;
@@ -25,17 +21,7 @@ type FlameAssistantVisualProps = {
     stageButtonRef?: Ref<HTMLButtonElement>;
 };
 
-const statusLabels: Record<FlameAssistantStatus, string> = {
-    sleeping: 'شعله در حالت خواب است.',
-    waking: 'فاکی در حال بیدارشدن است.',
-    ready: 'فاکی آماده دریافت پیام است.',
-    listening: 'فاکی در حال گوش‌دادن است.',
-    processing: 'در حال پردازش درخواست شما.',
-    thinking: 'فاکی در حال فکرکردن است.',
-    responding: 'فاکی در حال آماده‌کردن پاسخ است.',
-    speaking: 'فاکی در حال پاسخ صوتی است.',
-    error: 'اتصال دستیار با مشکل روبه‌رو شده است.',
-};
+const statusLabels = FLAME_ASSISTANT_STATUS_LABELS;
 
 const glyphs = [
     '8',

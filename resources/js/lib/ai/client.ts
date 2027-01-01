@@ -379,12 +379,30 @@ class AiClient {
         });
     }
 
+    prefetchToolCatalog<T = { prefetch_id: string | null }>(
+        content: string,
+        scope: AiScope,
+        conversationId: string | null,
+        signal: AbortSignal,
+    ): Promise<T> {
+        return this.request<T>('/prefetch', {
+            method: 'POST',
+            signal,
+            body: JSON.stringify({
+                content,
+                scope,
+                ...(conversationId ? { conversation_id: conversationId } : {}),
+            }),
+        });
+    }
+
     async streamMessage(
         conversationId: string,
         content: string,
         clientRequestId: string,
         signal: AbortSignal,
         onEvent: (event: AiStreamEvent) => void,
+        prefetchId?: string,
     ): Promise<void> {
         const headers = csrfHeaders();
         headers.set('Accept', 'text/event-stream, application/json');
@@ -400,6 +418,7 @@ class AiClient {
                 body: JSON.stringify({
                     content,
                     client_request_id: clientRequestId,
+                    ...(prefetchId ? { prefetch_id: prefetchId } : {}),
                 }),
             },
         );
@@ -658,6 +677,47 @@ class AiClient {
             method: 'POST',
             body: JSON.stringify({ snapshot_hash: snapshotHash }),
         });
+    }
+
+    getAction<T = unknown>(id: string): Promise<T> {
+        return this.request<T>(`/actions/${encodeURIComponent(id)}`);
+    }
+
+    getWorkflow<T = unknown>(id: string): Promise<T> {
+        return this.request<T>(`/workflows/${encodeURIComponent(id)}`);
+    }
+
+    approveWorkflowStep<T = unknown>(
+        workflowId: string,
+        stepId: string,
+        snapshotHash: string,
+    ): Promise<T> {
+        this.assertSnapshotHash(snapshotHash);
+
+        return this.request<T>(
+            `/workflows/${encodeURIComponent(workflowId)}/steps/${encodeURIComponent(stepId)}/approve`,
+            {
+                method: 'POST',
+                body: JSON.stringify({ snapshot_hash: snapshotHash }),
+            },
+        );
+    }
+
+    executeWorkflowStep<T = unknown>(
+        workflowId: string,
+        stepId: string,
+    ): Promise<T> {
+        return this.request<T>(
+            `/workflows/${encodeURIComponent(workflowId)}/steps/${encodeURIComponent(stepId)}/execute`,
+            { method: 'POST', body: JSON.stringify({}) },
+        );
+    }
+
+    cancelWorkflow<T = unknown>(workflowId: string): Promise<T> {
+        return this.request<T>(
+            `/workflows/${encodeURIComponent(workflowId)}/cancel`,
+            { method: 'POST', body: JSON.stringify({}) },
+        );
     }
 
     private assertSnapshotHash(snapshotHash: string): void {

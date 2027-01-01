@@ -38,12 +38,12 @@ class AutomaticCostCenterCodeTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->post(route('workspaces.cost-centers.store', $workspace), [
+            ->post(route('workspaces.cost-centers.store', $workspace).'?return=payroll', [
                 'name' => 'مرکز هزینه اول',
                 'branch_id' => (string) $branch->getKey(),
                 'code' => 'CLIENT-SUPPLIED-CODE',
             ])
-            ->assertRedirect();
+            ->assertRedirect(route('workspaces.ledger.index', $workspace).'?return=payroll#cost-centers');
 
         $this->assertDatabaseHas('cost_centers', [
             'tenant_id' => $tenant->getKey(),

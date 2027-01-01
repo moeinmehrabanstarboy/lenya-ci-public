@@ -77,4 +77,19 @@ final class WebhookUrlPolicyTest extends TestCase
 
         (new WebhookUrlPolicy)->resolve('https://example.com/events');
     }
+
+    public function test_trailing_dot_host_is_canonicalized_to_the_dns_pinned_hostname(): void
+    {
+        Config::set('services.api_webhooks.allowed_hosts', ['localhost']);
+
+        $policy = \Mockery::mock(WebhookUrlPolicy::class)->makePartial();
+        $policy->shouldReceive('isPublicIpv4')->andReturn(true);
+
+        $resolved = $policy->resolve('https://localhost./events');
+
+        $this->assertSame('localhost', $resolved['host']);
+        $this->assertSame('https://localhost/events', $resolved['url']);
+        $this->assertSame(443, $resolved['port']);
+    }
+
 }

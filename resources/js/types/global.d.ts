@@ -12,6 +12,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            intelligenceAnalyticsEnabled: boolean;
             tenancy: Tenancy;
             sidebarOpen: boolean;
             [key: string]: unknown;

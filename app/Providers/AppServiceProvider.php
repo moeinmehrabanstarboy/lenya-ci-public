@@ -3,6 +3,26 @@
 namespace App\Providers;
 
 use App\Services\DataExchange\ExportAdapterRegistry;
+use App\Services\DataExchange\FinancialCategoryImportAdapter;
+use App\Services\DataExchange\FinancialCategoriesExportAdapter;
+use App\Services\DataExchange\FinancialAccountingPeriodsExportAdapter;
+use App\Services\DataExchange\FinancialBudgetsExportAdapter;
+use App\Services\DataExchange\FinancialBudgetImportAdapter;
+use App\Services\DataExchange\CostCenterImportAdapter;
+use App\Services\DataExchange\CostCentersExportAdapter;
+use App\Services\DataExchange\FinancialPayablesExportAdapter;
+use App\Services\DataExchange\FinancialAccountsExportAdapter;
+use App\Services\DataExchange\FinancialReceivablesExportAdapter;
+use App\Services\DataExchange\FinancialExchangeRatesExportAdapter;
+use App\Services\DataExchange\FinancialChequesExportAdapter;
+use App\Services\DataExchange\FinancialBankTransactionsExportAdapter;
+use App\Services\DataExchange\FinancialAccountImportAdapter;
+use App\Services\DataExchange\FinancialBankReconciliationRunsExportAdapter;
+use App\Services\DataExchange\FixedAssetsExportAdapter;
+use App\Services\DataExchange\FinancialBalanceItemsExportAdapter;
+use App\Services\DataExchange\FixedAssetImportAdapter;
+use App\Services\DataExchange\FinancialBalanceItemImportAdapter;
+use App\Services\DataExchange\FinancialExchangeRateImportAdapter;
 use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\InventoryExportAdapter;
 use App\Services\DataExchange\LedgerExportAdapter;
@@ -11,12 +31,21 @@ use App\Services\DataExchange\LoyaltyMemberImportAdapter;
 use App\Services\DataExchange\LoyaltyPointsLedgerExportAdapter;
 use App\Services\DataExchange\PartyExportAdapter;
 use App\Services\DataExchange\PartyImportAdapter;
+use App\Services\DataExchange\PriceListImportAdapter;
+use App\Services\DataExchange\PurchaseOrderDraftImportAdapter;
+use App\Services\DataExchange\SalesOrderDraftImportAdapter;
 use App\Services\DataExchange\ProductExportAdapter;
+use App\Services\DataExchange\PriceListsExportAdapter;
 use App\Services\DataExchange\ProductImportAdapter;
 use App\Services\DataExchange\PurchaseExportAdapter;
 use App\Services\DataExchange\SalesExportAdapter;
+use App\Services\DataExchange\WarehousesExportAdapter;
+use App\Services\DataExchange\WarehouseImportAdapter;
 use App\Services\Integrations\HttpSmsProvider;
 use App\Services\Integrations\SmsProvider;
+use App\Services\Integrations\UnconfiguredSmsProvider;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
+use App\Services\PlatformMissions\MissionEvaluator;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\UnconfiguredTaxCredentialKeyProvider;
 use Carbon\CarbonImmutable;
@@ -74,9 +103,7 @@ class AppServiceProvider extends ServiceProvider
 
             return match ($driver) {
                 'generic_http' => $app->make(HttpSmsProvider::class),
-                default => throw new RuntimeException(
-                    "SMS provider [{$driver}] is not registered. Configure SMS_PROVIDER=generic_http or register a provider adapter.",
-                ),
+                default => $app->make(UnconfiguredSmsProvider::class, ['driver' => $driver]),
             };
         });
 
@@ -84,20 +111,46 @@ class AppServiceProvider extends ServiceProvider
             ImportAdapterRegistry::class,
             fn ($app) => new ImportAdapterRegistry([
                 $app->make(PartyImportAdapter::class),
+                $app->make(FinancialCategoryImportAdapter::class),
+                $app->make(FinancialAccountImportAdapter::class),
+                $app->make(FixedAssetImportAdapter::class),
+                $app->make(FinancialBalanceItemImportAdapter::class),
+                $app->make(FinancialBudgetImportAdapter::class),
+                $app->make(FinancialExchangeRateImportAdapter::class),
+                $app->make(CostCenterImportAdapter::class),
                 $app->make(ProductImportAdapter::class),
                 $app->make(LoyaltyMemberImportAdapter::class),
+                $app->make(SalesOrderDraftImportAdapter::class),
+                $app->make(PurchaseOrderDraftImportAdapter::class),
+                $app->make(WarehouseImportAdapter::class),
+                $app->make(PriceListImportAdapter::class),
             ]),
         );
 
         $this->app->singleton(
             ExportAdapterRegistry::class,
             fn ($app) => new ExportAdapterRegistry([
+                $app->make(FinancialAccountingPeriodsExportAdapter::class),
+                $app->make(FinancialCategoriesExportAdapter::class),
+                $app->make(FinancialBudgetsExportAdapter::class),
+                $app->make(FinancialExchangeRatesExportAdapter::class),
+                $app->make(FinancialChequesExportAdapter::class),
+                $app->make(FinancialBankTransactionsExportAdapter::class),
+                $app->make(FinancialBankReconciliationRunsExportAdapter::class),
+                $app->make(FixedAssetsExportAdapter::class),
+                $app->make(FinancialBalanceItemsExportAdapter::class),
+                $app->make(CostCentersExportAdapter::class),
                 $app->make(PartyExportAdapter::class),
                 $app->make(ProductExportAdapter::class),
                 $app->make(InventoryExportAdapter::class),
+                $app->make(WarehousesExportAdapter::class),
+                $app->make(PriceListsExportAdapter::class),
                 $app->make(SalesExportAdapter::class),
                 $app->make(PurchaseExportAdapter::class),
                 $app->make(LedgerExportAdapter::class),
+                $app->make(FinancialPayablesExportAdapter::class),
+                $app->make(FinancialAccountsExportAdapter::class),
+                $app->make(FinancialReceivablesExportAdapter::class),
                 $app->make(LoyaltyMemberExportAdapter::class),
                 $app->make(LoyaltyPointsLedgerExportAdapter::class),
             ]),
@@ -113,6 +166,38 @@ class AppServiceProvider extends ServiceProvider
         $this->configureGrowthRateLimiting();
         $this->configureHospitalityRateLimiting();
         $this->configureSecurityEventLogging();
+        $this->configurePlatformMissionEvents();
+        $this->configurePlatformIntelligenceEvents();
+    }
+
+    /**
+     * Award event missions only from trusted Laravel lifecycle events.
+     */
+    protected function configurePlatformMissionEvents(): void
+    {
+        Event::listen(Registered::class, static function (Registered $event): void {
+            app(MissionEvaluator::class)->evaluate($event->user, 'auth.user_registered');
+        });
+
+        Event::listen(Verified::class, static function (Verified $event): void {
+            app(MissionEvaluator::class)->evaluate($event->user, 'auth.email_verified');
+        });
+    }
+
+    /**
+     * Record trusted registration signals without collecting personal content.
+     */
+    protected function configurePlatformIntelligenceEvents(): void
+    {
+        Event::listen(Registered::class, static function (Registered $event): void {
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'user.registered',
+                userId: (int) $event->user->getAuthIdentifier(),
+                tenantId: null,
+                workspaceId: null,
+                module: 'auth',
+            );
+        });
     }
 
     /**

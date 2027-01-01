@@ -1,4 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 import { CalendarClock, RefreshCw, Search, Users } from 'lucide-react';
@@ -7,7 +9,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import { Input } from '@/components/ui/input';
-import { getTehranTodayGregorianDate } from '@/lib/persian-calendar';
+import {
+    formatPersianDateTime,
+    getTehranTodayGregorianDate,
+} from '@/lib/persian-calendar';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
@@ -60,6 +66,7 @@ type Reservation = {
     events: ReservationEvent[];
 };
 type Props = {
+    locale?: string;
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
     timezone: string;
@@ -99,15 +106,12 @@ const formatTime = (value: string, timezone: string) => {
     const date = instant(value);
     return Number.isNaN(date.getTime())
         ? value
-        : new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-              timeZone: timezone,
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          }).format(date);
+        : formatPersianDateTime(date.toISOString(), timezone);
 };
 
 export default function GamingReservations() {
     const props = usePage().props as unknown as Props;
+    const locale = normalizeLocale(props.locale);
     const { workspace, branch, timezone } = props;
     const base =
         '/workspaces/' + workspace.id + '/branches/' + branch.id + '/gaming';
@@ -311,26 +315,38 @@ export default function GamingReservations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold">رزرو ایستگاه</h1>
-                            <Badge variant="outline">متصل به سرور</Badge>
-                        </div>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>رزرو ایستگاه</>}
+                    description={
+                        <>
                             {workspace.name} · {branch.name} · منطقه زمانی{' '}
                             {timezone}
-                        </p>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => router.reload()}
-                    >
-                        <RefreshCw className="size-4" /> تازه‌سازی
-                    </Button>
-                </header>
+                        </>
+                    }
+                    dataTourTarget="gaming-reservations-overview"
+                    actions={
+                        <>
+                            <div>
+                                <VerticalHomeLink
+                                    href={base}
+                                    label="داشبورد گیم‌نت"
+                                />
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        متصل به سرور
+                                    </Badge>
+                                </div>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => router.reload()}
+                            >
+                                <RefreshCw className="size-4" /> تازه‌سازی
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p
@@ -395,7 +411,7 @@ export default function GamingReservations() {
                     </Card>
                 </section>
 
-                <Card>
+                <Card data-lenya-tour-target="gaming-reservations-create">
                     <CardHeader>
                         <CardTitle>
                             <CalendarClock className="ml-2 inline size-5" />
@@ -407,6 +423,13 @@ export default function GamingReservations() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
+                        <p
+                            id="gaming-reservation-create-guidance"
+                            role="note"
+                            className="mb-3 text-sm leading-6 text-muted-foreground"
+                        >
+                            {translate(locale, 'gaming.reservationCreateHint')}
+                        </p>
                         <form
                             onSubmit={createReservation}
                             className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
@@ -420,7 +443,8 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setGuest(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-reservation-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -431,7 +455,8 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setContact(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-reservation-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -442,7 +467,8 @@ export default function GamingReservations() {
                                         setDeviceType(event.target.value);
                                         setPreferredStation('');
                                     }}
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-reservation-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     {Object.entries(deviceLabels).map(
                                         ([value, label]) => (
@@ -464,7 +490,8 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setPartySize(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-reservation-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -477,7 +504,8 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setDate(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-reservation-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -489,7 +517,8 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setTime(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-reservation-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -503,7 +532,8 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setDuration(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-reservation-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -513,7 +543,8 @@ export default function GamingReservations() {
                                     onChange={(event) =>
                                         setPreferredStation(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-reservation-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     <option value="">بدون ترجیح</option>
                                     {props.stations
@@ -546,7 +577,7 @@ export default function GamingReservations() {
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card data-lenya-tour-target="gaming-reservations-list">
                     <CardHeader>
                         <CardTitle>رزروها</CardTitle>
                         <CardDescription>
@@ -565,7 +596,7 @@ export default function GamingReservations() {
                                         setQuery(event.target.value)
                                     }
                                     placeholder="جست‌وجوی کد، مهمان یا ایستگاه"
-                                    className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    className="h-11 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </div>
                             <select
@@ -574,7 +605,7 @@ export default function GamingReservations() {
                                 onChange={(event) =>
                                     setFilter(event.target.value)
                                 }
-                                className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                className="h-11 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
                                 <option value="all">همه وضعیت‌ها</option>
                                 {Object.entries(statusLabels).map(
@@ -693,7 +724,7 @@ export default function GamingReservations() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                        className="h-11 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                     >
                                                         <option value="">
                                                             انتخاب ایستگاه آزاد
@@ -862,7 +893,7 @@ export default function GamingReservations() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                        className="h-11 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                     >
                                                         <option value="">
                                                             تعرفه شروع نشست

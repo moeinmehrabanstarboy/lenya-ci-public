@@ -257,7 +257,41 @@ export function formatPersianTimeInput(value) {
     return normalized ? toPersianDigits(normalized) : '';
 }
 
-export function formatPersianDate(value, timeZone = 'Asia/Tehran') {
+const supportedDisplayLocales = ['fa', 'en', 'zh', 'fr', 'ru'];
+
+function activeDisplayLocale(locale) {
+    const candidate =
+        locale ??
+        (typeof document !== 'undefined'
+            ? document.documentElement?.lang
+            : null) ??
+        'fa';
+    const language = String(candidate).trim().toLowerCase().split(/[-_]/)[0];
+
+    return supportedDisplayLocales.includes(language) ? language : 'fa';
+}
+
+function displayLocaleTag(locale) {
+    switch (activeDisplayLocale(locale)) {
+        case 'en':
+            return 'en-GB';
+        case 'zh':
+            return 'zh-CN';
+        case 'fr':
+            return 'fr-FR';
+        case 'ru':
+            return 'ru-RU';
+        default:
+            return 'fa-IR';
+    }
+}
+
+/**
+ * Legacy name retained for existing call sites. Calendar selection follows
+ * the active Lenya interface language: Solar Hijri for fa and Gregorian for
+ * en, zh, fr and ru. Values remain canonical Gregorian ISO dates.
+ */
+export function formatPersianDate(value, timeZone = 'Asia/Tehran', locale) {
     if (!value) return '—';
 
     const date =
@@ -267,21 +301,41 @@ export function formatPersianDate(value, timeZone = 'Asia/Tehran') {
 
     if (Number.isNaN(date.getTime())) return '—';
 
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-        dateStyle: 'medium',
-        timeZone,
-    }).format(date);
+    const language = activeDisplayLocale(locale);
+    const calendar = language === 'fa' ? 'persian' : 'gregory';
+
+    return new Intl.DateTimeFormat(
+        displayLocaleTag(language) + '-u-ca-' + calendar,
+        {
+            dateStyle: 'medium',
+            timeZone,
+        },
+    ).format(date);
 }
 
-export function formatPersianDateTime(value, timeZone = 'Asia/Tehran') {
+/**
+ * Legacy name retained for existing call sites. The active language controls
+ * the calendar while the supplied IANA timezone controls the displayed time.
+ */
+export function formatPersianDateTime(
+    value,
+    timeZone = 'Asia/Tehran',
+    locale,
+) {
     if (!value) return '—';
 
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '—';
 
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone,
-    }).format(date);
+    const language = activeDisplayLocale(locale);
+    const calendar = language === 'fa' ? 'persian' : 'gregory';
+
+    return new Intl.DateTimeFormat(
+        displayLocaleTag(language) + '-u-ca-' + calendar,
+        {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone,
+        },
+    ).format(date);
 }

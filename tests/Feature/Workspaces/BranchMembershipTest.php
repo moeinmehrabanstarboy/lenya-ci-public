@@ -352,6 +352,23 @@ class BranchMembershipTest extends TestCase
         ]);
     }
 
+    public function test_inactive_tenant_member_cannot_use_stale_workspace_and_branch_access_to_view_staff(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $branchManager = $this->addWorkspaceMember($tenant, $workspace);
+        $service = app(ManageBranchMembers::class);
+        $service->add($branch, $owner, (int) $branchManager->getKey(), 'branch_manager');
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $branchManager->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->expectException(AuthorizationException::class);
+
+        $service->listing($branch, $branchManager);
+    }
+
     public function test_inactive_workspace_member_cannot_use_stale_branch_access_to_view_staff(): void
     {
         [$owner, $tenant, $workspace, $branch] = $this->createScenario();
@@ -423,6 +440,71 @@ class BranchMembershipTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: Branch}
      */
+
+    public function test_disabled_main_account_cannot_be_added_to_a_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createScenario();
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+        $staff->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            app(ManageBranchMembers::class)->add($branch, $owner, (int) $staff->getKey(), 'employee');
+            $this->fail('A disabled main account cannot receive a Branch membership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('user_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_disabled_main_account_cannot_reactivate_or_transfer_branch_membership(): void
+    {
+        [$owner, $tenant, $workspace, $source] = $this->createScenario();
+        $destination = $this->createBranch($workspace, $owner, 'شعبه مقصد حساب غیرفعال', 'DISABLED-MEMBER-DEST');
+        $staff = $this->addWorkspaceMember($tenant, $workspace);
+        $service = app(ManageBranchMembers::class);
+        $service->add($source, $owner, (int) $staff->getKey(), 'employee');
+        $service->update($source, $owner, $staff, null, 'inactive');
+        $staff->forceFill(['disabled_at' => now()])->save();
+
+        try {
+            $service->update($source, $owner, $staff, null, 'active');
+            $this->fail('A disabled main account cannot reactivate its Branch membership.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $source->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'inactive',
+        ]);
+
+        try {
+            $service->transfer($source, $owner, $staff, (int) $destination->getKey());
+            $this->fail('A disabled main account cannot be transferred to another Branch.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('member', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('branch_memberships', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $destination->getKey(),
+            'user_id' => $staff->getKey(),
+            'status' => 'active',
+        ]);
+    }
+
+
     private function createScenario(): array
     {
         $owner = User::factory()->create();

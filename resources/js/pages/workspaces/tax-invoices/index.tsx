@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -190,33 +192,46 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                 dir="rtl"
                 className="financial-command-page financial-command-page--tax mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/ledger'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به دفترکل
-                    </Link>
-                    <h1 className="text-2xl font-bold md:text-3xl">
-                        سامانه صورتحساب الکترونیکی
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        {props.workspace.name} · پروفایل مؤدی، پایانه و وضعیت صف
-                        صورتحساب‌ها
-                    </p>
-                    <div>
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                props.workspace.id +
-                                '/tax-invoices/fiscal-memories'
-                            }
-                            className="text-sm font-medium text-primary hover:underline"
-                        >
-                            مدیریت حافظه‌های مالیاتی و اعتبارنامه‌ها
-                        </Link>
-                    </div>
-                </header>
+                <PageContextHeader
+                    title={<>سامانه صورتحساب الکترونیکی</>}
+                    description={
+                        <>
+                            {props.workspace.name} · پروفایل مؤدی، پایانه و
+                            وضعیت صف صورتحساب‌ها
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/ledger'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به دفترکل
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="financial-tax-invoices-overview"
+                    actions={
+                        <>
+                            <div>
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/tax-invoices/fiscal-memories'
+                                    }
+                                    className="text-sm font-medium text-primary hover:underline"
+                                >
+                                    مدیریت حافظه‌های مالیاتی و اعتبارنامه‌ها
+                                </Link>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
                 {!props.canManage && (
                     <p className="finance-permission-notice" role="status">
                         این بخش در حالت مشاهده است. برای ایجاد پروفایل مؤدی یا
@@ -225,7 +240,10 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                     </p>
                 )}
 
-                <section className="rounded-xl border p-4 text-sm leading-7">
+                <section
+                    className="rounded-xl border p-4 text-sm leading-7"
+                    data-lenya-tour-target="financial-tax-invoices-connection"
+                >
                     <h2 className="font-semibold">وضعیت اتصال</h2>
                     <p className="text-muted-foreground">
                         Provider هنوز پیکربندی و قرارداد فنی جاری آن تأیید نشده
@@ -589,7 +607,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                                     event.target.value,
                                                 )
                                             }
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         >
                                             {props.canManageWorkspaceProfile ? (
                                                 <option value="">
@@ -871,7 +889,12 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                             نشد.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border">
+                        <div
+                            role="region"
+                            aria-label="جدول‌های Snapshot مالیاتی؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto rounded-xl border"
+                        >
                             <table className="w-full min-w-[54rem] text-sm">
                                 <thead className="bg-muted/50 text-right">
                                     <tr>
@@ -1045,7 +1068,7 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">انتخاب Snapshot</option>
                                     {props.submissions
@@ -1102,7 +1125,10 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                     </section>
                 ) : null}
 
-                <section className="space-y-3">
+                <section
+                    className="space-y-3"
+                    data-lenya-tour-target="financial-tax-invoices-queue"
+                >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-lg font-semibold">
                             صف صورتحساب‌ها و وضعیت پیگیری
@@ -1116,7 +1142,12 @@ export default function WorkspaceTaxInvoicesPage(props: Props) {
                             صورتحسابی در صف Outbox ثبت نشده است.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border">
+                        <div
+                            role="region"
+                            aria-label="جدول‌های Snapshot مالیاتی 2؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto rounded-xl border"
+                        >
                             <table className="w-full min-w-[58rem] text-sm">
                                 <thead className="bg-muted/50 text-right">
                                     <tr>

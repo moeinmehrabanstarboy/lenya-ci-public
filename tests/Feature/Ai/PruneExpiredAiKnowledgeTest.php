@@ -139,6 +139,90 @@ class PruneExpiredAiKnowledgeTest extends TestCase
         ]);
     }
 
+    public function test_dry_run_reports_expired_ai_records_without_deleting_anything_and_flags_unsafe_paths(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspaceContext();
+        Storage::fake('local');
+
+        $private = AiPrivateMemory::query()->create([
+            'user_id' => $owner->getKey(),
+            'title' => 'Preview private memory',
+            'content' => 'Must remain after preview.',
+            'consent_granted_at' => now()->subDays(100),
+            'expires_at' => now()->subSecond(),
+        ]);
+        $workspaceMemory = AiWorkspaceMemory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'created_by' => $owner->getKey(),
+            'title' => 'Preview Workspace memory',
+            'content' => 'Must remain after preview.',
+            'consent_granted_at' => now()->subDays(100),
+            'expires_at' => now()->subSecond(),
+        ]);
+
+        $safePath = 'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/safe.txt.enc';
+        $unsafePath = 'ai-knowledge/'.$tenant->getKey().'/'.($workspace->getKey() + 1).'/outside.txt.enc';
+        Storage::disk('local')->put($safePath, 'safe encrypted payload');
+        Storage::disk('local')->put($unsafePath, 'unsafe encrypted payload');
+
+        $safeSource = AiKnowledgeSource::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'created_by' => $owner->getKey(),
+            'title' => 'Safe expired source',
+            'original_filename' => 'safe.txt',
+            'mime_type' => 'text/plain',
+            'file_size' => 22,
+            'checksum' => hash('sha256', 'safe document'),
+            'storage_path' => $safePath,
+            'status' => 'ready',
+            'retention_until' => now()->subSecond(),
+            'metadata' => [],
+        ]);
+        $unsafeSource = AiKnowledgeSource::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'created_by' => $owner->getKey(),
+            'title' => 'Unsafe expired source',
+            'original_filename' => 'outside.txt',
+            'mime_type' => 'text/plain',
+            'file_size' => 24,
+            'checksum' => hash('sha256', 'outside document'),
+            'storage_path' => $unsafePath,
+            'status' => 'ready',
+            'retention_until' => now()->subSecond(),
+            'metadata' => [],
+        ]);
+
+        foreach ([$safeSource, $unsafeSource] as $source) {
+            AiKnowledgeChunk::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'source_id' => $source->getKey(),
+                'chunk_index' => 0,
+                'content' => 'Preview chunk for '.$source->title,
+                'search_terms' => ['preview-search-term'],
+                'token_count' => 2,
+                'content_hash' => hash('sha256', (string) $source->title),
+                'metadata' => ['trust_boundary' => 'untrusted_source_data'],
+            ]);
+        }
+
+        $this->artisan('ai:knowledge-prune-expired --dry-run')
+            ->expectsOutput('Dry run: inspected 1 expired private memory record(s), 1 expired Workspace memory record(s) and 2 expired knowledge source record(s); 1 source path(s) are safe, 1 are unsafe. No files or records were changed.')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseHas('ai_private_memories', ['id' => $private->getKey()]);
+        $this->assertDatabaseHas('ai_workspace_memories', ['id' => $workspaceMemory->getKey()]);
+        $this->assertDatabaseHas('ai_knowledge_sources', ['id' => $safeSource->getKey(), 'status' => 'ready']);
+        $this->assertDatabaseHas('ai_knowledge_sources', ['id' => $unsafeSource->getKey(), 'status' => 'ready']);
+        $this->assertDatabaseHas('ai_knowledge_chunks', ['source_id' => $safeSource->getKey()]);
+        $this->assertDatabaseHas('ai_knowledge_chunks', ['source_id' => $unsafeSource->getKey()]);
+        Storage::disk('local')->assertExists($safePath);
+        Storage::disk('local')->assertExists($unsafePath);
+    }
+
     public function test_expired_ai_memory_and_knowledge_cleanup_is_scheduled_daily(): void
     {
         $events = app(Schedule::class)->events();

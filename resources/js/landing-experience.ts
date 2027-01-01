@@ -115,7 +115,7 @@ const updateIndustryPreview = (card: HTMLElement) => {
     }
 
     previewPanel.classList.remove('is-preview-swapping');
-    void previewPanel.offsetWidth;
+    previewPanel.getBoundingClientRect();
     previewPanel.classList.add('is-preview-swapping');
 };
 
@@ -182,7 +182,7 @@ if (flowDemo && flowButtons.length > 0) {
         );
 
         flowDemo.classList.remove('is-flow-changing');
-        void flowDemo.offsetWidth;
+        flowDemo.getBoundingClientRect();
         flowDemo.classList.add('is-flow-changing');
     };
 

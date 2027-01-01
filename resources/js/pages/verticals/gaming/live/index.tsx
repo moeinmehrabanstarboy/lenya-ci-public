@@ -1,4 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState, type FormEvent } from 'react';
 import {
     ArrowLeft,
@@ -13,6 +15,8 @@ import {
 } from 'lucide-react';
 
 import { compareDecimalAmounts, formatCurrencyAmount } from '@/lib/finance';
+import { normalizeLocale, translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 import { estimateLiveGamingCharge } from '@/lib/gaming-billing-preview';
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 
@@ -148,6 +152,8 @@ type FinancialAccount = {
     type: 'cash' | 'bank' | 'wallet' | 'other';
     currency: string;
     branch_id: number | null;
+    shared_account_id?: number | null;
+    account_scope?: 'workspace' | 'personal';
 };
 
 type PaymentConfigurationGuide = {
@@ -158,6 +164,7 @@ type PaymentConfigurationGuide = {
 };
 
 type PageProps = {
+    locale?: string;
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
     branches: {
@@ -227,6 +234,7 @@ const durationLabel = (seconds: number) => {
 
 export default function GamingLiveOperations() {
     const props = usePage().props as unknown as PageProps;
+    const locale = normalizeLocale(props.locale);
     const {
         workspace,
         branch,
@@ -801,11 +809,11 @@ export default function GamingLiveOperations() {
         return {
             title: 'حساب دریافت وجه برای این صورتحساب آماده نیست',
             description:
-                'یک حساب فعال با ارز «' +
+                'هنوز حسابی با ارز «' +
                 (session.bill?.currency ?? 'صورتحساب') +
-                '» ایجاد کنید. حساب باید به شعبه «' +
+                '» در دسترس نیست. با ثبت این پرداخت، حساب بانکی اصلی در فضای مالی شخصی ایجاد و به شعبه «' +
                 branch.name +
-                '» اختصاص داشته باشد یا به‌صورت مشترک در سطح فضای کاری تعریف شده باشد.',
+                '» پیوند داده می‌شود؛ درآمد آن نیز در نمای مالی یکپارچه شما ثبت خواهد شد.',
             accountMissing: true,
             requiresSelection: false,
         };
@@ -823,7 +831,9 @@ export default function GamingLiveOperations() {
 
         if (
             !bill ||
-            (props.canManageFinance && !accountId) ||
+            (props.canManageFinance &&
+                paymentAccountOptions(session).length > 0 &&
+                !accountId) ||
             amountComparedToZero === null ||
             amountComparedToZero <= 0 ||
             amountComparedToRemaining === null ||
@@ -844,7 +854,7 @@ export default function GamingLiveOperations() {
                 bill.id +
                 '/payments',
             {
-                ...(props.canManageFinance
+                ...(props.canManageFinance && accountId
                     ? {
                           financial_account_id: Number(accountId),
                       }
@@ -856,6 +866,10 @@ export default function GamingLiveOperations() {
                 preserveScroll: true,
                 preserveState: true,
                 onSuccess: (page) => {
+                    recordPlatformFeatureUse(
+                        'gaming',
+                        'gaming.payment.receive',
+                    );
                     const refreshedSession = rememberSessionFromResponse(
                         page,
                         session.id,
@@ -931,89 +945,110 @@ export default function GamingLiveOperations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                {pageTitle}
-                            </h1>
-                            <Badge variant="outline">
-                                {props.canManageConfiguration
-                                    ? 'متصل به سرور · دسترسی مدیریت'
-                                    : props.canManage
-                                      ? 'متصل به سرور · دسترسی عملیات'
-                                      : 'متصل به سرور · فقط مشاهده'}
-                            </Badge>
-                        </div>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>{pageTitle}</>}
+                    description={
+                        <>
                             {workspace.name} · {branch.name} · ارز{' '}
                             {workspace.currency} · زمان نشست از ساعت سرور
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href="/dashboard">خانه Lenya</Link>
-                        </Button>
-                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
-                        <WorkspaceBranchSwitcher
-                            workspaceId={workspace.id}
-                            currentBranchId={branch.id}
-                            vertical="gaming"
-                            branches={props.branches}
-                        />
-                        <Button
-                            size="sm"
-                            type="button"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href={base + '/sessions'}>نشست‌ها</Link>
-                        </Button>
-                        <Button
-                            size="sm"
-                            type="button"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href={base + '/stations'}>ایستگاه‌ها</Link>
-                        </Button>
-                        <Button
-                            size="sm"
-                            type="button"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href={base + '/tariffs'}>تعرفه‌ها</Link>
-                        </Button>
-                        <Button type="button" variant="outline" asChild>
-                            <Link href={base + '/reservations'}>
-                                رزرو ایستگاه
-                            </Link>
-                        </Button>
-                        <Button type="button" variant="outline" asChild>
-                            <Link href={base + '/waitlist'}>صف انتظار</Link>
-                        </Button>
-                        {props.canViewReports && (
-                            <Button type="button" variant="outline" asChild>
-                                <Link href={base + '/reports'}>
-                                    گزارش‌های گیم‌نت
-                                </Link>
-                            </Button>
-                        )}
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => router.reload()}
-                        >
-                            <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
-                        </Button>
-                    </div>
-                </header>
+                        </>
+                    }
+                    dataTourTarget="gaming-overview"
+                    actions={
+                        <>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        {props.canManageConfiguration
+                                            ? 'متصل به سرور · دسترسی مدیریت'
+                                            : props.canManage
+                                              ? 'متصل به سرور · دسترسی عملیات'
+                                              : 'متصل به سرور · فقط مشاهده'}
+                                    </Badge>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href="/dashboard">خانه Lenya</Link>
+                                </Button>
+                                <VerticalHomeLink
+                                    href={base}
+                                    label="داشبورد گیم‌نت"
+                                />
+                                <WorkspaceBranchSwitcher
+                                    workspaceId={workspace.id}
+                                    currentBranchId={branch.id}
+                                    vertical="gaming"
+                                    branches={props.branches}
+                                />
+                                <Button
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/sessions'}>
+                                        نشست‌ها
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/stations'}>
+                                        ایستگاه‌ها
+                                    </Link>
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/tariffs'}>
+                                        تعرفه‌ها
+                                    </Link>
+                                </Button>
+                                <Button type="button" variant="outline" asChild>
+                                    <Link href={base + '/reservations'}>
+                                        رزرو ایستگاه
+                                    </Link>
+                                </Button>
+                                <Button type="button" variant="outline" asChild>
+                                    <Link href={base + '/waitlist'}>
+                                        صف انتظار
+                                    </Link>
+                                </Button>
+                                {props.canViewReports && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        asChild
+                                    >
+                                        <Link href={base + '/reports'}>
+                                            گزارش‌های گیم‌نت
+                                        </Link>
+                                    </Button>
+                                )}
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => router.reload()}
+                                >
+                                    <RefreshCw className="size-4" /> تازه‌سازی
+                                    اطلاعات
+                                </Button>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p
@@ -1035,7 +1070,11 @@ export default function GamingLiveOperations() {
                     </div>
                 )}
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    aria-label="خلاصه عملکرد گیمینگ"
+                    data-lenya-tour-target="gaming-metrics"
+                >
                     <Card>
                         <CardContent className="p-4">
                             <p className="text-sm text-muted-foreground">
@@ -1096,7 +1135,11 @@ export default function GamingLiveOperations() {
                 {(pageMode === 'all' ||
                     pageMode === 'stations' ||
                     pageMode === 'sessions') && (
-                    <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
+                    <section
+                        className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]"
+                        aria-label="فضای اصلی عملیاتی گیمینگ"
+                        data-lenya-tour-target="gaming-primary-workspace"
+                    >
                         <Card>
                             <CardHeader>
                                 <CardTitle>ایستگاه‌ها</CardTitle>
@@ -1307,7 +1350,7 @@ export default function GamingLiveOperations() {
                                                                             }),
                                                                         );
                                                                     }}
-                                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                                 >
                                                                     <option value="">
                                                                         انتخاب
@@ -1390,7 +1433,7 @@ export default function GamingLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     بدون بسته
@@ -1478,28 +1521,40 @@ export default function GamingLiveOperations() {
                                         onSubmit={createStation}
                                         className="space-y-3"
                                     >
+                                        <p
+                                            id="gaming-station-create-guidance"
+                                            role="note"
+                                            className="text-sm leading-6 text-muted-foreground"
+                                        >
+                                            {translate(
+                                                locale,
+                                                'gaming.stationCreateHint',
+                                            )}
+                                        </p>
                                         <label className="grid gap-1 text-sm">
                                             نام ایستگاه
                                             <input
                                                 required
                                                 maxLength={120}
+                                                aria-describedby="gaming-station-create-guidance"
                                                 value={name}
                                                 onChange={(event) =>
                                                     setName(event.target.value)
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
                                             نوع دستگاه
                                             <select
+                                                aria-describedby="gaming-station-create-guidance"
                                                 value={deviceType}
                                                 onChange={(event) =>
                                                     setDeviceType(
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             >
                                                 <option value="pc">
                                                     کامپیوتر
@@ -1525,18 +1580,19 @@ export default function GamingLiveOperations() {
                                                 type="number"
                                                 min={1}
                                                 max={50}
+                                                aria-describedby="gaming-station-create-guidance"
                                                 value={capacity}
                                                 onChange={(event) =>
                                                     setCapacity(
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <Button
                                             type="submit"
-                                            className="w-full"
+                                            className="min-h-11 w-full"
                                             disabled={
                                                 submitting ||
                                                 !props.canManageConfiguration
@@ -1553,13 +1609,14 @@ export default function GamingLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'tariffs') && (
-                    <Card>
+                    <Card data-lenya-tour-target="gaming-tariffs-configuration">
                         <CardHeader>
                             <CardTitle>تعریف تعرفه زمانی</CardTitle>
-                            <CardDescription>
-                                نرخ هر واحد، طول واحد و حداقل تعداد واحد را
-                                تعیین کنید. هر واحد آغازشده به واحد کامل محاسبه
-                                می‌شود.
+                            <CardDescription
+                                id="gaming-tariff-billing-guidance"
+                                role="note"
+                            >
+                                {translate(locale, 'gaming.tariffBillingHint')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-3 md:grid-cols-2">
@@ -1573,25 +1630,27 @@ export default function GamingLiveOperations() {
                                         <input
                                             required
                                             maxLength={120}
+                                            aria-describedby="gaming-tariff-billing-guidance"
                                             value={tariffName}
                                             onChange={(event) =>
                                                 setTariffName(
                                                     event.target.value,
                                                 )
                                             }
-                                            className="h-10 rounded-md border bg-background px-3"
+                                            className="h-11 rounded-md border bg-background px-3"
                                         />
                                     </label>
                                     <label className="grid gap-1 text-sm">
                                         نوع دستگاه
                                         <select
+                                            aria-describedby="gaming-tariff-billing-guidance"
                                             value={tariffDevice}
                                             onChange={(event) =>
                                                 setTariffDevice(
                                                     event.target.value,
                                                 )
                                             }
-                                            className="h-10 rounded-md border bg-background px-3"
+                                            className="h-11 rounded-md border bg-background px-3"
                                         >
                                             <option value="pc">کامپیوتر</option>
                                             <option value="console">
@@ -1611,6 +1670,7 @@ export default function GamingLiveOperations() {
                                     <label className="grid gap-1 text-sm">
                                         نرخ هر واحد ({workspace.currency})
                                         <MoneyInput
+                                            aria-describedby="gaming-tariff-billing-guidance"
                                             value={tariffRate}
                                             onValueChange={setTariffRate}
                                             currency={workspace.currency}
@@ -1626,21 +1686,16 @@ export default function GamingLiveOperations() {
                                                 type="number"
                                                 min={1}
                                                 max={1440}
+                                                aria-describedby="gaming-tariff-billing-guidance"
                                                 value={billingUnitMinutes}
                                                 onChange={(event) =>
                                                     setBillingUnitMinutes(
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
-                                        <p className="text-xs leading-5 text-muted-foreground">
-                                            هزینه بر اساس ثانیه‌های واقعی استفاده
-                                            محاسبه می‌شود؛ کمتر از یک واحد کامل
-                                            هم فقط به نسبت زمان مصرف‌شده هزینه
-                                            دارد.
-                                        </p>
                                     </div>
                                     <Button
                                         type="submit"
@@ -1725,7 +1780,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             >
                                                 <option value="">
                                                     انتخاب تعرفه
@@ -1753,7 +1808,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <div className="grid grid-cols-2 gap-2">
@@ -1770,7 +1825,7 @@ export default function GamingLiveOperations() {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 rounded-md border bg-background px-3"
+                                                    className="h-11 rounded-md border bg-background px-3"
                                                 />
                                             </label>
                                             <label className="grid gap-1 text-sm">
@@ -1860,7 +1915,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3"
+                                                className="h-11 rounded-md border bg-background px-3"
                                             />
                                         </label>
                                         <div className="grid grid-cols-2 gap-2">
@@ -1873,7 +1928,7 @@ export default function GamingLiveOperations() {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 rounded-md border bg-background px-3"
+                                                    className="h-11 rounded-md border bg-background px-3"
                                                 >
                                                     <option value="drink">
                                                         نوشیدنی
@@ -1903,7 +1958,7 @@ export default function GamingLiveOperations() {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-10 rounded-md border bg-background px-3"
+                                                    className="h-11 rounded-md border bg-background px-3"
                                                 />
                                             </label>
                                         </div>
@@ -1946,7 +2001,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             />
                                         </label>
                                         <label className="grid gap-1 text-sm">
@@ -1961,7 +2016,7 @@ export default function GamingLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                             >
                                                 <option value="all">
                                                     همه دسته‌ها
@@ -2076,7 +2131,7 @@ export default function GamingLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'stations') && (
-                    <Card>
+                    <Card data-lenya-tour-target="gaming-stations-control">
                         <CardHeader>
                             <CardTitle>تغییر وضعیت ایستگاه</CardTitle>
                             <CardDescription>
@@ -2084,7 +2139,14 @@ export default function GamingLiveOperations() {
                                 می‌شوند.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="space-y-3">
+                            <p
+                                id="gaming-station-status-guidance"
+                                role="note"
+                                className="text-sm leading-6 text-muted-foreground"
+                            >
+                                {translate(locale, 'gaming.stationStatusHint')}
+                            </p>
                             <form
                                 onSubmit={updateStation}
                                 className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
@@ -2092,6 +2154,7 @@ export default function GamingLiveOperations() {
                                 <select
                                     required
                                     aria-label="ایستگاه"
+                                    aria-describedby="gaming-station-status-guidance"
                                     value={selectedStation}
                                     onChange={(event) => {
                                         const id = event.target.value;
@@ -2117,7 +2180,7 @@ export default function GamingLiveOperations() {
                                         setSelectedStation(id);
                                         setNextStatus(targets[0] ?? '');
                                     }}
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">انتخاب ایستگاه</option>
                                     {stations
@@ -2137,12 +2200,13 @@ export default function GamingLiveOperations() {
                                 </select>
                                 <select
                                     aria-label="وضعیت مقصد"
+                                    aria-describedby="gaming-station-status-guidance"
                                     required
                                     value={nextStatus}
                                     onChange={(event) =>
                                         setNextStatus(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     {allowedTargets.map((status) => (
                                         <option key={status} value={status}>
@@ -2154,15 +2218,17 @@ export default function GamingLiveOperations() {
                                     required
                                     minLength={2}
                                     maxLength={500}
+                                    aria-describedby="gaming-station-status-guidance"
                                     value={reason}
                                     onChange={(event) =>
                                         setReason(event.target.value)
                                     }
                                     placeholder="دلیل تغییر وضعیت"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <Button
                                     type="submit"
+                                    className="min-h-11"
                                     disabled={
                                         submitting ||
                                         !props.canManage ||
@@ -2178,7 +2244,10 @@ export default function GamingLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'sessions') && (
-                    <Card id="gaming-sessions">
+                    <Card
+                        id="gaming-sessions"
+                        data-lenya-tour-target="gaming-sessions-list"
+                    >
                         <CardHeader>
                             <CardTitle>نشست‌ها</CardTitle>
                             <CardDescription>
@@ -3118,9 +3187,7 @@ export default function GamingLiveOperations() {
                                                                                 >
                                                                                     <Link
                                                                                         href={
-                                                                                            '/workspaces/' +
-                                                                                            workspace.id +
-                                                                                            '/financial-accounts'
+                                                                                            '/personal-finance/accounts'
                                                                                         }
                                                                                     >
                                                                                         مدیریت
@@ -3476,7 +3543,7 @@ export default function GamingLiveOperations() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 min-w-0 rounded-xl border bg-background px-3 text-sm"
+                                                        className="h-11 min-w-0 rounded-xl border bg-background px-3 text-sm"
                                                         disabled={
                                                             submitting ||
                                                             !props.canManage
@@ -3541,7 +3608,7 @@ export default function GamingLiveOperations() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                        className="h-11 rounded-xl border bg-background px-3 text-sm"
                                                         disabled={
                                                             submitting ||
                                                             !props.canManage
@@ -3620,7 +3687,7 @@ export default function GamingLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-xl border bg-background px-3 text-sm"
                                                                 disabled={
                                                                     submitting ||
                                                                     !props.canManage
@@ -3654,7 +3721,7 @@ export default function GamingLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-xl border bg-background px-3 text-sm"
                                                                 disabled={
                                                                     submitting ||
                                                                     !props.canManage
@@ -3883,7 +3950,7 @@ export default function GamingLiveOperations() {
                                                                                 }),
                                                                             )
                                                                         }
-                                                                        className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                        className="h-11 rounded-xl border bg-background px-3 text-sm"
                                                                     >
                                                                         <option value="">
                                                                             انتخاب

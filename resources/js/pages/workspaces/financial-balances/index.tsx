@@ -1,10 +1,11 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { MoneyInput } from '@/components/ui/money-input';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { PageContextHeader } from '@/components/page-context-header';
 
 type Account = { id: number; code: string; name: string; account_type: string };
 type Item = {
@@ -61,23 +62,17 @@ export default function FinancialBalancesPage() {
             <Head title={'دارایی‌ها و بدهی‌ها ـ ' + props.workspace.name} />
             <div
                 dir="rtl"
-                className="financial-command-page financial-command-page--balances mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+                className="financial-command-page financial-command-page--balances mx-auto max-w-7xl space-y-5 px-4 pt-3 pb-4 md:px-8 md:pt-5 md:pb-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/ledger'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به دفترکل
-                    </Link>
-                    <h1 className="text-2xl font-bold">
-                        دارایی‌های غیرنقدی و بدهی‌ها
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        ثبت مانده افتتاحیه همراه با سند دوطرفه در دفترکل{' '}
-                        {props.workspace.currency}
-                    </p>
-                </header>
+                <PageContextHeader
+                    title="دارایی‌های غیرنقدی و بدهی‌ها"
+                    description={
+                        'ثبت مانده افتتاحیه همراه با سند دوطرفه در دفترکل ' +
+                        props.workspace.currency
+                    }
+                    backHref={'/workspaces/' + props.workspace.id + '/ledger'}
+                    backLabel="بازگشت به دفترکل"
+                />
                 {!props.canManage && (
                     <p className="finance-permission-notice" role="status">
                         مانده‌های ثبت‌شده قابل مشاهده‌اند؛ برای ثبت دارایی، بدهی یا
@@ -113,7 +108,7 @@ export default function FinancialBalancesPage() {
                             <label className="space-y-1 text-sm">
                                 نوع مانده
                                 <select
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.kind}
                                     onChange={(e) =>
                                         form.setData(
@@ -135,7 +130,7 @@ export default function FinancialBalancesPage() {
                                 <input
                                     required
                                     maxLength={180}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.name}
                                     onChange={(e) =>
                                         form.setData('name', e.target.value)
@@ -146,7 +141,7 @@ export default function FinancialBalancesPage() {
                                 حساب سرفصل
                                 <select
                                     required
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.account_id}
                                     onChange={(e) =>
                                         form.setData(
@@ -173,7 +168,7 @@ export default function FinancialBalancesPage() {
                                 حساب مقابل افتتاحیه
                                 <select
                                     required
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.counter_chart_account_id}
                                     onChange={(e) =>
                                         form.setData(
@@ -212,7 +207,7 @@ export default function FinancialBalancesPage() {
                                 <PersianDateInput
                                     required
                                     type="date"
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.effective_date}
                                     onChange={(e) =>
                                         form.setData(
@@ -226,7 +221,7 @@ export default function FinancialBalancesPage() {
                                 مرجع
                                 <input
                                     maxLength={100}
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                     value={form.data.reference}
                                     onChange={(e) =>
                                         form.setData(

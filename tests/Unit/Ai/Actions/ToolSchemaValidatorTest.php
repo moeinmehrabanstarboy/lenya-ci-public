@@ -35,6 +35,39 @@ class ToolSchemaValidatorTest extends TestCase
         $this->assertTrue(true);
     }
 
+    public function test_it_accepts_delimited_and_plain_string_patterns(): void
+    {
+        $validator = app(ToolSchemaValidator::class);
+
+        $validator->assertValid(['type' => 'string', 'pattern' => '^[A-Z0-9_-]{2,24}$'], 'GOLD-1');
+        $validator->assertValid(['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'], 'IRR');
+
+        try {
+            $validator->assertValid(['type' => 'string', 'pattern' => '^[A-Z]{3}$'], 'irr');
+            $this->fail('A lowercase currency code must fail the registered pattern.');
+        } catch (ToolSchemaValidationException $exception) {
+            $this->assertArrayHasKey('value', $exception->errors());
+        }
+    }
+
+    public function test_it_validates_rfc3339_date_time_values(): void
+    {
+        $validator = app(ToolSchemaValidator::class);
+        $schema = ['type' => 'string', 'format' => 'date-time'];
+
+        $validator->assertValid($schema, '2027-01-03T18:00:00+03:30');
+        $validator->assertValid($schema, '2027-01-03T14:30:00Z');
+
+        foreach (['2027-01-03 18:00:00', '2027-02-31T18:00:00Z'] as $invalidDateTime) {
+            try {
+                $validator->assertValid($schema, $invalidDateTime);
+                $this->fail('An invalid RFC 3339 date-time must fail validation.');
+            } catch (ToolSchemaValidationException $exception) {
+                $this->assertArrayHasKey('value', $exception->errors());
+            }
+        }
+    }
+
     public function test_it_rejects_unknown_object_properties(): void
     {
         $this->expectException(ToolSchemaValidationException::class);

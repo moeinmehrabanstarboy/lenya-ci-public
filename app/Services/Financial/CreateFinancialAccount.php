@@ -7,6 +7,7 @@ use App\Models\FinancialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -100,10 +101,85 @@ class CreateFinancialAccount
                 }
             }
 
+            $sharedAccountId = null;
+            if ($lockedWorkspace->isPersonal()) {
+                if (! empty($data['shared_account_id'])) {
+                    throw ValidationException::withMessages([
+                        'shared_account_id' => 'حساب فضای شخصی نمی‌تواند به حساب دیگری پیوند داده شود.',
+                    ]);
+                }
+            } elseif (! empty($data['shared_account_id'])) {
+                $personalWorkspace = $tenant->personalWorkspace()->firstOrFail();
+                $membership = DB::table('workspace_user')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $personalWorkspace->getKey())
+                    ->where('user_id', $actor->getKey())
+                    ->where('status', 'active')
+                    ->first();
+                if (! $membership || ! $this->authorization->canManage($personalWorkspace, $tenant, $actor)) {
+                    throw ValidationException::withMessages([
+                        'shared_account_id' => 'برای پیوند حساب کسب‌وکار، دسترسی مدیریت حساب‌های فضای شخصی لازم است.',
+                    ]);
+                }
+
+                $sharedAccount = FinancialAccount::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $personalWorkspace->getKey())
+                    ->whereNull('branch_id')
+                    ->where('is_active', true)
+                    ->whereKey((int) $data['shared_account_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $sharedAccount
+                    || (int) $sharedAccount->shared_account_id !== (int) $sharedAccount->getKey()
+                    || $sharedAccount->type !== $type
+                    || $sharedAccount->currency !== $currency) {
+                    throw ValidationException::withMessages([
+                        'shared_account_id' => 'حساب مشترک باید حساب فعال فضای شخصی با نوع و ارز یکسان باشد.',
+                    ]);
+                }
+
+                $sharedAccountId = (int) $sharedAccount->getKey();
+            } elseif (! $lockedWorkspace->isPersonal()
+                && filled($data['institution_name'] ?? null)
+                && filled($data['reference_hint'] ?? null)) {
+                $personalWorkspace = $tenant->personalWorkspace()
+                    ->lockForUpdate()
+                    ->first();
+                $membership = $personalWorkspace
+                    ? DB::table('workspace_user')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $personalWorkspace->getKey())
+                        ->where('user_id', $actor->getKey())
+                        ->where('status', 'active')
+                        ->first()
+                    : null;
+
+                if ($personalWorkspace && $membership
+                    && $this->authorization->canManage($personalWorkspace, $tenant, $actor)) {
+                    $matches = FinancialAccount::query()
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $personalWorkspace->getKey())
+                        ->where('is_active', true)
+                        ->where('type', $type)
+                        ->where('currency', $currency)
+                        ->whereRaw('LOWER(TRIM(institution_name)) = LOWER(TRIM(?))', [trim((string) $data['institution_name'])])
+                        ->whereRaw('LOWER(TRIM(reference_hint)) = LOWER(TRIM(?))', [trim((string) $data['reference_hint'])])
+                        ->lockForUpdate()
+                        ->pluck('id');
+
+                    if ($matches->count() === 1) {
+                        $sharedAccountId = (int) $matches->first();
+                    }
+                }
+            }
+
             $account = FinancialAccount::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $lockedWorkspace->getKey(),
                 'branch_id' => $branchId,
+                'shared_account_id' => $sharedAccountId,
                 'name' => $name,
                 'type' => $type,
                 'currency' => $currency,
@@ -115,6 +191,11 @@ class CreateFinancialAccount
                     : null,
                 'is_active' => true,
             ]);
+
+            if ($lockedWorkspace->isPersonal()) {
+                // A personal account is the canonical identity reused by business aliases.
+                $account->forceFill(['shared_account_id' => $account->getKey()])->save();
+            }
 
             // Keep every newly created financial account mapped in the ledger chart.
             $this->chart->ensure($lockedWorkspace, $actor);
@@ -131,6 +212,15 @@ class CreateFinancialAccount
                     'is_active' => $account->is_active,
                     'branch_scoped' => $account->branch_id !== null,
                 ],
+            );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: $lockedWorkspace->isPersonal() ? 'personal-finance' : 'workspace',
+                properties: ['feature_key' => 'financial.account.create'],
             );
 
             return $account;

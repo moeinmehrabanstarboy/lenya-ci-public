@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
+use App\Services\Storage\TenantStorageQuotaService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -48,6 +49,7 @@ final class DataImportService
         private readonly SpreadsheetWriter $writer,
         private readonly SharedOperationsService $operations,
         private readonly WorkspaceWideAccess $workspaceWideAccess,
+        private readonly TenantStorageQuotaService $storageQuota,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = true): array
@@ -60,10 +62,15 @@ final class DataImportService
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
-        $tenantMember = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->exists();
+        $tenantMember = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
 
         $membership = $tenantMember
             ? DB::table('workspace_user')
@@ -94,6 +101,100 @@ final class DataImportService
         return [$tenant, $workspace];
     }
 
+    private function canUseAdapter(ImportAdapter $adapter, string $role, int $workspaceId): bool
+    {
+        return ! ($adapter instanceof PermissionAwareImportAdapter)
+            || $this->permissions->allows($role, $adapter->requiredPermission(), $workspaceId);
+    }
+
+    private function assertAdapterPermission(
+        ImportAdapter $adapter,
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+    ): void {
+        if (! ($adapter instanceof PermissionAwareImportAdapter)) {
+            return;
+        }
+
+        $membershipQuery = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+
+        if (DB::transactionLevel() > 0) {
+            $membershipQuery->lockForUpdate();
+        }
+
+        $membership = $membershipQuery->first(['role']);
+
+        if (! $membership || ! $this->canUseAdapter(
+            $adapter,
+            (string) $membership->role,
+            (int) $workspace->getKey(),
+        )) {
+            throw new AuthorizationException('برای ورود این منبع، مجوز مدیریت مالی Workspace لازم است.');
+        }
+    }
+
+    private function roleFor(Tenant $tenant, Workspace $workspace, User $actor, bool $lock = false): ?string
+    {
+        $query = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active');
+
+        if ($lock && DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        $role = $query->value('role');
+
+        return is_string($role) && $role !== '' ? $role : null;
+    }
+
+    private function filteredResourceCatalog(Tenant $tenant, Workspace $workspace, User $actor): array
+    {
+        $role = $this->roleFor($tenant, $workspace, $actor);
+        if ($role === null) {
+            return [];
+        }
+
+        return array_filter(
+            $this->adapters->catalog(),
+            fn (array $resource, string $key): bool => $this->canUseAdapter(
+                $this->adapters->get($key),
+                $role,
+                (int) $workspace->getKey(),
+            ),
+            ARRAY_FILTER_USE_BOTH,
+        );
+    }
+
+    /** @return list<string> */
+    private function unavailableAdapterKeys(Tenant $tenant, Workspace $workspace, User $actor): array
+    {
+        $role = $this->roleFor($tenant, $workspace, $actor);
+        if ($role === null) {
+            return array_keys($this->adapters->catalog());
+        }
+
+        $unavailable = [];
+        foreach ($this->adapters->catalog() as $key => $resource) {
+            if (! $this->canUseAdapter(
+                $this->adapters->get($key),
+                $role,
+                (int) $workspace->getKey(),
+            )) {
+                $unavailable[] = $key;
+            }
+        }
+
+        return $unavailable;
+    }
+
     private function audit(int $tenantId, int $workspaceId, ?int $actorId, string $event, int $subjectId, array $metadata = []): void
     {
         AuditEvent::query()->create([
@@ -111,6 +212,57 @@ final class DataImportService
     public function resourceCatalog(): array
     {
         return $this->adapters->catalog();
+    }
+
+    /**
+     * @return array{selected:int, eligible:int, unsafe:int}
+     */
+    public function previewExpired(int $retentionDays = 90, int $batchSize = 100): array
+    {
+        $retentionDays = min(3650, max(30, $retentionDays));
+        $batchSize = min(500, max(1, $batchSize));
+        $cutoff = now()->subDays($retentionDays);
+
+        $candidates = DB::table('data_imports')
+            ->whereNotNull('file_path')
+            ->where(function ($query) use ($cutoff): void {
+                $query->where('status', 'pruning')
+                    ->orWhere(function ($eligible) use ($cutoff): void {
+                        $eligible->whereIn('status', ['uploaded', 'validated', 'failed', 'completed', 'completed_errors'])
+                            ->where(function ($age) use ($cutoff): void {
+                                $age->where(function ($completed) use ($cutoff): void {
+                                    $completed->whereNotNull('completed_at')
+                                        ->where('completed_at', '<=', $cutoff);
+                                })->orWhere(function ($updated) use ($cutoff): void {
+                                    $updated->whereNull('completed_at')
+                                        ->where('updated_at', '<=', $cutoff);
+                                });
+                            });
+                    });
+            })
+            ->orderBy('id')
+            ->limit($batchSize)
+            ->get(['id', 'tenant_id', 'workspace_id', 'disk', 'file_path']);
+
+        $eligible = 0;
+        $unsafe = 0;
+
+        foreach ($candidates as $candidate) {
+            $expectedFilePattern = '#^data-exchange/'.(int) $candidate->tenant_id.'/'.(int) $candidate->workspace_id.'/imports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
+            if ((string) $candidate->disk !== 'local' || preg_match($expectedFilePattern, (string) $candidate->file_path) !== 1) {
+                $unsafe++;
+
+                continue;
+            }
+
+            $eligible++;
+        }
+
+        return [
+            'selected' => $candidates->count(),
+            'eligible' => $eligible,
+            'unsafe' => $unsafe,
+        ];
     }
 
     public function pruneExpired(int $retentionDays = 90, int $batchSize = 100): int
@@ -279,6 +431,12 @@ final class DataImportService
                     continue;
                 }
 
+                $this->storageQuota->releaseStoredFile(
+                    (int) $claimed->tenant_id,
+                    'data_import',
+                    (int) $claimed->id,
+                );
+
                 $this->audit(
                     (int) $claimed->tenant_id,
                     (int) $claimed->workspace_id,
@@ -304,10 +462,16 @@ final class DataImportService
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey());
 
+        $importsQuery = $scope(DB::table('data_imports'));
+        $unavailableImportKeys = $this->unavailableAdapterKeys($tenant, $workspace, $actor);
+        if ($unavailableImportKeys !== []) {
+            $importsQuery->whereNotIn('resource_key', $unavailableImportKeys);
+        }
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
-            'resources' => $this->adapters->catalog(),
-            'imports' => $scope(DB::table('data_imports'))
+            'resources' => $this->filteredResourceCatalog($tenant, $workspace, $actor),
+            'imports' => $importsQuery
                 ->orderByDesc('id')
                 ->paginate(15, [
                     'id', 'resource_key', 'format', 'original_name', 'status', 'rows_total',
@@ -323,6 +487,7 @@ final class DataImportService
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
         $adapter = $this->adapters->get($resourceKey);
+        $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
         $extension = strtolower((string) $file->getClientOriginalExtension());
 
         $format = match ($extension) {
@@ -375,14 +540,34 @@ final class DataImportService
         $disk = 'local';
         $directory = 'data-exchange/'.$tenant->getKey().'/'.$workspace->getKey().'/imports';
         $fileName = bin2hex(random_bytes(16)).'.'.$format;
-        $storedPath = Storage::disk($disk)->putFileAs($directory, $file, $fileName);
+        $expectedPath = $directory.'/'.$fileName;
+        $fileSize = (int) $file->getSize();
+        $reservationId = $this->storageQuota->reserve(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+            $disk,
+            $expectedPath,
+            $fileSize,
+        );
 
-        if (! is_string($storedPath)) {
-            throw ValidationException::withMessages(['file' => 'ذخیره امن فایل ناموفق بود.']);
+        try {
+            $storedPath = Storage::disk($disk)->putFileAs($directory, $file, $fileName);
+            if (! is_string($storedPath) || $storedPath !== $expectedPath) {
+                throw ValidationException::withMessages(['file' => 'ذخیره امن فایل ناموفق بود.']);
+            }
+
+            $storedSize = (int) Storage::disk($disk)->size($storedPath);
+            if ($storedSize < 1 || $storedSize !== $fileSize) {
+                throw ValidationException::withMessages(['file' => 'اندازه فایل ذخیره‌شده قابل تأیید نیست.']);
+            }
+        } catch (Throwable $exception) {
+            $this->storageQuota->releaseReservation($reservationId);
+            throw $exception;
         }
 
         try {
-            $result = DB::transaction(function () use ($tenant, $workspace, $adapter, $format, $disk, $storedPath, $file, $hash, $idempotencyKey, $resourceKey, $actor): array {
+            $result = DB::transaction(function () use ($tenant, $workspace, $adapter, $format, $disk, $storedPath, $storedSize, $file, $hash, $idempotencyKey, $resourceKey, $actor, $reservationId): array {
                 // Lock the workspace row so concurrent uploads cannot both pass
                 // the same-file and idempotency checks before inserting.
                 $workspaceLock = DB::table('workspaces')
@@ -397,6 +582,7 @@ final class DataImportService
 
                 app(EntitlementService::class)
                     ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+                $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
 
                 $existing = DB::table('data_imports')
                     ->where('tenant_id', $tenant->getKey())
@@ -444,6 +630,13 @@ final class DataImportService
                     'updated_at' => now(),
                 ]);
 
+                $this->storageQuota->commitReservation(
+                    $reservationId,
+                    'data_import',
+                    $id,
+                    $storedSize,
+                );
+
                 $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.uploaded', $id, [
                     'resource_key' => $resourceKey,
                     'format' => $format,
@@ -456,11 +649,13 @@ final class DataImportService
 
             if (! $result['created']) {
                 Storage::disk($disk)->delete($storedPath);
+                $this->storageQuota->releaseReservation($reservationId);
             }
 
             return (int) $result['id'];
         } catch (QueryException $exception) {
             Storage::disk($disk)->delete($storedPath);
+            $this->storageQuota->releaseReservation($reservationId);
 
             // Do not depend on database-specific unique-index error text.
             // If another transaction won the same idempotency key, return its row.
@@ -484,6 +679,7 @@ final class DataImportService
             throw $exception;
         } catch (Throwable $exception) {
             Storage::disk($disk)->delete($storedPath);
+            $this->storageQuota->releaseReservation($reservationId);
             throw $exception;
         }
     }
@@ -502,6 +698,7 @@ final class DataImportService
             ]);
 
         abort_unless($import, 404);
+        $this->assertAdapterPermission($this->adapters->get((string) $import->resource_key), $tenant, $workspace, $actor);
 
         return ['data' => $import];
     }
@@ -519,6 +716,7 @@ final class DataImportService
             ]);
 
         abort_unless($import, 404);
+        $this->assertAdapterPermission($this->adapters->get((string) $import->resource_key), $tenant, $workspace, $actor);
         if ($import->status === 'expired' || $import->status === 'pruning' || $import->file_path === null) {
             abort(410, 'فایل منبع این Import پس از پایان دوره نگهداری پاک شده است.');
         }
@@ -591,6 +789,7 @@ final class DataImportService
             ->first();
 
         abort_unless($import, 404);
+        $this->assertAdapterPermission($this->adapters->get((string) $import->resource_key), $tenant, $workspace, $actor);
 
         $sourceExpired = in_array($import->status, ['expired', 'pruning'], true) || $import->file_path === null;
         $preview = null;
@@ -675,6 +874,7 @@ final class DataImportService
         }
 
         $adapter = $this->adapters->get((string) $import->resource_key);
+        $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
         $headers = $this->reader->preview(
             Storage::disk($import->disk)->path($import->file_path),
             (string) $import->format,
@@ -701,7 +901,7 @@ final class DataImportService
             throw ValidationException::withMessages(['duplicate_policy' => 'سیاست داده تکراری معتبر نیست.']);
         }
 
-        DB::transaction(function () use ($tenant, $workspace, $importId, $mapping, $duplicatePolicy): void {
+        DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $mapping, $duplicatePolicy): void {
             app(EntitlementService::class)
                 ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
@@ -717,6 +917,13 @@ final class DataImportService
                     'import' => 'وضعیت Import تغییر کرده است؛ صفحه را تازه‌سازی کنید.',
                 ]);
             }
+
+            $this->assertAdapterPermission(
+                $this->adapters->get((string) $lockedImport->resource_key),
+                $tenant,
+                $workspace,
+                $actor,
+            );
 
             $updated = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
@@ -865,7 +1072,7 @@ final class DataImportService
             DB::table('data_import_rows')->upsert(
                 $batch,
                 ['tenant_id', 'workspace_id', 'import_id', 'row_number'],
-                ['source_data', 'errors', 'status', 'resource_type', 'resource_id', 'updated_at'],
+                ['source_data', 'group_key', 'errors', 'status', 'resource_type', 'resource_id', 'updated_at'],
             );
 
             return $this->touchImportLease($tenant, $workspace, $importId, 'validating', $processingToken);
@@ -874,6 +1081,8 @@ final class DataImportService
 
     public function prepare(int $importId): void
     {
+        $previousTenant = $this->currentTenant->get();
+
         $import = $this->claimImport($importId, 'validating');
         if (! $import || ! is_string($import->processing_token) || $import->processing_token === '') {
             return;
@@ -884,6 +1093,10 @@ final class DataImportService
             [$tenant, $workspace, $actor] = $this->jobContext($import);
         } catch (Throwable $exception) {
             $this->markFailed($importId, $processingToken);
+            if ($exception instanceof AuthorizationException) {
+                return;
+            }
+
             throw $exception;
         }
 
@@ -891,6 +1104,7 @@ final class DataImportService
 
         try {
             $adapter = $this->adapters->get((string) $import->resource_key);
+            $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
             $mapping = json_decode((string) $import->column_mapping, true) ?: [];
             $expectedFilePattern = '#^data-exchange/'.(int) $tenant->getKey().'/'.(int) $workspace->getKey().'/imports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
             if ((string) $import->disk !== 'local' || preg_match($expectedFilePattern, (string) $import->file_path) !== 1) {
@@ -938,11 +1152,16 @@ final class DataImportService
                     $status = 'invalid';
                 }
 
+                $groupKey = $adapter instanceof BatchImportAdapter
+                    ? $adapter->groupKey($mapped)
+                    : null;
+
                 $batch[] = [
                     'tenant_id' => $tenant->getKey(),
                     'workspace_id' => $workspace->getKey(),
                     'import_id' => $importId,
                     'row_number' => $total + 1,
+                    'group_key' => $groupKey,
                     'source_data' => json_encode($mapped, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     'errors' => $errors === [] ? null : json_encode($errors, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                     'status' => $status,
@@ -1013,6 +1232,11 @@ final class DataImportService
                 return;
             }
         } catch (Throwable $exception) {
+            if ($exception instanceof AuthorizationException) {
+                $this->markFailed($importId, $processingToken);
+                return;
+            }
+
             $released = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1031,7 +1255,7 @@ final class DataImportService
 
             throw $exception;
         } finally {
-            $this->currentTenant->set(null);
+            $this->currentTenant->set($previousTenant);
         }
     }
 
@@ -1046,6 +1270,7 @@ final class DataImportService
             ->first();
 
         abort_unless($import, 404);
+        $this->assertAdapterPermission($this->adapters->get((string) $import->resource_key), $tenant, $workspace, $actor);
         if ($import->status !== 'validated' || (int) $import->rows_valid < 1) {
             throw ValidationException::withMessages(['import' => 'ابتدا Dry Run را کامل کنید و حداقل یک ردیف معتبر داشته باشید.']);
         }
@@ -1064,6 +1289,13 @@ final class DataImportService
             if (! $locked || $locked->status !== 'validated' || (int) $locked->rows_valid < 1) {
                 throw ValidationException::withMessages(['import' => 'این Import قبلاً تأیید شده یا آماده پردازش نیست.']);
             }
+
+            $this->assertAdapterPermission(
+                $this->adapters->get((string) $locked->resource_key),
+                $tenant,
+                $workspace,
+                $actor,
+            );
 
             DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
@@ -1084,6 +1316,8 @@ final class DataImportService
 
     public function process(int $importId): void
     {
+        $previousTenant = $this->currentTenant->get();
+
         $import = $this->claimImport($importId, 'processing');
         if (! $import || ! is_string($import->processing_token) || $import->processing_token === '') {
             return;
@@ -1095,6 +1329,10 @@ final class DataImportService
             [$tenant, $workspace, $actor] = $this->jobContext($import);
         } catch (Throwable $exception) {
             $this->markFailed($importId, $processingToken);
+            if ($exception instanceof AuthorizationException) {
+                return;
+            }
+
             throw $exception;
         }
 
@@ -1102,16 +1340,32 @@ final class DataImportService
 
         try {
             $adapter = $this->adapters->get((string) $import->resource_key);
+            $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
             $options = json_decode((string) $import->options, true) ?: [];
             $policy = (string) ($options['duplicate_policy'] ?? 'reject');
 
-            DB::table('data_import_rows')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('import_id', $importId)
-                ->whereIn('status', ['valid', 'duplicate'])
-                ->orderBy('id')
-                ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $processingToken, &$leaseLost): bool {
+            if ($adapter instanceof BatchImportAdapter) {
+                $this->processGroupedImportRows(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    $importId,
+                    $adapter,
+                    $policy,
+                    $processingToken,
+                    $leaseLost,
+                );
+            }
+
+            if (! $leaseLost) {
+                DB::table('data_import_rows')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('import_id', $importId)
+                    ->whereNull('group_key')
+                    ->whereIn('status', ['valid', 'duplicate'])
+                    ->orderBy('id')
+                    ->chunkById(250, function ($rows) use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $processingToken, &$leaseLost): bool {
                     foreach ($rows as $item) {
                         $owned = DB::transaction(function () use ($tenant, $workspace, $actor, $importId, $adapter, $policy, $item, $processingToken): bool {
                             app(EntitlementService::class)
@@ -1129,6 +1383,8 @@ final class DataImportService
                                 || ! hash_equals($processingToken, (string) $lockedImport->processing_token)) {
                                 return false;
                             }
+
+                            $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
 
                             $row = DB::table('data_import_rows')
                                 ->where('tenant_id', $tenant->getKey())
@@ -1200,8 +1456,9 @@ final class DataImportService
                         return false;
                     }
 
-                    return true;
-                });
+                        return true;
+                    });
+            }
 
             if ($leaseLost || ! $this->hasImportLease($tenant, $workspace, $importId, 'processing', $processingToken)) {
                 return;
@@ -1268,6 +1525,11 @@ final class DataImportService
                 ]);
             });
         } catch (Throwable $exception) {
+            if ($exception instanceof AuthorizationException) {
+                $this->markFailed($importId, $processingToken);
+                return;
+            }
+
             $released = DB::table('data_imports')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1286,8 +1548,207 @@ final class DataImportService
 
             throw $exception;
         } finally {
-            $this->currentTenant->set(null);
+            $this->currentTenant->set($previousTenant);
         }
+    }
+
+    /**
+     * Process grouped order-import rows as a single document transaction.
+     * Legacy rows without group_key continue through the original per-row path.
+     */
+    private function processGroupedImportRows(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        int $importId,
+        BatchImportAdapter $adapter,
+        string $policy,
+        string $processingToken,
+        bool &$leaseLost,
+    ): void {
+        do {
+            $groupKeys = DB::table('data_import_rows')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('import_id', $importId)
+                ->whereNotNull('group_key')
+                ->whereIn('status', ['valid', 'duplicate'])
+                ->select('group_key')
+                ->groupBy('group_key')
+                ->orderByRaw('MIN(id)')
+                ->limit(100)
+                ->pluck('group_key');
+
+            if ($groupKeys->isEmpty()) {
+                break;
+            }
+
+            foreach ($groupKeys as $groupKey) {
+                $owned = DB::transaction(function () use (
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    $importId,
+                    $adapter,
+                    $policy,
+                    $processingToken,
+                    $groupKey,
+                ): bool {
+                    app(EntitlementService::class)
+                        ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
+
+                    $lockedImport = DB::table('data_imports')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $importId)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $lockedImport
+                        || $lockedImport->status !== 'processing'
+                        || ! hash_equals($processingToken, (string) $lockedImport->processing_token)) {
+                        return false;
+                    }
+
+                    $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);
+
+                    $groupScope = DB::table('data_import_rows')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('import_id', $importId)
+                        ->where('group_key', $groupKey)
+                        ->whereIn('status', ['valid', 'duplicate', 'invalid']);
+
+                    if ((clone $groupScope)->count() > 100) {
+                        $groupScope
+                            ->whereIn('status', ['valid', 'duplicate'])
+                            ->update([
+                                'status' => 'rejected',
+                                'errors' => json_encode([
+                                    'group' => ['هر سفارش واردشده حداکثر می‌تواند ۱۰۰ قلم داشته باشد؛ کل گروه رد شد.'],
+                                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                                'updated_at' => now(),
+                            ]);
+
+                        return true;
+                    }
+
+                    $rows = $groupScope
+                        ->orderBy('row_number')
+                        ->lockForUpdate()
+                        ->get();
+
+                    $pendingRows = $rows->whereIn('status', ['valid', 'duplicate'])->values();
+                    if ($pendingRows->isEmpty()) {
+                        return true;
+                    }
+
+                    $containsInvalidSibling = $rows->contains(
+                        static fn (object $row): bool => $row->status === 'invalid',
+                    );
+
+                    $mappedRows = [];
+                    $errorsByRow = [];
+                    foreach ($pendingRows as $row) {
+                        $mapped = json_decode((string) $row->source_data, true) ?: [];
+                        $rowErrors = $adapter->validateRow(
+                            $mapped,
+                            (int) $tenant->getKey(),
+                            (int) $workspace->getKey(),
+                        );
+                        $mappedRows[] = $mapped;
+                        $errorsByRow[(int) $row->id] = $rowErrors;
+                    }
+
+                    $groupErrors = $adapter->validateGroup(
+                        $mappedRows,
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                    );
+
+                    $hasRowErrors = collect($errorsByRow)->contains(
+                        static fn (array $errors): bool => $errors !== [],
+                    );
+
+                    if ($containsInvalidSibling || $hasRowErrors || $groupErrors !== []) {
+                        $fallback = $containsInvalidSibling
+                            ? ['group' => ['حداقل یک قلم این سفارش در Dry Run نامعتبر بوده است؛ برای جلوگیری از ایجاد سفارش ناقص، کل سفارش رد شد.']]
+                            : $groupErrors;
+
+                        foreach ($pendingRows as $row) {
+                            $rowErrors = $errorsByRow[(int) $row->id] ?? [];
+                            if ($rowErrors === []) {
+                                $rowErrors = $fallback !== []
+                                    ? $fallback
+                                    : ['group' => ['یکی از اقلام سفارش در زمان تأیید نامعتبر شده است؛ کل سفارش رد شد.']];
+                            }
+
+                            DB::table('data_import_rows')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('import_id', $importId)
+                                ->where('id', $row->id)
+                                ->whereIn('status', ['valid', 'duplicate'])
+                                ->update([
+                                    'status' => 'rejected',
+                                    'errors' => json_encode($rowErrors, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                                    'updated_at' => now(),
+                                ]);
+                        }
+
+                        return true;
+                    }
+
+                    $duplicate = $adapter->findDuplicate(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $mappedRows[0],
+                    );
+                    $idempotencyKey = hash('sha256', 'data-import:'.$importId.':group:'.(string) $groupKey);
+                    $result = $adapter->importGroup(
+                        $this->operations,
+                        (int) $workspace->getKey(),
+                        $actor,
+                        $mappedRows,
+                        $duplicate,
+                        $policy,
+                        $idempotencyKey,
+                    );
+
+                    foreach ($pendingRows as $row) {
+                        DB::table('data_import_rows')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('import_id', $importId)
+                            ->where('id', $row->id)
+                            ->whereIn('status', ['valid', 'duplicate'])
+                            ->update([
+                                'status' => $result['status'],
+                                'resource_type' => $adapter->key(),
+                                'resource_id' => $result['resource_id'],
+                                'errors' => $result['errors'] === []
+                                    ? null
+                                    : json_encode($result['errors'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                                'updated_at' => now(),
+                            ]);
+                    }
+
+                    return true;
+                }, attempts: 1);
+
+                if (! $owned) {
+                    $leaseLost = true;
+
+                    return;
+                }
+            }
+
+            if (! $this->touchImportLease($tenant, $workspace, $importId, 'processing', $processingToken)) {
+                $leaseLost = true;
+
+                return;
+            }
+        } while (! $leaseLost);
     }
 
     public function errorReport(int $workspaceId, int $importId, User $actor): string
@@ -1300,6 +1761,7 @@ final class DataImportService
             ->first(['id', 'status', 'file_path']);
 
         abort_unless($import, 404);
+        $this->assertAdapterPermission($this->adapters->get((string) $import->resource_key), $tenant, $workspace, $actor);
         if (in_array($import->status, ['expired', 'pruning'], true) || $import->file_path === null) {
             throw ValidationException::withMessages(['download' => 'داده اصلی گزارش این Import پس از پایان دوره نگهداری پاک شده است.']);
         }
@@ -1448,6 +1910,7 @@ final class DataImportService
             throw new AuthorizationException('فضای کاری یا مالک Import دیگر معتبر نیست.');
         }
 
+        $previousTenant = $this->currentTenant->get();
         $this->currentTenant->set($tenant);
 
         try {
@@ -1461,9 +1924,14 @@ final class DataImportService
                 throw new AuthorizationException('فضای کاری یا مالک Import دیگر معتبر نیست.');
             }
 
-            $hasTenant = DB::table('tenant_user')
+            $hasEnabledAccount = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->whereNull('disabled_at')
+                ->exists();
+            $hasTenant = $hasEnabledAccount && DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
                 ->exists();
             $membership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
@@ -1487,7 +1955,7 @@ final class DataImportService
 
             return [$tenant, $workspace, $actor];
         } finally {
-            $this->currentTenant->set(null);
+            $this->currentTenant->set($previousTenant);
         }
     }
 }

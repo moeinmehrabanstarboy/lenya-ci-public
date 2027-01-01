@@ -77,6 +77,34 @@ class CreatePayrollContractTest extends TestCase
         $this->assertStringNotContainsString('کارشناس مالی', $encodedAudit);
     }
 
+    public function test_minimal_contract_setup_defaults_number_title_date_and_workspace_currency(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll minimal contract');
+        app(CurrentTenant::class)->set($tenant);
+        $employee = app(CreatePayrollEmployee::class)->execute($workspace, $owner, [
+            'full_name' => 'پرسنل پاره‌وقت',
+        ]);
+        $workspaceCurrency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+
+        $contract = app(CreatePayrollContract::class)->execute($workspace, $owner, [
+            'employee_id' => $employee->getKey(),
+            'employment_type' => 'part_time',
+            'pay_frequency' => 'hourly',
+            'base_salary' => '150000',
+        ]);
+
+        $this->assertMatchesRegularExpression('/^CTR-[A-Z0-9]{10}$/', $contract->contract_number);
+        $this->assertSame('part_time', $contract->employment_type);
+        $this->assertSame('همکار', $contract->job_title);
+        $this->assertSame(now()->toDateString(), $contract->starts_on->toDateString());
+        $this->assertSame('hourly', $contract->pay_frequency);
+        $this->assertSame($workspaceCurrency, $contract->currency);
+        $this->assertSame('150000.0000', $contract->base_salary);
+    }
+
     public function test_contract_accepts_trailing_zero_fraction_at_currency_precision(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll zero fraction');

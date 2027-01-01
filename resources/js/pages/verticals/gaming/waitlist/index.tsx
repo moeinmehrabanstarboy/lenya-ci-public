@@ -1,4 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import type { FormDataConvertible } from '@inertiajs/core';
 
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
@@ -8,6 +10,7 @@ import { ListOrdered, Plus, RefreshCw, Search, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
@@ -59,6 +62,7 @@ type Entry = {
     events: WaitlistEvent[];
 };
 type Props = {
+    locale?: string;
     workspace: { id: number; name: string };
     branch: { id: number; name: string };
     timezone: string;
@@ -104,6 +108,7 @@ const formatTime = (value: string, timezone: string) => {
 
 export default function GamingWaitlist() {
     const props = usePage().props as unknown as Props;
+    const locale = normalizeLocale(props.locale);
     const { workspace, branch, timezone } = props;
     const base =
         '/workspaces/' + workspace.id + '/branches/' + branch.id + '/gaming';
@@ -267,28 +272,38 @@ export default function GamingWaitlist() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold">
-                                صف انتظار گیم‌نت
-                            </h1>
-                            <Badge variant="outline">متصل به سرور</Badge>
-                        </div>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>صف انتظار گیم‌نت</>}
+                    description={
+                        <>
                             {workspace.name} · {branch.name} · منطقه زمانی{' '}
                             {timezone}
-                        </p>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => router.reload()}
-                    >
-                        <RefreshCw className="size-4" /> تازه‌سازی
-                    </Button>
-                </header>
+                        </>
+                    }
+                    dataTourTarget="gaming-waitlist-overview"
+                    actions={
+                        <>
+                            <div>
+                                <VerticalHomeLink
+                                    href={base}
+                                    label="داشبورد گیم‌نت"
+                                />
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        متصل به سرور
+                                    </Badge>
+                                </div>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => router.reload()}
+                            >
+                                <RefreshCw className="size-4" /> تازه‌سازی
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p
@@ -353,7 +368,7 @@ export default function GamingWaitlist() {
                     </Card>
                 </section>
 
-                <Card>
+                <Card data-lenya-tour-target="gaming-waitlist-create">
                     <CardHeader>
                         <CardTitle>
                             <Plus className="ml-2 inline size-5" />
@@ -364,6 +379,13 @@ export default function GamingWaitlist() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
+                        <p
+                            id="gaming-waitlist-create-guidance"
+                            role="note"
+                            className="mb-3 text-sm leading-6 text-muted-foreground"
+                        >
+                            {translate(locale, 'gaming.waitlistCreateHint')}
+                        </p>
                         <form
                             onSubmit={createEntry}
                             className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
@@ -377,7 +399,8 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setGuest(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-waitlist-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -388,7 +411,8 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setContact(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-waitlist-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -398,7 +422,8 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setDeviceType(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-waitlist-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     {Object.entries(devices).map(
                                         ([value, label]) => (
@@ -420,7 +445,8 @@ export default function GamingWaitlist() {
                                     onChange={(event) =>
                                         setPartySize(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-describedby="gaming-waitlist-create-guidance"
+                                    className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </label>
                             <Button
@@ -434,7 +460,7 @@ export default function GamingWaitlist() {
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card data-lenya-tour-target="gaming-waitlist-queue">
                     <CardHeader>
                         <CardTitle>
                             <ListOrdered className="ml-2 inline size-5" />
@@ -457,7 +483,7 @@ export default function GamingWaitlist() {
                                         setQuery(event.target.value)
                                     }
                                     placeholder="جست‌وجوی نوبت، مهمان یا ایستگاه"
-                                    className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    className="h-11 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 />
                             </div>
                             <select
@@ -466,7 +492,7 @@ export default function GamingWaitlist() {
                                 onChange={(event) =>
                                     setFilter(event.target.value)
                                 }
-                                className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                className="h-11 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
                                 <option value="all">همه وضعیت‌ها</option>
                                 {Object.entries(states).map(
@@ -596,7 +622,7 @@ export default function GamingWaitlist() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                        className="h-11 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                     >
                                                         <option value="">
                                                             انتخاب ایستگاه آزاد
@@ -665,7 +691,7 @@ export default function GamingWaitlist() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                        className="h-11 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                     >
                                                         <option value="">
                                                             انتخاب تعرفه

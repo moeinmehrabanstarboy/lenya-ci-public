@@ -6,15 +6,28 @@ import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
 import { initializeTheme } from '@/hooks/use-appearance';
 import SettingsLayout from '@/layouts/settings/layout';
 import Appearance from '@/pages/settings/appearance';
+import AvatarSettings from '@/pages/settings/avatar';
 import Profile from '@/pages/settings/profile';
 import Security from '@/pages/settings/security';
+import NotificationSettings from '@/pages/settings/notifications';
 
 import '/resources/css/app.css';
 
 initializeTheme();
 
 const query = new URLSearchParams(window.location.search);
-const selectedPage = query.get('page') ?? 'profile';
+const fixturePageByPath: Record<string, string> = {
+    '/settings/profile': 'profile',
+    '/settings/appearance': 'appearance',
+    '/settings/security': 'security',
+    '/settings/avatar': 'avatar',
+    '/settings/notifications': 'notifications',
+};
+
+const selectedPage =
+    query.get('page') ??
+    fixturePageByPath[window.location.pathname] ??
+    'profile';
 const canDeleteAccount = query.get('deleteAccount') === 'true';
 
 const demoRecoveryCodes = [
@@ -71,6 +84,12 @@ const pageDefinitions = {
         url: '/settings/security',
         page: Security,
     },
+    avatar: {
+        component: 'settings/avatar',
+        url: '/settings/avatar',
+        page: AvatarSettings,
+    },
+    notifications: { component: 'settings/notifications', url: '/settings/notifications', page: NotificationSettings },
     'two-factor-recovery': {
         component: 'settings/two-factor-recovery-fixture',
         url: '/settings/security',
@@ -101,7 +120,66 @@ const user = {
 };
 
 const pageProps = {
-    auth: { user },
+    notificationPreferences: { product: true, workspace: true, billing: true },
+    auth: {
+        user: {
+            ...user,
+            flame_avatar_figure: 'sprout',
+        },
+    },
+    selectedAvatar: 'sprout',
+    currentXp: 300,
+    avatarOptions: [
+        {
+            key: 'keeper',
+            name: 'نگهبان',
+            description: 'فرمی آرام با سر کوچک و بدنه‌ای پهن.',
+            requiredXp: 300,
+            unlocked: true,
+        },
+        {
+            key: 'visitor',
+            name: 'همراه',
+            description: 'چهره‌ای نرم و متعادل برای گفت‌وگو.',
+            requiredXp: 300,
+            unlocked: true,
+        },
+        {
+            key: 'sprout',
+            name: 'جوانه',
+            description: 'شخصیتی دوستانه با چهره‌ای برجسته‌تر.',
+            requiredXp: 100,
+            unlocked: true,
+        },
+        {
+            key: 'sentinel',
+            name: 'دیده‌بان',
+            description: 'ساختاری هندسی و استوار.',
+            requiredXp: 700,
+            unlocked: false,
+        },
+        {
+            key: 'lantern',
+            name: 'فانوس',
+            description: 'چهره‌ای جمع‌وجور با فرم ستونی.',
+            requiredXp: 700,
+            unlocked: false,
+        },
+        {
+            key: 'flame',
+            name: 'شعله',
+            description: 'شخصیت آشنای شعله با فرم پویا.',
+            requiredXp: 0,
+            unlocked: true,
+        },
+        {
+            key: 'warden',
+            name: 'پاسدار',
+            description: 'فرمی گنبدی با حضوری محکم.',
+            requiredXp: 1400,
+            unlocked: false,
+        },
+    ],
     errors: {},
     sidebarOpen: true,
     mustVerifyEmail: false,

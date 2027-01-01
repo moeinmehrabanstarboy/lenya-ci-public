@@ -6,6 +6,7 @@ import {
     type ReactNode,
 } from 'react';
 
+import ProgressiveFormFlow from '@/components/workspaces/core/ProgressiveFormFlow';
 import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +16,7 @@ const baseCardClassName =
 type BusinessTaskCardProps = ComponentProps<'div'> & {
     defaultOpen?: boolean;
     forceCollapsible?: boolean;
+    disableAutoCollapse?: boolean;
     forceOpen?: boolean;
     icon?: ReactNode;
     meta?: ReactNode;
@@ -26,6 +28,7 @@ type BusinessTaskCardProps = ComponentProps<'div'> & {
 type ChildProps = {
     children?: ReactNode;
     className?: string;
+    noValidate?: boolean;
     message?: unknown;
     role?: unknown;
 };
@@ -139,7 +142,12 @@ function renderDisclosureBody(node: ReactNode): ReactNode {
     const contentProps = propsOf(node);
     if (componentName(node) === 'CardContent') {
         return (
-            <div className={contentProps.className}>
+            <div
+                className={cn(
+                    'lenya-task-workspace-panel__legacy-content min-w-0',
+                    contentProps.className,
+                )}
+            >
                 {renderDisclosureBody(contentProps.children)}
             </div>
         );
@@ -159,6 +167,7 @@ export default function BusinessTaskCard({
     className,
     defaultOpen = false,
     forceCollapsible = false,
+    disableAutoCollapse = false,
     forceOpen = false,
     icon,
     meta,
@@ -168,8 +177,16 @@ export default function BusinessTaskCard({
     ...cardProps
 }: BusinessTaskCardProps) {
     const nodes = Children.toArray(children);
+    // Explicit launcher metadata also opts in when the actual form lives inside
+    // a child component and therefore is not visible to React.Children traversal.
+    const hasExplicitLauncherIntent =
+        taskTitle !== undefined || taskDescription !== undefined;
+    const shouldLaunch =
+        forceCollapsible ||
+        hasNativeForm(children) ||
+        hasExplicitLauncherIntent;
 
-    if (!forceCollapsible && !hasNativeForm(children)) {
+    if (disableAutoCollapse || !shouldLaunch) {
         return (
             <div
                 data-slot="card"
@@ -223,7 +240,7 @@ export default function BusinessTaskCard({
             forceOpen={forceOpen || hasInlineValidationError(children)}
             cardProps={cardProps}
         >
-            {body}
+            <ProgressiveFormFlow>{body}</ProgressiveFormFlow>
         </TaskDisclosure>
     );
 }

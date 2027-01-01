@@ -42,7 +42,7 @@ void test('limits fractional digits and ignores unsupported characters', () => {
     assert.equal(normalizeMoneyInput('abc'), '');
 });
 
-void test('money input component exposes accessible live toman preview and reduced-motion styling', async () => {
+void test('money input component exposes translated live toman preview and reduced-motion styling', async () => {
     const { readFile } = await import('node:fs/promises');
     const path = await import('node:path');
     const component = await readFile(
@@ -56,15 +56,14 @@ void test('money input component exposes accessible live toman preview and reduc
         path.resolve(process.cwd(), 'resources/css/money-input.css'),
         'utf8',
     );
-    assert.match(component, /نمایش به تومان/);
-    assert.ok(
-        component.includes(
-            'const shouldShowToman = showTomanEquivalent ?? true',
-        ),
-    );
-    assert.match(component, /معادل تومان فقط برای مبالغ ریالی محاسبه می‌شود/);
+
+    assert.match(component, /normalizeLocale\(usePage/);
+    assert.match(component, /translate\(locale, 'moneyInput\.' \+ key/);
+    assert.match(component, /translate\(locale, 'moneyInput\.error\.' \+ key/);
     assert.match(component, /aria-live="polite"/);
     assert.match(component, /setCustomValidity/);
+    assert.match(component, /dir=\{locale === 'fa' \? 'rtl' : 'ltr'\}/);
+    assert.doesNotMatch(component, /[\u0600-\u06FF]/);
     assert.match(styles, /prefers-reduced-motion/);
     assert.match(styles, /min-height: 2\.5rem/);
 });
@@ -182,4 +181,66 @@ void test('hospitality reservation deposit is deduplicated and can resume after 
     assert.ok(accountPage.includes('return_to'));
     assert.ok(controller.includes('reservationReturnUrl'));
     assert.ok(controller.includes('branchIsActiveInWorkspace'));
+});
+
+void test('formats the money field with the active locale while preserving a canonical decimal payload', () => {
+    assert.equal(normalizeMoneyInput('1,234.50', 4, 'en'), '1234.50');
+    assert.equal(formatMoneyInput('1234.50', 4, 'en'), '1,234.50');
+    assert.equal(normalizeMoneyInput('1\u202f234,50', 4, 'fr'), '1234.50');
+    assert.equal(formatMoneyInput('1234.50', 4, 'fr'), '1\u202f234,50');
+    assert.equal(normalizeMoneyInput('1\u00a0234,50', 4, 'ru'), '1234.50');
+    assert.equal(formatMoneyInput('1234.50', 4, 'ru'), '1\u00a0234,50');
+    assert.equal(normalizeMoneyInput('1,234.50', 4, 'zh'), '1234.50');
+    assert.equal(formatMoneyInput('1234.50', 4, 'zh'), '1,234.50');
+    assert.equal(normalizeMoneyInput('۱٬۲۳۴٫۵۰', 4, 'fa'), '1234.50');
+    assert.equal(formatMoneyInput('1234.50', 4, 'fa'), '۱٬۲۳۴٫۵۰');
+
+    // The last separator is the decimal mark; earlier marks are grouping.
+    assert.equal(normalizeMoneyInput('1.234,56', 4, 'fr'), '1234.56');
+    assert.equal(normalizeMoneyInput('1,234.56', 4, 'fr'), '1234.56');
+    assert.equal(normalizeMoneyInput('1234.56', 4, 'fr'), '1234.56');
+    assert.equal(normalizeMoneyInput('1.234,56', 0, 'fr'), '1234');
+});
+
+void test('localizes exact toman previews and preserves caret placement in decimal-comma locales', () => {
+    assert.equal(formatRialAsToman('1000000', 'en'), '100,000');
+    assert.equal(formatRialAsToman('1000005', 'fr'), '100\u202f000,5');
+    assert.equal(formatRialAsToman('1000000', 'fa'), '۱۰۰٬۰۰۰');
+    assert.equal(countMoneyTokens('1\u202f234,5', 'fr'), 6);
+    assert.equal(caretAfterMoneyTokens('1\u202f234,56', 1, 'fr'), 2);
+    assert.equal(caretAfterMoneyTokens('۱٬۲۳۴٫۵۶', 0, 'fa'), 0);
+});
+
+void test('money input component uses the active language for copy and validation', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const component = await readFile(
+        path.resolve(
+            process.cwd(),
+            'resources/js/components/ui/money-input.tsx',
+        ),
+        'utf8',
+    );
+    const styles = await readFile(
+        path.resolve(process.cwd(), 'resources/css/money-input.css'),
+        'utf8',
+    );
+    assert.match(component, /normalizeLocale\(usePage/);
+    assert.match(component, /translate\(locale, 'moneyInput\.' \+ key/);
+    assert.match(component, /t\('toman\.title'\)/);
+    assert.match(component, /return t\('minimum', \{/);
+    const locale = await readFile(
+        path.resolve(process.cwd(), 'resources/js/lib/locale.ts'),
+        'utf8',
+    );
+    assert.equal(
+        (locale.match(/'moneyInput\.error\.minimum'\s*:/g) ?? []).length,
+        5,
+        'Minimum-amount validation must be translated in all five locales.',
+    );
+    assert.match(component, /aria-live="polite"/);
+    assert.match(component, /setCustomValidity/);
+    assert.match(component, /dir=\{locale === 'fa' \? 'rtl' : 'ltr'\}/);
+    assert.match(styles, /prefers-reduced-motion/);
+    assert.match(styles, /min-height: 2\.5rem/);
 });

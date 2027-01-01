@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\DataExchange;
 
+use App\Support\Operations\Decimal;
 use App\Jobs\CreateDataExportJob;
 use App\Jobs\PrepareDataImportJob;
 use App\Jobs\ProcessDataImportJob;
@@ -15,6 +16,7 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Workspaces\ManageWorkspaceRoles;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,6 +89,95 @@ final class DataExchangeWorkflowTest extends TestCase
             'parties',
             'import-downgrade-block-0001',
         );
+    }
+
+    public function test_financial_import_worker_stops_when_finance_permission_is_revoked_after_confirmation(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Financial import permission revocation');
+        $workspaceId = (int) $workspace->getKey();
+
+        app(ManageWorkspaceRoles::class)->create(
+            $workspace,
+            $tenant,
+            $owner,
+            'مدیر موقت ورود مالی',
+            ['operations.view', 'operations.manage', 'finance.view', 'finance.manage'],
+        );
+        $role = DB::table('workspace_roles')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('name', 'مدیر موقت ورود مالی')
+            ->firstOrFail();
+
+        $importer = User::factory()->create();
+        $tenant->users()->attach($importer->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($importer->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $role->role_key,
+            'status' => 'active',
+        ]);
+
+        $file = UploadedFile::fake()->createWithContent(
+            'financial-categories.csv',
+            "type,name\nincome,درآمد صف مالی\n",
+        );
+        $imports = app(DataImportService::class);
+        $importId = $imports->upload(
+            $workspaceId,
+            $importer,
+            $file,
+            'financial_categories',
+            'financial-import-worker-revoke-0001',
+        );
+        $imports->updateMapping(
+            $workspaceId,
+            $importId,
+            $importer,
+            ['type' => 'type', 'name' => 'name'],
+            'reject',
+        );
+        $imports->prepare($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'validated',
+            'rows_valid' => 1,
+        ]);
+
+        $imports->confirm($workspaceId, $importId, $importer);
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'processing',
+        ]);
+
+        // The confirmation was valid, but the actor loses the finance grant
+        // before the queued worker starts its side effects.
+        DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('user_id', $importer->getKey())
+            ->update(['role' => 'member']);
+
+        $imports->process($importId);
+
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'failed',
+            'rows_imported' => 0,
+        ]);
+        $this->assertDatabaseMissing('financial_categories', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'name' => 'درآمد صف مالی',
+        ]);
+        $this->assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'event_key' => 'financial.category.created',
+        ]);
     }
 
     public function test_party_import_dry_run_requires_explicit_confirmation_and_reports_invalid_rows(): void
@@ -181,6 +272,221 @@ final class DataExchangeWorkflowTest extends TestCase
         $imports->confirm($workspaceId, $importId, $owner);
     }
 
+    public function test_sales_order_import_groups_multiple_file_rows_into_one_draft_order(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Grouped sales order import');
+        $workspaceId = (int) $workspace->getKey();
+        $operations = app(SharedOperationsService::class);
+
+        $customerId = $operations->storeParty($workspaceId, $owner, [
+            'name' => 'Grouped import customer',
+            'type' => 'customer',
+        ]);
+        $firstProductId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'grouped-import-product-0001',
+            'sku' => 'GROUPED-IMPORT-01',
+            'name' => 'Grouped first item',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $secondProductId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'grouped-import-product-0002',
+            'sku' => 'GROUPED-IMPORT-02',
+            'name' => 'Grouped second item',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspaceId, $owner, [
+            'name' => 'Grouped import warehouse',
+        ]);
+
+        $customerCode = (string) DB::table('operations_parties')->where('id', $customerId)->value('code');
+        $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouseId)->value('code');
+        $firstSku = (string) DB::table('operations_products')->where('id', $firstProductId)->value('sku');
+        $secondSku = (string) DB::table('operations_products')->where('id', $secondProductId)->value('sku');
+
+        $file = UploadedFile::fake()->createWithContent(
+            'sales-orders.csv',
+            implode("\n", [
+                'source_reference,party_code,warehouse_code,currency,product_sku,quantity,unit_price',
+                'ERP-GROUPED-SALE-001,'.$customerCode.','.$warehouseCode.',USD,'.$firstSku.',2.0000,10.5000',
+                'ERP-GROUPED-SALE-001,'.$customerCode.','.$warehouseCode.',USD,'.$secondSku.',1.0000,4.0000',
+            ])."\n",
+        );
+
+        $imports = app(DataImportService::class);
+        $importId = $imports->upload(
+            $workspaceId,
+            $owner,
+            $file,
+            'sales_order_drafts',
+            'grouped-sales-order-import-0001',
+        );
+        $imports->updateMapping($workspaceId, $importId, $owner, [
+            'source_reference' => 'source_reference',
+            'party_code' => 'party_code',
+            'warehouse_code' => 'warehouse_code',
+            'currency' => 'currency',
+            'product_sku' => 'product_sku',
+            'quantity' => 'quantity',
+            'unit_price' => 'unit_price',
+        ], 'reject');
+
+        $imports->prepare($importId);
+
+        $rows = DB::table('data_import_rows')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('import_id', $importId)
+            ->orderBy('row_number')
+            ->get();
+
+        $this->assertCount(2, $rows);
+        $this->assertNotNull($rows[0]->group_key);
+        $this->assertSame($rows[0]->group_key, $rows[1]->group_key);
+        $this->assertSame('valid', $rows[0]->status);
+        $this->assertSame('valid', $rows[1]->status);
+
+        $imports->confirm($workspaceId, $importId, $owner);
+        $imports->process($importId);
+
+        $order = DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('source_reference', 'ERP-GROUPED-SALE-001')
+            ->first();
+
+        $this->assertNotNull($order);
+        $this->assertSame('draft', $order->status);
+        $this->assertSame('25.0000', Decimal::add('0.0000', (string) $order->total_amount));
+        $this->assertSame(2, DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('sale_order_id', $order->id)
+            ->count());
+
+        $this->assertSame(1, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('source_reference', 'ERP-GROUPED-SALE-001')
+            ->count());
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'completed',
+            'rows_total' => 2,
+            'rows_valid' => 2,
+            'rows_imported' => 2,
+            'rows_rejected' => 0,
+        ]);
+
+        $processedRows = DB::table('data_import_rows')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('import_id', $importId)
+            ->orderBy('row_number')
+            ->get();
+        $this->assertSame('imported', $processedRows[0]->status);
+        $this->assertSame('imported', $processedRows[1]->status);
+        $this->assertSame((int) $order->id, (int) $processedRows[0]->resource_id);
+        $this->assertSame((int) $order->id, (int) $processedRows[1]->resource_id);
+    }
+
+    public function test_invalid_line_prevents_a_partial_grouped_order_from_being_created(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Grouped order atomic rejection');
+        $workspaceId = (int) $workspace->getKey();
+        $operations = app(SharedOperationsService::class);
+        $customerId = $operations->storeParty($workspaceId, $owner, [
+            'name' => 'Atomic group customer',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspaceId, $owner, [
+            'idempotency_key' => 'atomic-group-product-0001',
+            'sku' => 'ATOMIC-GROUP-01',
+            'name' => 'Valid grouped item',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspaceId, $owner, [
+            'name' => 'Atomic group warehouse',
+        ]);
+
+        $customerCode = (string) DB::table('operations_parties')->where('id', $customerId)->value('code');
+        $warehouseCode = (string) DB::table('operations_warehouses')->where('id', $warehouseId)->value('code');
+        $validSku = (string) DB::table('operations_products')->where('id', $productId)->value('sku');
+
+        $file = UploadedFile::fake()->createWithContent(
+            'sales-orders-with-invalid-line.csv',
+            implode("\n", [
+                'source_reference,party_code,warehouse_code,currency,product_sku,quantity,unit_price',
+                'ERP-GROUPED-SALE-INVALID-001,'.$customerCode.','.$warehouseCode.',USD,'.$validSku.',1.0000,5.0000',
+                'ERP-GROUPED-SALE-INVALID-001,'.$customerCode.','.$warehouseCode.',USD,UNKNOWN-GROUPED-SKU,1.0000,2.0000',
+            ])."\n",
+        );
+
+        $imports = app(DataImportService::class);
+        $importId = $imports->upload(
+            $workspaceId,
+            $owner,
+            $file,
+            'sales_order_drafts',
+            'grouped-sales-order-invalid-line-0001',
+        );
+        $imports->updateMapping($workspaceId, $importId, $owner, [
+            'source_reference' => 'source_reference',
+            'party_code' => 'party_code',
+            'warehouse_code' => 'warehouse_code',
+            'currency' => 'currency',
+            'product_sku' => 'product_sku',
+            'quantity' => 'quantity',
+            'unit_price' => 'unit_price',
+        ], 'reject');
+        $imports->prepare($importId);
+
+        $rows = DB::table('data_import_rows')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('import_id', $importId)
+            ->orderBy('row_number')
+            ->get();
+        $this->assertCount(2, $rows);
+        $this->assertSame($rows[0]->group_key, $rows[1]->group_key);
+        $this->assertSame('valid', $rows[0]->status);
+        $this->assertSame('invalid', $rows[1]->status);
+
+        $imports->confirm($workspaceId, $importId, $owner);
+        $imports->process($importId);
+
+        $this->assertSame(0, DB::table('operations_sales_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('source_reference', 'ERP-GROUPED-SALE-INVALID-001')
+            ->count());
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'completed_errors',
+            'rows_imported' => 0,
+            'rows_rejected' => 2,
+        ]);
+        $processedRows = DB::table('data_import_rows')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('import_id', $importId)
+            ->orderBy('row_number')
+            ->get();
+        $this->assertSame('rejected', $processedRows[0]->status);
+        $this->assertSame('invalid', $processedRows[1]->status);
+    }
+
     public function test_party_import_confirmation_is_rejected_before_a_successful_dry_run(): void
     {
         Storage::fake('local');
@@ -192,6 +498,148 @@ final class DataExchangeWorkflowTest extends TestCase
 
         app(DataImportService::class)->confirm((int) $workspace->getKey(), $importId, $owner);
     }
+
+    public function test_expired_import_dry_run_does_not_change_source_rows_files_or_storage_quota(): void
+    {
+        Storage::fake('local');
+
+        [$owner, $tenant, $workspace] = $this->business('Import retention preview');
+        $workspaceId = (int) $workspace->getKey();
+        $importId = $this->uploadPartyImport(
+            $owner,
+            $workspaceId,
+            'import-retention-preview-0001',
+        );
+
+        $import = DB::table('data_imports')->where('id', $importId)->firstOrFail();
+        DB::table('data_imports')
+            ->where('id', $importId)
+            ->update([
+                'completed_at' => null,
+                'updated_at' => now()->subDays(91),
+            ]);
+
+        $this->artisan('data-exchange:prune-expired-imports --days=90 --batch=100 --dry-run')
+            ->expectsOutput('Dry run: inspected 1 expired import record(s) in this batch; 1 have safe private-storage paths, 0 have unsafe storage metadata. No files or records were changed.')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertExists($import->file_path);
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'uploaded',
+            'file_path' => $import->file_path,
+        ]);
+        $this->assertDatabaseHas('tenant_storage_files', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'source_type' => 'data_import',
+            'source_id' => $importId,
+            'status' => 'stored',
+        ]);
+        $this->assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'event_key' => 'data.import.expired',
+            'subject_id' => $importId,
+        ]);
+    }
+
+
+    public function test_expired_import_pruning_releases_the_tenant_storage_quota(): void
+    {
+        Storage::fake('local');
+
+        [$owner, $tenant, $workspace] = $this->business('Import storage quota cleanup');
+        $workspaceId = (int) $workspace->getKey();
+        $importId = $this->uploadPartyImport(
+            $owner,
+            $workspaceId,
+            'import-storage-quota-cleanup-0001',
+        );
+
+        $import = DB::table('data_imports')->where('id', $importId)->firstOrFail();
+        $storedSize = Storage::disk('local')->size($import->file_path);
+
+        $this->assertDatabaseHas('tenant_storage_files', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'source_type' => 'data_import',
+            'source_id' => $importId,
+            'size_bytes' => $storedSize,
+            'status' => 'stored',
+        ]);
+
+        DB::table('data_imports')
+            ->where('id', $importId)
+            ->update([
+                'completed_at' => null,
+                'updated_at' => now()->subDays(91),
+            ]);
+
+        $this->assertSame(1, app(DataImportService::class)->pruneExpired());
+        Storage::disk('local')->assertMissing($import->file_path);
+        $this->assertDatabaseMissing('tenant_storage_files', [
+            'source_type' => 'data_import',
+            'source_id' => $importId,
+        ]);
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'status' => 'expired',
+            'file_path' => null,
+        ]);
+    }
+
+    public function test_expired_export_dry_run_preserves_private_file_and_export_record(): void
+    {
+        Storage::fake('local');
+        Bus::fake();
+
+        [$owner, $tenant, $workspace] = $this->business('Export retention preview');
+        $workspaceId = (int) $workspace->getKey();
+        app(SharedOperationsService::class)->storeParty($workspaceId, $owner, [
+            'name' => 'Preview export customer',
+            'type' => 'customer',
+        ]);
+
+        $exports = app(DataExportService::class);
+        $exportId = $exports->create(
+            $workspaceId,
+            $owner,
+            'parties',
+            'csv',
+            [],
+            [],
+            'party-export-retention-preview-0001',
+        );
+        $exports->build($exportId);
+        $export = DB::table('data_exports')->where('id', $exportId)->firstOrFail();
+
+        DB::table('data_exports')
+            ->where('id', $exportId)
+            ->update(['download_expires_at' => now()->subMinute()]);
+
+        $this->artisan('data-exchange:prune-expired-exports --dry-run')
+            ->expectsOutput('Dry run: inspected 1 expired export record(s); 1 have safe private-storage paths, 0 have unsafe storage metadata. No files or records were changed.')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertExists($export->file_path);
+        $this->assertDatabaseHas('data_exports', [
+            'id' => $exportId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'completed',
+            'file_path' => $export->file_path,
+        ]);
+        $this->assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'event_key' => 'data.export.expired',
+            'subject_id' => $exportId,
+        ]);
+    }
+
 
     public function test_export_download_expires_and_pruning_removes_only_the_private_export_file(): void
     {

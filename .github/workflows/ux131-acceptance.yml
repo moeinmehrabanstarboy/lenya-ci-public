@@ -1,0 +1,145 @@
+name: UX 131-page browser acceptance
+# The per-page harness also verifies keyboard focus smoke and route tenant/workspace context.
+# Keyboard checks include native label association and required accessible names.
+# DOM name preflight scans every visible keyboard-focusable interactive control.
+
+on:
+  push:
+    branches:
+      - development
+      - feature/lenya-liquid-glass-experience
+    paths:
+      - 'app/**'
+      - 'bootstrap/**'
+      - 'config/**'
+      - 'database/**'
+      - 'routes/**'
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'tests/Browser/UX131/**'
+      - 'tests/Frontend/DesignSystem/ui-page-inventory.test.mjs'
+      - 'scripts/qa/export-inertia-page-route-inventory.php'
+      - 'scripts/qa/export-ux131-page-fixtures.mjs'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'docs/UI_PAGE_INVENTORY.md'
+      - '.github/workflows/ux131-acceptance.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ux131-acceptance-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  browser-acceptance:
+    if: github.ref == 'refs/heads/development' || github.ref == 'refs/heads/feature/lenya-liquid-glass-experience'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout target branch revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install locked PHP dependencies
+        env:
+          COMPOSER_NO_INTERACTION: '1'
+          COMPOSER_NO_AUDIT: '1'
+        run: composer install --prefer-dist
+
+      - name: Prepare isolated SQLite application
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/database.sqlite
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          php artisan key:generate
+          mkdir -p database
+          touch database/database.sqlite
+          php artisan migrate --force
+          php artisan wayfinder:generate --with-form
+
+      - name: Export runtime Laravel route and authorization evidence
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/database.sqlite
+        run: |
+          set -euo pipefail
+          php -l scripts/qa/export-inertia-page-route-inventory.php
+          php scripts/qa/export-inertia-page-route-inventory.php
+          test -s runtime-page-route-inventory.json
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Generate TypeScript-derived page props
+        run: node scripts/qa/export-ux131-page-fixtures.mjs
+
+      - name: Install pinned browser QA dependencies
+        run: npm install --no-save --package-lock=false playwright@1.65.2 @axe-core/playwright@4.14.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start Vite fixture server
+        shell: bash
+        run: |
+          set -euo pipefail
+          LARAVEL_BYPASS_ENV_CHECK=1 npm run dev -- --host 127.0.0.1 --port 4173 > /tmp/ux131-vite.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 http://127.0.0.1:4173/tests/Browser/UX131/fixture.html >/dev/null; then
+              echo "UX131 Vite fixture is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/ux131-vite.log
+          exit 1
+
+      - name: Mount all 131 page components and run per-page Axe checks
+        env:
+          LENYA_UX131_BROWSER_URL: http://127.0.0.1:4173/tests/Browser/UX131/fixture.html
+        run: node --test tests/Browser/UX131/ux131.browser.test.mjs
+
+      - name: Upload per-page UX131 acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ux131-page-acceptance
+          path: |
+            artifacts/ux131/page-acceptance.json
+            runtime-page-route-inventory.json
+            tests/Browser/UX131/page-props.generated.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Show Vite logs on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/ux131-vite.log ]; then cat /tmp/ux131-vite.log; fi

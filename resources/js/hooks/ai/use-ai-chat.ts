@@ -9,6 +9,7 @@ import type {
     AiFormCatalogItem,
     AiFormDefinition,
     AiFormDraft,
+    AiFlameExpression,
     AiScope,
     AiStreamEvent,
     AiTimelineItem,
@@ -21,6 +22,7 @@ type PendingRequest = {
     content: string;
     requestId: string;
     assistantMessageId: string;
+    prefetchId?: string;
 };
 
 function isRecord(value: unknown): value is UnknownRecord {
@@ -116,6 +118,66 @@ function normalizeCitations(value: unknown): AiCitation[] {
     });
 }
 
+const FLAME_GESTURES = new Set<NonNullable<AiFlameExpression['gesture']>>([
+    'up-nod',
+    'hard-nod',
+    'soft-nod',
+    'small-beat',
+    'eye-lead',
+    'body-lift',
+    'reverse',
+    'gap',
+    'hold',
+    'take',
+    'shake',
+    'tilt',
+    'look-away',
+    'glance',
+    'lean-in',
+]);
+
+function normalizeFlameExpression(value: unknown): AiFlameExpression | null {
+    if (!isRecord(value)) return null;
+
+    const axes = ['pleasure', 'arousal', 'dominance'] as const;
+    const values = axes.map((axis) => value[axis]);
+
+    if (
+        values.some(
+            (axis) =>
+                typeof axis !== 'number' ||
+                !Number.isFinite(axis) ||
+                axis < -1 ||
+                axis > 1,
+        )
+    ) {
+        return null;
+    }
+
+    const expression: AiFlameExpression = {
+        pleasure: values[0] as number,
+        arousal: values[1] as number,
+        dominance: values[2] as number,
+    };
+
+    if (typeof value.hold === 'number' && Number.isFinite(value.hold)) {
+        expression.hold = Math.min(60, Math.max(0.3, value.hold));
+    }
+
+    if (
+        typeof value.gesture === 'string' &&
+        FLAME_GESTURES.has(
+            value.gesture as NonNullable<AiFlameExpression['gesture']>,
+        )
+    ) {
+        expression.gesture = value.gesture as NonNullable<
+            AiFlameExpression['gesture']
+        >;
+    }
+
+    return expression;
+}
+
 function normalizeMessage(value: unknown): AiChatMessage | null {
     if (!isRecord(value)) {
         return null;
@@ -142,6 +204,10 @@ function normalizeMessage(value: unknown): AiChatMessage | null {
         ),
         actionPreview:
             normalizeActionPreview(metadata.action_preview) ?? undefined,
+        actionPreviews: normalizeActionPreviews(
+            metadata.action_previews ??
+                (metadata.action_preview ? [metadata.action_preview] : []),
+        ),
         formDraft: normalizeFormDraft(metadata.form_draft) ?? undefined,
         navigationTargetId: asId(metadata.navigation_target_id) ?? undefined,
     };
@@ -277,6 +343,17 @@ function newId(): string {
     return `ai-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+function normalizeActionPreviews(value: unknown): AiActionPreview[] {
+    if (!Array.isArray(value)) {
+        return [];
+    }
+
+    return value.flatMap((item) => {
+        const preview = normalizeActionPreview(item);
+        return preview ? [preview] : [];
+    });
+}
+
 function normalizeActionPreview(value: unknown): AiActionPreview | null {
     if (!isRecord(value)) {
         return null;
@@ -320,6 +397,7 @@ function normalizeActionPreview(value: unknown): AiActionPreview | null {
 
     return {
         ...(id ? { id } : {}),
+        toolKey: asString(action.tool_key ?? value.tool_key),
         title: asString(
             preview.title ?? preview.label ?? action.tool_key ?? value.tool_key,
             'پیش‌نمایش عملیات',
@@ -347,7 +425,7 @@ function assistantMessage(
     };
 }
 
-export function useAiChat() {
+export function useAiChat(initialScope: AiScope = 'private') {
     const [conversations, setConversations] = useState<AiConversation[]>([]);
     const [conversationSearch, setConversationSearch] = useState('');
     const [activeConversationId, setActiveConversationId] = useState<
@@ -357,7 +435,7 @@ export function useAiChat() {
     const [forms, setForms] = useState<AiFormCatalogItem[]>([]);
     const [formsLoading, setFormsLoading] = useState(false);
     const [formsError, setFormsError] = useState<string | null>(null);
-    const [scope, setScope] = useState<AiScope>('private');
+    const [scope, setScope] = useState<AiScope>(initialScope);
     const [loading, setLoading] = useState(false);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -770,6 +848,11 @@ export function useAiChat() {
                 } else if (event.type === 'navigation.target_ready') {
                     updated.navigationTargetId =
                         asString(payload.target_id) || undefined;
+                } else if (event.type === 'flame.expression') {
+                    const expression = normalizeFlameExpression(payload);
+                    if (expression) {
+                        updated.flameExpression = expression;
+                    }
                 } else if (event.type === 'extension.started') {
                     const item: AiTimelineItem = {
                         id: asString(payload.id, newId()),
@@ -781,8 +864,14 @@ export function useAiChat() {
                     };
                     updated.timeline = [...(updated.timeline ?? []), item];
                 } else if (event.type === 'action.preview_ready') {
-                    updated.actionPreview =
-                        normalizeActionPreview(payload) ?? undefined;
+                    const preview = normalizeActionPreview(payload);
+                    if (preview) {
+                        updated.actionPreviews = [
+                            ...(updated.actionPreviews ?? []),
+                            preview,
+                        ];
+                        updated.actionPreview = preview;
+                    }
                 } else if (
                     event.type === 'form.draft_ready' ||
                     event.type === 'form.preview_ready'
@@ -815,6 +904,14 @@ export function useAiChat() {
                     );
                     if (restoredAction) {
                         updated.actionPreview = restoredAction;
+                    }
+                    const restoredActions = normalizeActionPreviews(
+                        finalMetadata.action_previews,
+                    );
+                    if (restoredActions.length > 0) {
+                        updated.actionPreviews = restoredActions;
+                        updated.actionPreview =
+                            restoredActions[restoredActions.length - 1];
                     }
                     const restoredNavigationTargetId = asString(
                         finalMetadata.navigation_target_id,
@@ -953,6 +1050,7 @@ export function useAiChat() {
                             );
                         }
                     },
+                    pending.prefetchId,
                 );
 
                 setMessages((current) =>
@@ -967,8 +1065,9 @@ export function useAiChat() {
                 return assistantContent;
             } catch (reason) {
                 if (
-                    reason instanceof DOMException &&
-                    reason.name === 'AbortError'
+                    controller.signal.aborted ||
+                    (reason instanceof DOMException &&
+                        reason.name === 'AbortError')
                 ) {
                     setMessages((current) =>
                         current.map((message) =>
@@ -977,8 +1076,29 @@ export function useAiChat() {
                                 : message,
                         ),
                     );
+                    retryRef.current = {
+                        ...pending,
+                        requestId: newId(),
+                    };
+                    setError('پاسخ متوقف شد.');
                     return null;
                 }
+
+                // A stream can be cut after the server has finalized the request,
+                // without the terminal SSE event reaching this client. Reusing the
+                // idempotency key would then replay a terminal request forever.
+                // Keep the key only when the server explicitly confirms it is still
+                // processing; every other failed attempt must be retried with a new key.
+                const requestStillProcessing =
+                    reason instanceof AiApiError &&
+                    reason.code === 'request_in_progress';
+
+                retryRef.current = {
+                    ...pending,
+                    requestId: requestStillProcessing
+                        ? pending.requestId
+                        : newId(),
+                };
 
                 const message =
                     reason instanceof Error
@@ -1009,6 +1129,7 @@ export function useAiChat() {
             content: string,
             onDelta?: (delta: string) => void,
             onComplete?: (serverMessageId: string) => void,
+            prefetchId?: string,
         ): Promise<string | null> => {
             const cleanContent = content.trim();
 
@@ -1031,6 +1152,7 @@ export function useAiChat() {
                     content: cleanContent,
                     requestId: newId(),
                     assistantMessageId: newId(),
+                    ...(prefetchId ? { prefetchId } : {}),
                 };
 
                 retryRef.current = pending;
@@ -1050,8 +1172,9 @@ export function useAiChat() {
     );
 
     const sendMessage = useCallback(
-        async (content: string): Promise<boolean> =>
-            (await submitMessage(content)) !== null,
+        async (content: string, prefetchId?: string): Promise<boolean> =>
+            (await submitMessage(content, undefined, undefined, prefetchId)) !==
+            null,
         [submitMessage],
     );
 

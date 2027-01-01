@@ -166,6 +166,7 @@ class FinancialReferenceLifecycleTest extends TestCase
             [
                 'name' => 'سازمان مرجع',
                 'business_type' => 'retail',
+                'currency' => 'USD',
             ],
         );
 

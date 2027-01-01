@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/card';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 export type ReportMetric = { label: string; value: string; hint: string };
 export type ReportRow = { name: string; quantity: string };
@@ -33,6 +34,7 @@ export type ReportTotal = { currency: string; amount: string; count: number };
 export type OperationalReportProps = {
     title: string;
     subtitle: string;
+    contextualTour?: 'store' | 'restaurant' | 'gaming' | 'hospitality';
     workspace: { id: number; name: string };
     branch: { id: number; name: string } | null;
     filters: { from: string; to: string; session_limit?: string };
@@ -90,6 +92,16 @@ export function OperationalReportsPage(props: OperationalReportProps) {
     const sessionHistoryCount = props.sessionHistoryCount ?? 0;
     const stationEvents = props.stationEvents ?? [];
     const sessionEvents = props.sessionEvents ?? [];
+    const reportTourTarget = (
+        step: 'overview' | 'filters' | 'results',
+    ): string | undefined =>
+        props.contextualTour
+            ? props.contextualTour + '-reports-' + step
+            : undefined;
+    const displayTimezone =
+        Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const formatEventDateTime = (value: string) =>
+        formatPersianDateTime(value, displayTimezone);
 
     const changeSessionLimit = (nextLimit: string) => {
         router.get(
@@ -178,7 +190,10 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                 <p className="sr-only" aria-live="polite" aria-atomic="true">
                     {announcement}
                 </p>
-                <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <header
+                    className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"
+                    data-lenya-tour-target={reportTourTarget('overview')}
+                >
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold">
@@ -219,7 +234,7 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                     </div>
                 </header>
 
-                <Card>
+                <Card data-lenya-tour-target={reportTourTarget('filters')}>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
                             <CalendarRange className="size-4" /> بازه گزارش
@@ -398,10 +413,8 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                             <Clock3 className="size-3.5 shrink-0" />
                                                             پایان:
                                                             <span className="font-medium text-foreground">
-                                                                {new Date(
+                                                                {formatEventDateTime(
                                                                     session.endedAt,
-                                                                ).toLocaleString(
-                                                                    'fa-IR',
                                                                 )}
                                                             </span>
                                                         </p>
@@ -522,10 +535,8 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                         )}
                                                     </p>
                                                     <p className="mt-1 text-muted-foreground">
-                                                        {new Date(
+                                                        {formatEventDateTime(
                                                             event.occurredAt,
-                                                        ).toLocaleString(
-                                                            'fa-IR',
                                                         )}
                                                         {' · '}
                                                         {event.actorName ??
@@ -573,9 +584,9 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                                                     )}
                                                 </p>
                                                 <p className="mt-1 text-xs text-muted-foreground">
-                                                    {new Date(
+                                                    {formatEventDateTime(
                                                         event.occurredAt,
-                                                    ).toLocaleString('fa-IR')}
+                                                    )}
                                                     {' · '}
                                                     {event.actorName ?? 'کاربر'}
                                                 </p>
@@ -639,7 +650,10 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                     </Card>
                 )}
 
-                <section className="grid min-w-0 gap-4 xl:grid-cols-[1.4fr_1fr]">
+                <section
+                    className="grid min-w-0 gap-4 xl:grid-cols-[1.4fr_1fr]"
+                    data-lenya-tour-target={reportTourTarget('results')}
+                >
                     <Card className="min-w-0">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base">
@@ -735,7 +749,12 @@ export function OperationalReportsPage(props: OperationalReportProps) {
                         </CardHeader>
                         <CardContent>
                             {props.details.length ? (
-                                <div className="overflow-x-auto rounded-xl border">
+                                <div
+                                    role="region"
+                                    aria-label="جدول جزئیات گزارش؛ پیمایش افقی"
+                                    tabIndex={0}
+                                    className="overflow-x-auto rounded-xl border"
+                                >
                                     <table className="w-full min-w-[420px] text-right text-sm">
                                         <thead className="bg-muted/60 text-muted-foreground">
                                             <tr>

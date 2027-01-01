@@ -45,4 +45,28 @@ class BusinessFinancialIntegrationController extends Controller
 
         return back()->with('success', 'پرداخت خرید از دفترکل مشترک ثبت شد.');
     }
+
+    public function reversePurchasePayment(
+        Request $request,
+        int $workspace,
+        int $order,
+        int $payment,
+        BusinessFinancialIntegrationService $integration,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'idempotency_key' => ['required', 'string', 'min:16', 'max:100', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $integration->reversePurchasePayment(
+            $workspace,
+            $order,
+            $payment,
+            $request->user(),
+            $data,
+        );
+
+        return back()->with('success', 'برگشت پرداخت در دفترکل ثبت شد و سابقه اصلی حفظ شد.');
+    }
+
 }

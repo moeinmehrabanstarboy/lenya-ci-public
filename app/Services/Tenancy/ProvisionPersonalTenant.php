@@ -7,6 +7,8 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
+use App\Services\PlatformMissions\MissionEvaluator;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +28,9 @@ class ProvisionPersonalTenant
      */
     public function execute(User $user): Tenant
     {
-        return DB::transaction(function () use ($user): Tenant {
+        $createdPersonalWorkspace = false;
+
+        $tenant = DB::transaction(function () use ($user, &$createdPersonalWorkspace): Tenant {
             $lockedUser = User::query()
                 ->whereKey($user->getKey())
                 ->lockForUpdate()
@@ -74,6 +78,8 @@ class ProvisionPersonalTenant
                 'personal_owner_id' => $lockedUser->getKey(),
             ]);
 
+            $createdPersonalWorkspace = true;
+
             $tenant->users()->attach($lockedUser->getKey(), [
                 'role' => 'owner',
             ]);
@@ -94,10 +100,34 @@ class ProvisionPersonalTenant
                 'status' => 'active',
             ]);
 
+            $intelligence = app(RecordPlatformIntelligenceEvent::class);
+            $intelligence->record(
+                eventName: 'workspace.created',
+                userId: (int) $lockedUser->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $workspace->getKey(),
+                module: 'workspace',
+                properties: ['workspace_type' => 'personal'],
+            );
+            $intelligence->record(
+                eventName: 'feature.used',
+                userId: (int) $lockedUser->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $workspace->getKey(),
+                module: 'workspace',
+                properties: ['feature_key' => 'workspace.personal.provision'],
+            );
+
             $this->ensurePersonalSubscription($tenant, $lockedUser);
 
             return $tenant;
         });
+
+        if ($createdPersonalWorkspace) {
+            app(MissionEvaluator::class)->evaluate($user, 'user.personal_workspace_provisioned', (int) $tenant->getKey());
+        }
+
+        return $tenant;
     }
 
     private function ensurePersonalSubscription(Tenant $tenant, User $owner): void
@@ -125,5 +155,16 @@ class ProvisionPersonalTenant
             'metadata' => ['source' => 'registration'],
             'occurred_at' => now(),
         ]);
+
+        DB::afterCommit(static function () use ($tenant, $owner, $personalPlan): void {
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'subscription.activated',
+                userId: (int) $owner->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: null,
+                module: 'subscriptions',
+                properties: ['plan_code' => (string) $personalPlan->code],
+            );
+        });
     }
 }

@@ -199,8 +199,7 @@
 }
 
 .lenya-app-content [aria-invalid='true'],
-.lenya-app-content [data-invalid='true'],
-.lenya-app-content :where(input, textarea, select):invalid {
+.lenya-app-content [data-invalid='true'] {
     border-color: var(--lenya-color-danger);
 }
 
@@ -2278,4 +2277,13 @@ input[type='range'] {
 .lenya-manufacturing-guide-dialog :where(a, button):focus-visible {
     outline: 2px solid var(--lenya-color-interactive);
     outline-offset: 3px;
+}
+
+/* Growth helper copy keeps readable contrast across both palettes. */
+.admin-growth-page .text-muted-foreground {
+    color: #5f6368;
+}
+
+.dark .admin-growth-page .text-muted-foreground {
+    color: #a3a3a3;
 }

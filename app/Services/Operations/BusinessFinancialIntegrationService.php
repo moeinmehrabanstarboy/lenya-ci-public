@@ -4,9 +4,13 @@ namespace App\Services\Operations;
 
 use App\Models\AuditEvent;
 use App\Models\User;
+use App\Models\Tenant;
 use App\Models\Workspace;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Financial\ReverseFinancialTransaction;
+use App\Models\LedgerEntry;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -20,13 +24,15 @@ class BusinessFinancialIntegrationService
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
+        private readonly FinancialAccountAuthorization $financialAuthorization,
         private readonly RecordFinancialTransaction $financialTransactions,
+        private readonly ReverseFinancialTransaction $financialReversals,
     ) {}
 
     /**
      * Resolve the active business workspace and the user's financial scope.
      *
-     * @return array{0: object, 1: Workspace, 2: string, 3: array<int>|null}
+     * @return array{0: Tenant, 1: Workspace, 2: string, 3: array<int>|null}
      */
     private function context(int $workspaceId, User $actor, bool $write = false): array
     {
@@ -50,6 +56,16 @@ class BusinessFinancialIntegrationService
 
         abort_unless($organization, 404);
 
+        $tenantMembership = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
+
         $membership = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -57,8 +73,8 @@ class BusinessFinancialIntegrationService
             ->where('status', 'active')
             ->first();
 
-        if (! $membership) {
-            throw new AuthorizationException('عضویت فعال در فضای کاری لازم است.');
+        if (! $tenantMembership || ! $membership) {
+            throw new AuthorizationException('عضویت فعال در Tenant و فضای کاری لازم است.');
         }
 
         $hasBranchMembership = DB::table('branch_memberships')
@@ -109,6 +125,55 @@ class BusinessFinancialIntegrationService
                 ->all();
 
         return [$tenant, $workspace, $workspaceRole, $allowedBranchIds];
+    }
+
+    /**
+     * Replayed purchase payments must retain the original branch authorization
+     * boundary even when the account has since been deactivated. New postings
+     * still require an active account in RecordFinancialTransaction.
+     */
+    private function resolvePurchasePaymentAccount(
+        Tenant $tenant,
+        Workspace $workspace,
+        User $actor,
+        int $accountId,
+        ?int $orderBranchId,
+        string $currency,
+        bool $requireCashOrBank = false,
+    ): object {
+        $this->financialAuthorization->assertCanAccessBranch(
+            $workspace,
+            $tenant,
+            $actor,
+            $orderBranchId,
+        );
+
+        $account = DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $accountId)
+            ->lockForUpdate()
+            ->first(['id', 'type', 'currency', 'branch_id']);
+
+        abort_unless($account, 404);
+
+        $accountBranchId = $account->branch_id === null ? null : (int) $account->branch_id;
+        $this->financialAuthorization->assertCanAccessBranch(
+            $workspace,
+            $tenant,
+            $actor,
+            $accountBranchId,
+        );
+
+        if (($requireCashOrBank && ! in_array((string) $account->type, ['cash', 'bank'], true))
+            || strtoupper((string) $account->currency) !== strtoupper($currency)
+            || ($accountBranchId !== null && $accountBranchId !== (int) ($orderBranchId ?? 0))) {
+            throw ValidationException::withMessages([
+                'payment' => 'حساب پرداخت ثبت‌شده با ارز یا شعبه سفارش سازگار نیست.',
+            ]);
+        }
+
+        return $account;
     }
 
     public function purchasePaymentsPageData(int $workspaceId, User $actor): array
@@ -173,10 +238,12 @@ class BusinessFinancialIntegrationService
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canPay' => $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey())
                 && $this->permissions->allows($role, 'operations.manage', (int) $workspace->getKey()),
-            'orders' => $orders->map(function (object $order) use ($payments, $canViewFinance): array {
+            'orders' => $orders->map(function (object $order) use ($payments, $canViewFinance, $inventoryPurchaseIds): array {
                 $paid = '0.0000';
                 foreach ($payments->get($order->id, collect()) as $payment) {
-                    $paid = Decimal::add($paid, (string) $payment->amount);
+                    if ($payment->reversed_at === null) {
+                        $paid = Decimal::add($paid, (string) $payment->amount);
+                    }
                 }
 
                 return [
@@ -204,6 +271,11 @@ class BusinessFinancialIntegrationService
                             'paidAt' => $payment->paid_at,
                             'note' => $payment->note,
                             'ledgerEntryId' => (int) $payment->ledger_entry_id,
+                            'reversedAt' => $payment->reversed_at,
+                            'reversalJournalEntryId' => $payment->reversal_journal_entry_id === null
+                                ? null
+                                : (int) $payment->reversal_journal_entry_id,
+                            'reversalReason' => $payment->reversal_reason,
                         ])->values()
                         : [],
                 ];
@@ -264,12 +336,6 @@ class BusinessFinancialIntegrationService
 
             abort_unless($order, 404);
 
-            if (! in_array($order->status, ['partially_received', 'received'], true)) {
-                throw ValidationException::withMessages([
-                    'order' => 'پرداخت فقط برای خریدی که حداقل بخشی از آن دریافت شده مجاز است.',
-                ]);
-            }
-
             $idempotencyKey = trim((string) $data['idempotency_key']);
             if (preg_match('/^[A-Za-z0-9._:-]{16,64}$/', $idempotencyKey) !== 1) {
                 throw ValidationException::withMessages([
@@ -307,7 +373,23 @@ class BusinessFinancialIntegrationService
                     ]);
                 }
 
+                $orderBranchId = $order->branch_id === null ? null : (int) $order->branch_id;
+                $this->resolvePurchasePaymentAccount(
+                    $tenant,
+                    $workspace,
+                    $actor,
+                    (int) $existing->financial_account_id,
+                    $orderBranchId,
+                    (string) $order->currency,
+                );
+
                 return (int) $existing->id;
+            }
+
+            if (! in_array($order->status, ['partially_received', 'received'], true)) {
+                throw ValidationException::withMessages([
+                    'order' => 'پرداخت فقط برای خریدی که حداقل بخشی از آن دریافت شده مجاز است.',
+                ]);
             }
 
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $amount)
@@ -339,6 +421,7 @@ class BusinessFinancialIntegrationService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('purchase_order_id', $purchaseOrderId)
+                ->whereNull('reversed_at')
                 ->sum('amount');
             $remaining = Decimal::subtract((string) $order->total_amount, $paidAmount);
 
@@ -398,4 +481,219 @@ class BusinessFinancialIntegrationService
             return $paymentId;
         });
     }
+
+    /**
+     * Reverse a non-inventory purchase expense through an immutable ledger
+     * reversal while retaining the original payment row as audit evidence.
+     */
+    public function reversePurchasePayment(
+        int $workspaceId,
+        int $purchaseOrderId,
+        int $paymentId,
+        User $actor,
+        array $data,
+    ): int {
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت پرداخت خرید باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای برگشت پرداخت خرید معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $purchaseOrderId,
+            $paymentId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $order = DB::table('operations_purchase_orders as orders')
+                ->join('operations_warehouses as warehouses', function ($join): void {
+                    $join->on('warehouses.id', '=', 'orders.warehouse_id')
+                        ->on('warehouses.tenant_id', '=', 'orders.tenant_id')
+                        ->on('warehouses.workspace_id', '=', 'orders.workspace_id');
+                })
+                ->where('orders.tenant_id', $tenant->getKey())
+                ->where('orders.workspace_id', $lockedWorkspace->getKey())
+                ->where('orders.id', $purchaseOrderId)
+                ->lockForUpdate()
+                ->first([
+                    'orders.id',
+                    'orders.status',
+                    'orders.currency',
+                    'warehouses.branch_id',
+                ]);
+
+            abort_unless($order, 404);
+
+            $payment = DB::table('operations_purchase_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', $paymentId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($payment, 404);
+
+            $branchId = $order->branch_id === null ? null : (int) $order->branch_id;
+            if (strtoupper((string) $payment->currency) !== strtoupper((string) $order->currency)
+                || Decimal::compare((string) $payment->amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'payment' => 'ارز یا مبلغ پرداخت با سفارش خرید سازگار نیست.',
+                ]);
+            }
+
+            // Preserve branch authorization on exact replay without requiring
+            // the original account to remain active after the payment commits.
+            $account = $this->resolvePurchasePaymentAccount(
+                $tenant,
+                $lockedWorkspace,
+                $actor,
+                (int) $payment->financial_account_id,
+                $branchId,
+                (string) $payment->currency,
+                requireCashOrBank: true,
+            );
+
+            $payloadHash = hash('sha256', json_encode([
+                'purchase_order_id' => $purchaseOrderId,
+                'payment_id' => $paymentId,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            if ($payment->reversed_at !== null
+                || $payment->reversal_journal_entry_id !== null) {
+                $sameRequest = $payment->reversed_at !== null
+                    && $payment->reversal_journal_entry_id !== null
+                    && is_string($payment->reversal_idempotency_key)
+                    && hash_equals((string) $payment->reversal_idempotency_key, $idempotencyKey)
+                    && is_string($payment->reversal_payload_hash)
+                    && hash_equals((string) $payment->reversal_payload_hash, $payloadHash);
+
+                if ($sameRequest) {
+                    $reversalExists = LedgerEntry::query()
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->whereKey((int) $payment->reversal_journal_entry_id)
+                        ->where('reversal_of_id', (int) $payment->ledger_entry_id)
+                        ->where('type', 'reversal')
+                        ->exists();
+
+                    if ($reversalExists) {
+                        return (int) $payment->reversal_journal_entry_id;
+                    }
+                }
+
+                throw ValidationException::withMessages([
+                    'payment' => 'این پرداخت قبلاً برگشت داده شده است.',
+                ]);
+            }
+
+            if ($payment->reversal_idempotency_key !== null
+                || $payment->reversal_payload_hash !== null) {
+                throw ValidationException::withMessages([
+                    'payment' => 'وضعیت ممیزی برگشت پرداخت ناسازگار است؛ عملیات متوقف شد.',
+                ]);
+            }
+
+            if (! in_array((string) $order->status, ['partially_received', 'received'], true)) {
+                throw ValidationException::withMessages([
+                    'order' => 'وضعیت سفارش اجازه برگشت پرداخت را نمی‌دهد.',
+                ]);
+            }
+
+            $keyAlreadyUsed = DB::table('operations_purchase_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('reversal_idempotency_key', $idempotencyKey)
+                ->where('id', '<>', $paymentId)
+                ->exists();
+
+            if ($keyAlreadyUsed) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این شناسه قبلاً برای برگشت پرداخت دیگری استفاده شده است.',
+                ]);
+            }
+
+            $originalEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey((int) $payment->ledger_entry_id)
+                ->firstOrFail();
+
+            if ($originalEntry->type !== 'expense'
+                || strtoupper((string) $originalEntry->currency) !== strtoupper((string) $payment->currency)
+                || Decimal::compare((string) $originalEntry->amount, (string) $payment->amount) !== 0
+                || ($originalEntry->branch_id === null ? null : (int) $originalEntry->branch_id) !== $branchId) {
+                throw ValidationException::withMessages([
+                    'payment' => 'سند دفترکل پرداخت با سابقه سفارش، مبلغ یا شعبه مطابقت ندارد.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $lockedWorkspace,
+                $originalEntry,
+                $actor,
+                $reason,
+                allowBusinessPurchasePaymentReversal: true,
+            );
+            $reversalId = (int) $reversal->getKey();
+
+            DB::table('operations_purchase_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', $paymentId)
+                ->whereNull('reversed_at')
+                ->update([
+                    'reversed_at' => now(),
+                    'reversal_journal_entry_id' => $reversalId,
+                    'reversed_by' => $actor->getKey(),
+                    'reversal_reason' => $reason,
+                    'reversal_idempotency_key' => $idempotencyKey,
+                    'reversal_payload_hash' => $payloadHash,
+                    'updated_at' => now(),
+                ]);
+
+            AuditEvent::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'actor_user_id' => $actor->getKey(),
+                'event_key' => 'operations.purchase.payment_reversed',
+                'subject_type' => 'operations_purchase_payment',
+                'subject_id' => $paymentId,
+                'metadata' => [
+                    'purchase_order_id' => $purchaseOrderId,
+                    'original_ledger_entry_id' => (int) $originalEntry->getKey(),
+                    'reversal_ledger_entry_id' => $reversalId,
+                    'amount' => (string) $payment->amount,
+                    'currency' => (string) $payment->currency,
+                    'reason' => $reason,
+                ],
+                'occurred_at' => now(),
+            ]);
+
+            return $reversalId;
+        });
+    }
+
 }

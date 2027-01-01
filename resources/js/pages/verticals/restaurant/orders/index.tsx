@@ -1,4 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useEffect, useRef, useState } from 'react';
 
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
@@ -188,42 +190,52 @@ export default function RestaurantOrders() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <Link
-                            href={base}
-                            className="mb-3 inline-flex text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            بازگشت به عملیات رستوران
-                        </Link>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold">
-                                صف آماده‌سازی سفارش‌ها
-                            </h1>
-                            <Badge variant="outline">
-                                {props.canManage
-                                    ? 'به‌روزرسانی خودکار · دسترسی عملیاتی'
-                                    : 'به‌روزرسانی خودکار · فقط مشاهده'}
-                            </Badge>
-                        </div>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>صف آماده‌سازی سفارش‌ها</>}
+                    description={
+                        <>
                             {props.workspace.name} · {props.branch.name} · زمان
                             سرور:{' '}
                             {new Date(props.serverTime).toLocaleString('fa-IR')}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            صف در حالت فعال هر ۴ ثانیه بازخوانی می‌شود؛ با پنهان
-                            شدن زبانه، بازخوانی متوقف خواهد شد.
-                        </p>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => router.reload()}
-                    >
-                        <RefreshCw className="size-4" /> تازه‌سازی صف
-                    </Button>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={base}
+                                className="mb-3 inline-flex text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                بازگشت به عملیات رستوران
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="restaurant-orders-overview"
+                    actions={
+                        <>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        {props.canManage
+                                            ? 'به‌روزرسانی خودکار · دسترسی عملیاتی'
+                                            : 'به‌روزرسانی خودکار · فقط مشاهده'}
+                                    </Badge>
+                                </div>
+
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    صف در حالت فعال هر ۴ ثانیه بازخوانی می‌شود؛
+                                    با پنهان شدن زبانه، بازخوانی متوقف خواهد شد.
+                                </p>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => router.reload()}
+                            >
+                                <RefreshCw className="size-4" /> تازه‌سازی صف
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {props.inventoryConfigured ? (
                     <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
@@ -280,7 +292,10 @@ export default function RestaurantOrders() {
                     ))}
                 </div>
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    data-lenya-tour-target="restaurant-orders-status"
+                >
                     {['submitted', 'confirmed', 'preparing', 'ready'].map(
                         (status) => (
                             <Card key={status}>
@@ -302,7 +317,7 @@ export default function RestaurantOrders() {
                     )}
                 </section>
 
-                <Card>
+                <Card data-lenya-tour-target="restaurant-orders-queue">
                     <CardHeader>
                         <CardTitle>
                             <ChefHat className="ml-2 inline size-5" />

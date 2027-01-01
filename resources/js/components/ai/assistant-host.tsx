@@ -12,10 +12,9 @@ import {
 } from 'react';
 
 import AssistantFloatingPanel from '@/components/ai/assistant-floating-panel';
-import FlameAssistantVisual, {
-    type FlameAssistantStatus,
-} from '@/components/ai/flame-assistant-visual';
-import type { AiExperienceMode } from '@/lib/ai/types';
+import FlameLivingAvatar from '@/components/ai/flame-living-avatar';
+import type { FlameAssistantStatus } from '@/components/ai/flame-avatar-state';
+import type { AiExperienceMode, AiFlameExpression } from '@/lib/ai/types';
 
 export function AssistantShell({ children }: { children: ReactNode }) {
     return (
@@ -42,7 +41,7 @@ type LauncherDragState = {
     velocityY: number;
 };
 
-const launcherPositionStorageKey = 'lenya.ai.flame-launcher.position.v1';
+const launcherPositionStorageKey = 'lenya.ai.flame-launcher.position.v2';
 
 function AssistantLauncher() {
     const { url } = usePage();
@@ -52,6 +51,9 @@ function AssistantLauncher() {
         useState<AiExperienceMode>('text');
     const [assistantStatus, setAssistantStatus] =
         useState<FlameAssistantStatus>('sleeping');
+    const [assistantExpression, setAssistantExpression] =
+        useState<AiFlameExpression | null>(null);
+    const [audioLevel, setAudioLevel] = useState(0);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const launcherRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<LauncherDragState | null>(null);
@@ -398,6 +400,8 @@ function AssistantLauncher() {
         setOpen(false);
         setAwake(false);
         setAssistantStatus('sleeping');
+        setAssistantExpression(null);
+        setAudioLevel(0);
     }, []);
 
     const toggleAssistant = useCallback(() => {
@@ -428,7 +432,7 @@ function AssistantLauncher() {
     const launcher = (
         <div
             ref={launcherRef}
-            className="flame-assistant-launcher fixed right-1 bottom-1 sm:right-3 sm:bottom-2"
+            className="flame-assistant-launcher fixed right-2 top-1/2 sm:right-4"
             data-dragging={dragging ? 'true' : 'false'}
             data-throwing={throwing ? 'true' : 'false'}
             style={
@@ -440,8 +444,9 @@ function AssistantLauncher() {
                               top: `${launcherPosition.y}px`,
                               right: 'auto',
                               bottom: 'auto',
+                              transform: 'none',
                           }
-                        : {}),
+                        : { transform: 'translateY(-50%)' }),
                 } satisfies CSSProperties
             }
             onPointerDown={handleLauncherPointerDown}
@@ -451,11 +456,13 @@ function AssistantLauncher() {
             onClickCapture={handleLauncherClickCapture}
             onKeyDown={handleLauncherKeyDown}
         >
-            <FlameAssistantVisual
+            <FlameLivingAvatar
                 stageButtonRef={triggerRef}
                 active={awake}
                 showMicrophone={awake}
                 status={awake ? assistantStatus : 'sleeping'}
+                audioLevel={audioLevel}
+                expression={assistantExpression}
                 variant="launcher"
                 label={open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند'}
                 onFlameClick={toggleAssistant}
@@ -471,6 +478,8 @@ function AssistantLauncher() {
             experienceMode={experienceMode}
             onModeChange={setExperienceMode}
             onStatusChange={handleStatusChange}
+            onAudioLevel={setAudioLevel}
+            onAssistantExpressionChange={setAssistantExpression}
             launcher={launcher}
         />
     );

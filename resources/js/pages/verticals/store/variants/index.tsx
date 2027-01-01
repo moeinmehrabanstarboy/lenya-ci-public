@@ -1,4 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Layers3, Plus, Search, Tag, Warehouse } from 'lucide-react';
@@ -767,24 +769,26 @@ export default function StoreVariants() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--store mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h1 className="text-2xl font-bold">
-                            تنوع و قیمت‌گذاری کالا
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>تنوع و قیمت‌گذاری کالا</>}
+                    description={
+                        <>
                             {props.workspace.name} · داده‌های واقعی کاتالوگ،
                             انبار و فهرست قیمت
-                        </p>
-                    </div>
-                    <Badge variant="outline">
-                        {props.canManageCatalog
-                            ? 'مدیریت کاتالوگ و قیمت‌نامه'
-                            : props.canManagePriceLists
-                              ? 'مدیریت قیمت‌نامه شعبه'
-                              : 'فقط مشاهده'}
-                    </Badge>
-                </header>
+                        </>
+                    }
+                    actions={
+                        <>
+                            <Badge variant="outline">
+                                {props.canManageCatalog
+                                    ? 'مدیریت کاتالوگ و قیمت‌نامه'
+                                    : props.canManagePriceLists
+                                      ? 'مدیریت قیمت‌نامه شعبه'
+                                      : 'فقط مشاهده'}
+                            </Badge>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p

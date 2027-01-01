@@ -1,4 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { ArrowRight, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 
 import { formatCurrencyAmount } from '@/lib/finance';
@@ -76,118 +78,142 @@ export default function WorkspacePayrollReportsIndex({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--payroll mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-                    <div className="space-y-2">
-                        <Link
-                            href={'/workspaces/' + workspace.id + '/payroll'}
-                            className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
-                        >
-                            <ArrowRight className="size-4" />
-                            بازگشت به حقوق و دستمزد
-                        </Link>
-                        <h1 className="text-2xl font-bold">
-                            گزارش حقوق و دستمزد
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>گزارش حقوق و دستمزد</>}
+                    description={
+                        <>
                             {workspace.name} · گزارش نهایی به تفکیک ارز و مرکز
                             سازمانی
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm text-muted-foreground">
-                        <ShieldCheck className="size-4 text-emerald-600" />
-                        فقط فیش‌های صادرشده و دوره‌های قفل‌شده
-                    </div>
-                </header>
-
-                <BusinessTaskSection
-                    className="payroll-report-filters-card"
-                    title="فیلترهای گزارش حقوق"
-                    description="بازه زمانی و نحوه تجمیع گزارش را مشخص کنید."
-                >
-                    <form
-                        method="get"
-                        action={reportUrl}
-                        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
-                    >
-                        <label className="space-y-2 text-sm">
-                            <span className="font-medium">از تاریخ</span>
-                            <PersianDateInput
-                                type="date"
-                                name="from"
-                                defaultValue={filters.from}
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                            />
-                        </label>
-                        <label className="space-y-2 text-sm">
-                            <span className="font-medium">تا تاریخ</span>
-                            <PersianDateInput
-                                type="date"
-                                name="to"
-                                defaultValue={filters.to}
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                            />
-                        </label>
-                        <label className="space-y-2 text-sm">
-                            <span className="font-medium">نوع تجمیع</span>
-                            <select
-                                name="group_by"
-                                defaultValue={filters.groupBy}
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                            >
-                                <option value="workspace">کل فضای کاری</option>
-                                <option value="branch">به تفکیک شعبه</option>
-                                <option value="cost_center">
-                                    به تفکیک مرکز هزینه
-                                </option>
-                            </select>
-                        </label>
-                        <label className="space-y-2 text-sm">
-                            <span className="font-medium">شعبه</span>
-                            <select
-                                name="branch_id"
-                                defaultValue={filters.branchId ?? ''}
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                            >
-                                <option value="">همه شعب مجاز</option>
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <label className="space-y-2 text-sm">
-                            <span className="font-medium">مرکز هزینه</span>
-                            <select
-                                name="cost_center_id"
-                                defaultValue={filters.costCenterId ?? ''}
-                                className="h-10 w-full rounded-md border bg-background px-3"
-                            >
-                                <option value="">همه مراکز مجاز</option>
-                                {costCenters.map((center) => (
-                                    <option key={center.id} value={center.id}>
-                                        {center.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-5">
-                            <button
-                                type="submit"
-                                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
-                            >
-                                <FileSpreadsheet className="size-4" />
-                                اعمال فیلتر
-                            </button>
+                        </>
+                    }
+                    backAction={
+                        <>
                             <Link
-                                href={reportUrl}
-                                className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm hover:bg-accent"
+                                href={
+                                    '/workspaces/' + workspace.id + '/payroll'
+                                }
+                                className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
                             >
-                                پاک‌کردن فیلترها
+                                <ArrowRight className="size-4" />
+                                بازگشت به حقوق و دستمزد
                             </Link>
+                        </>
+                    }
+                    dataTourTarget="payroll-report-overview"
+                >
+                    <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                        <div className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm text-muted-foreground">
+                            <ShieldCheck className="size-4 text-emerald-600" />
+                            فقط فیش‌های صادرشده و دوره‌های قفل‌شده
                         </div>
-                    </form>
-                </BusinessTaskSection>
+                    </div>
+                </PageContextHeader>
+
+                <div data-lenya-tour-target="payroll-report-filters">
+                    <BusinessTaskSection
+                        className="payroll-report-filters-card"
+                        title="فیلترهای گزارش حقوق"
+                        description="بازه زمانی و نحوه تجمیع گزارش را مشخص کنید."
+                    >
+                        <Form
+                            method="get"
+                            action={reportUrl}
+                            options={{
+                                preserveScroll: true,
+                                preserveState: true,
+                            }}
+                            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+                        >
+                            <label className="space-y-2 text-sm">
+                                <span className="font-medium">از تاریخ</span>
+                                <PersianDateInput
+                                    type="date"
+                                    name="from"
+                                    defaultValue={filters.from}
+                                    className="h-11 w-full rounded-md border bg-background px-3"
+                                />
+                            </label>
+                            <label className="space-y-2 text-sm">
+                                <span className="font-medium">تا تاریخ</span>
+                                <PersianDateInput
+                                    type="date"
+                                    name="to"
+                                    defaultValue={filters.to}
+                                    className="h-11 w-full rounded-md border bg-background px-3"
+                                />
+                            </label>
+                            <label className="space-y-2 text-sm">
+                                <span className="font-medium">نوع تجمیع</span>
+                                <select
+                                    name="group_by"
+                                    defaultValue={filters.groupBy}
+                                    className="h-11 w-full rounded-md border bg-background px-3"
+                                >
+                                    <option value="workspace">
+                                        کل فضای کاری
+                                    </option>
+                                    <option value="branch">
+                                        به تفکیک شعبه
+                                    </option>
+                                    <option value="cost_center">
+                                        به تفکیک مرکز هزینه
+                                    </option>
+                                </select>
+                            </label>
+                            <label className="space-y-2 text-sm">
+                                <span className="font-medium">شعبه</span>
+                                <select
+                                    name="branch_id"
+                                    defaultValue={filters.branchId ?? ''}
+                                    className="h-11 w-full rounded-md border bg-background px-3"
+                                >
+                                    <option value="">همه شعب مجاز</option>
+                                    {branches.map((branch) => (
+                                        <option
+                                            key={branch.id}
+                                            value={branch.id}
+                                        >
+                                            {branch.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="space-y-2 text-sm">
+                                <span className="font-medium">مرکز هزینه</span>
+                                <select
+                                    name="cost_center_id"
+                                    defaultValue={filters.costCenterId ?? ''}
+                                    className="h-11 w-full rounded-md border bg-background px-3"
+                                >
+                                    <option value="">همه مراکز مجاز</option>
+                                    {costCenters.map((center) => (
+                                        <option
+                                            key={center.id}
+                                            value={center.id}
+                                        >
+                                            {center.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-5">
+                                <button
+                                    type="submit"
+                                    className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                                >
+                                    <FileSpreadsheet className="size-4" />
+                                    اعمال فیلتر
+                                </button>
+                                <Link
+                                    href={reportUrl}
+                                    className="inline-flex h-11 items-center justify-center rounded-md border px-4 text-sm hover:bg-accent"
+                                >
+                                    پاک‌کردن فیلترها
+                                </Link>
+                            </div>
+                        </Form>
+                    </BusinessTaskSection>
+                </div>
 
                 {postedCorrectionsIncluded ? (
                     <p className="rounded-lg border p-3 text-xs leading-6 text-muted-foreground">
@@ -273,7 +299,10 @@ export default function WorkspacePayrollReportsIndex({
                     )}
                 </section>
 
-                <section className="space-y-3">
+                <section
+                    data-lenya-tour-target="payroll-report-results"
+                    className="space-y-3"
+                >
                     <h2 className="font-semibold">
                         {filters.groupBy === 'workspace'
                             ? 'گزارش فضای کاری'
@@ -281,7 +310,12 @@ export default function WorkspacePayrollReportsIndex({
                               ? 'گزارش شعب'
                               : 'گزارش مراکز هزینه'}
                     </h2>
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div
+                        role="region"
+                        aria-label="جدول تفصیلی گزارش حقوق و دستمزد؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto rounded-xl border"
+                    >
                         <table className="w-full min-w-[1050px] text-sm">
                             <thead className="bg-muted/50 text-right">
                                 <tr>

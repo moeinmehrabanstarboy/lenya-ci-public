@@ -1,0 +1,91 @@
+/*
+ * Lenya viewport scrollbar
+ * Keep the native scroll model and let the document direction determine the
+ * rail side: inline-start (left) for RTL, inline-end (right) for LTR.
+ */
+
+/* Keep the document viewport rail on the physical left for Persian/RTL pages. */
+html[dir='rtl'],
+html[dir='rtl'] body {
+    direction: rtl;
+}
+
+html,
+body {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 38%,
+            transparent
+        )
+        transparent;
+}
+
+html {
+    scrollbar-gutter: stable;
+    scroll-behavior: smooth;
+}
+
+/* WebKit / Chromium: a quiet track with a compact, softly graded thumb. */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    width: 0.72rem;
+    height: 0.72rem;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+    margin-block: 0.45rem;
+    border-radius: 999px;
+    background: transparent;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+    min-height: 2.5rem;
+    border: 0.18rem solid transparent;
+    border-radius: 999px;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--lenya-color-interactive) 48%, transparent),
+        color-mix(in srgb, var(--lenya-color-interactive) 26%, transparent)
+    );
+    background-clip: padding-box;
+    transition:
+        background 180ms ease,
+        border-color 180ms ease;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--lenya-color-interactive) 72%, transparent),
+        color-mix(in srgb, var(--lenya-color-interactive) 44%, transparent)
+    );
+}
+
+html::-webkit-scrollbar-thumb:active,
+body::-webkit-scrollbar-thumb:active {
+    border-width: 0.12rem;
+    background: var(--lenya-color-interactive);
+}
+
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto !important;
+    }
+
+    html::-webkit-scrollbar-thumb,
+    body::-webkit-scrollbar-thumb {
+        transition: none;
+    }
+}

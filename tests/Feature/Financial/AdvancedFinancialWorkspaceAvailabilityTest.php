@@ -68,4 +68,29 @@ class AdvancedFinancialWorkspaceAvailabilityTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('workspace');
     }
+
+    public function test_financial_payment_reversal_routes_are_registered_once_and_throttled(): void
+    {
+        $routes = app('router')->getRoutes()->getRoutes();
+        $expectedRoutes = [
+            'workspaces.financial-payables.payments.reverse' =>
+                'financial-payables/{payable}/payments/{payment}/reverse',
+            'workspaces.financial-receivables.payments.reverse' =>
+                'financial-receivables/{receivable}/payments/{payment}/reverse',
+        ];
+
+        foreach ($expectedRoutes as $routeName => $uriSuffix) {
+            $matches = array_values(array_filter(
+                $routes,
+                static fn ($route): bool => $route->getName() === $routeName,
+            ));
+
+            $this->assertCount(1, $matches, $routeName.' must be registered exactly once.');
+            $route = $matches[0];
+
+            $this->assertContains('POST', $route->methods());
+            $this->assertStringEndsWith($uriSuffix, $route->uri());
+            $this->assertContains('throttle:5,1', $route->getAction('middleware') ?? []);
+        }
+    }
 }

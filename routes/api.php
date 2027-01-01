@@ -3,9 +3,10 @@
 use App\Http\Controllers\Api\V1\PublicApiController;
 use App\Http\Controllers\Api\V1\PublicWebhookController;
 use App\Http\Controllers\Api\V1\SmsDeliveryReportController;
+use App\Http\Middleware\SetUserLocale;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->middleware(['api.token', 'throttle:120,1'])->group(function (): void {
+Route::prefix('v1')->middleware(['api.token', SetUserLocale::class, 'throttle:120,1'])->group(function (): void {
     Route::get('/workspaces/{workspace}/parties', [PublicApiController::class, 'parties'])
         ->middleware('api.scope:parties:read');
     Route::post('/workspaces/{workspace}/parties', [PublicApiController::class, 'storeParty'])

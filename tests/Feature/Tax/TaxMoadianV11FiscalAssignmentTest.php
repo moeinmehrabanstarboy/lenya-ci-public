@@ -1117,4 +1117,28 @@ class TaxMoadianV11FiscalAssignmentTest extends TestCase
         $this->assertSame(0, DB::table('tax_invoice_submission_attempts')->where('submission_id', $submissionId)->count());
         Http::assertNothingSent();
     }
+
+    public function test_disabled_main_account_cannot_create_a_tax_invoice_lifecycle_revision(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(CreateTaxInvoiceLifecycleRevision::class)->execute(
+            $workspace,
+            $owner,
+            999999,
+            'correction',
+            str_repeat('A', 22),
+            'a1111111-1111-4111-8111-111111111111',
+            'disabled-lifecycle-revision-0001',
+            ['header' => ['taxid' => str_repeat('A', 22)]],
+        );
+    }
+
+
 }

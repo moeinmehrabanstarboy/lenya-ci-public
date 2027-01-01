@@ -1,5 +1,7 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowRight, Save } from 'lucide-react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
+import { ArrowLeft, ArrowRight, Boxes, Palette, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -7,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import OrganizationSection from '@/components/workspaces/core/OrganizationSection';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { normalizeLocale, translate } from '@/lib/locale';
 
 type Organization = {
     id: number;
@@ -152,6 +156,7 @@ const fields: {
 ];
 
 export default function EditOrganization({ workspace, organization }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
     const form = useForm<OrganizationForm>({
         name: organization.name ?? '',
         legal_name: organization.legal_name ?? '',
@@ -172,10 +177,102 @@ export default function EditOrganization({ workspace, organization }: Props) {
         rounding_mode: organization.rounding_mode ?? 'half_up',
         status: organization.status ?? 'active',
     });
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            name: {
+                label: translate(
+                    locale,
+                    'workspace.create.field.organizationName',
+                ),
+                required: true,
+                maxLength: 150,
+            },
+            legal_name: {
+                label: translate(locale, 'workspace.create.field.legalName'),
+                maxLength: 200,
+            },
+            business_type: {
+                label: translate(locale, 'workspace.create.field.businessType'),
+                required: true,
+                maxLength: 50,
+            },
+            registration_number: {
+                label: translate(
+                    locale,
+                    'workspace.create.field.registrationNumber',
+                ),
+                maxLength: 100,
+            },
+            tax_id: {
+                label: translate(locale, 'workspace.create.field.taxId'),
+                maxLength: 100,
+            },
+            email: {
+                label: translate(locale, 'workspace.create.field.email'),
+                type: 'email',
+                maxLength: 150,
+            },
+            phone: {
+                label: translate(locale, 'workspace.create.field.phone'),
+                maxLength: 30,
+            },
+            website: {
+                label: translate(locale, 'workspace.create.field.website'),
+                maxLength: 255,
+            },
+            country_code: {
+                label: translate(locale, 'workspace.create.field.countryCode'),
+                minLength: 2,
+                maxLength: 2,
+            },
+            province: {
+                label: translate(locale, 'workspace.create.field.province'),
+                maxLength: 100,
+            },
+            city: {
+                label: translate(locale, 'workspace.create.field.city'),
+                maxLength: 100,
+            },
+            address: {
+                label: translate(locale, 'workspace.create.field.address'),
+                maxLength: 1000,
+            },
+            postal_code: {
+                label: translate(locale, 'workspace.create.field.postalCode'),
+                maxLength: 20,
+            },
+            currency: {
+                label: translate(locale, 'workspace.create.field.currency'),
+                minLength: 3,
+                maxLength: 3,
+            },
+            currency_precision: {
+                label: 'تعداد رقم اعشار ارز',
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 0,
+                max: 4,
+            },
+        },
+        locale,
+    );
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (form.processing) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#organization-update-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
 
         if (form.data.status !== organization.status) {
             const confirmation =
@@ -188,7 +285,19 @@ export default function EditOrganization({ workspace, organization }: Props) {
             if (!window.confirm(confirmation)) return;
         }
 
-        form.put('/organizations/' + organization.id, { preserveScroll: true });
+        form.put('/organizations/' + organization.id, {
+            preserveScroll: true,
+            onSuccess: () => validation.clearErrors(),
+            onError: () => {
+                window.requestAnimationFrame(() => {
+                    document
+                        .querySelector<HTMLElement>(
+                            '#organization-update-form [aria-invalid="true"]',
+                        )
+                        ?.focus();
+                });
+            },
+        });
     }
 
     function renderFields(
@@ -204,14 +313,28 @@ export default function EditOrganization({ workspace, organization }: Props) {
                             id={field.name}
                             required={field.required}
                             value={form.data.business_type ?? ''}
-                            onChange={(event) =>
+                            onChange={(event) => {
                                 form.setData(
                                     'business_type',
                                     event.target.value,
-                                )
+                                );
+                                form.clearErrors('business_type');
+                                validation.clearFieldError('business_type');
+                            }}
+                            onBlur={() =>
+                                validation.validateField('business_type')
                             }
-                            aria-invalid={Boolean(form.errors.business_type)}
-                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            aria-invalid={Boolean(
+                                form.errors.business_type ??
+                                validation.errors.business_type,
+                            )}
+                            aria-describedby={
+                                form.errors.business_type ||
+                                validation.errors.business_type
+                                    ? 'business_type-error'
+                                    : undefined
+                            }
+                            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                         >
                             {!businessTypeOptions.some(
                                 (option) =>
@@ -241,51 +364,155 @@ export default function EditOrganization({ workspace, organization }: Props) {
                             required={field.required}
                             maxLength={field.maxLength}
                             value={form.data[field.name] ?? ''}
-                            onChange={(event) =>
-                                form.setData(field.name, event.target.value)
+                            onChange={(event) => {
+                                form.setData(field.name, event.target.value);
+                                form.clearErrors(field.name);
+                                validation.clearFieldError(field.name);
+                            }}
+                            onBlur={() => validation.validateField(field.name)}
+                            aria-invalid={Boolean(
+                                form.errors[field.name] ??
+                                validation.errors[field.name],
+                            )}
+                            aria-describedby={
+                                form.errors[field.name] ||
+                                validation.errors[field.name]
+                                    ? `${field.name}-error`
+                                    : undefined
                             }
-                            aria-invalid={Boolean(form.errors[field.name])}
                         />
                     )}
-                    <InputError message={form.errors[field.name]} />
+                    <InputError
+                        id={`${field.name}-error`}
+                        role="alert"
+                        message={
+                            form.errors[field.name] ??
+                            validation.errors[field.name]
+                        }
+                    />
                 </div>
             ));
     }
 
     return (
         <>
-            <Head title="تنظیمات سازمان" />
+            <Head title="پروفایل فضای کاری" />
             <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--organization workspace-organization-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="workspace-organization-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold">تنظیمات سازمان</h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            فضای کاری: {workspace.name}
-                        </p>
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                            اطلاعات هویتی، تماس، نشانی و تنظیمات محلی سازمان را
-                            مدیریت کنید.
-                        </p>
+                <PageContextHeader
+                    title={<>پروفایل فضای کاری</>}
+                    description={
+                        <>
+                            اطلاعات هویتی و تنظیمات اصلی فضای کاری {workspace.name}
+                            را از یک مسیر مدیریت کنید.
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Button variant="outline" asChild>
+                                <Link href="/dashboard">
+                                    <ArrowRight
+                                        aria-hidden="true"
+                                        className="ml-2 size-4"
+                                    />
+                                    بازگشت
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                    dataTourTarget="workspace-organization-overview"
+                ></PageContextHeader>
+
+                <section
+                    id="workspace-profile-management"
+                    aria-labelledby="workspace-profile-management-title"
+                    className="relative isolate overflow-hidden rounded-[1.75rem] border border-border/70 bg-card shadow-sm"
+                >
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-l from-primary/10 via-transparent to-violet-500/10"
+                    />
+                    <div className="relative space-y-5 p-4 sm:p-6">
+                        <div className="space-y-1">
+                            <p className="text-xs font-semibold tracking-wide text-primary">
+                                WORKSPACE PROFILE
+                            </p>
+                            <h2
+                                id="workspace-profile-management-title"
+                                className="text-lg font-bold tracking-tight text-foreground"
+                            >
+                                مدیریت هویت و امکانات کسب‌وکار
+                            </h2>
+                            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+                                ظاهر برند و قابلیت‌های تخصصی فضای کاری را از
+                                این بخش مدیریت کنید.
+                            </p>
+                        </div>
+
+                        <div className="grid gap-3 md:grid-cols-2">
+                            <Link
+                                href={`/workspaces/${workspace.id}/branding`}
+                                className="group flex min-h-36 items-center gap-4 rounded-2xl border border-border/70 bg-background/85 p-4 text-start shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            >
+                                <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-primary/15 bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+                                    <Palette aria-hidden="true" className="size-6" />
+                                </span>
+                                <span className="min-w-0 flex-1 space-y-1">
+                                    <span className="block font-semibold text-foreground">
+                                        هویت برند
+                                    </span>
+                                    <span className="block text-sm leading-6 text-muted-foreground">
+                                        نام نمایشی، نشان و اطلاعاتی که برند
+                                        کسب‌وکار شما را معرفی می‌کنند.
+                                    </span>
+                                    <span className="inline-flex items-center gap-2 pt-2 text-sm font-semibold text-primary">
+                                        مدیریت هویت برند
+                                        <ArrowLeft
+                                            aria-hidden="true"
+                                            className="size-4 transition-transform group-hover:-translate-x-1"
+                                        />
+                                    </span>
+                                </span>
+                            </Link>
+
+                            <Link
+                                href={`/workspaces/${workspace.id}/industry-pack`}
+                                className="group flex min-h-36 items-center gap-4 rounded-2xl border border-border/70 bg-background/85 p-4 text-start shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            >
+                                <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-violet-500/15 bg-violet-500/10 text-violet-600 dark:text-violet-300 transition-colors group-hover:bg-violet-500/15">
+                                    <Boxes aria-hidden="true" className="size-6" />
+                                </span>
+                                <span className="min-w-0 flex-1 space-y-1">
+                                    <span className="block font-semibold text-foreground">
+                                        بسته تخصصی فعالیت
+                                    </span>
+                                    <span className="block text-sm leading-6 text-muted-foreground">
+                                        ماژول‌ها، تنظیمات و قابلیت‌های متناسب
+                                        با حوزه فعالیت فضای کاری.
+                                    </span>
+                                    <span className="inline-flex items-center gap-2 pt-2 text-sm font-semibold text-primary">
+                                        مدیریت بسته تخصصی
+                                        <ArrowLeft
+                                            aria-hidden="true"
+                                            className="size-4 transition-transform group-hover:-translate-x-1"
+                                        />
+                                    </span>
+                                </span>
+                            </Link>
+                        </div>
                     </div>
-                    <Button variant="outline" asChild>
-                        <Link href="/dashboard">
-                            <ArrowRight
-                                aria-hidden="true"
-                                className="ml-2 size-4"
-                            />
-                            بازگشت
-                        </Link>
-                    </Button>
-                </header>
+                </section>
 
                 <form
+                    id="organization-update-form"
+                    noValidate
                     onSubmit={submit}
                     className="workspace-organization-form space-y-5"
                 >
                     <OrganizationSection
+                        tourTarget="organization-identity"
                         title="اطلاعات هویتی و حقوقی"
                         description="اطلاعات رسمی سازمان؛ فقط فیلدهای موجود در قرارداد فعلی ارسال می‌شوند."
                     >
@@ -295,6 +522,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     </OrganizationSection>
 
                     <OrganizationSection
+                        tourTarget="organization-contact"
                         title="راه‌های تماس"
                         description="اطلاعات ارتباطی سازمان."
                     >
@@ -304,6 +532,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     </OrganizationSection>
 
                     <OrganizationSection
+                        tourTarget="organization-address"
                         title="نشانی"
                         description="نشانی محل فعالیت سازمان."
                     >
@@ -317,17 +546,39 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                 rows={4}
                                 maxLength={1000}
                                 value={form.data.address ?? ''}
-                                onChange={(event) =>
-                                    form.setData('address', event.target.value)
+                                onChange={(event) => {
+                                    form.setData('address', event.target.value);
+                                    form.clearErrors('address');
+                                    validation.clearFieldError('address');
+                                }}
+                                onBlur={() =>
+                                    validation.validateField('address')
                                 }
-                                aria-invalid={Boolean(form.errors.address)}
+                                aria-invalid={Boolean(
+                                    form.errors.address ??
+                                    validation.errors.address,
+                                )}
+                                aria-describedby={
+                                    form.errors.address ||
+                                    validation.errors.address
+                                        ? 'address-error'
+                                        : undefined
+                                }
                                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             />
-                            <InputError message={form.errors.address} />
+                            <InputError
+                                id="address-error"
+                                role="alert"
+                                message={
+                                    form.errors.address ??
+                                    validation.errors.address
+                                }
+                            />
                         </div>
                     </OrganizationSection>
 
                     <OrganizationSection
+                        tourTarget="organization-local-settings"
                         title="تنظیمات محلی و سیاست پولی"
                         description="منطقه زمانی، ارز مبنا، دقت اعشار و روش گردکردن اسناد مالی."
                     >
@@ -346,19 +597,40 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                     max={4}
                                     step={1}
                                     value={form.data.currency_precision}
-                                    onChange={(event) =>
+                                    onChange={(event) => {
                                         form.setData(
                                             'currency_precision',
                                             Number(event.target.value),
+                                        );
+                                        form.clearErrors('currency_precision');
+                                        validation.clearFieldError(
+                                            'currency_precision',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        validation.validateField(
+                                            'currency_precision',
                                         )
                                     }
                                     aria-invalid={Boolean(
-                                        form.errors.currency_precision,
+                                        form.errors.currency_precision ??
+                                        validation.errors.currency_precision,
                                     )}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    aria-describedby={
+                                        form.errors.currency_precision ||
+                                        validation.errors.currency_precision
+                                            ? 'currency-precision-error'
+                                            : undefined
+                                    }
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 />
                                 <InputError
-                                    message={form.errors.currency_precision}
+                                    id="currency-precision-error"
+                                    role="alert"
+                                    message={
+                                        form.errors.currency_precision ??
+                                        validation.errors.currency_precision
+                                    }
                                 />
                             </div>
                             <div className="space-y-2">
@@ -378,7 +650,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                     aria-invalid={Boolean(
                                         form.errors.rounding_mode,
                                     )}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="half_up">نیم به بالا</option>
                                     <option value="half_even">
@@ -399,6 +671,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     </OrganizationSection>
 
                     <OrganizationSection
+                        tourTarget="organization-status"
                         title="وضعیت سازمان"
                         description="تغییر وضعیت با همان فیلد فعلی Backend انجام می‌شود."
                     >
@@ -411,7 +684,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                     form.setData('status', event.target.value)
                                 }
                                 aria-invalid={Boolean(form.errors.status)}
-                                className="h-10 w-full rounded-md border bg-background px-3"
+                                className="h-11 w-full rounded-md border bg-background px-3"
                             >
                                 <option value="active">فعال</option>
                                 <option value="inactive">غیرفعال</option>
@@ -421,6 +694,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     </OrganizationSection>
 
                     <OrganizationSection
+                        tourTarget="organization-review"
                         title="خلاصه پیش از ذخیره"
                         description="نمایی از مقادیر فعلی فرم برای بازبینی نهایی."
                     >
@@ -476,7 +750,11 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         </p>
                     )}
                     <div className="flex justify-end">
-                        <Button type="submit" disabled={form.processing}>
+                        <Button
+                            type="submit"
+                            disabled={form.processing}
+                            data-lenya-tour-target="organization-save"
+                        >
                             <Save aria-hidden="true" className="ml-2 size-4" />
                             {form.processing
                                 ? 'در حال ذخیره...'

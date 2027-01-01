@@ -17,31 +17,44 @@ final class WorkspacePermission
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
             'payroll.view', 'payroll.compensation.view', 'payroll.manage', 'tax_invoices.view', 'tax_invoices.manage',
             'cheques.view', 'cheques.manage',
+            'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'reports.view', 'audit.view', 'subscription.manage',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view', 'audit.view', 'integrations.view', 'integrations.manage', 'subscription.manage',
         ],
         'admin' => [
             'workspace.view', 'workspace.manage', 'members.view', 'members.manage',
             'branches.view', 'branches.manage', 'finance.view', 'finance.manage',
             'payroll.view', 'payroll.compensation.view', 'payroll.manage', 'tax_invoices.view', 'tax_invoices.manage',
             'cheques.view', 'cheques.manage',
+            'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'manufacturing.manage', 'projects.view', 'projects.manage', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'reports.view', 'audit.view',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view', 'audit.view', 'integrations.view', 'integrations.manage',
         ],
         'manager' => [
             'workspace.view', 'branches.view', 'finance.view', 'finance.manage',
             'tax_invoices.view', 'tax_invoices.manage', 'cheques.view', 'cheques.manage',
+            'procurement.view', 'procurement.request', 'procurement.approve', 'procurement.evaluate', 'procurement.manage',
             'operations.view', 'operations.manage', 'manufacturing.view', 'projects.view', 'restaurant.view', 'restaurant.manage',
             'gaming.view', 'gaming.manage', 'gaming.configuration.manage', 'gaming.payments.receive', 'store.view', 'store.manage',
-            'hospitality.view', 'hospitality.manage', 'reports.view',
+            'hospitality.view', 'hospitality.manage', 'rental.view', 'rental.manage', 'industry_workflows.view', 'industry_workflows.manage', 'reports.view', 'integrations.view',
         ],
         'member' => [
-            'workspace.view', 'branches.view', 'operations.view', 'manufacturing.view', 'projects.view', 'restaurant.view', 'gaming.view',
-            'store.view', 'hospitality.view',
+            'workspace.view', 'branches.view', 'procurement.view', 'procurement.request', 'operations.view', 'manufacturing.view', 'projects.view', 'restaurant.view', 'gaming.view',
+            'store.view', 'hospitality.view', 'rental.view', 'industry_workflows.view',
         ],
     ];
+
+    /**
+     * Expose the existing built-in role grants to declarative product metadata.
+     *
+     * @return array<string, list<string>>
+     */
+    public function builtinRolePermissions(): array
+    {
+        return self::ROLE_PERMISSIONS;
+    }
 
     public function allows(?string $role, string $permission, ?int $workspaceId = null): bool
     {
@@ -60,17 +73,37 @@ final class WorkspacePermission
             return [];
         }
 
-        if (array_key_exists($role, self::ROLE_PERMISSIONS)) {
-            return self::ROLE_PERMISSIONS[$role];
-        }
-
-        if ($workspaceId === null || $workspaceId < 1) {
-            return [];
-        }
-
         $tenantId = app(CurrentTenant::class)->id();
+        $workspaceIsInContext = $workspaceId !== null
+            && $workspaceId > 0
+            && $tenantId !== null
+            && DB::table('workspaces')
+                ->where('id', $workspaceId)
+                ->where('tenant_id', $tenantId)
+                ->exists();
 
-        if (! $tenantId) {
+        if (array_key_exists($role, self::ROLE_PERMISSIONS)) {
+            $grants = self::ROLE_PERMISSIONS[$role];
+
+            // Workspace administrators may delegate the definitions created
+            // inside their active Workspace. Other built-in roles do not
+            // implicitly receive Workspace-specific grants.
+            if ($workspaceIsInContext && in_array($role, ['owner', 'admin'], true)) {
+                $grants = array_merge(
+                    $grants,
+                    DB::table('workspace_permission_definitions')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->orderBy('permission_key')
+                        ->pluck('permission_key')
+                        ->all(),
+                );
+            }
+
+            return array_values(array_unique($grants));
+        }
+
+        if (! $workspaceIsInContext) {
             return [];
         }
 
@@ -86,7 +119,8 @@ final class WorkspacePermission
             return [];
         }
 
-        $assignable = app(WorkspacePermissionCatalog::class)->assignableKeys();
+        $assignable = app(WorkspacePermissionCatalog::class)
+            ->assignableKeysForWorkspace((int) $tenantId, (int) $workspaceId);
 
         return array_values(array_filter(
             $decoded,
@@ -98,6 +132,11 @@ final class WorkspacePermission
     public function isAssignableRole(Workspace $workspace, Tenant $tenant, string $role): bool
     {
         if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            return false;
+        }
+
+        // Ownership is a transfer-only capability, never an assignable role.
+        if ($role === 'owner') {
             return false;
         }
 

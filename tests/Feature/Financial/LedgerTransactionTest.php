@@ -6,6 +6,7 @@ use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
+use App\Models\LedgerEntry;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -15,8 +16,10 @@ use App\Services\Financial\CreateCostCenter;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -445,6 +448,63 @@ class LedgerTransactionTest extends TestCase
         );
     }
 
+    public function test_advanced_journal_rejects_category_account_type_or_normal_side_mismatch(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $incomeCategory = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد ژورنال',
+        );
+
+        $cashChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_account_id', $cash->getKey())
+            ->firstOrFail();
+        $incomeChart = DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('financial_category_id', $incomeCategory->getKey())
+            ->firstOrFail();
+
+        // Simulate inconsistent chart metadata. The category remains active
+        // and tenant-scoped, but its account type/normal side are corrupted.
+        DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $incomeChart->id)
+            ->update([
+                'account_type' => 'expense',
+                'normal_side' => 'debit',
+            ]);
+
+        try {
+            app(PostFinancialJournalEntry::class)->execute($workspace, $owner, [
+                'currency' => 'USD',
+                'branch_id' => $branch->getKey(),
+                'description' => 'سند با کدینگ ناسازگار',
+                'idempotency_key' => 'journal-invalid-category-0001',
+                'lines' => [
+                    ['chart_account_id' => $cashChart->id, 'side' => 'debit', 'amount' => '10.0000'],
+                    ['chart_account_id' => $incomeChart->id, 'side' => 'credit', 'amount' => '10.0000'],
+                ],
+            ]);
+            $this->fail('A journal must reject a chart account whose category type or normal side is inconsistent.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('lines', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('ledger_entries', 0);
+        $this->assertDatabaseCount('ledger_lines', 0);
+        $this->assertDatabaseMissing('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.journal.posted',
+        ]);
+    }
+
     public function test_income_creates_balanced_debit_and_credit_lines(): void
     {
         [$owner, $tenant, $workspace, $branch, $cash] = $this->createFinancialWorkspace();
@@ -485,14 +545,13 @@ class LedgerTransactionTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('ledger_entry', $auditEvent->subject_type);
-        $this->assertSame(
-            ['type' => 'income', 'currency' => 'USD'],
-            $auditEvent->metadata,
-        );
-        $this->assertStringNotContainsString(
-            '125.5000',
-            json_encode($auditEvent->metadata, JSON_THROW_ON_ERROR),
-        );
+        $this->assertEquals([
+            'type' => 'income',
+            'currency' => 'USD',
+            'base_currency' => 'USD',
+            'exchange_rate' => '1.0000',
+            'base_amount' => '125.5000',
+        ], $auditEvent->metadata);
     }
 
     public function test_expense_records_cost_center_on_the_debit_category_line(): void
@@ -787,6 +846,272 @@ class LedgerTransactionTest extends TestCase
         );
     }
 
+
+
+    public function test_opening_balance_journal_cannot_be_reversed_without_its_balance_item_workflow(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+        $accounts = collect(app(ChartOfAccounts::class)->ensure($workspace, $owner))->keyBy('code');
+        $asset = $accounts->get('1500');
+        $equity = $accounts->get('3000');
+
+        $this->assertNotNull($asset);
+        $this->assertNotNull($equity);
+
+        $balanceId = app(FinancialDocumentService::class)->createBalanceItem(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'kind' => 'asset',
+                'amount' => '1250.0000',
+                'account_id' => (int) $asset->id,
+                'counter_chart_account_id' => (int) $equity->id,
+                'name' => 'دارایی افتتاحیه آزمایشی',
+                'reference' => 'OPENING-REVERSAL-TEST-01',
+                'effective_date' => now()->toDateString(),
+                'branch_id' => null,
+                'idempotency_key' => 'opening-balance-generic-reversal-0001',
+            ],
+        );
+
+        $balance = DB::table('financial_balance_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $balanceId)
+            ->firstOrFail();
+        $entry = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $balance->journal_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $entry,
+                $owner,
+                'تلاش برای برگشت عمومی مانده افتتاحیه',
+            );
+            $this->fail('An opening-balance journal must be reversed only through its balance-item workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('financial_balance_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $balanceId,
+            'journal_entry_id' => $entry->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $entry->getKey(),
+        ]);
+    }
+
+    public function test_generic_ledger_reversal_rejects_customer_credit_note_entries(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+        $operations = app(SharedOperationsService::class);
+        $customerId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'مشتری سند بستانکاری',
+            'type' => 'customer',
+        ]);
+        $productId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'ledger-reversal-credit-product-0001',
+            'sku' => 'LEDGER-REV-CREDIT-01',
+            'name' => 'خدمت مرجوعی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+        ]);
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'LEDGER-REV-CREDIT-WH',
+            'name' => 'انبار خدمات مرجوعی',
+        ]);
+        $saleId = $operations->createSale($workspace->getKey(), $owner, [
+            'party_id' => $customerId,
+            'warehouse_id' => $warehouseId,
+            'currency' => 'USD',
+            'idempotency_key' => 'ledger-reversal-credit-sale-0001',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => '1.0000',
+                'unit_price' => '4.0000',
+            ]],
+        ]);
+        $operations->postSale($workspace->getKey(), $saleId, $owner, []);
+
+        $orderItemId = (int) DB::table('operations_sales_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        $operations->returnSale($workspace->getKey(), $saleId, $owner, [
+            'idempotency_key' => 'ledger-reversal-credit-return-0001',
+            'reason' => 'صدور اعتبار مشتری برای آزمون برگشت عمومی',
+            'items' => [[
+                'order_item_id' => $orderItemId,
+                'quantity' => '0.2500',
+            ]],
+        ]);
+
+        $receivableId = (int) DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->value('id');
+        $creditNote = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('receivable_id', $receivableId)
+            ->firstOrFail();
+        $original = \App\Models\LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $creditNote->journal_entry_id)
+            ->firstOrFail();
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $original,
+                $owner,
+                'تلاش برای برگشت عمومی سند بستانکاری مشتری',
+            );
+            $this->fail('A customer credit-note entry must not be reversed outside its specialized workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $receivable = DB::table('financial_receivables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('sale_order_id', $saleId)
+            ->firstOrFail();
+
+        $this->assertSame('1.0000', Decimal::add('0.0000', (string) $receivable->credited_amount));
+        $this->assertDatabaseHas('financial_receivable_credit_notes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $creditNote->id,
+            'journal_entry_id' => $original->getKey(),
+        ]);
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $original->getKey(),
+        ]);
+    }
+
+
+
+    public function test_generic_ledger_reversal_rejects_a_bank_reconciled_entry(): void
+    {
+        [$owner, $tenant, $workspace, $branch] = $this->createFinancialWorkspace();
+        DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['timezone' => 'UTC']);
+
+        $bank = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'بانک تطبیق‌شده',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branch->id,
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد بانکی تطبیق',
+        );
+        $payload = $this->transactionData('income', $bank, $income, $branch);
+        $payload['amount'] = '125.5000';
+        $payload['occurred_at'] = now('UTC')->toDateTimeString();
+        $entry = app(RecordFinancialTransaction::class)->execute($workspace, $owner, $payload);
+
+        $bankDate = now('UTC')->toDateString();
+        $csv = "date,amount,currency,description,reference\n"
+            .$bankDate.",125.5000,USD,دریافت تطبیق‌شده,REVERSAL-BANK-MATCH-01\n";
+        $import = app(FinancialDocumentService::class)->importBankCsv(
+            $workspace->getKey(),
+            $owner,
+            UploadedFile::fake()->createWithContent('matched-bank-entry.csv', $csv),
+            $bank->getKey(),
+        );
+        $bankRow = DB::table('financial_bank_transactions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('import_id', $import['importId'])
+            ->firstOrFail();
+
+        app(FinancialDocumentService::class)->matchBankTransaction(
+            (int) $workspace->getKey(),
+            (int) $bankRow->id,
+            (int) $entry->getKey(),
+            $owner,
+        );
+
+        try {
+            app(ReverseFinancialTransaction::class)->execute(
+                $workspace,
+                $entry,
+                $owner,
+                'تلاش برای برگشت عمومی ثبت تطبیق‌شده بانکی',
+            );
+            $this->fail('A matched bank-statement ledger entry must not be reversed without an unreconciliation workflow.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('entry', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('financial_bank_transactions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $bankRow->id,
+            'status' => 'matched',
+            'matched_ledger_entry_id' => $entry->getKey(),
+        ]);
+        $this->assertDatabaseMissing('ledger_entries', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'reversal_of_id' => $entry->getKey(),
+        ]);
+    }
+
+    public function test_long_reversal_reason_cannot_overflow_ledger_description_column(): void
+    {
+        [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد',
+        );
+        $original = app(RecordFinancialTransaction::class)->execute(
+            $workspace,
+            $owner,
+            $this->transactionData('income', $cash, $category, $branch),
+        );
+        $reason = str_repeat('دلیل برگشت طولانی ', 40);
+
+        $reversal = app(ReverseFinancialTransaction::class)->execute(
+            $workspace,
+            $original,
+            $owner,
+            $reason,
+        );
+
+        $this->assertLessThanOrEqual(255, mb_strlen((string) $reversal->description));
+        $this->assertStringStartsWith('برگشت ثبت #'.$original->getKey(), (string) $reversal->description);
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $reversal->getKey(),
+            'reversal_of_id' => $original->getKey(),
+        ]);
+    }
+
     public function test_transaction_can_only_be_reversed_once(): void
     {
         [$owner, , $workspace, $branch, $cash] = $this->createFinancialWorkspace();
@@ -909,6 +1234,23 @@ class LedgerTransactionTest extends TestCase
         }
     }
 
+    public function test_ledger_page_exposes_only_the_fixed_payroll_return_context(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.ledger.index', $workspace).'?return=payroll')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('returnToPayroll', true));
+
+        $this->get(route('workspaces.ledger.index', $workspace).'?return=https%3A%2F%2Fexample.com')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('returnToPayroll', false));
+    }
+
     public function test_ledger_page_exposes_tax_invoice_shortcut_permission_for_authorized_business_owner(): void
     {
         [$owner, $tenant, $workspace] = $this->createFinancialWorkspace();
@@ -939,6 +1281,18 @@ class LedgerTransactionTest extends TestCase
             [
                 'name' => 'سازمان آزمایشی',
                 'business_type' => 'retail',
+                'currency' => 'USD',
+            ],
+        );
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($tenant);
+        app(\App\Services\Financial\ManageWorkspaceExchangeRates::class)->record(
+            $workspace,
+            $owner,
+            [
+                'quote_currency' => 'EUR',
+                'rate' => '1.0800',
+                'effective_on' => '2020-01-01',
+                'source' => 'manual',
             ],
         );
 

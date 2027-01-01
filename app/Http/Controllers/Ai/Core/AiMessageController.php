@@ -37,6 +37,7 @@ class AiMessageController extends Controller
                 'max:'.max(1, (int) config('ai.max_message_chars', 12000)),
             ],
             'client_request_id' => ['required', 'string', 'uuid', 'max:36'],
+            'prefetch_id' => ['sometimes', 'nullable', 'string', 'uuid', 'max:36'],
         ]);
 
         if ($validator->fails()) {
@@ -77,6 +78,7 @@ class AiMessageController extends Controller
             $record,
             $content,
             $validated['client_request_id'],
+            $validated['prefetch_id'] ?? null,
         );
     }
 }

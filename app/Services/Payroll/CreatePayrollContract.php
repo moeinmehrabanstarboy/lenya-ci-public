@@ -12,6 +12,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class CreatePayrollContract
@@ -25,17 +26,22 @@ final class CreatePayrollContract
 
     public function execute(Workspace $workspace, User $actor, array $data): PayrollContract
     {
+        $data['employment_type'] = $data['employment_type'] ?? 'permanent';
+        $data['job_title'] = filled($data['job_title'] ?? null) ? $data['job_title'] : 'همکار';
+        $data['starts_on'] = filled($data['starts_on'] ?? null) ? $data['starts_on'] : now()->toDateString();
+        $data['pay_frequency'] = $data['pay_frequency'] ?? 'monthly';
+
         $validated = Validator::make($data, [
             'employee_id' => ['required', 'integer', 'min:1'],
-            'contract_number' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9._\/-]+$/'],
-            'employment_type' => ['required', 'in:permanent,fixed_term,project,hourly,seasonal,internship'],
+            'contract_number' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9._\/-]+$/'],
+            'employment_type' => ['required', 'in:permanent,part_time,fixed_term,project,hourly,seasonal,internship'],
             'job_title' => ['required', 'string', 'min:2', 'max:140'],
             'department_name' => ['nullable', 'string', 'max:140'],
             'starts_on' => ['required', 'date'],
             'ends_on' => ['nullable', 'date', 'after:starts_on'],
             'pay_frequency' => ['required', 'in:monthly,weekly,daily,hourly'],
             'base_salary' => ['required', 'string', 'regex:/^(0|[1-9][0-9]{0,15})(\.[0-9]{1,4})?$/'],
-            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+            'currency' => ['nullable', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
             'weekly_working_hours' => ['nullable', 'numeric', 'gt:0', 'lte:168'],
             'branch_id' => ['nullable', 'integer', 'min:1'],
             'cost_center_id' => ['nullable', 'integer', 'min:1'],
@@ -128,8 +134,20 @@ final class CreatePayrollContract
                 true,
             );
 
-            $contractNumber = strtoupper(trim($validated['contract_number']));
-            if (DB::table('payroll_contracts')
+            $requestedContractNumber = filled($validated['contract_number'] ?? null)
+                ? strtoupper(trim((string) $validated['contract_number']))
+                : null;
+            $contractNumber = $requestedContractNumber;
+
+            if ($contractNumber === null) {
+                do {
+                    $contractNumber = 'CTR-'.Str::upper(Str::random(10));
+                } while (DB::table('payroll_contracts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('contract_number', $contractNumber)
+                    ->exists());
+            } elseif (DB::table('payroll_contracts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('contract_number', $contractNumber)
@@ -150,7 +168,7 @@ final class CreatePayrollContract
                 ]);
             }
 
-            $currency = $this->currencyPolicy->assertCurrency((string) $validated['currency']);
+            $currency = $this->currencyPolicy->assertCurrency((string) ($validated['currency'] ?? $organization->currency));
             $isBaseCurrency = $currency === strtoupper((string) $organization->currency);
             $precision = $isBaseCurrency
                 ? (int) $organization->currency_precision

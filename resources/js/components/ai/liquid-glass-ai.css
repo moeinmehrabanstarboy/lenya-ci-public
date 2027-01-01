@@ -1,0 +1,611 @@
+/* Lenya AI and Flame — preserve the dark spatial identity with role-based glass. */
+.lenya-ai-experience {
+    background:
+        radial-gradient(
+            ellipse 46rem 34rem at 48% 42%,
+            rgb(58 91 196 / 18%),
+            transparent 74%
+        ),
+        radial-gradient(
+            ellipse 36rem 28rem at 5% 2%,
+            rgb(27 188 230 / 12%),
+            transparent 72%
+        ),
+        radial-gradient(
+            ellipse 34rem 28rem at 100% 100%,
+            rgb(126 77 255 / 15%),
+            transparent 72%
+        ),
+        linear-gradient(142deg, #030817 0%, #07142c 48%, #040a1b 100%);
+}
+
+.lenya-ai-experience__frame {
+    border-color: rgb(166 194 255 / 17%);
+    border-radius: 1.55rem;
+    background:
+        linear-gradient(
+            138deg,
+            rgb(255 255 255 / 3.5%),
+            transparent 30%,
+            rgb(95 149 255 / 3%)
+        ),
+        rgb(5 12 29 / 54%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 10%),
+        inset 0 -1px 0 rgb(255 255 255 / 3%),
+        0 32px 90px -50px rgb(0 0 0 / 75%);
+}
+
+.lenya-ai-experience__sidebar {
+    isolation: isolate;
+    border-inline-end: 1px solid rgb(155 181 237 / 16%);
+    background: linear-gradient(
+        180deg,
+        rgb(16 34 68 / 68%),
+        rgb(6 16 37 / 82%)
+    );
+    box-shadow:
+        inset 1px 0 0 rgb(255 255 255 / 4%),
+        16px 0 42px -38px rgb(0 0 0 / 85%);
+    -webkit-backdrop-filter: blur(26px) saturate(138%);
+    backdrop-filter: blur(26px) saturate(138%);
+}
+
+.lenya-ai-experience__brand-mark {
+    border: 1px solid rgb(184 193 255 / 44%);
+    border-radius: 1rem 0.4rem 1rem 0.4rem;
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 42%), transparent 52%),
+        linear-gradient(135deg, #792cff, #174bff 60%, #04c9f3);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 55%),
+        0 12px 30px -18px rgb(79 113 255 / 84%),
+        0 0 28px rgb(75 58 255 / 28%);
+}
+
+.lenya-ai-experience__nav-item {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-color: transparent;
+    border-radius: 1rem;
+    background: linear-gradient(
+        145deg,
+        rgb(255 255 255 / 3.5%),
+        transparent 58%
+    );
+    transition:
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        border-color 220ms ease,
+        background-color 220ms ease,
+        box-shadow 220ms ease;
+}
+
+.lenya-ai-experience__nav-item:hover:not(.is-active) {
+    border-color: rgb(151 181 255 / 22%);
+    background:
+        linear-gradient(140deg, rgb(255 255 255 / 10%), transparent 65%),
+        rgb(26 49 90 / 48%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 12%),
+        0 9px 22px -20px rgb(70 138 255 / 70%);
+    transform: translateX(-2px);
+}
+
+.lenya-ai-experience__nav-item.is-active {
+    border-color: rgb(184 174 255 / 48%);
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 28%), transparent 46%),
+        linear-gradient(105deg, #7118ef, #3348ef 74%, #078de9);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 48%),
+        inset 0 -1px 0 rgb(10 19 70 / 24%),
+        0 15px 34px -23px rgb(89 91 255 / 80%);
+}
+
+.lenya-ai-experience__nav-icon {
+    border-color: rgb(177 197 245 / 18%);
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 17%), transparent 65%),
+        rgb(31 48 91 / 58%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
+}
+
+.lenya-ai-experience__profile,
+.lenya-ai-experience__connection {
+    border-color: rgb(147 174 245 / 23%);
+    border-radius: 1.1rem;
+    background:
+        linear-gradient(
+            142deg,
+            rgb(255 255 255 / 12%),
+            transparent 52%,
+            rgb(111 87 255 / 9%)
+        ),
+        rgb(18 32 70 / 68%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 15%),
+        0 14px 28px -24px rgb(0 0 0 / 85%);
+    -webkit-backdrop-filter: blur(18px) saturate(130%);
+    backdrop-filter: blur(18px) saturate(130%);
+}
+
+.lenya-ai-experience__connection {
+    border-color: rgb(67 229 174 / 26%);
+    background:
+        linear-gradient(138deg, rgb(255 255 255 / 10%), transparent 58%),
+        rgb(9 59 70 / 52%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 12%),
+        0 12px 26px -22px rgb(19 206 163 / 55%);
+}
+
+.lenya-ai-experience__stage {
+    background:
+        radial-gradient(
+            ellipse 34rem 27rem at 50% 40%,
+            rgb(53 98 220 / 20%),
+            transparent 74%
+        ),
+        radial-gradient(
+            ellipse 26rem 22rem at 52% 92%,
+            rgb(116 58 220 / 16%),
+            transparent 72%
+        ),
+        linear-gradient(155deg, rgb(5 11 30 / 52%), rgb(7 20 48 / 62%));
+}
+
+.lenya-ai-experience__stage::after {
+    background:
+        radial-gradient(
+            ellipse at center,
+            transparent 36%,
+            rgb(2 7 20 / 30%) 100%
+        ),
+        linear-gradient(
+            90deg,
+            rgb(4 9 24 / 12%),
+            transparent 18%,
+            transparent 82%,
+            rgb(4 9 24 / 12%)
+        );
+}
+
+.lenya-ai-experience__assistant-bubble,
+.lenya-ai-experience__welcome-bubble {
+    border: 1px solid rgb(157 191 255 / 30%);
+    border-radius: 1.1rem;
+    background:
+        linear-gradient(
+            140deg,
+            rgb(255 255 255 / 17%),
+            transparent 48%,
+            rgb(110 128 255 / 10%)
+        ),
+        rgb(8 20 52 / 72%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 22%),
+        0 18px 42px -28px rgb(0 0 0 / 82%),
+        0 0 28px rgb(49 105 255 / 12%);
+    -webkit-backdrop-filter: blur(24px) saturate(145%);
+    backdrop-filter: blur(24px) saturate(145%);
+}
+
+.lenya-ai-experience__mode-dock {
+    border: 1px solid rgb(166 193 255 / 24%);
+    border-radius: 1.4rem;
+    background:
+        linear-gradient(
+            142deg,
+            rgb(255 255 255 / 15%),
+            transparent 52%,
+            rgb(95 138 255 / 8%)
+        ),
+        rgb(6 16 40 / 76%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 23%),
+        inset 0 -1px 0 rgb(255 255 255 / 4%),
+        0 24px 54px -34px rgb(0 0 0 / 88%);
+    -webkit-backdrop-filter: blur(30px) saturate(150%);
+    backdrop-filter: blur(30px) saturate(150%);
+}
+
+.lenya-ai-experience__mode-button {
+    min-height: 3.35rem;
+    border-color: rgb(164 190 255 / 12%);
+    border-radius: 1rem;
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 8%), transparent 68%),
+        rgb(20 39 80 / 62%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%);
+    transition:
+        transform 160ms ease,
+        background 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.lenya-ai-experience__mode-button:hover {
+    border-color: rgb(174 198 255 / 32%);
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 15%), transparent 65%),
+        rgb(32 58 110 / 76%);
+}
+
+.lenya-ai-experience__mode-button.is-active {
+    border-color: rgb(195 184 255 / 55%);
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 28%), transparent 52%),
+        linear-gradient(110deg, #5e23d8, #254ce3 72%, #0879c9);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 46%),
+        0 10px 24px -18px rgb(84 109 255 / 88%);
+}
+
+.lenya-ai-experience__chat-panel {
+    border-inline-start: 1px solid rgb(155 181 237 / 15%);
+    background: linear-gradient(
+        180deg,
+        rgb(13 28 57 / 70%),
+        rgb(5 13 31 / 82%)
+    );
+    box-shadow: inset 1px 0 0 rgb(255 255 255 / 4%);
+    -webkit-backdrop-filter: blur(24px) saturate(132%);
+    backdrop-filter: blur(24px) saturate(132%);
+}
+
+.lenya-ai-experience__chat-panel > section {
+    border: 1px solid rgb(155 181 237 / 12%);
+    border-radius: 1.2rem;
+    background:
+        linear-gradient(140deg, rgb(255 255 255 / 4%), transparent 46%),
+        rgb(5 13 31 / 72%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+    -webkit-backdrop-filter: blur(22px) saturate(132%);
+    backdrop-filter: blur(22px) saturate(132%);
+}
+
+.lenya-ai-experience :where(button, a, input, textarea, select):focus-visible {
+    outline: 2px solid rgb(157 193 255 / 94%);
+    outline-offset: 3px;
+}
+
+.lenya-ai-experience :where(button, a, [role='button']) {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.lenya-ai-experience :where(button, [role='button']):active {
+    transform: scale(0.975);
+}
+
+.flame-assistant-overlay::before {
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgb(77 147 207 / 24%),
+            transparent 58%
+        ),
+        radial-gradient(
+            ellipse at 88% 76%,
+            rgb(224 132 64 / 12%),
+            transparent 52%
+        ),
+        linear-gradient(155deg, rgb(6 13 27 / 84%), rgb(9 17 34 / 90%));
+    -webkit-backdrop-filter: blur(30px) saturate(148%) brightness(0.76);
+    backdrop-filter: blur(30px) saturate(148%) brightness(0.76);
+}
+
+.flame-assistant-panel {
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid rgb(163 195 237 / 34%);
+    border-radius: 1.75rem;
+    background:
+        radial-gradient(
+            ellipse 34rem 22rem at 84% 0%,
+            rgb(77 147 207 / 19%),
+            transparent 66%
+        ),
+        radial-gradient(
+            ellipse 24rem 20rem at 0% 100%,
+            rgb(214 123 61 / 10%),
+            transparent 68%
+        ),
+        linear-gradient(148deg, rgb(13 29 54 / 93%), rgb(5 13 29 / 97%));
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 17%),
+        inset 0 -1px 0 rgb(255 255 255 / 4%),
+        0 36px 110px rgb(0 0 0 / 58%),
+        0 0 65px rgb(66 139 205 / 15%);
+    -webkit-backdrop-filter: blur(32px) saturate(148%);
+    backdrop-filter: blur(32px) saturate(148%);
+}
+
+.flame-assistant-panel__header {
+    border-bottom-color: rgb(157 190 229 / 20%);
+    background:
+        linear-gradient(126deg, rgb(255 255 255 / 11%), transparent 48%),
+        rgb(8 20 43 / 72%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
+    -webkit-backdrop-filter: blur(24px) saturate(142%);
+    backdrop-filter: blur(24px) saturate(142%);
+}
+
+.flame-assistant-panel__mark {
+    border-color: rgb(157 213 255 / 48%);
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 48%), transparent 55%),
+        radial-gradient(
+            circle at 50% 68%,
+            rgb(28 144 255 / 50%),
+            rgb(9 29 68 / 88%) 72%
+        );
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 56%),
+        0 0 24px rgb(52 151 255 / 25%);
+}
+
+.flame-assistant-panel__close,
+.flame-assistant-panel__full-page {
+    border: 1px solid rgb(157 190 229 / 22%);
+    border-radius: 0.9rem;
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 13%), transparent 62%),
+        rgb(16 35 65 / 68%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 13%);
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+    backdrop-filter: blur(14px) saturate(135%);
+    transition:
+        transform 160ms ease,
+        border-color 180ms ease,
+        background-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.flame-assistant-panel__close:hover,
+.flame-assistant-panel__full-page:hover {
+    border-color: rgb(168 206 255 / 42%);
+    background-color: rgb(33 66 105 / 72%);
+}
+
+.flame-assistant-panel__close:active,
+.flame-assistant-panel__full-page:active {
+    transform: scale(0.96);
+}
+
+.flame-assistant-panel__modes {
+    border-color: rgb(157 190 229 / 22%);
+    border-radius: 1rem;
+    background:
+        linear-gradient(140deg, rgb(255 255 255 / 12%), transparent 58%),
+        rgb(4 14 32 / 76%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 13%),
+        0 10px 28px -22px rgb(0 0 0 / 82%);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+    backdrop-filter: blur(20px) saturate(145%);
+}
+
+.flame-assistant-panel__mode {
+    min-height: 2.75rem;
+    border-radius: 0.8rem;
+    transition:
+        transform 150ms ease,
+        color 150ms ease,
+        background-color 150ms ease,
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.flame-assistant-panel__mode[aria-pressed='true'] {
+    border-color: rgb(145 205 255 / 40%);
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 18%), transparent 56%),
+        linear-gradient(110deg, rgb(37 113 190 / 50%), rgb(45 70 155 / 42%));
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 25%),
+        0 8px 18px -16px rgb(72 165 255 / 84%);
+}
+
+.flame-assistant-panel__chat > section {
+    background:
+        linear-gradient(142deg, rgb(255 255 255 / 3.5%), transparent 45%),
+        rgb(6 16 34 / 64%);
+    -webkit-backdrop-filter: blur(18px) saturate(132%);
+    backdrop-filter: blur(18px) saturate(132%);
+}
+
+.flame-assistant-panel__chat header {
+    border-bottom-color: rgb(157 190 229 / 16%);
+    background: rgb(9 22 45 / 60%);
+    -webkit-backdrop-filter: blur(16px) saturate(132%);
+    backdrop-filter: blur(16px) saturate(132%);
+}
+
+.flame-assistant-panel__chat form {
+    border-top: 1px solid rgb(157 190 229 / 17%);
+    background:
+        linear-gradient(138deg, rgb(255 255 255 / 8%), transparent 54%),
+        rgb(7 18 37 / 78%);
+    -webkit-backdrop-filter: blur(22px) saturate(142%);
+    backdrop-filter: blur(22px) saturate(142%);
+}
+
+.flame-assistant-panel__chat #ai-message-composer,
+.flame-assistant-panel__chat textarea,
+.flame-assistant-panel__chat input:not([type='checkbox']):not([type='radio']),
+.flame-assistant-panel__chat select {
+    border: 1px solid rgb(157 190 229 / 24%) !important;
+    border-radius: 1rem;
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 8%), transparent 58%),
+        rgb(15 31 56 / 82%) !important;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 9%),
+        0 8px 22px -20px rgb(0 0 0 / 90%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+}
+
+.flame-assistant-panel__chat
+    :where(button, a, textarea, input, select):focus-visible {
+    outline: 2px solid rgb(120 200 255 / 96%);
+    outline-offset: 3px;
+}
+
+.flame-living-avatar__settings-trigger {
+    border-color: rgb(255 194 125 / 34%);
+    border-radius: 0.9rem;
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 24%), transparent 62%),
+        rgb(9 17 34 / 76%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 26%),
+        0 9px 22px -18px rgb(0 0 0 / 80%);
+    -webkit-backdrop-filter: blur(18px) saturate(136%);
+    backdrop-filter: blur(18px) saturate(136%);
+}
+
+.flame-living-avatar__settings {
+    border-color: rgb(255 194 125 / 30%);
+    border-radius: 1.15rem;
+    background:
+        linear-gradient(140deg, rgb(255 255 255 / 12%), transparent 56%),
+        rgb(8 15 31 / 88%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 15%),
+        0 24px 56px -28px rgb(0 0 0 / 85%);
+    -webkit-backdrop-filter: blur(26px) saturate(145%);
+    backdrop-filter: blur(26px) saturate(145%);
+}
+
+@media (max-width: 760px) {
+    .lenya-ai-experience__frame {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .lenya-ai-experience__sidebar {
+        border-inline-end: 0;
+        border-bottom: 1px solid rgb(155 181 237 / 18%);
+        background:
+            linear-gradient(140deg, rgb(255 255 255 / 7%), transparent 52%),
+            rgb(8 20 43 / 76%);
+        -webkit-backdrop-filter: blur(24px) saturate(140%);
+        backdrop-filter: blur(24px) saturate(140%);
+    }
+
+    .lenya-ai-experience__navigation {
+        padding: 0.15rem 0.1rem 0.35rem;
+        scroll-snap-type: x proximity;
+    }
+
+    .lenya-ai-experience__nav-item {
+        min-height: 2.85rem;
+        scroll-snap-align: start;
+    }
+
+    .lenya-ai-experience__stage {
+        background:
+            radial-gradient(
+                ellipse 26rem 18rem at 50% 38%,
+                rgb(53 98 220 / 19%),
+                transparent 75%
+            ),
+            linear-gradient(155deg, rgb(5 11 30 / 44%), rgb(7 20 48 / 62%));
+    }
+
+    .lenya-ai-experience__mode-dock {
+        bottom: max(0.55rem, env(safe-area-inset-bottom));
+        width: min(420px, calc(100% - 1.25rem));
+        padding: 0.4rem;
+        border-radius: 1.15rem;
+    }
+
+    .lenya-ai-experience__mode-button {
+        min-height: 2.85rem;
+        padding-inline: 0.65rem;
+        font-size: 0.72rem;
+    }
+
+    .flame-assistant-overlay {
+        padding: max(0.45rem, env(safe-area-inset-top))
+            max(0.45rem, env(safe-area-inset-right))
+            max(0.45rem, env(safe-area-inset-bottom))
+            max(0.45rem, env(safe-area-inset-left));
+    }
+
+    .flame-assistant-panel {
+        width: 100%;
+        height: calc(
+            100dvh - max(0.9rem, env(safe-area-inset-top)) -
+                max(0.9rem, env(safe-area-inset-bottom))
+        );
+        max-height: 56rem;
+        border-radius: 1.45rem;
+    }
+
+    .flame-assistant-panel__header {
+        padding-block-start: max(0.7rem, env(safe-area-inset-top));
+    }
+
+    .flame-assistant-panel__mode {
+        min-height: 2.75rem;
+    }
+
+    .flame-assistant-panel__chat form {
+        padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    .flame-assistant-panel__chat #ai-message-composer {
+        min-height: 2.85rem;
+        font-size: 16px;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .lenya-ai-experience__nav-item,
+    .lenya-ai-experience__mode-button,
+    .flame-assistant-panel__close,
+    .flame-assistant-panel__full-page,
+    .flame-assistant-panel__mode,
+    .flame-living-avatar__settings-trigger {
+        min-height: 2.85rem;
+    }
+
+    .lenya-ai-experience__nav-item:active,
+    .lenya-ai-experience__mode-button:active,
+    .flame-assistant-panel__mode:active {
+        transform: scale(0.97);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-ai-experience__nav-item,
+    .lenya-ai-experience__mode-button,
+    .flame-assistant-panel__close,
+    .flame-assistant-panel__full-page,
+    .flame-assistant-panel__mode {
+        transition-duration: 1ms !important;
+        transform: none !important;
+    }
+}
+
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+    .lenya-ai-experience__sidebar,
+    .lenya-ai-experience__profile,
+    .lenya-ai-experience__connection,
+    .lenya-ai-experience__assistant-bubble,
+    .lenya-ai-experience__welcome-bubble,
+    .lenya-ai-experience__mode-dock,
+    .lenya-ai-experience__chat-panel,
+    .flame-assistant-panel,
+    .flame-assistant-panel__modes,
+    .flame-living-avatar__settings {
+        background-color: #0b1733;
+    }
+}

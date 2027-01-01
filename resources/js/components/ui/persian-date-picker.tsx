@@ -1,5 +1,7 @@
 import * as React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { usePage } from '@inertiajs/react';
 import {
     CalendarDays,
     ChevronLeft,
@@ -8,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { normalizeLocale } from '@/lib/locale';
 import {
     daysInPersianMonth,
     formatPersianDateInput,
@@ -31,6 +34,7 @@ type PersianDateInputProps = Omit<
     type: PersianInputType;
     value?: string | number | readonly string[];
     defaultValue?: string | number | readonly string[];
+    calendarPresentation?: 'popover' | 'modal';
 };
 
 const monthNames = [
@@ -111,18 +115,38 @@ function DateCalendar({
     max,
     onSelect,
     onClose,
+    presentation,
 }: {
     value: string;
     min?: string;
     max?: string;
     onSelect: (date: string) => void;
     onClose: () => void;
+    presentation: 'popover' | 'modal';
 }) {
     const selectedParts = gregorianToPersianParts(value);
     const todayGregorian = getTehranTodayGregorianDate();
     const todayParts = getTehranTodayPersianParts();
     const initialParts = selectedParts ?? todayParts ?? { year: 1404, month: 1, day: 1 };
     const [visible, setVisible] = useState(initialParts);
+    const [modalVisible, setModalVisible] = useState(false);
+    const dialogRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (presentation !== 'modal') return;
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const frame = window.requestAnimationFrame(() => {
+            setModalVisible(true);
+            dialogRef.current?.focus();
+        });
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.cancelAnimationFrame(frame);
+        };
+    }, [presentation]);
 
     useEffect(() => {
         if (selectedParts) setVisible(selectedParts);
@@ -157,7 +181,63 @@ function DateCalendar({
             visible.month,
             day,
         );
-        if (date && isInRange(date)) onSelect(date);
+        if (date && isInRange(date)) {
+            onSelect(date);
+            requestClose();
+        }
+    }
+
+    function requestClose() {
+        if (presentation === 'modal') {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                onClose();
+                return;
+            }
+
+            setModalVisible(false);
+            return;
+        }
+        onClose();
+    }
+
+    function handleModalKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            requestClose();
+            return;
+        }
+
+        if (event.key !== 'Tab') return;
+
+        const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), [href], input:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        );
+
+        if (!focusable?.length) {
+            event.preventDefault();
+            dialogRef.current?.focus();
+            return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (
+            event.shiftKey &&
+            (document.activeElement === first ||
+                document.activeElement === dialogRef.current)
+        ) {
+            event.preventDefault();
+            last.focus();
+        } else if (
+            !event.shiftKey &&
+            (document.activeElement === last ||
+                document.activeElement === dialogRef.current)
+        ) {
+            event.preventDefault();
+            first.focus();
+        }
     }
 
     function moveMonth(amount: number) {
@@ -167,24 +247,44 @@ function DateCalendar({
         }));
     }
 
-    return (
+    const calendar = (
         <div
+            ref={presentation === 'modal' ? dialogRef : undefined}
             role="dialog"
+            aria-modal={presentation === 'modal' ? true : undefined}
+            tabIndex={presentation === 'modal' ? -1 : undefined}
+            onKeyDown={
+                presentation === 'modal' ? handleModalKeyDown : undefined
+            }
             data-slot="persian-date-calendar"
-            aria-label="تقویم خورشیدی"
-            className="absolute right-0 top-[calc(100%+0.5rem)] z-[70] w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl"
+            aria-label="انتخاب تاریخ شمسی"
+            className={
+                presentation === 'modal'
+                    ? cn(
+                          'persian-date-calendar--glass relative w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-[2rem] border border-border bg-popover text-popover-foreground shadow-2xl transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none',
+                          modalVisible
+                              ? 'translate-y-0 scale-100 opacity-100'
+                              : 'translate-y-3 scale-[0.97] opacity-0',
+                      )
+                    : 'absolute right-0 top-[calc(100%+0.5rem)] z-[70] w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl'
+            }
         >
             <div className="persian-date-calendar-header p-3">
-                <div className="flex items-center justify-between gap-2">
+                {presentation === 'modal' ? (
+                    <p className="mb-2 text-right text-xs font-semibold text-muted-foreground">
+                        انتخاب تاریخ
+                    </p>
+                ) : null}
+                <div className="persian-date-calendar-nav flex items-center justify-between gap-2">
                     <button
                         type="button"
                         onClick={() => moveMonth(-1)}
                         aria-label="ماه قبل"
-                        className="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="persian-date-calendar-month-nav flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <ChevronRight className="size-4" />
                     </button>
-                    <div className="text-center">
+                    <div className="persian-date-calendar-month text-center">
                         <p className="font-bold">
                             {monthNames[visible.month - 1]}
                         </p>
@@ -196,14 +296,14 @@ function DateCalendar({
                         type="button"
                         onClick={() => moveMonth(1)}
                         aria-label="ماه بعد"
-                        className="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="persian-date-calendar-month-nav flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-colors hover:bg-background/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <ChevronLeft className="size-4" />
                     </button>
                 </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-1 px-3 pt-3">
+            <div className="persian-date-calendar-grid grid grid-cols-7 gap-1 px-3 pt-3">
                 {weekDays.map((day) => (
                     <div
                         key={day}
@@ -250,7 +350,7 @@ function DateCalendar({
                             aria-current={today ? 'date' : undefined}
                             onClick={() => choose(day)}
                             className={cn(
-                                'flex min-h-11 aspect-square items-center justify-center rounded-lg text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                'persian-date-calendar-day flex min-h-11 aspect-square items-center justify-center rounded-lg text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                 selected
                                     ? 'bg-primary font-bold text-primary-foreground shadow-sm'
                                     : today
@@ -265,24 +365,56 @@ function DateCalendar({
                 })}
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-border/70 p-3">
+            <div className="persian-date-calendar-footer flex items-center justify-between gap-2 border-t border-border/70 p-3">
                 <button
                     type="button"
                     disabled={!isInRange(todayGregorian)}
-                    onClick={() => onSelect(todayGregorian)}
+                    onClick={() => {
+                        onSelect(todayGregorian);
+                        requestClose();
+                    }}
                     className="min-h-11 rounded-lg px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     امروز
                 </button>
                 <button
                     type="button"
-                    onClick={onClose}
+                    onClick={requestClose}
                     className="min-h-11 rounded-lg px-4 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted"
                 >
                     بستن
                 </button>
             </div>
         </div>
+    );
+
+    if (presentation !== 'modal' || typeof document === 'undefined') {
+        return calendar;
+    }
+
+    return createPortal(
+        <div
+            data-slot="persian-date-calendar-overlay"
+            className={cn(
+                'fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[10px] transition-opacity duration-200 ease-out motion-reduce:transition-none',
+                modalVisible ? 'opacity-100' : 'opacity-0',
+            )}
+            onClick={(event) => {
+                if (event.target === event.currentTarget) requestClose();
+            }}
+            onTransitionEnd={(event) => {
+                if (
+                    event.target === event.currentTarget &&
+                    event.propertyName === 'opacity' &&
+                    !modalVisible
+                ) {
+                    onClose();
+                }
+            }}
+        >
+            {calendar}
+        </div>,
+        document.body,
     );
 }
 
@@ -408,11 +540,13 @@ function PersianDateField({
     'aria-label': ariaLabel,
     'aria-invalid': ariaInvalid,
     'aria-describedby': ariaDescribedBy,
+    calendarPresentation = 'modal',
 }: {
     value: string;
     onValueChange: (value: string) => void;
     min?: string;
     max?: string;
+    calendarPresentation?: 'popover' | 'modal';
     className?: string;
     disabled?: boolean;
     readOnly?: boolean;
@@ -428,6 +562,7 @@ function PersianDateField({
     'aria-describedby'?: string;
 }) {
     const containerRef = useRef<HTMLDivElement>(null);
+    const calendarTriggerRef = useRef<HTMLButtonElement>(null);
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState(formatPersianDateInput(value));
     const selectedParts = gregorianToPersianParts(value);
@@ -441,7 +576,12 @@ function PersianDateField({
     }, [disabled, readOnly]);
 
     useEffect(() => {
-        if (!open || disabled || readOnly) return;
+        if (
+            !open ||
+            disabled ||
+            readOnly ||
+            calendarPresentation === 'modal'
+        ) return;
 
         const closeOnOutsideClick = (event: PointerEvent) => {
             if (
@@ -462,7 +602,7 @@ function PersianDateField({
             document.removeEventListener('pointerdown', closeOnOutsideClick);
             document.removeEventListener('keydown', closeOnEscape);
         };
-    }, [open]);
+    }, [open, disabled, readOnly, calendarPresentation]);
 
     function isInRange(next: string) {
         return (!min || next >= min.slice(0, 10)) &&
@@ -498,6 +638,13 @@ function PersianDateField({
         }
     }
 
+    function closeCalendar() {
+        setOpen(false);
+        if (calendarPresentation === 'modal') {
+            window.requestAnimationFrame(() => calendarTriggerRef.current?.focus());
+        }
+    }
+
     return (
         <div ref={containerRef} className="relative min-w-0 w-full">
             <input
@@ -516,8 +663,6 @@ function PersianDateField({
                 aria-label={ariaLabel}
                 aria-invalid={ariaInvalid}
                 aria-describedby={ariaDescribedBy}
-                aria-haspopup={readOnly || disabled ? undefined : 'dialog'}
-                aria-expanded={open && !disabled && !readOnly}
                 onClick={() => {
                     if (!disabled && !readOnly) setOpen(true);
                 }}
@@ -528,7 +673,12 @@ function PersianDateField({
                 }}
                 onFocus={onFocus}
                 onKeyDown={(event) => {
-                    if (event.key === 'Escape') setOpen(false);
+                    if (
+                        event.key === 'Escape' &&
+                        calendarPresentation !== 'modal'
+                    ) {
+                        setOpen(false);
+                    }
                     onKeyDown?.(event);
                 }}
                 className={cn(
@@ -538,11 +688,12 @@ function PersianDateField({
                 )}
             />
             <button
+                ref={calendarTriggerRef}
                 type="button"
                 disabled={disabled || readOnly}
                 tabIndex={disabled || readOnly ? -1 : 0}
                 aria-label="باز کردن تقویم خورشیدی"
-                aria-haspopup={readOnly ? undefined : 'dialog'}
+                aria-haspopup={readOnly || disabled ? undefined : 'dialog'}
                 aria-expanded={open && !disabled && !readOnly}
                 onClick={() => setOpen((current) => !current)}
                 className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
@@ -554,11 +705,12 @@ function PersianDateField({
                     value={value}
                     min={min}
                     max={max}
+                    presentation={calendarPresentation}
                     onSelect={(next) => {
                         commit(next);
-                        setOpen(false);
+                        if (calendarPresentation !== 'modal') setOpen(false);
                     }}
-                    onClose={() => setOpen(false)}
+                    onClose={closeCalendar}
                 />
             )}
             {selectedParts ? (
@@ -578,6 +730,7 @@ export function PersianDateInput(props: PersianDateInputProps) {
         name,
         value,
         defaultValue,
+        calendarPresentation = 'modal',
         onChange,
         min,
         max,
@@ -608,6 +761,7 @@ export function PersianDateInput(props: PersianDateInputProps) {
         : uncontrolledValue;
     const minValue = min == null ? undefined : String(min);
     const maxValue = max == null ? undefined : String(max);
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
 
     function updateValue(next: string) {
         if (!controlled) setUncontrolledValue(next);
@@ -621,6 +775,66 @@ export function PersianDateInput(props: PersianDateInputProps) {
     useEffect(() => {
         setPendingTime(selectedTime);
     }, [selectedTime]);
+
+    // Persian users keep the custom Solar Hijri picker. Other locales use
+    // the browser's locale-aware Gregorian date/time controls while the
+    // application continues storing ISO 8601 values.
+    if (locale !== 'fa') {
+        const nativeValue =
+            type === 'date'
+                ? date
+                : type === 'time'
+                  ? normalizeTimeInput(currentValue) ?? ''
+                  : date
+                  ? `${date}T${selectedTime || '00:00'}`
+                  : '';
+        const nativeMin =
+            type === 'date'
+                ? datePart(minValue ?? '') || undefined
+                : type === 'time'
+                  ? normalizeTimeInput(minValue ?? '') ?? undefined
+                  : minValue;
+        const nativeMax =
+            type === 'date'
+                ? datePart(maxValue ?? '') || undefined
+                : type === 'time'
+                  ? normalizeTimeInput(maxValue ?? '') ?? undefined
+                  : maxValue;
+
+        return (
+            <>
+                {name ? (
+                    <input
+                        type="hidden"
+                        name={name}
+                        value={nativeValue}
+                        disabled={disabled}
+                    />
+                ) : null}
+                <input
+                    {...rest}
+                    id={id}
+                    type={type}
+                    lang={locale}
+                    dir="ltr"
+                    data-slot="input"
+                    value={nativeValue}
+                    min={nativeMin}
+                    max={nativeMax}
+                    placeholder={placeholder}
+                    autoComplete={autoComplete ?? 'off'}
+                    disabled={disabled}
+                    readOnly={readOnly}
+                    required={required}
+                    onChange={(event) => updateValue(event.target.value)}
+                    onBlur={onBlur}
+                    onFocus={onFocus}
+                    onKeyDown={onKeyDown}
+                    className={cn(dateInputBaseClass, className)}
+                />
+            </>
+        );
+    }
 
     if (type === 'date') {
         return (
@@ -638,6 +852,7 @@ export function PersianDateInput(props: PersianDateInputProps) {
                     onValueChange={updateValue}
                     min={minValue}
                     max={maxValue}
+                    calendarPresentation={calendarPresentation}
                     className={className}
                     disabled={disabled}
                     readOnly={readOnly}
@@ -727,6 +942,7 @@ export function PersianDateInput(props: PersianDateInputProps) {
                     onValueChange={updateDate}
                     min={dateMin}
                     max={dateMax}
+                    calendarPresentation={calendarPresentation}
                     className={className}
                     disabled={disabled}
                     readOnly={readOnly}

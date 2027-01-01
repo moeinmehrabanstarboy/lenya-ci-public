@@ -70,6 +70,31 @@ class CreatePayrollEmployeeTest extends TestCase
         }
     }
 
+    public function test_employee_code_is_generated_when_not_provided_and_stays_unique_within_workspace(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll automatic employee code');
+        app(CurrentTenant::class)->set($tenant);
+
+        $service = app(CreatePayrollEmployee::class);
+        $first = $service->execute($workspace, $owner, [
+            'full_name' => 'پرسنل اول',
+            'hired_at' => '2026-12-01',
+        ]);
+        $second = $service->execute($workspace, $owner, [
+            'full_name' => 'پرسنل دوم',
+            'hired_at' => '2026-12-02',
+        ]);
+
+        $this->assertMatchesRegularExpression('/^EMP-\\d{6,}$/', $first->employee_code);
+        $this->assertMatchesRegularExpression('/^EMP-\\d{6,}$/', $second->employee_code);
+        $this->assertNotSame($first->employee_code, $second->employee_code);
+        $this->assertDatabaseHas('payroll_employees', ['id' => $first->getKey(), 'employee_code' => $first->employee_code]);
+        $this->assertSame($first->employee_code, AuditEvent::query()
+            ->where('event_key', 'payroll.employee.created')
+            ->where('subject_id', $first->getKey())
+            ->firstOrFail()->metadata['employee_code']);
+    }
+
     public function test_duplicate_national_identity_is_rejected_within_the_same_workspace(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('Payroll duplicate identity');

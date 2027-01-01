@@ -13,6 +13,14 @@ export function useFlashToast(): void {
                 return;
             }
 
+            if (data.type === 'success') {
+                toast.success('موفقیت', {
+                    description: data.message,
+                    duration: 4200,
+                });
+                return;
+            }
+
             toast[data.type](data.message);
         });
     }, []);

@@ -7,6 +7,7 @@ use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthDemoSession;
 use App\Models\Growth\GrowthIndustry;
 use App\Services\Growth\GrowthDemoSandbox;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -33,7 +34,18 @@ class GrowthDemoController extends Controller
                     'created_at' => $session->created_at?->toIso8601String(),
                 ]),
             'result' => null,
+            'notice' => session('demo_notice'),
         ]);
+    }
+
+    public function redirectGetRun(string $scenario, GrowthDemoSandbox $sandbox): RedirectResponse
+    {
+        abort_unless(array_key_exists($scenario, $sandbox->scenarios()), 404);
+        abort_unless((bool) config('growth.demo.enabled', true), 404);
+
+        return redirect()
+            ->route('admin.growth.demos.index')
+            ->with('demo_notice', 'برای اجرای سناریو، از دکمه «اجرای سناریوی نمونه» در همین صفحه استفاده کنید.');
     }
 
     public function run(Request $request, string $scenario, GrowthDemoSandbox $sandbox): InertiaResponse

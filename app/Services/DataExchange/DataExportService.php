@@ -7,6 +7,8 @@ use App\Models\AuditEvent;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -41,10 +43,15 @@ final class DataExportService
 
         abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
 
-        $tenantMember = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->exists();
+        $tenantMember = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
 
         $membership = $tenantMember
             ? DB::table('workspace_user')
@@ -115,7 +122,7 @@ final class DataExportService
 
     private function assertResourceScope(string $resourceKey, ?array $allowedBranchIds): void
     {
-        if ($allowedBranchIds !== null && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle'], true)) {
+        if ($allowedBranchIds !== null && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'financial_exchange_rates', 'financial_accounting_periods', 'workspace_bundle'], true)) {
             throw new AuthorizationException(
                 'خروجی این منبع شامل داده‌های سطح کل فضای کاری است و برای اعضای محدود به شعبه در دسترس نیست.'
             );
@@ -167,7 +174,15 @@ final class DataExportService
                 }
 
                 return $allowedBranchIds === null
-                    || ! in_array($key, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger'], true);
+                    || ! in_array($key, [
+                        'parties',
+                        'products',
+                        'loyalty_members',
+                        'loyalty_points_ledger',
+                        'financial_categories',
+                        'financial_exchange_rates',
+                        'financial_accounting_periods',
+                    ], true);
             },
             ARRAY_FILTER_USE_BOTH,
         );
@@ -185,11 +200,38 @@ final class DataExportService
             ->where('workspace_id', $workspace->getKey());
 
         if (! $financeAllowed) {
-            $exportsQuery->whereNotIn('resource_key', ['sales', 'purchases', 'ledger', 'workspace_bundle']);
+            $exportsQuery->whereNotIn('resource_key', [
+                'sales',
+                'purchases',
+                'ledger',
+                'financial_payables',
+                'financial_receivables',
+                'price_lists',
+                'financial_categories',
+                'cost_centers',
+                'financial_budgets',
+                'financial_exchange_rates',
+                'financial_bank_transactions',
+                'financial_bank_reconciliation_runs',
+                'fixed_assets',
+                'financial_balance_items',
+                'financial_accounts',
+                'financial_accounting_periods',
+                'workspace_bundle',
+            ]);
         }
 
         if ($allowedBranchIds !== null) {
-            $exportsQuery->whereNotIn('resource_key', ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle']);
+            $exportsQuery->whereNotIn('resource_key', [
+                'parties',
+                'products',
+                'loyalty_members',
+                'loyalty_points_ledger',
+                'financial_categories',
+                'financial_exchange_rates',
+                'financial_accounting_periods',
+                'workspace_bundle',
+            ]);
         }
 
         $importsQuery = DB::table('data_imports')
@@ -250,20 +292,111 @@ final class DataExportService
             $this->assertBundlePermissions($role, (int) $workspace->getKey());
         }
 
+        $resourceFilterKeys = match ($resourceKey) {
+            'financial_categories' => ['type', 'is_active'],
+            'cost_centers' => ['is_active'],
+            'financial_budgets' => ['is_active', 'currency', 'category_name'],
+            'financial_exchange_rates' => ['base_currency', 'quote_currency', 'source'],
+            'financial_cheques' => ['direction', 'currency'],
+            'financial_bank_transactions' => ['currency'],
+            'financial_bank_reconciliation_runs' => ['currency'],
+            'fixed_assets' => ['currency'],
+            'financial_balance_items' => ['kind', 'currency'],
+            'financial_accounts' => ['currency'],
+            default => [],
+        };
+        $resourceFilters = [];
+        foreach ($resourceFilterKeys as $filterKey) {
+            $resourceFilters[$filterKey] = $filters[$filterKey] ?? null;
+        }
+
         $filters = array_filter([
             'from' => $filters['from'] ?? null,
             'to' => $filters['to'] ?? null,
             'status' => $filters['status'] ?? null,
             'branch_id' => $filters['branch_id'] ?? null,
             'search' => $filters['search'] ?? null,
+            ...$resourceFilters,
         ], static fn ($value): bool => $value !== null && $value !== '');
+
+        if (isset($filters['type']) && ! in_array($filters['type'], ['income', 'expense'], true)) {
+            throw ValidationException::withMessages(['type' => 'نوع دسته مالی معتبر نیست.']);
+        }
+
+        if (isset($filters['direction']) && ! in_array($filters['direction'], ['incoming', 'outgoing'], true)) {
+            throw ValidationException::withMessages(['direction' => 'جهت چک معتبر نیست.']);
+        }
+        if ($resourceKey === 'financial_bank_transactions'
+            && isset($filters['status'])
+            && ! in_array($filters['status'], ['unmatched', 'matched', 'ignored'], true)) {
+            throw ValidationException::withMessages(['status' => 'وضعیت تطبیق تراکنش بانکی معتبر نیست.']);
+        }
+        if ($resourceKey === 'financial_bank_reconciliation_runs'
+            && isset($filters['status'])
+            && ! in_array($filters['status'], ['closed_balanced', 'closed_with_discrepancy'], true)) {
+            throw ValidationException::withMessages(['status' => 'نتیجه بستن دوره بانکی معتبر نیست.']);
+        }
+        if ($resourceKey === 'fixed_assets'
+            && isset($filters['status'])
+            && ! in_array($filters['status'], ['active', 'idle', 'maintenance', 'disposed'], true)) {
+            throw ValidationException::withMessages(['status' => 'وضعیت دارایی ثابت معتبر نیست.']);
+        }
+        if ($resourceKey === 'financial_balance_items'
+            && isset($filters['kind'])
+            && ! in_array($filters['kind'], ['asset', 'liability'], true)) {
+            throw ValidationException::withMessages(['kind' => 'نوع مانده افتتاحیه معتبر نیست.']);
+        }
+        if ($resourceKey === 'financial_accounts'
+            && isset($filters['status'])
+            && ! in_array($filters['status'], ['active', 'inactive'], true)) {
+            throw ValidationException::withMessages(['status' => 'وضعیت حساب مالی معتبر نیست.']);
+        }
+
+        if (array_key_exists('is_active', $filters)) {
+            $isActive = filter_var($filters['is_active'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($isActive === null) {
+                throw ValidationException::withMessages(['is_active' => 'فیلتر وضعیت فعال بودن معتبر نیست.']);
+            }
+            $filters['is_active'] = $isActive;
+        }
+
+        if (isset($filters['currency'])) {
+            $currency = strtoupper(trim((string) $filters['currency']));
+            if (preg_match('/^[A-Z]{3}$/D', $currency) !== 1) {
+                throw ValidationException::withMessages(['currency' => 'کد ارز باید سه حرفی باشد.']);
+            }
+            $filters['currency'] = $currency;
+        }
+
+        foreach (['base_currency', 'quote_currency'] as $currencyFilter) {
+            if (isset($filters[$currencyFilter])) {
+                $currencyValue = strtoupper(trim((string) $filters[$currencyFilter]));
+                if (preg_match('/^[A-Z]{3}$/D', $currencyValue) !== 1) {
+                    throw ValidationException::withMessages([$currencyFilter => 'کد ارز باید سه حرفی باشد.']);
+                }
+                $filters[$currencyFilter] = $currencyValue;
+            }
+        }
+
+        if (isset($filters['source'])
+            && ! in_array($filters['source'], ManageWorkspaceExchangeRates::SOURCES, true)) {
+            throw ValidationException::withMessages(['source' => 'نوع منبع نرخ ارز معتبر نیست.']);
+        }
+
+        if (isset($filters['category_name'])) {
+            $categoryName = trim((string) $filters['category_name']);
+            if ($categoryName === '' || mb_strlen($categoryName) > 180) {
+                throw ValidationException::withMessages(['category_name' => 'نام دسته هزینه معتبر نیست.']);
+            }
+            $filters['category_name'] = $categoryName;
+        }
 
         if (isset($filters['from'], $filters['to']) && $filters['to'] < $filters['from']) {
             throw ValidationException::withMessages(['to' => 'تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.']);
         }
 
         if (filled($filters['branch_id'] ?? null)
-            && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'workspace_bundle'], true)) {
+            && in_array($resourceKey, ['parties', 'products', 'loyalty_members', 'loyalty_points_ledger', 'financial_categories', 'financial_exchange_rates', 'financial_accounting_periods', 'workspace_bundle'], true)) {
             throw ValidationException::withMessages([
                 'branch_id' => 'این منبع مالکیت شعبه‌ای ندارد؛ خروجی آن فقط در سطح کل فضای کاری قابل تهیه است.',
             ]);
@@ -308,11 +441,18 @@ final class DataExportService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('id', $workspace->getKey())
                 ->lockForUpdate()
-                ->first(['id']);
+                ->first(['id', 'archived_at']);
 
             if (! $workspaceLock) {
                 throw new AuthorizationException('فضای کاری برای ساخت خروجی دیگر معتبر نیست.');
             }
+
+            if ($workspaceLock->archived_at !== null) {
+                throw new AuthorizationException('فضای کاری آرشیوشده فقط‌خواندنی است و خروجی جدید در آن ساخته نمی‌شود.');
+            }
+
+            app(EntitlementService::class)
+                ->assertCanWriteBusinessWorkspace($tenant, $workspace, true);
 
             $existing = DB::table('data_exports')
                 ->where('tenant_id', $tenant->getKey())
@@ -574,7 +714,7 @@ final class DataExportService
                 return;
             }
 
-            if ($exception instanceof AuthorizationException) {
+            if ($exception instanceof AuthorizationException || $exception instanceof ValidationException) {
                 $this->markFailed($exportId, $processingToken);
 
                 return;
@@ -796,6 +936,41 @@ final class DataExportService
         );
     }
 
+    /**
+     * @return array{selected:int, eligible:int, unsafe:int}
+     */
+    public function previewExpired(): array
+    {
+        $expired = DB::table('data_exports')
+            ->where('status', 'completed')
+            ->whereNotNull('download_expires_at')
+            ->where('download_expires_at', '<=', now())
+            ->whereNotNull('file_path')
+            ->orderBy('id')
+            ->limit(500)
+            ->get(['id', 'tenant_id', 'workspace_id', 'disk', 'file_path']);
+
+        $eligible = 0;
+        $unsafe = 0;
+
+        foreach ($expired as $export) {
+            $expectedFilePattern = '#^data-exchange/'.(int) $export->tenant_id.'/'.(int) $export->workspace_id.'/exports/[a-f0-9]{32}\\.(?:csv|xlsx)$#D';
+            if ((string) $export->disk !== 'local' || preg_match($expectedFilePattern, (string) $export->file_path) !== 1) {
+                $unsafe++;
+
+                continue;
+            }
+
+            $eligible++;
+        }
+
+        return [
+            'selected' => $expired->count(),
+            'eligible' => $eligible,
+            'unsafe' => $unsafe,
+        ];
+    }
+
     public function pruneExpired(): int
     {
         $expired = DB::table('data_exports')
@@ -882,9 +1057,14 @@ final class DataExportService
                 throw new AuthorizationException('فضای کاری یا مالک خروجی دیگر معتبر نیست.');
             }
 
-            $hasTenant = DB::table('tenant_user')
+            $hasEnabledAccount = DB::table('users')
+                ->where('id', $actor->getKey())
+                ->whereNull('disabled_at')
+                ->exists();
+            $hasTenant = $hasEnabledAccount && DB::table('tenant_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
                 ->exists();
             $membership = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())

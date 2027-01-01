@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
 use App\Services\Manufacturing\ManufacturingService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -271,6 +272,42 @@ final class ManufacturingController extends Controller
         return back()->with('success', 'وضعیت سفارش تولید تغییر کرد.');
     }
 
+    public function resolveMaterialScan(Request $request, int $workspace, int $order): JsonResponse
+    {
+        $data = $request->validate([
+            'value' => ['required', 'string', 'max:512'],
+            'format' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        return response()->json(
+            $this->manufacturing->resolveOrderMaterialScan(
+                $workspace,
+                $order,
+                $this->actor($request),
+                $data['value'],
+                $data['format'] ?? null,
+            ),
+        );
+    }
+
+    public function resolveOutputScan(Request $request, int $workspace, int $order): JsonResponse
+    {
+        $data = $request->validate([
+            'value' => ['required', 'string', 'max:512'],
+            'format' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        return response()->json(
+            $this->manufacturing->resolveOrderOutputScan(
+                $workspace,
+                $order,
+                $this->actor($request),
+                $data['value'],
+                $data['format'] ?? null,
+            ),
+        );
+    }
+
     public function consumeMaterial(Request $request, int $workspace, int $order, int $material): RedirectResponse
     {
         $data = $request->validate([
@@ -305,6 +342,11 @@ final class ManufacturingController extends Controller
             'scrap_quantity' => ['nullable', 'numeric', 'gte:0'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:100'],
             'note' => ['nullable', 'string', 'max:500'],
+            'traceability' => ['sometimes', 'array', 'max:100'],
+            'traceability.*' => ['required', 'array:raw_value,quantity,format'],
+            'traceability.*.raw_value' => ['required', 'string', 'max:512'],
+            'traceability.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'traceability.*.format' => ['nullable', 'string', 'max:32'],
         ]);
         $this->manufacturing->recordOutput($workspace, $order, $this->actor($request), $data);
 

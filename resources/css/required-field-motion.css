@@ -1,0 +1,67 @@
+/* Short required-field trace: only appears after blur or a submit attempt. */
+.lenya-required-field-motion-overlay {
+    position: fixed;
+    z-index: 70;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.lenya-required-field-motion-path {
+    fill: none;
+    stroke: var(--lenya-color-danger, #dc2626);
+    stroke-width: 2;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+    animation: lenya-required-field-orbit 2.55s cubic-bezier(0.42, 0, 0.22, 1)
+        infinite;
+}
+
+@keyframes lenya-required-field-orbit {
+    0%,
+    8% {
+        stroke-dasharray: 0 100;
+        stroke-dashoffset: 0;
+        opacity: 0;
+    }
+
+    18% {
+        stroke-dasharray: 10 90;
+        stroke-dashoffset: 0;
+        opacity: 1;
+    }
+
+    31% {
+        stroke-dashoffset: -7;
+        opacity: 1;
+    }
+
+    72% {
+        stroke-dashoffset: -150;
+        opacity: 1;
+    }
+
+    90% {
+        stroke-dasharray: 10 90;
+        stroke-dashoffset: -190;
+        opacity: 0.92;
+    }
+
+    100% {
+        stroke-dasharray: 0 100;
+        stroke-dashoffset: -200;
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-required-field-motion-path {
+        animation: none;
+        stroke-dasharray: 10 90;
+        stroke-dashoffset: 0;
+        opacity: 0.9;
+    }
+}

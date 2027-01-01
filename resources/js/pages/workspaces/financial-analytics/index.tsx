@@ -4,6 +4,7 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { PageContextHeader } from '@/components/page-context-header';
 
 type AccountRow = {
     id: number;
@@ -93,6 +94,23 @@ type Props = {
             expense: string;
             net: string;
         }[];
+        comparison: null | {
+            from: string;
+            to: string;
+            periodDays: number;
+            byCurrency: {
+                currency: string;
+                previousIncome: string;
+                currentIncome: string;
+                incomeChange: string;
+                previousExpense: string;
+                currentExpense: string;
+                expenseChange: string;
+                previousNet: string;
+                currentNet: string;
+                netChange: string;
+            }[];
+        };
     };
     balanceSheet: {
         assets: string;
@@ -137,22 +155,32 @@ export default function FinancialAnalyticsPage() {
             <Head title={'تحلیل مالی ـ ' + props.workspace.name} />
             <div
                 dir="rtl"
-                className="financial-command-page financial-command-page--analytics mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+                className="financial-command-page financial-command-page--analytics mx-auto max-w-7xl space-y-5 px-4 pt-3 pb-4 md:px-8 md:pt-5 md:pb-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/ledger'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به دفترکل
-                    </Link>
-                    <h1 className="text-2xl font-bold">گزارش‌های تحلیلی مالی</h1>
-                    <p className="text-sm text-muted-foreground">
-                        {props.workspace.name} · منطقه زمانی{' '}
-                        {props.policy.timezone} · ارز مبنا{' '}
-                        {props.policy.currency}
-                    </p>
-                </header>
+                <PageContextHeader
+                    title="گزارش‌های تحلیلی مالی"
+                    description={
+                        props.workspace.name +
+                        ' · منطقه زمانی ' +
+                        props.policy.timezone +
+                        ' · ارز مبنا ' +
+                        props.policy.currency
+                    }
+                    backHref={'/workspaces/' + props.workspace.id + '/ledger'}
+                    backLabel="بازگشت به دفترکل"
+                    actions={
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                props.workspace.id +
+                                '/exchange-rates'
+                            }
+                            className="inline-flex min-h-10 items-center rounded-xl border px-3 text-sm font-semibold text-primary transition hover:bg-muted"
+                        >
+                            مدیریت نرخ‌های تبدیل ارز
+                        </Link>
+                    }
+                />
                 <BusinessTaskSection
                     className="financial-analytics-filter-card"
                     title="فیلتر گزارش‌های تحلیلی"
@@ -166,7 +194,7 @@ export default function FinancialAnalyticsPage() {
                             از تاریخ
                             <PersianDateInput
                                 type="date"
-                                className="block h-10 rounded-md border bg-background px-3"
+                                className="block h-11 rounded-md border bg-background px-3"
                                 value={form.data.from}
                                 onChange={(e) =>
                                     form.setData('from', e.target.value)
@@ -177,7 +205,7 @@ export default function FinancialAnalyticsPage() {
                             تا تاریخ
                             <PersianDateInput
                                 type="date"
-                                className="block h-10 rounded-md border bg-background px-3"
+                                className="block h-11 rounded-md border bg-background px-3"
                                 value={form.data.to}
                                 onChange={(e) =>
                                     form.setData('to', e.target.value)
@@ -186,7 +214,7 @@ export default function FinancialAnalyticsPage() {
                         </label>
                         <button
                             disabled={form.processing}
-                            className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+                            className="h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
                         >
                             اعمال بازه
                         </button>
@@ -230,7 +258,12 @@ export default function FinancialAnalyticsPage() {
                     <h2 className="text-lg font-semibold">
                         عملکرد دوره به تفکیک ارز
                     </h2>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول عملکرد دوره به تفکیک ارز؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[520px] text-sm">
                             <thead>
                                 <tr className="border-b text-right">
@@ -261,6 +294,122 @@ export default function FinancialAnalyticsPage() {
                         </table>
                     </div>
                 </section>
+                {props.profitLoss.comparison ? (
+                    <section className="space-y-3 rounded-xl border p-4">
+                        <div>
+                            <h2 className="text-lg font-semibold">
+                                مقایسه سود و زیان با دوره قبل
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                دوره فعلی با بازه هم‌طول قبلی مقایسه شده است؛
+                                محاسبات برای هر ارز جداگانه انجام می‌شود و تبدیل
+                                ارزی ضمنی ندارد.
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                دوره قبل:{' '}
+                                {formatPersianDate(
+                                    props.profitLoss.comparison.from,
+                                )}{' '}
+                                تا{' '}
+                                {formatPersianDate(
+                                    props.profitLoss.comparison.to,
+                                )}{' '}
+                                · {props.profitLoss.comparison.periodDays} روز
+                            </p>
+                        </div>
+                        <div
+                            role="region"
+                            aria-label="مقایسه سود و زیان با دوره قبل؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
+                            <table className="w-full min-w-[980px] text-sm">
+                                <thead>
+                                    <tr className="border-b text-right">
+                                        <th className="p-2">ارز</th>
+                                        <th className="p-2">درآمد دوره قبل</th>
+                                        <th className="p-2">درآمد فعلی</th>
+                                        <th className="p-2">تغییر درآمد</th>
+                                        <th className="p-2">هزینه دوره قبل</th>
+                                        <th className="p-2">هزینه فعلی</th>
+                                        <th className="p-2">تغییر هزینه</th>
+                                        <th className="p-2">خالص دوره قبل</th>
+                                        <th className="p-2">خالص فعلی</th>
+                                        <th className="p-2">تغییر خالص</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {props.profitLoss.comparison.byCurrency.map(
+                                        (row) => (
+                                            <tr
+                                                key={row.currency}
+                                                className="border-b"
+                                            >
+                                                <td className="p-2 font-medium">
+                                                    {row.currency}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.previousIncome,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.currentIncome,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.incomeChange,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.previousExpense,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.currentExpense,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.expenseChange,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.previousNet,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.currentNet,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                                <td className="p-2 tabular-nums">
+                                                    {money(
+                                                        row.netChange,
+                                                        row.currency,
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ),
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                ) : null}
                 <section className="space-y-3 rounded-xl border p-4">
                     <h2 className="text-lg font-semibold">
                         ترازنامه تا تاریخ پایان · ارز مبنا (
@@ -305,7 +454,12 @@ export default function FinancialAnalyticsPage() {
                     <h2 className="text-lg font-semibold">
                         ترازنامه به تفکیک ارز (بدون جمع‌زدن ارزهای متفاوت)
                     </h2>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول ترازنامه به تفکیک ارز؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[760px] text-sm">
                             <thead>
                                 <tr className="border-b text-right">
@@ -348,7 +502,12 @@ export default function FinancialAnalyticsPage() {
                     <h2 className="text-lg font-semibold">
                         تراز آزمایشی تجمعی
                     </h2>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول تراز آزمایشی؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[700px] text-sm">
                             <thead>
                                 <tr className="border-b text-right">
@@ -507,7 +666,12 @@ export default function FinancialAnalyticsPage() {
                     ) : null}
 
                     {props.cashFlowForecast.currencyTotals.length > 0 ? (
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="جدول پیش‌بینی جریان نقدی به تفکیک ارز؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="w-full min-w-[36rem] text-sm">
                                 <thead>
                                     <tr className="border-b text-right">
@@ -588,7 +752,12 @@ export default function FinancialAnalyticsPage() {
                     )}
 
                     {props.cashFlowForecast.rows.length > 0 ? (
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="جدول ردیف‌های پیش‌بینی جریان نقدی؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="w-full min-w-[46rem] text-sm">
                                 <thead>
                                     <tr className="border-b text-right">

@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 const root = process.cwd();
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const compact = (path) => read(path).replace(/\s+/g, ' ').trim();
+const localeCatalog = read('resources/js/lib/locale.ts');
+const compactLocaleCatalog = localeCatalog.replace(/\s+/g, ' ');
 const pages = {
     dashboard: 'resources/js/pages/dashboard.tsx',
     onboarding: 'resources/js/pages/workspaces/create.tsx',
@@ -210,16 +212,16 @@ await test('branch deletion is single-flight and filtered empty states are recov
         'setPendingDelete(null)',
         'onStart: () => setDeleting(true)',
         'onFinish: () => setDeleting(false)',
-        'شعبه با موفقیت حذف شد.',
-        'شعبه جدید با موفقیت ثبت شد',
-        'تغییرات شعبه با موفقیت ذخیره شد.',
+        'branch.management.deleteSuccess',
+        'branch.management.createdToast',
+        'branch.management.formSaved',
         'disabled={deleting}',
-        'حذف شعبه انجام نشد',
+        'branch.management.deleteFailed',
         'role="group"',
         'aria-labelledby="delete-branch-title"',
         "aria-live={deleteError ? 'assertive' : 'polite'}",
         'aria-atomic="true"',
-        'پاک‌کردن جست‌وجو و فیلترها',
+        'branch.management.clearFilters',
     ]) {
         assert.ok(
             typeof token === 'string'
@@ -234,6 +236,15 @@ await test('branch deletion is single-flight and filtered empty states are recov
             source.includes("'assertive'") &&
             source.includes("'polite'"),
     );
+    for (const [key, copy] of [
+        ['branch.management.deleteSuccess', 'شعبه با موفقیت حذف شد.'],
+        ['branch.management.createdToast', 'شعبه جدید با موفقیت ثبت شد'],
+        ['branch.management.formSaved', 'تغییرات شعبه با موفقیت ذخیره شد.'],
+        ['branch.management.deleteFailed', 'حذف شعبه انجام نشد.'],
+        ['branch.management.clearFilters', 'پاک‌کردن جست‌وجو و فیلترها'],
+    ]) {
+        assert.ok(compactLocaleCatalog.includes("'" + key + "': '" + copy));
+    }
 });
 
 await test('business workspace cards expose the dedicated dashboard for every supported business type', () => {
@@ -258,22 +269,22 @@ await test('business workspace cards expose the dedicated dashboard for every su
         "profileFamily === 'contracting'",
         'workspace.canReadProjects',
         "'/projects'",
-        'ورود به پنل مدیریت تولید',
-        'ورود به مدیریت پروژه‌ها',
+        'workspace.card.open.manufacturing',
+        'workspace.card.open.projects',
         'workspace.active_branches_count === 0',
-        'ایجاد شعبه اول',
-        'فعال‌سازی شعب',
+        'workspace.card.branch.first',
+        'workspace.card.branch.activate',
         "'/branches'",
         "'/store'",
         "'/restaurant'",
         "'/gaming'",
         "'/hospitality'",
-        'ورود به داشبورد فروشگاه',
-        'ورود به داشبورد رستوران',
-        'ورود به داشبورد کافه',
-        'ورود به داشبورد گیم‌نت',
-        'ورود به داشبورد هتل',
-        'ورود به داشبورد اقامتگاه',
+        'workspace.card.open.store',
+        'workspace.card.open.restaurant',
+        'workspace.card.open.cafe',
+        'workspace.card.open.gaming',
+        'workspace.card.open.hotel',
+        'workspace.card.open.hospitality',
     ]) {
         assert.ok(
             source.includes(token),
@@ -324,8 +335,20 @@ await test('business workspace cards expose the dedicated dashboard for every su
 
 await test('Lenya Home is named consistently and all specialized dashboards can return to it', () => {
     const dashboard = read(pages.dashboard);
-    assert.ok(dashboard.includes('<Head title="خانه Lenya" />'));
-    assert.ok(dashboard.includes("breadcrumbs: [{ title: 'خانه Lenya' }]"));
+    assert.match(dashboard, /translate\(locale,\s*'dashboard\.title'\)/);
+    assert.ok(
+        dashboard.includes("breadcrumbs: [{ title: 'dashboard.breadcrumb' }]"),
+    );
+    const breadcrumbComponent = read('resources/js/components/breadcrumbs.tsx');
+    assert.match(breadcrumbComponent, /translate\(locale,\s*item\.title\)/);
+    for (const key of ['dashboard.title', 'dashboard.breadcrumb']) {
+        assert.equal(
+            (localeCatalog.match(new RegExp("'" + key + "':", 'g')) ?? [])
+                .length,
+            5,
+            key + ' must be translated in all supported locales.',
+        );
+    }
 
     for (const path of [
         'resources/js/pages/verticals/gaming/live/index.tsx',
@@ -482,7 +505,7 @@ await test('personal workspace cards enter the dedicated Personal Finance experi
     );
     assert.ok(source.includes('isPersonal ? ('));
     assert.ok(source.includes('personal-finance'));
-    assert.ok(source.includes('ورود به امور مالی شخصی'));
+    assert.ok(source.includes("'workspace.card.open.personalFinance'"));
     assert.ok(source.includes('financial-accounts'));
 });
 
@@ -543,7 +566,14 @@ await test('workspace member access changes require confirmation and expose muta
 await test('plans page distinguishes enabled entitlements and handles an empty plan catalog', () => {
     const source = compact('resources/js/pages/plans/index.tsx');
     assert.match(source, /plan\.personalFinanceEnabled \?/);
-    assert.match(source, /plan\.businessWorkspaceMode === 'none' \?/);
+    assert.match(
+        source,
+        /function businessWorkspaceText\(plan: Plan\): string/,
+    );
+    assert.match(source, /switch \(plan\.businessWorkspaceMode\)/);
+    for (const mode of ['none', 'limited', 'multi']) {
+        assert.ok(source.includes("case '" + mode + "'"));
+    }
     assert.match(source, /CircleX/);
     assert.match(source, /plans\.length > 0/);
     assert.match(source, /فعلاً پلنی برای نمایش در دسترس نیست/);
@@ -680,9 +710,9 @@ await test('read-only workspaces explain preserved data and disabled writes', ()
         'resources/js/components/workspaces/core/WorkspaceCard.tsx',
     );
     assert.match(source, /isViewOnly &&/);
-    assert.match(source, /فقط مشاهده/);
-    assert.match(source, /اطلاعات قبلی حفظ شده‌اند/);
-    assert.match(source, /دسترسی شما به این فضا فقط برای مشاهده است/);
+    assert.match(source, /workspace\.card\.badge\.readOnly/);
+    assert.match(source, /workspace\.card\.readOnly\.subscription/);
+    assert.match(source, /workspace\.card\.readOnly\.access/);
     assert.match(source, /role="note"/);
 });
 
@@ -715,17 +745,22 @@ await test('workspace ledger renders event timestamps in the organization timezo
     );
 });
 
-await test('dashboard presents the immersive control center without replacing live tenancy contracts', () => {
+await test('dashboard presents the personal profile and activity sections without replacing live tenancy contracts', () => {
     const dashboard = read(pages.dashboard);
     const styles = read('resources/css/dashboard-experience.css');
+    const profileStyles = read('resources/css/dashboard-profile.css');
     const card = read(
         'resources/js/components/workspaces/core/WorkspaceCard.tsx',
     );
 
     for (const token of [
-        'DashboardHero',
-        'dashboard-hero-copy',
-        'dashboard-hero-footer',
+        'function PersonalProfileCard',
+        'DashboardLayoutBuilder',
+        'dashboardLayoutItems',
+        'UserActivityCalendar',
+        'MostActiveWorkspaces',
+        'dashboardInsights',
+        'achievements',
         'WorkspaceTenantSwitcher',
         'WorkspaceQuotaNotice',
         'WorkspaceOwnershipRequests',
@@ -739,6 +774,8 @@ await test('dashboard presents the immersive control center without replacing li
         assert.ok(dashboard.includes(token), 'Dashboard is missing ' + token);
     }
 
+    assert.match(styles, /\.dashboard-layout-grid\s*\{/);
+    assert.match(profileStyles, /\.dashboard-profile-card/);
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(styles, /@media \(max-width: 767px\)/);
     assert.ok(card.includes('workspace.canViewFinancialAccounts'));
@@ -750,21 +787,42 @@ await test('dashboard presents the immersive control center without replacing li
     );
 });
 
-await test('application shell uses the responsive top navigation instead of a persistent sidebar', async () => {
+await test('application shell keeps a persistent desktop rail and adaptive mobile dock', async () => {
     const layout = read('resources/js/layouts/app/app-sidebar-layout.tsx');
     const navigation = read('resources/js/components/app-top-navigation.tsx');
+    const workspaceNavigation = read(
+        'resources/js/components/app-workspace-navigation.tsx',
+    );
+    const mobileNavigation = read(
+        'resources/js/components/app-mobile-navigation.tsx',
+    );
 
     assert.match(layout, /AppShell variant="header"/);
-    assert.match(layout, /AppTopNavigation breadcrumbs=\{breadcrumbs\}/);
+    assert.ok(layout.includes('<AppWorkspaceNavigation'));
+    assert.ok(layout.includes('collapsed={sidebarCollapsed}'));
+    assert.ok(layout.includes('commandOpen={commandOpen}'));
+    assert.ok(layout.includes('<AppMobileNavigation'));
     assert.doesNotMatch(layout, /<AppSidebar\s*\/>|variant="sidebar"/);
-    assert.match(navigation, /aria-label="میانبرهای منتخب"/);
-    assert.match(navigation, /<Sheet\s/);
-    assert.match(navigation, /SheetClose\s+asChild/);
-    assert.match(navigation, /\/tenant\/switch/);
-    assert.match(navigation, /WorkspaceSwitcher/);
-    assert.match(navigation, /UserMenuContent/);
-});
 
+    assert.ok(navigation.includes('onCommandOpenChange'));
+    assert.ok(navigation.includes('controlledCommandOpen'));
+    assert.ok(navigation.includes('<Sheet'));
+    assert.ok(navigation.includes('SheetClose'));
+    assert.ok(navigation.includes('/tenant/switch'));
+    assert.ok(navigation.includes('WorkspaceSwitcher'));
+    assert.ok(navigation.includes('UserMenuContent'));
+
+    assert.ok(workspaceNavigation.includes('buildShortcutGroups'));
+    assert.ok(workspaceNavigation.includes('onToggleCollapsed'));
+    assert.match(workspaceNavigation, /function isActive\(href: string\)/);
+    assert.match(
+        workspaceNavigation,
+        /currentUrl === targetPath \|\| currentUrl\.startsWith\(sectionPath\)/,
+    );
+    assert.match(workspaceNavigation, /aria-current=\{/);
+    assert.ok(mobileNavigation.includes('buildShortcutGroups'));
+    assert.ok(mobileNavigation.includes('onOpenCommandCenter'));
+});
 await test('top navigation is a searchable Lenya command center with capability-gated product shortcuts', () => {
     const navigation = read('resources/js/components/app-top-navigation.tsx');
     const styles = read('resources/css/app-navigation.css');
@@ -795,7 +853,7 @@ await test('top navigation is a searchable Lenya command center with capability-
         'event.ctrlKey',
         'event.metaKey',
         'SheetContent',
-        'جست‌وجوی قابلیت',
+        'navigation.searchPlaceholder',
     ]) {
         assert.ok(
             navigation.includes(token),
@@ -966,10 +1024,25 @@ await test('dashboard workspace family filters keep the personal entry pinned an
     const dashboard = compact(pages.dashboard);
     const styles = compact('resources/css/dashboard-experience.css');
 
+    assert.doesNotMatch(
+        dashboard,
+        /className="dashboard-workspace-section[^"]*is-dashboard-visible/,
+        'workspace groups must not bypass the viewport reveal state',
+    );
     assert.match(
         dashboard,
-        /className="dashboard-workspace-section[^"]*is-dashboard-visible[^"]*"/,
+        /className="dashboard-workspace-section[^"]*"[^>]*data-dashboard-reveal/,
         'filtered workspace sections must be visible immediately when remounted',
+    );
+    assert.match(
+        dashboard,
+        /new MutationObserver\(scheduleObserveNewItems\)/,
+        'newly mounted groups after filtering must be observed and revealed dynamically',
+    );
+    assert.match(
+        dashboard,
+        /observer\.observe\(item\.element\)/,
+        'new workspace sections must enter the intersection observer',
     );
     assert.match(
         dashboard,
@@ -984,6 +1057,11 @@ await test('dashboard workspace family filters keep the personal entry pinned an
     assert.match(
         dashboard,
         /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
+    );
+    assert.match(
+        styles,
+        /\.dashboard-motion-ready \[data-dashboard-reveal\]:not\(\.is-dashboard-visible\)\s*\{\s*opacity:\s*1;/,
+        'unrevealed workspace sections must remain visible before observer activation',
     );
     const visibleGroupCollections = {
         commercial: 'familyWorkspaces.commercial.length',
@@ -1049,9 +1127,12 @@ await test('branchless business dashboard shortcuts open a shared setup guide wi
     assert.match(card, /<WorkspaceBranchSetupDialog/);
     assert.match(guide, /workspace\.canViewBranches/);
     assert.match(guide, /workspace\.canManageBranches/);
-    assert.match(guide, /از مالک یا مدیر فضای کاری بخواهید/);
-    assert.match(guide, /ایجاد اولین شعبه/);
-    assert.match(guide, /فعال‌سازی یا مدیریت شعب/);
+    assert.match(
+        guide,
+        /translate\(\s*locale,\s*'workspace\.branchDialog\.noPermission',?\s*\)/,
+    );
+    assert.match(guide, /workspace\.branchDialog\.actionCreate/);
+    assert.match(guide, /workspace\.branchDialog\.actionManage/);
 });
 
 await test('branch management panel, live capacity and success toast keep their accessibility contract', () => {
@@ -1075,11 +1156,11 @@ await test('branch management panel, live capacity and success toast keep their 
         "document.addEventListener('pointerdown'",
         "only: ['branchQuota', 'activeBranchCount']",
         'setToast({',
-        'شعبه جدید با موفقیت ثبت شد',
-        'تمام ظرفیت شعب استفاده شده است.',
-        'در حال استفاده از آخرین ظرفیت شعب هستید.',
-        'شعب فعال:',
-        'سهمیه مصرف‌شده:',
+        'branch.management.createdToast',
+        'branch.management.capacityFull',
+        'branch.management.capacityNear',
+        'branch.management.activeBranches',
+        'branch.management.quotaUsed',
         'activeToneClasses',
         'activeDotClasses',
         'quotaToneClasses',
@@ -1089,6 +1170,19 @@ await test('branch management panel, live capacity and success toast keep their 
             source.includes(token),
             'Missing branch management experience contract: ' + token,
         );
+    }
+
+    for (const [key, copy] of [
+        ['branch.management.createdToast', 'شعبه جدید با موفقیت ثبت شد'],
+        ['branch.management.capacityFull', 'تمام ظرفیت شعب استفاده شده است.'],
+        [
+            'branch.management.capacityNear',
+            'در حال استفاده از آخرین ظرفیت شعب هستید.',
+        ],
+        ['branch.management.activeBranches', 'شعب فعال'],
+        ['branch.management.quotaUsed', 'سهمیه مصرف‌شده'],
+    ]) {
+        assert.ok(compactLocaleCatalog.includes("'" + key + "': '" + copy));
     }
 
     const activeToneLogic = source.slice(
@@ -1107,4 +1201,13 @@ await test('branch management panel, live capacity and success toast keep their 
         /Inactive branches still count toward the limit/,
     );
     assert.match(entitlements, /Branch::withoutGlobalScopes\(\)/);
+});
+
+await test('dashboard content remains visible if reveal observation does not complete', () => {
+    const styles = compact('resources/css/dashboard-experience.css');
+    assert.doesNotMatch(
+        styles,
+        /\.dashboard-motion-ready \[data-dashboard-reveal\][^{]*\{ opacity: 0/,
+        'Dashboard reveal must never hide page content while waiting for an observer.',
+    );
 });

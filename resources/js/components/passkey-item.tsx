@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { KeyRound, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import type { Passkey } from '@/types/auth';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
 type Props = {
     passkey: Passkey;
@@ -18,6 +20,8 @@ type Props = {
 };
 
 export default function PasskeyItem({ passkey, onDelete }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const [isDeleting, setIsDeleting] = useState(false);
 
     const handleDelete = () => {
@@ -26,7 +30,7 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
     };
 
     return (
-        <div className="lenya-passkey-item flex min-w-0 flex-wrap items-center justify-between gap-3 border-b p-4 last:border-b-0 sm:flex-nowrap">
+        <div dir={direction} className="lenya-passkey-item flex min-w-0 flex-wrap items-center justify-between gap-3 border-b p-4 last:border-b-0 sm:flex-nowrap">
             <div className="flex min-w-0 items-center gap-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
                     <KeyRound className="h-5 w-5 text-muted-foreground" />
@@ -43,13 +47,13 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                         )}
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        افزوده‌شده {passkey.created_at_diff}
+                        {translate(locale, 'security.passkeys.added', { date: passkey.created_at_diff })}
                         {passkey.last_used_at_diff && (
                             <>
                                 <span className="mx-1 text-muted-foreground/50">
                                     /
                                 </span>
-                                آخرین استفاده {passkey.last_used_at_diff}
+                                {translate(locale, 'security.passkeys.lastUsed', { date: passkey.last_used_at_diff })}
                             </>
                         )}
                     </p>
@@ -62,28 +66,27 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                         variant="ghost"
                         size="sm"
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        aria-label="حذف کلید عبور"
+                        aria-label={translate(locale, 'security.passkeys.action.delete')}
                     >
                         <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">حذف کلید عبور</span>
+                        <span className="sr-only">{translate(locale, 'security.passkeys.action.delete')}</span>
                     </Button>
                 </DialogTrigger>
                 <DialogContent>
-                    <DialogTitle>حذف کلید عبور</DialogTitle>
+                    <DialogTitle>{translate(locale, 'security.passkeys.deleteTitle')}</DialogTitle>
                     <DialogDescription>
-                        آیا می‌خواهید کلید عبور «{passkey.name}» را حذف کنید؟ پس
-                        از حذف، دیگر نمی‌توانید با آن وارد حساب شوید.
+                        {translate(locale, 'security.passkeys.deleteDescription', { name: passkey.name })}
                     </DialogDescription>
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>
-                            <Button variant="secondary">انصراف</Button>
+                            <Button variant="secondary">{translate(locale, 'security.passkeys.cancel')}</Button>
                         </DialogClose>
                         <Button
                             variant="destructive"
                             onClick={handleDelete}
                             disabled={isDeleting}
                         >
-                            {isDeleting ? 'در حال حذف...' : 'حذف کلید عبور'}
+                            {isDeleting ? translate(locale, 'security.passkeys.deleting') : translate(locale, 'security.passkeys.action.delete')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

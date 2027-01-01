@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -35,23 +36,44 @@ class PlansPageTest extends TestCase
                 ->component('plans/index')
                 ->where('currentPlanCode', 'personal')
                 ->where('tenancy.subscription.businessWorkspace.canCreate', false)
-                ->has('plans', 4)
+                ->has('plans', 5)
                 ->where('plans.0.code', 'personal')
                 ->where('plans.1.code', 'start')
                 ->where('plans.2.code', 'growth_3')
                 ->where('plans.3.code', 'professional')
+                ->where('plans.4.code', 'enterprise')
                 ->where('plans.0.businessWorkspaceMode', 'none')
                 ->where('plans.1.businessWorkspaceLimit', 1)
                 ->where('plans.2.businessWorkspaceLimit', 3)
-                ->where('plans.3.businessWorkspaceLimit', 10)
+                ->where('plans.3.businessWorkspaceLimit', 5)
+                ->has('plans.1.workspaceModules', count(WorkspaceProfileCatalog::moduleOptions()))
+                ->where('plans.1.workspaceModules.0.key', 'operations')
+                ->where('plans.1.workspaceModules.0.label', 'عملیات مشترک')
+                ->where('plans.1.taxInclusive', false)
                 ->where('plans.0.memberLimit', 3)
                 ->where('plans.0.branchLimit', 1)
-                ->where('plans.1.memberLimit', null)
-                ->where('plans.1.branchLimit', null)
-                ->where('plans.2.memberLimit', null)
-                ->where('plans.2.branchLimit', null)
-                ->where('plans.3.memberLimit', null)
-                ->where('plans.3.branchLimit', null)
+                ->where('plans.1.monthlyPriceAmount', 3_190_000)
+                ->where('plans.1.yearlyPriceAmount', 33_000_000)
+                ->where('plans.1.memberLimit', 3)
+                ->where('plans.1.branchLimit', 3)
+                ->where('plans.2.monthlyPriceAmount', 5_900_000)
+                ->where('plans.2.yearlyPriceAmount', 54_000_000)
+                ->where('plans.2.memberLimit', 10)
+                ->where('plans.2.branchLimit', 5)
+                ->where('plans.3.monthlyPriceAmount', 7_800_000)
+                ->where('plans.3.yearlyPriceAmount', 78_000_000)
+                ->where('plans.3.memberLimit', 30)
+                ->where('plans.3.branchLimit', 5)
+                ->where('plans.0.storageLimitBytes', 200 * 1024 * 1024)
+                ->where('plans.1.storageLimitBytes', 300 * 1024 * 1024)
+                ->where('plans.2.storageLimitBytes', 500 * 1024 * 1024)
+                ->where('plans.3.storageLimitBytes', 1024 * 1024 * 1024)
+                ->where('plans.4.storageLimitBytes', null)
+                ->where('plans.4.monthlyPriceAmount', null)
+                ->where('plans.4.yearlyPriceAmount', null)
+                ->where('plans.4.purchasable', false)
+                ->where('plans.4.yearlyPurchasable', false)
+                ->where('plans.4.businessWorkspaceLimit', null)
             );
     }
 
@@ -99,6 +121,27 @@ class PlansPageTest extends TestCase
             array_intersect_key($payment, array_flip($paymentColumns)),
         );
 
+        $pendingRefund = [
+            ...$payment,
+            'billing_period_key' => 'fakap-plan-history-refund-pending',
+            'status' => 'refund_pending',
+            'invoice_number' => 'FAKAP-REFUND-PENDING-001',
+            'created_at' => now()->addMinute(),
+            'updated_at' => now()->addMinute(),
+        ];
+        $failedRefund = [
+            ...$payment,
+            'billing_period_key' => 'fakap-plan-history-refund-failed',
+            'status' => 'refund_failed',
+            'invoice_number' => 'FAKAP-REFUND-FAILED-001',
+            'created_at' => now()->addMinutes(2),
+            'updated_at' => now()->addMinutes(2),
+        ];
+        DB::table('payments')->insert([
+            array_intersect_key($pendingRefund, array_flip($paymentColumns)),
+            array_intersect_key($failedRefund, array_flip($paymentColumns)),
+        ]);
+
         $this->actingAs($owner)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('plans.index'))
@@ -109,14 +152,22 @@ class PlansPageTest extends TestCase
                 ->where('currentSubscription.plan.code', 'start')
                 ->where('currentSubscription.businessWorkspaceQuota.limit', 1)
                 ->where('currentSubscription.businessWorkspaceQuota.used', 0)
+                ->where('currentSubscription.storage.limitBytes', 300 * 1024 * 1024)
+                ->where('currentSubscription.storage.usedBytes', 0)
                 ->where('canManageSubscription', true)
                 ->has('subscriptionHistory', 2)
                 ->where('subscriptionHistory.0.eventType', 'plan_changed')
                 ->where('subscriptionHistory.0.toPlanName', 'شروع')
-                ->has('paymentHistory', 1)
-                ->where('paymentHistory.0.invoiceNumber', 'FAKAP-INV-2026-001')
-                ->where('paymentHistory.0.statusLabel', 'پرداخت موفق')
-                ->where('paymentHistory.0.amount', 120000)
+                ->has('paymentHistory', 3)
+                ->where('paymentHistory.0.invoiceNumber', 'FAKAP-REFUND-FAILED-001')
+                ->where('paymentHistory.0.status', 'refund_failed')
+                ->where('paymentHistory.0.statusLabel', 'بازپرداخت نیازمند بررسی')
+                ->where('paymentHistory.1.invoiceNumber', 'FAKAP-REFUND-PENDING-001')
+                ->where('paymentHistory.1.status', 'refund_pending')
+                ->where('paymentHistory.1.statusLabel', 'بازپرداخت در انتظار تأیید')
+                ->where('paymentHistory.2.invoiceNumber', 'FAKAP-INV-2026-001')
+                ->where('paymentHistory.2.statusLabel', 'پرداخت موفق')
+                ->where('paymentHistory.2.amount', 120000)
                 ->missing('paymentHistory.0.providerPaymentId')
                 ->missing('paymentHistory.0.hostedInvoiceUrl')
                 ->missing('paymentHistory.0.taxSnapshot')

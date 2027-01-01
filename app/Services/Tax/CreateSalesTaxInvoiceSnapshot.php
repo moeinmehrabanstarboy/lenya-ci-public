@@ -7,6 +7,7 @@ use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
@@ -18,6 +19,7 @@ final class CreateSalesTaxInvoiceSnapshot
 {
     public function __construct(
         private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceAuthorization $authorization,
         private readonly WorkspacePermission $permissions,
         private readonly EntitlementService $entitlements,
         private readonly QueueTaxInvoiceSubmission $queue,
@@ -35,6 +37,13 @@ final class CreateSalesTaxInvoiceSnapshot
                 ->firstOrFail();
 
             abort_unless($lockedWorkspace->isBusiness() && ! $lockedWorkspace->isArchived(), 404);
+            $this->authorization->assertCanManage(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                true,
+                'tax_invoices.manage',
+            );
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $lockedWorkspace);
 
             $membership = DB::table('workspace_user')

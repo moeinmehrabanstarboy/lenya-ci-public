@@ -13,12 +13,14 @@ export default function AssistantMessage({
     displayMode = 'text',
     conversationId,
     onAudioLevel,
+    onPlaybackChange,
 }: {
     message: AiChatMessage;
     navigationTargets?: AiNavigationTarget[];
     displayMode?: 'text' | 'audio' | 'hidden';
     conversationId?: string | null;
     onAudioLevel?: (level: number) => void;
+    onPlaybackChange?: (messageId: string, speaking: boolean) => void;
 }) {
     const isUser = message.role === 'user';
     const navigationTarget = message.navigationTargetId
@@ -170,8 +172,9 @@ export default function AssistantMessage({
     useEffect(
         () => () => {
             disposeOutputAudioAnalysis();
+            onPlaybackChange?.(message.id, false);
         },
-        [disposeOutputAudioAnalysis],
+        [disposeOutputAudioAnalysis, message.id, onPlaybackChange],
     );
 
     function stopOutputAudioAnalysis() {
@@ -182,6 +185,7 @@ export default function AssistantMessage({
 
         outputAudioLevelRef.current = 0;
         onAudioLevel?.(0);
+        onPlaybackChange?.(message.id, false);
 
         const context = outputAudioContextRef.current;
         if (context && context.state === 'running') {
@@ -322,11 +326,12 @@ export default function AssistantMessage({
                                 src={savedAudioUrl}
                                 className="h-10 w-full min-w-48"
                                 aria-label="پخش مجدد پاسخ صوتی فاکی"
-                                onPlay={(event) =>
+                                onPlay={(event) => {
+                                    onPlaybackChange?.(message.id, true);
                                     void startOutputAudioAnalysis(
                                         event.currentTarget,
-                                    )
-                                }
+                                    );
+                                }}
                                 onPause={stopOutputAudioAnalysis}
                                 onEnded={stopOutputAudioAnalysis}
                             />
@@ -355,11 +360,6 @@ export default function AssistantMessage({
                                 دارد.
                             </p>
                         ) : null}
-                        {message.status === 'cancelled' ? (
-                            <p className="mt-2 text-xs text-muted-foreground">
-                                پاسخ متوقف شد.
-                            </p>
-                        ) : null}
                     </>
                 )}
 
@@ -375,6 +375,14 @@ export default function AssistantMessage({
                                 src={speechUrl}
                                 className="h-10 w-full"
                                 aria-label="پخش صوت پاسخ فاکی"
+                                onPlay={(event) => {
+                                    onPlaybackChange?.(message.id, true);
+                                    void startOutputAudioAnalysis(
+                                        event.currentTarget,
+                                    );
+                                }}
+                                onPause={stopOutputAudioAnalysis}
+                                onEnded={stopOutputAudioAnalysis}
                             />
                         ) : (
                             <button
@@ -427,8 +435,21 @@ export default function AssistantMessage({
                     </div>
                 ) : null}
 
-                {displayMode === 'text' && message.actionPreview ? (
-                    <ActionPreviewCard preview={message.actionPreview} />
+                {displayMode === 'text' &&
+                (message.actionPreviews?.length || message.actionPreview) ? (
+                    <div className="mt-3 space-y-3">
+                        {(message.actionPreviews?.length
+                            ? message.actionPreviews
+                            : message.actionPreview
+                              ? [message.actionPreview]
+                              : []
+                        ).map((preview, index) => (
+                            <ActionPreviewCard
+                                key={String(preview.id ?? index)}
+                                preview={preview}
+                            />
+                        ))}
+                    </div>
                 ) : null}
                 {displayMode === 'text' && message.formDraft ? (
                     <FormDraftCard draft={message.formDraft} />

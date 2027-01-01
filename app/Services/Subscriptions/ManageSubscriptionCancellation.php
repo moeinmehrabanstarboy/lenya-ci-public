@@ -41,13 +41,25 @@ class ManageSubscriptionCancellation
         }
 
         return DB::transaction(function () use ($tenant, $actor, $schedule): Subscription {
-            $membership = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('user_id', $actor->getKey())
+            $lockedTenant = Tenant::query()
+                ->whereKey($tenant->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $account = DB::table('users')
+                ->where('id', $actor->getKey())
                 ->lockForUpdate()
                 ->first();
 
-            if ($membership === null || $membership->role !== 'owner') {
+            $membership = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $account || $account->disabled_at !== null
+                || $membership === null || $membership->role !== 'owner') {
                 throw new AuthorizationException(
                     'Only a tenant owner can manage subscription cancellation.'
                 );
@@ -80,6 +92,7 @@ class ManageSubscriptionCancellation
 
             $latestPayment = Payment::query()
                 ->where('tenant_id', $tenant->getKey())
+                ->where('subscription_id', $subscription->getKey())
                 ->where('status', 'paid')
                 ->latest('id')
                 ->first();
@@ -88,11 +101,47 @@ class ManageSubscriptionCancellation
             $providerSubscriptionId = $subscription->provider_subscription_id
                 ?? $latestPayment?->provider_subscription_id;
 
+            // Null provider + null remote ID is reserved for locally managed
+            // subscriptions. A configured gateway must have an identity and an
+            // implemented adapter before local cancellation state can change.
+            if ($provider !== null || filled($providerSubscriptionId)) {
+                if (! in_array($provider, ['vandar', 'stripe'], true) || ! filled($providerSubscriptionId)) {
+                    throw ValidationException::withMessages([
+                        'subscription' => 'درگاه و شناسه اشتراک ارائه‌دهنده برای مدیریت تمدید معتبر نیستند؛ وضعیت محلی تغییر نکرد.',
+                    ]);
+                }
+            }
+
+            // Vandar schedules the next debit from the subscription's own provider
+            // identity. A payment-only fallback would make its scheduler return
+            // null while this service incorrectly marked the subscription resumed.
+            if ($provider === 'vandar'
+                && ($subscription->payment_provider !== 'vandar'
+                    || ! filled($subscription->provider_subscription_id)
+                    || ! hash_equals(
+                        (string) $subscription->provider_subscription_id,
+                        (string) $providerSubscriptionId,
+                    ))) {
+                throw ValidationException::withMessages([
+                    'subscription' => 'شناسه اشتراک Vandar روی رکورد اشتراک با اطلاعات پرداخت سازگار نیست؛ وضعیت محلی تغییر نکرد.',
+                ]);
+            }
+
             if ($provider === 'vandar' && filled($providerSubscriptionId)) {
                 if ($schedule) {
                     $this->vandarBilling->cancelScheduledRenewal($subscription);
                 } else {
-                    $this->vandarBilling->scheduleNextRenewal($subscription, allowWhenCancellationResumed: true);
+                    $resumedPayment = $this->vandarBilling->scheduleNextRenewal(
+                        $subscription,
+                        allowWhenCancellationResumed: true,
+                    );
+
+                    if ($resumedPayment === null
+                        || in_array($resumedPayment->status, ['canceled', 'failed', 'expired'], true)) {
+                        throw ValidationException::withMessages([
+                            'subscription' => 'تمدید بعدی Vandar آماده نشد؛ لغو اشتراک در وضعیت محلی حفظ شد.',
+                        ]);
+                    }
                 }
             } elseif ($provider === 'stripe' && filled($providerSubscriptionId)) {
                 $secret = (string) config('services.stripe.secret');
@@ -103,10 +152,24 @@ class ManageSubscriptionCancellation
                     ]);
                 }
 
+                // The last immutable cancellation event versions each provider state transition.
+                // A retry after a rolled-back local transaction keeps the same key, while
+                // scheduling again after a resume gets a fresh Stripe idempotency key.
+                $cancellationRevision = (int) DB::table('subscription_events')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('subscription_id', $subscription->getKey())
+                    ->whereIn('event_type', ['cancellation_scheduled', 'cancellation_resumed'])
+                    ->max('id');
+
+                $providerIdempotencyKey = 'lenya-subscription-'.$subscription->getKey()
+                    .'-'.($schedule ? 'cancel' : 'resume')
+                    .'-'.$cancellationRevision
+                    .'-'.($subscription->ends_at?->timestamp ?? 'period');
+
                 $providerResponse = Http::asForm()
                     ->withToken($secret)
                     ->withHeaders([
-                        'Idempotency-Key' => 'lenya-subscription-'.$subscription->getKey().'-'.($schedule ? 'cancel' : 'resume').'-'.($subscription->ends_at?->timestamp ?? 'period'),
+                        'Idempotency-Key' => $providerIdempotencyKey,
                     ])
                     ->timeout(15)
                     ->post('https://api.stripe.com/v1/subscriptions/'.rawurlencode($providerSubscriptionId), [

@@ -1,4 +1,6 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -113,15 +115,29 @@ export default function WebhooksIndex({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--webhooks mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header>
-                    <h1 className="text-2xl font-bold">
-                        اتصال‌های Webhook خروجی
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name} · ارسال رویدادهای امضاشده به
-                        نرم‌افزارهای خارجی
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>اتصال‌های Webhook خروجی</>}
+                    description={
+                        <>
+                            {workspace.name} · ارسال رویدادهای امضاشده به
+                            نرم‌افزارهای خارجی
+                        </>
+                    }
+                    actions={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/integrations/health'
+                                }
+                                className="inline-flex items-center rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                            >
+                                سلامت یکپارچگی‌ها
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {flash?.success ? (
                     <p

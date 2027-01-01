@@ -7,6 +7,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\UserPreferences\UserPreferenceService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Calendar\PersianCalendar;
 use Carbon\CarbonImmutable;
@@ -79,6 +80,71 @@ class PersonalFinanceReportTest extends TestCase
                 ->where('monthly.1.expenseTotal', fn ($value): bool => (float) $value === 12.5));
     }
 
+    public function test_personal_report_groups_monthly_totals_by_the_active_calendar_for_all_supported_locales(): void
+    {
+        $timezone = (string) config('app.timezone', 'UTC');
+        $this->travelTo(CarbonImmutable::parse('2026-04-15 12:00:00', $timezone));
+
+        [$owner, $tenant, $workspace, $account, , $income, $expense] = $this->fixture();
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '25.0000',
+            'currency' => 'EUR',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $income->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
+            'occurred_at' => CarbonImmutable::parse('2026-03-31 12:00:00', $timezone)->toDateTimeString(),
+        ]);
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'expense',
+            'amount' => '10.0000',
+            'currency' => 'EUR',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $expense->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
+            'occurred_at' => CarbonImmutable::parse('2026-04-01 12:00:00', $timezone)->toDateTimeString(),
+        ]);
+
+        foreach (['fa', 'en', 'zh', 'fr', 'ru'] as $locale) {
+            app(UserPreferenceService::class)->update($owner, ['locale' => $locale]);
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenant->getKey()])
+                ->get(route('personal-finance.reports.index', [
+                    'from' => '2026-03-01',
+                    'to' => '2026-04-15',
+                ]))
+                ->assertOk()
+                ->assertInertia(function (Assert $page) use ($locale): void {
+                    $page
+                        ->component('verticals/personal-finance/reports/index')
+                        ->where('locale', $locale);
+
+                    if ($locale === 'fa') {
+                        $page
+                            ->has('monthly', 1)
+                            ->where('monthly.0.period', '1405-01')
+                            ->where('monthly.0.currency', 'EUR')
+                            ->where('monthly.0.incomeTotal', fn ($value): bool => (float) $value === 25.0)
+                            ->where('monthly.0.expenseTotal', fn ($value): bool => (float) $value === 10.0);
+
+                        return;
+                    }
+
+                    $page
+                        ->has('monthly', 2)
+                        ->where('monthly.0.period', '2026-03')
+                        ->where('monthly.0.currency', 'EUR')
+                        ->where('monthly.0.incomeTotal', fn ($value): bool => (float) $value === 25.0)
+                        ->where('monthly.1.period', '2026-04')
+                        ->where('monthly.1.currency', 'EUR')
+                        ->where('monthly.1.expenseTotal', fn ($value): bool => (float) $value === 10.0);
+                });
+        }
+    }
+
     public function test_personal_report_validates_date_order_and_rejects_non_managers(): void
     {
         [$owner, $tenant, $workspace] = $this->fixture();
@@ -105,6 +171,7 @@ class PersonalFinanceReportTest extends TestCase
     public function test_personal_report_exports_csv_with_private_no_store_headers(): void
     {
         [$owner, $tenant, $workspace, $account, , , $expense] = $this->fixture();
+        app(UserPreferenceService::class)->update($owner, ['locale' => 'en']);
         app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
             'type' => 'expense', 'amount' => '5.0000', 'currency' => 'EUR',
             'financial_account_id' => $account->getKey(), 'category_id' => $expense->getKey(),
@@ -120,7 +187,8 @@ class PersonalFinanceReportTest extends TestCase
             ->assertHeader('content-type', 'text/csv; charset=UTF-8')
             ->assertHeader('cache-control', 'no-store, private');
 
-        $this->assertStringContainsString(',EUR,5', $response->streamedContent());
+        $this->assertStringContainsString('Section,Title,Type,Currency,Amount', $response->streamedContent());
+        $this->assertStringContainsString('Summary,Expense,expense,EUR,5', $response->streamedContent());
     }
 
     private function fixture(): array

@@ -7,7 +7,7 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,hospit
     ->get('/workspaces/{workspace}/hospitality', [HospitalityController::class, 'workspaceEntry'])
     ->name('workspaces.hospitality.entry');
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,hospitality'])
     ->prefix('/workspaces/{workspace}/branches/{branch}/hospitality')
     ->group(function (): void {
         Route::get('/', [HospitalityController::class, 'show'])->name('workspaces.hospitality.show');

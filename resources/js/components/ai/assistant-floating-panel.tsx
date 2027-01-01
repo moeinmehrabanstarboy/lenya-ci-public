@@ -5,9 +5,10 @@ import { X } from 'lucide-react';
 
 import AssistantChat from '@/components/ai/assistant-chat';
 import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
-import type { AiExperienceMode } from '@/lib/ai/types';
+import type { AiExperienceMode, AiFlameExpression } from '@/lib/ai/types';
 
 import './assistant-floating-panel.css';
+import './liquid-glass-ai.css';
 
 const modes: Array<{ value: AiExperienceMode; label: string }> = [
     { value: 'text', label: 'متن' },
@@ -21,6 +22,8 @@ export default function AssistantFloatingPanel({
     experienceMode,
     onModeChange,
     onStatusChange,
+    onAudioLevel,
+    onAssistantExpressionChange,
     launcher,
 }: {
     open: boolean;
@@ -28,6 +31,8 @@ export default function AssistantFloatingPanel({
     experienceMode: AiExperienceMode;
     onModeChange: (mode: AiExperienceMode) => void;
     onStatusChange: (status: FlameAssistantStatus) => void;
+    onAudioLevel: (level: number) => void;
+    onAssistantExpressionChange: (expression: AiFlameExpression | null) => void;
     launcher: ReactNode;
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -101,7 +106,7 @@ export default function AssistantFloatingPanel({
             data-open={open ? 'true' : 'false'}
             role={open ? 'dialog' : undefined}
             aria-modal={open ? true : undefined}
-            aria-label="پنل شناور Lenya AI"
+            aria-label={open ? 'پنل شناور Lenya AI' : undefined}
             tabIndex={open ? -1 : undefined}
             onClick={(event) => {
                 if (event.target === event.currentTarget) onClose();
@@ -110,7 +115,7 @@ export default function AssistantFloatingPanel({
             <section
                 ref={panelRef}
                 id="lenya-ai-floating-panel"
-                className="flame-assistant-panel dark flex min-h-0 w-full max-w-[680px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
+                className="flame-assistant-panel dark flex min-h-0 w-full max-w-[760px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
                 aria-hidden={!open}
                 inert={!open}
                 dir="rtl"
@@ -170,6 +175,10 @@ export default function AssistantFloatingPanel({
                         hideHeader
                         experienceMode={experienceMode}
                         onAssistantStatusChange={onStatusChange}
+                        onAudioLevel={onAudioLevel}
+                        onAssistantExpressionChange={
+                            onAssistantExpressionChange
+                        }
                     />
                 </div>
             </section>

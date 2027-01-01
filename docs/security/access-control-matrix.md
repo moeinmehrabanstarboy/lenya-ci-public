@@ -9,10 +9,29 @@ This matrix documents the authorization behavior implemented by the Core Platfor
 | Tenant owner | Provision a business Workspace and manage the Tenant subscription | The active Tenant must match; owner role is checked under the Tenant membership lock; subscription entitlement is checked in the same transaction |
 | Tenant member | Enter only Tenants in which the user has a Tenant membership | Tenant switching resolves membership before changing session context |
 | User without membership in the active Tenant | No Tenant-owned resource access | Tenant-scoped queries and authorization fail closed |
+| User with inactive Tenant membership | No access to that Tenant or its Workspace/Branch resources | Active `tenant_user.status` is required when resolving the current Tenant and in protected service boundaries |
 | User with inactive Workspace membership | No access through that Workspace | Active `workspace_user.status` is required on protected paths |
 | User with inactive Branch membership | No access through that Branch membership | Active `branch_memberships.status` is required on branch-scoped paths |
 
-The current `tenant_user` pivot does not have an active/inactive status field. Workspace and Branch revocation are represented by their respective membership status fields. The active Tenant context is cleared at the beginning and end of each request.
+The `tenant_user`, `workspace_user`, and `branch_memberships` pivots each carry an independent membership status. Tenant suspension does not erase Workspace or Branch membership history; active Tenant membership is required before that lower-level history can be used. The active Tenant context is cleared at the beginning and end of each request.
+Active Tenant owners can view the Tenant member directory and suspend or restore ordinary Tenant members through `GET /tenant/members` and `PATCH /tenant/members/{member}/status`. The service rechecks the persisted owner account and Tenant membership under row locks. Self-management and owner memberships are protected, and a disabled main account cannot be restored through Tenant membership management. Status changes update only `tenant_user.status`; Workspace and Branch membership history is preserved and the before/after status is appended to the audit log.
+
+
+### Service-level identity enforcement
+
+The active Tenant membership and enabled-account checks are also revalidated at service boundaries, not only in request middleware:
+
+- Workspace authorization and financial-account authorization reject disabled accounts and inactive Tenant memberships even if an in-memory User object or Workspace pivot is stale.
+- Membership administration rejects adding, reactivating, granting additional permissions to, or transferring a Branch/Workspace member whose main account is disabled or whose Tenant membership is inactive.
+- Operations, procurement, Store catalog, manufacturing, gaming, hospitality, restaurant, rental, projects, industry workflows, payroll and Loyalty services require the actor's enabled account and active Tenant membership.
+- API-token administration, webhook/SMS administration, import/export request creation and background job owner revalidation require an enabled account and active Tenant membership.
+- Subscription plan changes and cancellation revalidate the enabled account and active Tenant-owner membership inside the Tenant/account lock transaction.
+- Tax invoice fiscal-memory, credential, assignment, provider-schema, snapshot, review and lifecycle-revision write services call `WorkspaceAuthorization::assertCanManage` with the exact `tax_invoices.manage` permission after resolving the locked Workspace. Credential registration performs the identity/entitlement check before calling the external key provider and repeats it after locking the Workspace.
+- Public API token authentication independently checks enabled account state, active Tenant and Workspace membership, Workspace-bound token, matching route Workspace, and token scope.
+
+These controls are defense in depth; they do not replace module-specific role, branch, plan entitlement, provider approval or business-state rules.
+
+
 
 ## 2. Built-in Workspace roles
 
@@ -100,6 +119,23 @@ Supported Branch membership role keys are `organization_manager`, `branch_manage
 | Sessions, password confirmation, 2FA and sensitive-route limits | `ActiveSessionManagementTest`, `TwoFactorManagementSecurityTest`, `ProductionSessionCookieConfigurationTest`, `SensitiveRouteRateLimitTest`, `ThrottleFortifySensitiveRoutesTest` |
 
 MySQL 8.4 concurrency coverage starts independent Laravel worker processes and races two requests for the final permitted member seat or Branch. The expected invariant is exactly one successful creation and one plan-quota rejection, with the final database count remaining within the limit.
+
+### Account data export boundary
+
+- `GET /settings/privacy/export` is authenticated, requires recent password confirmation through `RequirePassword`, and is throttled to two requests per minute.
+- The JSON export is scoped to the authenticated account: profile metadata, Tenant membership history, Tenant ownership/creator references, Workspace membership history, Branch membership history, and allowlisted structured usage events only when analytics consent is active.
+- Analytics export is bounded to 10,000 rows and includes total/exported counts plus a truncation flag. Session fingerprints and arbitrary event properties are never included.
+- The response uses a streamed download with `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`.
+- Passwords, reset/API tokens, session identifiers, 2FA secrets/recovery codes, private/shared AI conversation content, shared operational/financial records and audit metadata are excluded to avoid disclosing other people’s data.
+- This feature is a scoped identity-data export, not full data portability or an erasure/anonymization workflow. Physical account deletion remains blocked while any Tenant, Workspace or Branch membership history exists, or while the user created or is recorded as the personal owner of a Tenant. The guard reads retained rows regardless of active/inactive status and serializes deletion against new foreign-key-backed membership records; no legal retention period is assumed.
+
+### AI conversation, memory and request access boundaries
+
+- `ConversationAccess` denies all conversation history to disabled accounts. Workspace conversations additionally require active Tenant and Workspace membership; a suspended Tenant member retains access only to separately scoped private conversations.
+- `AiWorkspaceAccess` requires an enabled account and active Tenant/Workspace membership before reading or managing Workspace knowledge sources and retrieval.
+- `MemoryService` rechecks persisted account state for every private and Workspace memory operation. Private memory remains separate from Workspace memory, but neither is available to a disabled account.
+- AI request status polling and cancellation resolve the owning conversation on every request. A previously known request ID cannot bypass a subsequent Tenant suspension or account disable.
+- The AI web route group also passes through `EnsureAccountIsActive`; the service checks provide defense in depth for stale user models and direct service/controller calls.
 
 ## 7. Payroll, cheque and financial-data access boundaries
 

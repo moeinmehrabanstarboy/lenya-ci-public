@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Projects;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Projects\ProjectAccountingService;
+use App\Support\Operations\Decimal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,6 +27,77 @@ final class ProjectAccountingController extends Controller
     public function index(Request $request, int $workspace): Response
     {
         return Inertia::render('workspaces/projects/index', $this->projects->pageData($workspace, $this->actor($request)));
+    }
+
+    public function exportSelected(Request $request, int $workspace): StreamedResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:50'],
+            'ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ]);
+
+        $projects = $this->projects->exportSelectedProjects(
+            $workspace,
+            $this->actor($request),
+            array_map('intval', $data['ids']),
+        );
+
+        $labels = [
+            'fa' => ['کد', 'عنوان پروژه', 'کارفرما', 'پیمانکار', 'محل', 'تاریخ شروع', 'تاریخ پایان', 'بودجه', 'ارز', 'وضعیت'],
+            'en' => ['Code', 'Project title', 'Client', 'Contractor', 'Location', 'Start date', 'End date', 'Budget', 'Currency', 'Status'],
+            'zh' => ['编号', '项目名称', '客户', '承包商', '地点', '开始日期', '结束日期', '预算', '货币', '状态'],
+            'fr' => ['Code', 'Nom du projet', 'Client', 'Entrepreneur', 'Lieu', 'Date de début', 'Date de fin', 'Budget', 'Devise', 'Statut'],
+            'ru' => ['Код', 'Название проекта', 'Заказчик', 'Подрядчик', 'Местоположение', 'Дата начала', 'Дата окончания', 'Бюджет', 'Валюта', 'Статус'],
+        ];
+        $headers = $labels[app()->getLocale()] ?? $labels['fa'];
+
+        return response()->streamDownload(
+            static function () use ($projects, $headers): void {
+                echo "\xEF\xBB\xBF";
+                $output = fopen('php://output', 'wb');
+
+                if ($output === false) {
+                    return;
+                }
+
+                $safeCell = static function (mixed $value): mixed {
+                    if (! is_string($value)) {
+                        return $value;
+                    }
+
+                    return preg_match('/^[\s]*[=+\-@]/u', $value) === 1
+                        ? "'".$value
+                        : $value;
+                };
+
+                fputcsv($output, $headers, ',', '"', '');
+                foreach ($projects as $project) {
+                    $budgetAmount = $project->budget_amount === null
+                        ? null
+                        : Decimal::add((string) $project->budget_amount, '0');
+
+                    fputcsv($output, array_map($safeCell, [
+                        $project->code,
+                        $project->title,
+                        $project->client_name,
+                        $project->contractor_name,
+                        $project->location,
+                        $project->starts_on,
+                        $project->ends_on,
+                        $budgetAmount,
+                        $project->currency,
+                        $project->status,
+                    ]), ',', '"', '');
+                }
+
+                fclose($output);
+            },
+            'lenya-projects-'.now()->format('Ymd-His').'.csv',
+            [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Cache-Control' => 'private, no-store',
+            ],
+        );
     }
 
     public function dashboard(Request $request, int $workspace, int $project): Response
@@ -195,6 +267,23 @@ final class ProjectAccountingController extends Controller
         $this->projects->updateStage($workspace, $project, $stage, $this->actor($request), $data);
 
         return back()->with('success', 'تغییرات مرحله در نسخه پیش‌نویس ثبت شد.');
+    }
+
+    public function assignStage(Request $request, int $workspace, int $project, int $stage): RedirectResponse
+    {
+        $data = $request->validate([
+            'assignee_user_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $this->projects->assignStage(
+            $workspace,
+            $project,
+            $stage,
+            $this->actor($request),
+            isset($data['assignee_user_id']) ? (int) $data['assignee_user_id'] : null,
+        );
+
+        return back()->with('success', 'مسئول مرحله به‌روزرسانی شد.');
     }
 
     public function approveStageWeights(Request $request, int $workspace, int $project): RedirectResponse

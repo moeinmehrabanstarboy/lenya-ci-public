@@ -1,4 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Coffee, Plus, RefreshCw, Utensils } from 'lucide-react';
@@ -1134,81 +1136,91 @@ export default function RestaurantLiveOperations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8 [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-ring [&_input:focus-visible]:ring-offset-2 [&_input:focus-visible]:outline-none [&_select:focus-visible]:ring-2 [&_select:focus-visible]:ring-ring [&_select:focus-visible]:ring-offset-2 [&_select:focus-visible]:outline-none"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                {pageTitle}
-                            </h1>
-                            <Badge variant="outline">
-                                {props.canManage
-                                    ? 'متصل به سرور · دسترسی مدیریت'
-                                    : 'متصل به سرور · فقط مشاهده'}
-                            </Badge>
-                        </div>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>{pageTitle}</>}
+                    description={
+                        <>
                             {workspace.name} · {branch.name} · ارز سازمان:{' '}
                             {workspace.currency}
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href="/dashboard">خانه Lenya</Link>
-                        </Button>
-                        <WorkspaceBranchSwitcher
-                            workspaceId={workspace.id}
-                            currentBranchId={branch.id}
-                            vertical="restaurant"
-                            branches={props.availableBranches}
-                        />
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href={base + '/menu'}>منو</Link>
-                        </Button>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href={base + '/floor'}>سالن و میزها</Link>
-                        </Button>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href={base + '/billing'}>صورتحساب</Link>
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => router.reload()}
-                        >
-                            <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
-                        </Button>
-                        <Button type="button" variant="outline" asChild>
-                            <Link href={base + '/reservations'}>
-                                رزرو میز و صف انتظار
-                            </Link>
-                        </Button>
-                        <Button type="button" variant="outline" asChild>
-                            <Link href={base + '/orders'}>
-                                صف آشپزخانه (KDS)
-                            </Link>
-                        </Button>
-                    </div>
-                </header>
+                        </>
+                    }
+                    dataTourTarget="restaurant-overview"
+                    actions={
+                        <>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        {props.canManage
+                                            ? 'متصل به سرور · دسترسی مدیریت'
+                                            : 'متصل به سرور · فقط مشاهده'}
+                                    </Badge>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href="/dashboard">خانه Lenya</Link>
+                                </Button>
+                                <WorkspaceBranchSwitcher
+                                    workspaceId={workspace.id}
+                                    currentBranchId={branch.id}
+                                    vertical="restaurant"
+                                    branches={props.availableBranches}
+                                />
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/menu'}>منو</Link>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/floor'}>
+                                        سالن و میزها
+                                    </Link>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    asChild
+                                >
+                                    <Link href={base + '/billing'}>
+                                        صورتحساب
+                                    </Link>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => router.reload()}
+                                >
+                                    <RefreshCw className="size-4" /> تازه‌سازی
+                                    اطلاعات
+                                </Button>
+                                <Button type="button" variant="outline" asChild>
+                                    <Link href={base + '/reservations'}>
+                                        رزرو میز و صف انتظار
+                                    </Link>
+                                </Button>
+                                <Button type="button" variant="outline" asChild>
+                                    <Link href={base + '/orders'}>
+                                        صف آشپزخانه (KDS)
+                                    </Link>
+                                </Button>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p
@@ -1230,7 +1242,11 @@ export default function RestaurantLiveOperations() {
                     </div>
                 )}
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    aria-label="خلاصه عملکرد رستوران"
+                    data-lenya-tour-target="restaurant-metrics"
+                >
                     <Card>
                         <CardContent className="p-4">
                             <p className="text-sm text-muted-foreground">
@@ -1285,9 +1301,13 @@ export default function RestaurantLiveOperations() {
                     </Card>
                 </section>
 
-                <section className="grid gap-4 xl:grid-cols-2">
+                <section
+                    className="grid gap-4 xl:grid-cols-2"
+                    aria-label="گردش‌های اصلی رستوران"
+                    data-lenya-tour-target="restaurant-workflows"
+                >
                     {(pageMode === 'all' || pageMode === 'menu') && (
-                        <Card>
+                        <Card data-lenya-tour-target="restaurant-menu-content">
                             <CardHeader>
                                 <CardTitle>منوی شعبه و دسته‌بندی‌ها</CardTitle>
                                 <CardDescription>
@@ -1318,7 +1338,7 @@ export default function RestaurantLiveOperations() {
                                             setCategoryName(event.target.value)
                                         }
                                         placeholder="نام دسته جدید"
-                                        className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
                                     />
                                     <Button
                                         type="submit"
@@ -1457,7 +1477,7 @@ export default function RestaurantLiveOperations() {
                                             setItemName(event.target.value)
                                         }
                                         placeholder="نام قلم منو"
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     />
                                     <select
                                         aria-label="دسته قلم"
@@ -1466,7 +1486,7 @@ export default function RestaurantLiveOperations() {
                                         onChange={(event) =>
                                             setItemCategory(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">انتخاب دسته</option>
                                         {activeCategories.map((category) => (
@@ -1582,7 +1602,7 @@ export default function RestaurantLiveOperations() {
                     )}
 
                     {(pageMode === 'all' || pageMode === 'floor') && (
-                        <Card>
+                        <Card data-lenya-tour-target="restaurant-floor-workspace">
                             <CardHeader>
                                 <CardTitle>سالن و میزها</CardTitle>
                                 <CardDescription>
@@ -1613,7 +1633,7 @@ export default function RestaurantLiveOperations() {
                                             setAreaName(event.target.value)
                                         }
                                         placeholder="نام سالن یا زون"
-                                        className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
                                     />
                                     <Button
                                         type="submit"
@@ -1650,7 +1670,7 @@ export default function RestaurantLiveOperations() {
                                         onChange={(event) =>
                                             setTableArea(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">سالن</option>
                                         {areas.map((area) => (
@@ -1671,7 +1691,7 @@ export default function RestaurantLiveOperations() {
                                             setTableNumber(event.target.value)
                                         }
                                         placeholder="شماره میز"
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     />
                                     <input
                                         aria-label="ظرفیت میز"
@@ -1683,7 +1703,7 @@ export default function RestaurantLiveOperations() {
                                         onChange={(event) =>
                                             setTableCapacity(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     />
                                     <Button
                                         type="submit"
@@ -1909,7 +1929,7 @@ export default function RestaurantLiveOperations() {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">انتخاب انبار</option>
                                         {props.restaurantInventory.warehouses.map(
@@ -2032,7 +2052,7 @@ export default function RestaurantLiveOperations() {
                                                     event.target.value,
                                                 )
                                             }
-                                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 rounded-md border bg-background px-3 text-sm"
                                         >
                                             <option value="">انتخاب غذا</option>
                                             {menuItems.map((item) => (
@@ -2062,7 +2082,7 @@ export default function RestaurantLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                             >
                                                 <option value="">
                                                     انتخاب کالا
@@ -2098,7 +2118,7 @@ export default function RestaurantLiveOperations() {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                             />
                                         </label>
                                         <Button
@@ -2245,7 +2265,7 @@ export default function RestaurantLiveOperations() {
                                                     setRecipePreview(null);
                                                     setRecipePreviewError('');
                                                 }}
-                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                             />
                                         </label>
                                         <Button
@@ -2480,7 +2500,7 @@ export default function RestaurantLiveOperations() {
                                         setModifierGroupName(event.target.value)
                                     }
                                     placeholder="نام گروه"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm sm:col-span-2"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm sm:col-span-2"
                                 />
                                 <input
                                     aria-label="حداقل انتخاب"
@@ -2493,7 +2513,7 @@ export default function RestaurantLiveOperations() {
                                         setModifierMin(event.target.value)
                                     }
                                     placeholder="حداقل"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <input
                                     aria-label="حداکثر انتخاب"
@@ -2506,7 +2526,7 @@ export default function RestaurantLiveOperations() {
                                         setModifierMax(event.target.value)
                                     }
                                     placeholder="حداکثر"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <Button
                                     type="submit"
@@ -2542,7 +2562,7 @@ export default function RestaurantLiveOperations() {
                                     onChange={(event) =>
                                         setModifierGroupId(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">گروه گزینه</option>
                                     {activeModifierGroups.map((group) => (
@@ -2560,7 +2580,7 @@ export default function RestaurantLiveOperations() {
                                         setModifierName(event.target.value)
                                     }
                                     placeholder="نام گزینه"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <MoneyInput
                                     aria-label="مابه‌التفاوت قیمت افزودنی"
@@ -2607,7 +2627,7 @@ export default function RestaurantLiveOperations() {
                                     onChange={(event) =>
                                         setAttachItemId(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">قلم منو</option>
                                     {availableItems.map((item) => (
@@ -2623,7 +2643,7 @@ export default function RestaurantLiveOperations() {
                                     onChange={(event) =>
                                         setAttachGroupId(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">گروه افزودنی</option>
                                     {activeModifierGroups.map((group) => (
@@ -2880,7 +2900,7 @@ export default function RestaurantLiveOperations() {
                                         setOrderTable('');
                                         setOrderReservation('');
                                     }}
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="dine_in">سالن</option>
                                     <option value="takeaway">بیرون‌بر</option>
@@ -2906,7 +2926,7 @@ export default function RestaurantLiveOperations() {
                                                     : '',
                                             );
                                         }}
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">بدون رزرو حاضر</option>
                                         {arrivedReservations.map(
@@ -2936,7 +2956,7 @@ export default function RestaurantLiveOperations() {
                                             setOrderTable(event.target.value);
                                             setOrderReservation('');
                                         }}
-                                        className="h-10 rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">
                                             انتخاب میز آزاد
@@ -2973,7 +2993,7 @@ export default function RestaurantLiveOperations() {
                                         setOrderMenuItem(event.target.value);
                                         setSelectedModifierIds([]);
                                     }}
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 >
                                     <option value="">انتخاب قلم منو</option>
                                     {availableItems.map((item) => (
@@ -2993,7 +3013,7 @@ export default function RestaurantLiveOperations() {
                                     onChange={(event) =>
                                         setQuantity(event.target.value)
                                     }
-                                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm"
                                 />
                                 <Button
                                     type="button"
@@ -3206,7 +3226,7 @@ export default function RestaurantLiveOperations() {
                                         setOrderNotes(event.target.value)
                                     }
                                     placeholder="یادداشت سفارش (اختیاری)"
-                                    className="h-10 rounded-md border bg-background px-3 text-sm sm:col-span-2 xl:col-span-5"
+                                    className="h-11 rounded-md border bg-background px-3 text-sm sm:col-span-2 xl:col-span-5"
                                 />
                                 <Button
                                     type="submit"
@@ -3227,7 +3247,7 @@ export default function RestaurantLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'billing') && (
-                    <Card>
+                    <Card data-lenya-tour-target="restaurant-billing-queue">
                         <CardHeader>
                             <CardTitle>صف سفارش‌ها</CardTitle>
                             <CardDescription>
@@ -3500,7 +3520,12 @@ export default function RestaurantLiveOperations() {
                                                                     </p>
                                                                 </div>
                                                             </div>
-                                                            <div className="overflow-x-auto rounded-md border">
+                                                            <div
+                                                                role="region"
+                                                                aria-label="جدول اقلام صورتحساب رستوران؛ پیمایش افقی"
+                                                                tabIndex={0}
+                                                                className="overflow-x-auto rounded-md border"
+                                                            >
                                                                 <table className="w-full min-w-[440px] text-right text-xs">
                                                                     <thead className="bg-muted/50">
                                                                         <tr>
@@ -3707,7 +3732,7 @@ export default function RestaurantLiveOperations() {
                                                                                         }),
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                                             >
                                                                                 <option value="">
                                                                                     انتخاب
@@ -3765,7 +3790,7 @@ export default function RestaurantLiveOperations() {
                                                                                         }),
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                                             >
                                                                                 <option value="">
                                                                                     انتخاب
@@ -4025,7 +4050,7 @@ export default function RestaurantLiveOperations() {
                                                                                         },
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                                             />
                                                                         </label>
                                                                         <label className="grid gap-1 text-xs">
@@ -4051,7 +4076,7 @@ export default function RestaurantLiveOperations() {
                                                                                         },
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                                             >
                                                                                 <option value="none">
                                                                                     بدون
@@ -4124,7 +4149,7 @@ export default function RestaurantLiveOperations() {
                                                                                             },
                                                                                         )
                                                                                     }
-                                                                                    className="h-10 rounded-md border bg-background px-3 text-sm disabled:opacity-50"
+                                                                                    className="h-11 rounded-md border bg-background px-3 text-sm disabled:opacity-50"
                                                                                 />
                                                                             )}
                                                                         </label>
@@ -4156,7 +4181,7 @@ export default function RestaurantLiveOperations() {
                                                                                         },
                                                                                     )
                                                                                 }
-                                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                                             />
                                                                         </label>
                                                                     </div>
@@ -4333,7 +4358,7 @@ export default function RestaurantLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     انتخاب حساب
@@ -4390,7 +4415,7 @@ export default function RestaurantLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     انتخاب دسته
@@ -4469,7 +4494,7 @@ export default function RestaurantLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     انتخاب حساب
@@ -4524,7 +4549,7 @@ export default function RestaurantLiveOperations() {
                                                                         }),
                                                                     )
                                                                 }
-                                                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                                className="h-11 rounded-md border bg-background px-3 text-sm"
                                                             >
                                                                 <option value="">
                                                                     انتخاب دسته

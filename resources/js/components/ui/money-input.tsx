@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { usePage } from '@inertiajs/react';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { ArrowDownRight, Wallet } from 'lucide-react';
 import {
     caretAfterMoneyTokens,
@@ -35,23 +37,25 @@ function decimalUnits(value: string): bigint | null {
         BigInt((fraction + '0000').slice(0, 4));
 }
 
-function validationMessage(value: string, min?: number | string, max?: number | string): string {
+function validationMessage(value: string, min?: number | string, max?: number | string, locale = 'fa'): string {
+    const t = (key: string, replacements?: Readonly<Record<string, string | number>>) =>
+        translate(locale, 'moneyInput.error.' + key, replacements);
     if (!value) return '';
 
     const amount = decimalUnits(value);
-    if (amount === null) return 'مبلغ واردشده معتبر نیست.';
+    if (amount === null) return t('invalid');
 
     if (min !== undefined && min !== null && min !== '') {
         const minimum = decimalUnits(String(min));
         if (minimum !== null && amount < minimum) {
-            return 'مبلغ باید حداقل ' + formatMoneyInput(String(min)) + ' باشد.';
+            return t('minimum', { amount: formatMoneyInput(String(min), 4, locale) });
         }
     }
 
     if (max !== undefined && max !== null && max !== '') {
         const maximum = decimalUnits(String(max));
         if (maximum !== null && amount > maximum) {
-            return 'مبلغ از سقف مجاز ' + formatMoneyInput(String(max)) + ' بیشتر است.';
+            return t('maximum', { amount: formatMoneyInput(String(max), 4, locale) });
         }
     }
 
@@ -69,7 +73,7 @@ export function MoneyInput({
     density = 'comfortable',
     className,
     inputClassName,
-    placeholder = 'مثلاً ۱٬۰۰۰٬۰۰۰',
+    placeholder,
     onFocus,
     onBlur,
     disabled,
@@ -78,34 +82,37 @@ export function MoneyInput({
     ...inputProps
 }: MoneyInputProps) {
     const inputRef = useRef<HTMLInputElement>(null);
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const t = (key: string, replacements?: Readonly<Record<string, string | number>>) =>
+        translate(locale, 'moneyInput.' + key, replacements);
     const [focused, setFocused] = useState(false);
     const currencyCode = (currency ?? '').trim().toUpperCase();
     const isRial = currencyCode === 'IRR';
     const shouldShowToman = showTomanEquivalent ?? true;
-    const formattedValue = formatMoneyInput(value, maximumFractionDigits);
-    const tomanValue = isRial ? formatRialAsToman(value) : '';
+    const formattedValue = formatMoneyInput(value, maximumFractionDigits, locale);
+    const tomanValue = isRial ? formatRialAsToman(value, locale) : '';
     const densityClass = density === 'compact' ? 'money-input-compact' : '';
 
     useEffect(() => {
         const input = inputRef.current;
-        if (input) input.setCustomValidity(validationMessage(value, min, max));
-    }, [value, min, max]);
+        if (input) input.setCustomValidity(validationMessage(value, min, max, locale));
+    }, [value, min, max, locale]);
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const input = event.currentTarget;
         const cursor = input.selectionStart ?? input.value.length;
-        const semanticCursor = countMoneyTokens(input.value.slice(0, cursor));
-        const normalized = normalizeMoneyInput(input.value, maximumFractionDigits);
-        const nextDisplay = formatMoneyInput(normalized, maximumFractionDigits);
+        const semanticCursor = countMoneyTokens(input.value.slice(0, cursor), locale);
+        const normalized = normalizeMoneyInput(input.value, maximumFractionDigits, locale);
+        const nextDisplay = formatMoneyInput(normalized, maximumFractionDigits, locale);
 
         onValueChange(normalized);
-        input.setCustomValidity(validationMessage(normalized, min, max));
+        input.setCustomValidity(validationMessage(normalized, min, max, locale));
 
         window.requestAnimationFrame(() => {
             const activeInput = inputRef.current;
             if (!activeInput || document.activeElement !== activeInput) return;
 
-            const nextCursor = caretAfterMoneyTokens(nextDisplay, semanticCursor);
+            const nextCursor = caretAfterMoneyTokens(nextDisplay, semanticCursor, locale);
             activeInput.setSelectionRange(nextCursor, nextCursor);
         });
     };
@@ -116,13 +123,13 @@ export function MoneyInput({
             data-focused={focused ? 'true' : 'false'}
             data-disabled={disabled ? 'true' : 'false'}
         >
-            <div className="money-input-heading" dir="rtl">
+            <div className="money-input-heading" dir={locale === 'fa' ? 'rtl' : 'ltr'} lang={locale}>
                 <span className="money-input-currency">
                     <Wallet aria-hidden="true" className="size-3.5" />
-                    <span>{isRial ? 'ریال' : currencyCode || 'مبلغ'}</span>
+                    <span>{isRial ? t('currency.rial') : currencyCode || t('currency.amount')}</span>
                     {currencyCode ? <span className="money-input-currency-code">{currencyCode}</span> : null}
                 </span>
-                <span className="money-input-hint">جداکنندهٔ سه‌رقمی خودکار</span>
+                <span className="money-input-hint">{t('helper')}</span>
             </div>
 
             <div className="money-input-control">
@@ -134,7 +141,7 @@ export function MoneyInput({
                     autoComplete="off"
                     dir="ltr"
                     value={formattedValue}
-                    placeholder={placeholder}
+                    placeholder={placeholder ?? t('placeholder')}
                     required={required}
                     disabled={disabled}
                     readOnly={readOnly}
@@ -150,32 +157,32 @@ export function MoneyInput({
                     }}
                     onChange={handleChange}
                 />
-                <span className="money-input-suffix" aria-hidden="true">مبلغ</span>
+                <span className="money-input-suffix" aria-hidden="true">{t('suffix')}</span>
             </div>
 
             {shouldShowToman ? (
-                <div className="money-input-toman" dir="rtl" aria-live="polite" aria-atomic="true">
+                <div className="money-input-toman" dir={locale === 'fa' ? 'rtl' : 'ltr'} lang={locale} aria-live="polite" aria-atomic="true">
                     <div className="money-input-toman-label">
                         <span className="money-input-toman-icon">
                             <ArrowDownRight aria-hidden="true" className="size-3.5" />
                         </span>
-                        <span>نمایش به تومان</span>
+                        <span>{t('toman.title')}</span>
                     </div>
                     {isRial ? (
                         tomanValue ? (
                             <strong className="money-input-toman-value" dir="auto">
-                                {tomanValue} <span>تومان</span>
+                                {tomanValue} <span>{t('toman.unit')}</span>
                             </strong>
                         ) : (
                             <span className="money-input-toman-empty">
-                                با وارد کردن مبلغ ریالی، معادل آن اینجا نمایش داده می‌شود.
+                                {t('toman.rialEmpty')}
                             </span>
                         )
                     ) : (
                         <span className="money-input-toman-empty">
                             {currencyCode
-                                ? 'معادل تومان فقط برای مبالغ ریالی محاسبه می‌شود.'
-                                : 'با تعیین واحد پول، وضعیت نمایش معادل مشخص می‌شود.'}
+                                ? t('toman.onlyRial')
+                                : t('toman.noCurrency')}
                         </span>
                     )}
                 </div>

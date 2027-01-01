@@ -8,6 +8,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Operations\InventoryTraceabilityService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Operations\Decimal;
@@ -170,6 +171,7 @@ class BranchOperationTransferService
                 ->get([
                     'item.transfer_id',
                     'item.quantity',
+                    'item.traceability_units',
                     'product.name as product_name',
                     'product.sku',
                     'source_warehouse.name as source_warehouse_name',
@@ -177,8 +179,67 @@ class BranchOperationTransferService
                 ])
                 ->groupBy('transfer_id');
 
+        $selectedUnitIds = $itemsByTransfer->flatten(1)->flatMap(
+            static function ($item): array {
+                if (! is_string($item->traceability_units) || $item->traceability_units === '') {
+                    return [];
+                }
+
+                $allocations = json_decode(
+                    $item->traceability_units,
+                    true,
+                    512,
+                    JSON_THROW_ON_ERROR,
+                );
+
+                return collect(is_array($allocations) ? $allocations : [])
+                    ->pluck('traceability_unit_id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->filter(static fn (int $id): bool => $id > 0)
+                    ->all();
+            },
+        )->unique()->values();
+        $selectedUnitsById = $selectedUnitIds->isEmpty()
+            ? collect()
+            : DB::table('operations_inventory_traceability_units')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $selectedUnitIds)
+                ->get(['id', 'kind', 'identifier'])
+                ->keyBy('id');
+
         foreach ($transfers->items() as $transfer) {
-            $transfer->items = $itemsByTransfer->get($transfer->id, collect())->values();
+            $transfer->items = $itemsByTransfer->get($transfer->id, collect())->map(
+                static function ($item) use ($selectedUnitsById): object {
+                    $allocations = $item->traceability_units === null
+                        ? []
+                        : json_decode(
+                            (string) $item->traceability_units,
+                            true,
+                            512,
+                            JSON_THROW_ON_ERROR,
+                        );
+                    $item->traceability = collect(is_array($allocations) ? $allocations : [])
+                        ->map(static function (array $allocation) use ($selectedUnitsById): ?array {
+                            $unit = $selectedUnitsById->get((int) ($allocation['traceability_unit_id'] ?? 0));
+                            if (! $unit) {
+                                return null;
+                            }
+
+                            return [
+                                'kind' => (string) $unit->kind,
+                                'identifier' => (string) $unit->identifier,
+                                'quantity' => (string) ($allocation['quantity'] ?? '0.0000'),
+                            ];
+                        })
+                        ->filter()
+                        ->values()
+                        ->all();
+                    unset($item->traceability_units);
+
+                    return $item;
+                },
+            )->values();
         }
 
         $destinationBranches = collect();
@@ -373,6 +434,9 @@ class BranchOperationTransferService
                     'source_warehouse_id' => $item['source_warehouse_id'],
                     'destination_warehouse_id' => $item['destination_warehouse_id'],
                     'quantity' => $item['quantity'],
+                    'traceability_units' => $item['traceability_units'] === []
+                        ? null
+                        : json_encode($item['traceability_units'], JSON_THROW_ON_ERROR),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -986,11 +1050,30 @@ class BranchOperationTransferService
 
             $seenItems[$identity] = true;
 
+            $traceabilityScans = $item['traceability'] ?? [];
+            if (! is_array($traceabilityScans)) {
+                throw ValidationException::withMessages([
+                    'items.'.$index.'.traceability' => 'ساختار داده‌های ردیابی انتقال معتبر نیست.',
+                ]);
+            }
+
+            $traceabilityUnits = $traceabilityScans === []
+                ? []
+                : app(InventoryTraceabilityService::class)->resolveBranchTransferAllocations(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $product->id,
+                    (int) $sourceWarehouse->id,
+                    $quantity,
+                    $traceabilityScans,
+                );
+
             $validated[] = [
                 'product_id' => (int) $product->id,
                 'source_warehouse_id' => (int) $sourceWarehouse->id,
                 'destination_warehouse_id' => (int) $destinationWarehouse->id,
                 'quantity' => $quantity,
+                'traceability_units' => $traceabilityUnits,
             ];
         }
 
@@ -1010,6 +1093,7 @@ class BranchOperationTransferService
                 'source_warehouse_id',
                 'destination_warehouse_id',
                 'quantity',
+                'traceability_units',
             ])
             ->map(static fn ($item): array => [
                 'id' => (int) $item->id,
@@ -1017,6 +1101,9 @@ class BranchOperationTransferService
                 'source_warehouse_id' => (int) $item->source_warehouse_id,
                 'destination_warehouse_id' => (int) $item->destination_warehouse_id,
                 'quantity' => (string) $item->quantity,
+                'traceability_units' => $item->traceability_units === null
+                    ? []
+                    : json_decode((string) $item->traceability_units, true, 512, JSON_THROW_ON_ERROR),
             ])
             ->all();
     }

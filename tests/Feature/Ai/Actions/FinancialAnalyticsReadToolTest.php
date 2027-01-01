@@ -14,6 +14,7 @@ use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\ManageWorkspaceExchangeRates;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -254,6 +255,18 @@ class FinancialAnalyticsReadToolTest extends TestCase
             [
                 'name' => 'سازمان بودجه AI',
                 'business_type' => 'retail',
+                'currency' => 'USD',
+            ],
+        );
+        app(CurrentTenant::class)->set($tenant);
+        app(ManageWorkspaceExchangeRates::class)->record(
+            $workspace,
+            $owner,
+            [
+                'quote_currency' => 'EUR',
+                'rate' => '1.0800',
+                'effective_on' => '2020-01-01',
+                'source' => 'manual',
             ],
         );
         $this->workspaceContext->set($workspace);

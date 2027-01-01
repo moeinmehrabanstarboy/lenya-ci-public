@@ -1,0 +1,65 @@
+name: Personal dashboard layout experience
+
+on:
+  push:
+    branches:
+      - feature/dashboard-layout-experience
+      - feature/dashboard-hover-layout-controls
+    paths:
+      - 'resources/js/components/dashboard/dashboard-layout-builder.tsx'
+      - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/components/progressive-onboarding-checklist.tsx'
+      - 'resources/css/dashboard-experience.css'
+      - 'resources/css/dashboard-profile.css'
+      - 'resources/css/user-activity-calendar.css'
+      - 'resources/js/lib/locale.ts'
+      - 'tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs'
+      - 'tests/Frontend/Dashboard/personal-profile-contract.test.mjs'
+      - 'package-lock.json'
+      - '.github/workflows/dashboard-layout-experience.yml'
+  pull_request:
+    branches:
+      - development
+    paths:
+      - 'resources/js/components/dashboard/dashboard-layout-builder.tsx'
+      - 'resources/js/pages/dashboard.tsx'
+      - 'resources/js/components/progressive-onboarding-checklist.tsx'
+      - 'resources/css/dashboard-experience.css'
+      - 'resources/css/dashboard-profile.css'
+      - 'resources/css/user-activity-calendar.css'
+      - 'resources/js/lib/locale.ts'
+      - 'tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs'
+      - 'tests/Frontend/Dashboard/personal-profile-contract.test.mjs'
+      - 'package-lock.json'
+      - '.github/workflows/dashboard-layout-experience.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-layout-experience-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dashboard-contracts:
+    name: Dashboard layout and responsive contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run dashboard layout contracts
+        run: node --test tests/Frontend/Dashboard/dashboard-layout-builder.test.mjs tests/Frontend/Dashboard/personal-profile-contract.test.mjs

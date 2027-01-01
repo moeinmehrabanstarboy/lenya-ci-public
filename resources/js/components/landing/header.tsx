@@ -6,6 +6,7 @@ import { dashboard, login, register } from '@/routes';
 
 const links = [
     { href: '#features', label: 'امکانات' },
+    { href: '/pricing', label: 'تعرفه‌ها' },
     { href: '#how', label: 'نحوه کار' },
     { href: '#faq', label: 'سوالات متداول' },
 ];

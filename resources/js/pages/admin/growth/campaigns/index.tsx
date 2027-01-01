@@ -1,7 +1,9 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
+import MediaDropzone from '@/components/media/media-dropzone';
 import { MoneyInput } from '@/components/ui/money-input';
 
 type SpendReceipt = {
@@ -81,6 +83,10 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
         receipt: null as File | null,
         description: '',
     });
+    const [pendingReceiptFiles, setPendingReceiptFiles] = useState<File[]>([]);
+    const [receiptBatchProgress, setReceiptBatchProgress] = useState<
+        number | null
+    >(null);
     const form = useForm({
         name: '',
         industry_id: '',
@@ -147,61 +153,117 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
         );
     }
 
-    function submitReceipt(event: React.FormEvent) {
+    async function submitReceipt(event: React.FormEvent) {
         event.preventDefault();
-        if (!spendHistoryCampaign || !receiptSpend || !receiptForm.data.receipt)
+        if (
+            !spendHistoryCampaign ||
+            !receiptSpend ||
+            receiptForm.processing ||
+            pendingReceiptFiles.length === 0
+        ) {
             return;
+        }
 
-        receiptForm.post(
+        const files = pendingReceiptFiles;
+        const totalBytes = files.reduce((total, file) => total + file.size, 0);
+        let uploadedBytes = 0;
+        const endpoint =
             '/admin/growth/campaigns/' +
-                spendHistoryCampaign.id +
-                '/spends/' +
-                receiptSpend.id +
-                '/receipts',
-            {
-                forceFormData: true,
-                preserveScroll: true,
-                onSuccess: () => {
-                    receiptForm.reset();
-                    setReceiptSpend(null);
-                },
-            },
-        );
+            spendHistoryCampaign.id +
+            '/spends/' +
+            receiptSpend.id +
+            '/receipts';
+        setReceiptBatchProgress(0);
+
+        try {
+            for (let index = 0; index < files.length; index += 1) {
+                const file = files[index];
+                let succeeded = false;
+                receiptForm.clearErrors();
+                receiptForm.transform((data) => ({
+                    ...data,
+                    receipt: file,
+                }));
+
+                await new Promise<void>((resolve) => {
+                    receiptForm.post(endpoint, {
+                        forceFormData: true,
+                        preserveScroll: true,
+                        onProgress: (progress) => {
+                            const currentBytes =
+                                uploadedBytes +
+                                (file.size * (progress?.percentage ?? 0)) / 100;
+                            setReceiptBatchProgress(
+                                totalBytes > 0
+                                    ? Math.min(
+                                          100,
+                                          Math.round(
+                                              (currentBytes / totalBytes) * 100,
+                                          ),
+                                      )
+                                    : 0,
+                            );
+                        },
+                        onSuccess: () => {
+                            succeeded = true;
+                        },
+                        onFinish: () => resolve(),
+                    });
+                });
+
+                if (!succeeded) {
+                    setPendingReceiptFiles(files.slice(index));
+                    return;
+                }
+
+                uploadedBytes += file.size;
+                setPendingReceiptFiles(files.slice(index + 1));
+                setReceiptBatchProgress(
+                    totalBytes > 0
+                        ? Math.min(
+                              100,
+                              Math.round((uploadedBytes / totalBytes) * 100),
+                          )
+                        : 100,
+                );
+            }
+
+            receiptForm.reset();
+            setPendingReceiptFiles([]);
+            setReceiptSpend(null);
+        } finally {
+            setReceiptBatchProgress(null);
+        }
     }
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'کمپین‌ها', href: '/admin/growth/campaigns' },
-            ]}
-        >
+        <>
             <Head title="مدیریت کمپین‌ها | Lenya Growth" />
             <div
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--campaigns space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="text-sm font-bold text-emerald-600">
-                            LENYA GROWTH / CAMPAIGNS
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            مدیریت کمپین‌ها
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            ساخت کمپین، ثبت UTM و پایش عملکرد واقعی کانال‌ها.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/growth"
-                        className="rounded-lg border px-4 py-2 text-sm"
-                    >
-                        بازگشت به داشبورد
-                    </Link>
-                </header>
+                <PageContextHeader
+                    title={<>مدیریت کمپین‌ها</>}
+                    description={
+                        <>ساخت کمپین، ثبت UTM و پایش عملکرد واقعی کانال‌ها.</>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-lg border px-4 py-2 text-sm"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / CAMPAIGNS</>}
+                    dataTourTarget="admin-growth-campaigns-overview"
+                ></PageContextHeader>
                 <form
                     onSubmit={submit}
+                    data-lenya-tour-target="admin-growth-campaigns-create"
                     className="grid gap-4 rounded-2xl border bg-card p-5 md:grid-cols-2 xl:grid-cols-4"
                 >
                     <div className="md:col-span-2">
@@ -218,7 +280,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('name', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -228,7 +290,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('industry_id', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         >
                             <option value="">عمومی</option>
                             {industries.map((industry) => (
@@ -246,7 +308,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('objective', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -257,7 +319,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('channel', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -284,7 +346,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                     e.target.value.toUpperCase(),
                                 )
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -295,7 +357,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('starts_at', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
                     <label className="grid gap-1 text-sm">
@@ -306,43 +368,66 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             onChange={(e) =>
                                 form.setData('ends_at', e.target.value)
                             }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            className="h-11 rounded-lg border bg-background px-3"
                         />
                     </label>
-                    <label className="grid gap-1 text-sm">
-                        UTM Source
-                        <input
-                            value={form.data.utm_source}
-                            onChange={(e) =>
-                                form.setData('utm_source', e.target.value)
-                            }
-                            className="h-10 rounded-lg border bg-background px-3"
-                        />
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                        UTM Medium
-                        <input
-                            value={form.data.utm_medium}
-                            onChange={(e) =>
-                                form.setData('utm_medium', e.target.value)
-                            }
-                            className="h-10 rounded-lg border bg-background px-3"
-                        />
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                        UTM Campaign
-                        <input
-                            value={form.data.utm_campaign}
-                            onChange={(e) =>
-                                form.setData('utm_campaign', e.target.value)
-                            }
-                            className="h-10 rounded-lg border bg-background px-3"
-                        />
-                    </label>
+                    <details className="rounded-xl border bg-muted/20 p-3 md:col-span-2 xl:col-span-4">
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 text-sm font-semibold transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
+                            <span>تنظیمات پیشرفته ردیابی (UTM)</span>
+                            <span className="text-xs font-normal text-muted-foreground">
+                                اختیاری · برای تحلیل منبع ورودی
+                            </span>
+                        </summary>
+                        <p className="px-2 pt-2 text-xs leading-6 text-muted-foreground">
+                            این فیلدها برای دسته‌بندی ترافیک کمپین هستند و برای
+                            ایجاد پیش‌نویس الزامی نیستند.
+                        </p>
+                        <div className="mt-3 grid gap-4 md:grid-cols-3">
+                            <label className="grid gap-1 text-sm">
+                                UTM Source
+                                <input
+                                    value={form.data.utm_source}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'utm_source',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="h-11 rounded-lg border bg-background px-3"
+                                />
+                            </label>
+                            <label className="grid gap-1 text-sm">
+                                UTM Medium
+                                <input
+                                    value={form.data.utm_medium}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'utm_medium',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="h-11 rounded-lg border bg-background px-3"
+                                />
+                            </label>
+                            <label className="grid gap-1 text-sm">
+                                UTM Campaign
+                                <input
+                                    value={form.data.utm_campaign}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'utm_campaign',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="h-11 rounded-lg border bg-background px-3"
+                                />
+                            </label>
+                        </div>
+                    </details>
                     <div className="flex items-end">
                         <button
                             disabled={form.processing}
-                            className="h-10 w-full rounded-lg bg-primary px-5 font-bold text-primary-foreground disabled:opacity-50"
+                            className="h-11 w-full rounded-lg bg-primary px-5 font-bold text-primary-foreground disabled:opacity-50"
                         >
                             {form.processing ? 'در حال ثبت…' : 'ایجاد پیش‌نویس'}
                         </button>
@@ -407,7 +492,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -421,7 +506,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                         )
                                     }
                                     maxLength={160}
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -610,6 +695,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                                                 href={
                                                                     receipt.download_url
                                                                 }
+                                                                download
                                                                 className="shrink-0 rounded-lg border px-3 py-2 font-bold"
                                                             >
                                                                 دریافت امن
@@ -657,26 +743,31 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => setReceiptSpend(null)}
-                                    className="text-sm text-muted-foreground"
+                                    disabled={receiptForm.processing}
+                                    className="text-sm text-muted-foreground disabled:opacity-50"
                                 >
                                     بستن
                                 </button>
                             </div>
-                            <label className="grid gap-2 text-sm">
-                                فایل رسید (PDF، JPG یا PNG؛ حداکثر ۱۰ مگابایت)
-                                <input
-                                    required
-                                    type="file"
-                                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                                    onChange={(event) =>
-                                        receiptForm.setData(
-                                            'receipt',
-                                            event.target.files?.[0] ?? null,
-                                        )
-                                    }
-                                    className="block w-full rounded-lg border bg-background p-3 text-xs"
-                                />
-                            </label>
+                            <MediaDropzone
+                                id="growth-receipt-file"
+                                title="انتخاب رسیدهای خصوصی"
+                                description="تا ۱۰ رسید PDF، JPG یا PNG را هم‌زمان انتخاب کنید؛ حداکثر ۱۰ مگابایت برای هر فایل."
+                                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                files={pendingReceiptFiles}
+                                onFilesChange={setPendingReceiptFiles}
+                                multiple
+                                maxFiles={10}
+                                maxFileSize={10 * 1024 * 1024}
+                                disabled={receiptForm.processing}
+                                uploading={receiptForm.processing}
+                                progress={
+                                    receiptBatchProgress ??
+                                    receiptForm.progress?.percentage ??
+                                    null
+                                }
+                                error={receiptForm.errors.receipt ?? null}
+                            />
                             <label className="grid gap-1 text-sm">
                                 توضیح (اختیاری)
                                 <textarea
@@ -692,26 +783,28 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                     className="rounded-lg border bg-background p-3"
                                 />
                             </label>
-                            {Object.values(receiptForm.errors).length > 0 && (
+                            {receiptForm.errors.description && (
                                 <p
                                     role="alert"
                                     className="text-sm text-rose-600"
                                 >
-                                    {Object.values(receiptForm.errors).join(
-                                        ' · ',
-                                    )}
+                                    {receiptForm.errors.description}
                                 </p>
                             )}
                             <button
                                 disabled={
                                     receiptForm.processing ||
-                                    !receiptForm.data.receipt
+                                    pendingReceiptFiles.length === 0
                                 }
                                 className="w-full rounded-lg bg-primary px-4 py-3 font-bold text-primary-foreground disabled:opacity-50"
                             >
                                 {receiptForm.processing
-                                    ? 'در حال بارگذاری…'
-                                    : 'ذخیره خصوصی رسید'}
+                                    ? 'در حال بارگذاری رسیدها…'
+                                    : 'افزودن ' +
+                                      pendingReceiptFiles.length.toLocaleString(
+                                          'fa-IR',
+                                      ) +
+                                      ' رسید'}
                             </button>
                         </form>
                     </div>
@@ -796,7 +889,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             {Object.values(reversalForm.errors).length > 0 && (
@@ -821,7 +914,10 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                     </div>
                 )}
 
-                <section className="overflow-hidden rounded-2xl border bg-card">
+                <section
+                    className="overflow-hidden rounded-2xl border bg-card"
+                    data-lenya-tour-target="admin-growth-campaigns-list"
+                >
                     <div className="border-b p-4">
                         <h2 className="font-bold">
                             کمپین‌های ثبت‌شده{' '}
@@ -830,7 +926,12 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                             </span>
                         </h2>
                     </div>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول کمپین‌ها؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[850px] text-right text-sm">
                             <thead className="bg-muted/40 text-muted-foreground">
                                 <tr>
@@ -958,6 +1059,6 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                     </div>
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }

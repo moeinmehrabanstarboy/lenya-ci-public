@@ -1,10 +1,13 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import {
     ArrowRight,
     ArrowUpRight,
     BriefcaseBusiness,
     Building2,
     ClipboardList,
+    Download,
     Landmark,
     Plus,
     ReceiptText,
@@ -12,7 +15,7 @@ import {
     ShieldAlert,
     Users,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +28,10 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import BulkActionConfirmDialog from '@/components/workspaces/core/BulkActionConfirmDialog';
+import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
+import { useBulkSelection } from '@/hooks/use-bulk-selection';
 import {
     Dialog,
     DialogContent,
@@ -32,7 +39,14 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { formatPersianDate } from '@/lib/persian-calendar';
+import {
+    formatLocaleDate,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Party = { id: number; name: string; type: string };
 type Branch = { id: number; name: string; code: string };
@@ -71,6 +85,7 @@ type PageProps = {
     branches: Branch[];
     costCenters: CostCenter[];
     flash?: { success?: string };
+    locale?: string;
 };
 type SetupGuideKind = 'client' | 'contractor' | 'cost_center';
 type ProjectForm = {
@@ -90,90 +105,139 @@ const key = () =>
     globalThis.crypto?.randomUUID?.() ??
     'project-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 const statusLabels: Record<string, string> = {
-    active: 'فعال',
-    completed: 'تکمیل‌شده',
-    paused: 'متوقف',
-    cancelled: 'لغوشده',
+    active: 'projects.directory.status.active',
+    completed: 'projects.directory.status.completed',
+    paused: 'projects.directory.status.paused',
+    cancelled: 'projects.directory.status.cancelled',
 };
 
+function projectStatusLabel(status: string, locale: string): string {
+    const key = statusLabels[status];
+
+    return key ? translate(locale, key) : status;
+}
+
+function projectDateRange(project: Project, locale: string): string {
+    return translate(locale, 'projects.directory.dateRange', {
+        start: project.starts_on
+            ? formatLocaleDate(project.starts_on, locale)
+            : '—',
+        end: project.ends_on ? formatLocaleDate(project.ends_on, locale) : '—',
+    });
+}
+
 function Field({
+    id,
     label,
     value,
     onChange,
+    onBlur,
+    error,
     type = 'text',
     required = false,
     min,
     step,
     readOnly = false,
 }: {
+    id: string;
     label: string;
     value: string;
     onChange: (value: string) => void;
+    onBlur?: () => void;
+    error?: string;
     type?: string;
     required?: boolean;
     min?: string;
     step?: string;
     readOnly?: boolean;
 }) {
+    const errorId = id + '-error';
+
     return (
-        <label className="grid min-w-0 gap-1.5 text-sm">
-            <span className="font-medium">{label}</span>
+        <div className="grid min-w-0 gap-1.5 text-sm">
+            <label htmlFor={id} className="font-medium">
+                {label}
+            </label>
             <Input
+                id={id}
                 type={type as 'date' | 'datetime-local' | 'time'}
                 required={required}
                 min={min}
                 step={step}
                 readOnly={readOnly}
                 value={value}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? errorId : undefined}
+                onBlur={onBlur}
                 onChange={(event) => onChange(event.target.value)}
             />
-        </label>
+            <InputError id={errorId} message={error} />
+        </div>
     );
 }
 function SelectField({
+    id,
     label,
     value,
     onChange,
+    onBlur,
+    error,
     options,
     required = false,
     onEmptyClick,
-    emptyLabel = 'هنوز موردی ثبت نشده است؛ برای راهنما کلیک کنید',
+    emptyLabel,
+    guideLabel,
+    unselectedLabel,
 }: {
+    id: string;
     label: string;
     value: string;
     onChange: (value: string) => void;
+    onBlur?: () => void;
+    error?: string;
     options: { value: string; label: string }[];
     required?: boolean;
     onEmptyClick?: () => void;
     emptyLabel?: string;
+    guideLabel?: string;
+    unselectedLabel?: string;
 }) {
+    const errorId = id + '-error';
+
     return (
         <div className="grid min-w-0 gap-1.5 text-sm">
             <span className="font-medium">{label}</span>
             {options.length === 0 && onEmptyClick ? (
                 <button
+                    id={id}
                     type="button"
-                    aria-label={label + '؛ مشاهده راهنمای ثبت'}
+                    aria-label={label + ' — ' + (guideLabel ?? label)}
                     aria-haspopup="dialog"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? errorId : undefined}
                     onClick={onEmptyClick}
-                    className="flex h-10 w-full items-center justify-between gap-3 rounded-md border border-dashed border-primary/40 bg-primary/[0.035] px-3 text-right text-sm transition hover:border-primary hover:bg-primary/[0.07] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="flex h-11 w-full items-center justify-between gap-3 rounded-md border border-dashed border-primary/40 bg-primary/[0.035] px-3 text-start text-sm transition hover:border-primary hover:bg-primary/[0.07] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <span className="truncate text-muted-foreground">
                         {emptyLabel}
                     </span>
                     <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-                        راهنما
+                        {guideLabel}
                     </span>
                 </button>
             ) : (
                 <select
+                    id={id}
                     aria-label={label}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? errorId : undefined}
                     required={required}
                     value={value}
+                    onBlur={onBlur}
                     onChange={(event) => onChange(event.target.value)}
-                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
-                    <option value="">انتخاب نشده</option>
+                    <option value="">{unselectedLabel}</option>
                     {options.map((option) => (
                         <option key={option.value} value={option.value}>
                             {option.label}
@@ -181,6 +245,7 @@ function SelectField({
                     ))}
                 </select>
             )}
+            <InputError id={errorId} message={error} />
         </div>
     );
 }
@@ -188,7 +253,44 @@ function SelectField({
 export default function ProjectsIndex() {
     const props = usePage().props as unknown as PageProps;
     const { workspace } = props;
+    const locale = normalizeLocale(props.locale);
+    const direction = localeDirection(locale);
+    const numberLocale = locale === 'fa' ? 'fa-IR' : locale;
     const base = '/workspaces/' + workspace.id + '/projects';
+    const projectIds = useMemo(
+        () => props.projects.data.map((project) => project.id),
+        [props.projects.data],
+    );
+    const projectSelection = useBulkSelection(projectIds, workspace.id, 50);
+    const selectedProjectPreview = props.projects.data
+        .filter((project) =>
+            projectSelection.validSelectedIds.includes(project.id),
+        )
+        .map((project) => ({
+            id: project.id,
+            label: project.code + ' — ' + project.title,
+            description: projectStatusLabel(project.status, locale),
+        }));
+    const exportQuery = projectSelection.validSelectedIds
+        .map((id) => 'ids[]=' + encodeURIComponent(String(id)))
+        .join('&');
+    const exportUrl = base + '/export?' + exportQuery;
+    const [bulkExportOpen, setBulkExportOpen] = useState(false);
+    const startBulkExport = () => {
+        if (projectSelection.validSelectedIds.length === 0) return;
+
+        // This endpoint returns an attachment, so use a same-origin download
+        // link instead of leaving the Inertia application through window.location.
+        const downloadLink = document.createElement('a');
+        downloadLink.href = exportUrl;
+        downloadLink.download = '';
+        downloadLink.hidden = true;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+
+        setBulkExportOpen(false);
+    };
     const form = useForm<ProjectForm>({
         title: '',
         branch_id: '',
@@ -202,6 +304,61 @@ export default function ProjectsIndex() {
         currency: workspace.currency,
         idempotency_key: key(),
     });
+    const smartValidation = useSmartFormValidation(
+        form.data,
+        {
+            title: {
+                label: translate(locale, 'forms.field.projectTitle'),
+                required: true,
+                maxLength: 180,
+            },
+            branch_id: {
+                label: translate(locale, 'forms.field.branch'),
+                type: 'number',
+                integer: true,
+                min: 1,
+                required: !props.canViewPartnerDirectory,
+            },
+            client_party_id: {
+                label: translate(locale, 'forms.field.client'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            contractor_party_id: {
+                label: translate(locale, 'forms.field.contractor'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            cost_center_id: {
+                label: translate(locale, 'forms.field.costCenter'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            location: {
+                label: translate(locale, 'forms.field.location'),
+                maxLength: 255,
+            },
+            starts_on: {
+                label: translate(locale, 'forms.field.startsOn'),
+                type: 'date',
+            },
+            ends_on: {
+                label: translate(locale, 'forms.field.endsOn'),
+                type: 'date',
+                afterOrEqual: 'starts_on',
+            },
+            budget_amount: {
+                label: translate(locale, 'forms.field.budget'),
+                type: 'number',
+                required: true,
+                min: 0,
+            },
+        },
+        locale,
+    );
     const [setupDialog, setSetupDialog] = useState<SetupGuideKind | null>(null);
     const [refreshingReferences, setRefreshingReferences] = useState(false);
     const [refreshFeedback, setRefreshFeedback] = useState('');
@@ -253,7 +410,7 @@ export default function ProjectsIndex() {
                     setRefreshFeedback('');
                 } else {
                     setRefreshFeedback(
-                        'هنوز گزینه فعالی برای این فیلد پیدا نشد. ثبت اطلاعات را در برگه مقصد کامل کنید و دوباره فهرست را بررسی کنید.',
+                        translate(locale, 'projects.guide.refreshFailed'),
                     );
                 }
             },
@@ -264,47 +421,81 @@ export default function ProjectsIndex() {
     const setupGuide = setupDialog
         ? {
               client: {
-                  title: 'ثبت کارفرما',
-                  destination: 'دفتر طرف‌حساب‌های فضای کاری',
+                  title: translate(locale, 'projects.guide.clientTitle'),
+                  destination: translate(
+                      locale,
+                      'projects.guide.partiesDestination',
+                  ),
                   href: '/workspaces/' + workspace.id + '/operations/parties',
-                  action: 'باز کردن دفتر طرف‌حساب‌ها',
-                  intro: 'کارفرما باید به‌عنوان یک طرف تجاری در همین فضای کاری ثبت شده باشد.',
-                  create: 'در فرم «ثبت طرف تجاری»، نوع «مشتری» یا «هر دو» را انتخاب و اطلاعات کارفرما را ذخیره کنید.',
+                  action: translate(locale, 'projects.guide.partiesAction'),
+                  intro: translate(locale, 'projects.guide.clientIntro'),
+                  create: translate(locale, 'projects.guide.clientCreate'),
                   permission: !props.canViewPartnerDirectory
-                      ? 'فهرست طرف‌حساب‌ها در سطح کل فضای کاری است و برای نقش فعلی قابل مشاهده نیست. از مالک یا مدیر فضای کاری بخواهید کارفرما را ثبت کند یا دسترسی مناسب را فراهم کند.'
+                      ? translate(locale, 'projects.guide.partnerPermission')
                       : '',
               },
               contractor: {
-                  title: 'ثبت پیمانکار اصلی',
-                  destination: 'دفتر طرف‌حساب‌های فضای کاری',
+                  title: translate(locale, 'projects.guide.contractorTitle'),
+                  destination: translate(
+                      locale,
+                      'projects.guide.partiesDestination',
+                  ),
                   href: '/workspaces/' + workspace.id + '/operations/parties',
-                  action: 'باز کردن دفتر طرف‌حساب‌ها',
-                  intro: 'پیمانکار اصلی باید به‌عنوان تأمین‌کننده یا طرف تجاری دو‌نقشی ثبت شده باشد.',
-                  create: 'در فرم «ثبت طرف تجاری»، نوع «تأمین‌کننده» یا «هر دو» را انتخاب و اطلاعات پیمانکار را ذخیره کنید.',
+                  action: translate(locale, 'projects.guide.partiesAction'),
+                  intro: translate(locale, 'projects.guide.contractorIntro'),
+                  create: translate(locale, 'projects.guide.contractorCreate'),
                   permission: !props.canViewPartnerDirectory
-                      ? 'فهرست طرف‌حساب‌ها در سطح کل فضای کاری است و برای نقش فعلی قابل مشاهده نیست. از مالک یا مدیر فضای کاری بخواهید پیمانکار را ثبت کند یا دسترسی مناسب را فراهم کند.'
+                      ? translate(locale, 'projects.guide.partnerPermission')
                       : '',
               },
               cost_center: {
-                  title: 'ثبت مرکز هزینه',
-                  destination: 'دفترکل و مراکز هزینه',
+                  title: translate(locale, 'projects.guide.costCenterTitle'),
+                  destination: translate(
+                      locale,
+                      'projects.guide.ledgerDestination',
+                  ),
                   href: '/workspaces/' + workspace.id + '/ledger#cost-centers',
-                  action: 'رفتن به بخش مراکز هزینه',
-                  intro: 'مرکز هزینه باید در همین فضای کاری فعال باشد و با شعبه انتخاب‌شده در پروژه سازگار باشد.',
-                  create: 'نام مرکز هزینه را ثبت کنید و در صورت شعبه‌ای بودن، همان شعبه پروژه را انتخاب کنید.',
+                  action: translate(locale, 'projects.guide.ledgerAction'),
+                  intro: translate(locale, 'projects.guide.costCenterIntro'),
+                  create: translate(locale, 'projects.guide.costCenterCreate'),
                   permission:
                       !props.canManageFinance || !props.canViewFinance
-                          ? 'برای ورود به دفترکل و ثبت مرکز هزینه، مجوز مشاهده و مدیریت مالی لازم است. از مالک یا مدیر مالی فضای کاری بخواهید این مرکز را ثبت کند یا مجوزهای لازم را بدهد.'
+                          ? translate(
+                                locale,
+                                'projects.guide.financePermission',
+                            )
                           : '',
               },
           }[setupDialog]
         : null;
 
+    function setProjectField<K extends keyof ProjectForm>(
+        field: K,
+        value: ProjectForm[K],
+    ) {
+        form.setData((current) => {
+            const next = { ...current };
+            next[field] = value;
+            return next;
+        });
+        form.clearErrors(field);
+        smartValidation.clearFieldError(field);
+    }
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+
+        if (!smartValidation.validate()) {
+            document
+                .querySelector<HTMLElement>('[aria-invalid="true"]')
+                ?.focus();
+            return;
+        }
+
         form.post(base, {
             preserveScroll: true,
             onSuccess: () => {
+                recordPlatformFeatureUse('projects', 'projects.project.create');
                 form.reset(
                     'title',
                     'branch_id',
@@ -316,55 +507,85 @@ export default function ProjectsIndex() {
                     'ends_on',
                 );
                 form.setData('idempotency_key', key());
+                smartValidation.clearErrors();
             },
         });
     }
 
     return (
         <>
-            <Head title={'پروژه و پیمانکاری · ' + workspace.name} />
+            <Head
+                title={
+                    translate(locale, 'projects.directory.title') +
+                    ' · ' +
+                    workspace.name
+                }
+            />
             <div
-                dir="rtl"
+                dir={direction}
                 className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
-                <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                    <div className="space-y-2">
-                        <Link
-                            href="/dashboard"
-                            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowRight className="size-4" />
-                            بازگشت به فضاهای کاری
-                        </Link>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <BriefcaseBusiness className="size-6 text-primary" />
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                پروژه و پیمانکاری
-                            </h1>
-                            <Badge
-                                variant={
-                                    props.canManage ? 'default' : 'secondary'
-                                }
-                            >
-                                {props.canManage
-                                    ? 'دسترسی مدیریت'
-                                    : 'فقط مشاهده'}
-                            </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                            {workspace.name} · قراردادها، مراحل اجرایی،
-                            صورت‌وضعیت و سودآوری پروژه
-                        </p>
-                    </div>
-                    {props.canViewFinance && (
-                        <Button asChild variant="outline">
-                            <Link href={base + '/reports/period'}>
-                                <ReceiptText className="ml-2 size-4" />
-                                گزارش دوره‌ای پروژه‌ها
-                            </Link>
-                        </Button>
-                    )}
-                </header>
+                <PageContextHeader
+                    title={
+                        <>{translate(locale, 'projects.directory.heading')}</>
+                    }
+                    description={
+                        <>
+                            {translate(locale, 'projects.directory.summary', {
+                                workspace: workspace.name,
+                            })}
+                        </>
+                    }
+                    dataTourTarget="project-directory-overview"
+                    actions={
+                        <>
+                            <div className="space-y-2">
+                                <Link
+                                    href="/dashboard"
+                                    className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                                >
+                                    <ArrowRight className="size-4" />
+                                    {translate(
+                                        locale,
+                                        'projects.directory.backToWorkspaces',
+                                    )}
+                                </Link>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <BriefcaseBusiness className="size-6 text-primary" />
+
+                                    <Badge
+                                        variant={
+                                            props.canManage
+                                                ? 'default'
+                                                : 'secondary'
+                                        }
+                                    >
+                                        {props.canManage
+                                            ? translate(
+                                                  locale,
+                                                  'projects.directory.manageAccess',
+                                              )
+                                            : translate(
+                                                  locale,
+                                                  'projects.directory.viewOnly',
+                                              )}
+                                    </Badge>
+                                </div>
+                            </div>
+                            {props.canViewFinance && (
+                                <Button asChild variant="outline">
+                                    <Link href={base + '/reports/period'}>
+                                        <ReceiptText className="me-2 size-4" />
+                                        {translate(
+                                            locale,
+                                            'projects.directory.periodReport',
+                                        )}
+                                    </Link>
+                                </Button>
+                            )}
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {props.flash?.success && (
                     <p
@@ -380,20 +601,22 @@ export default function ProjectsIndex() {
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Plus className="size-4" />
-                                تعریف پروژه جدید
+                                {translate(locale, 'projects.create.cardTitle')}
                             </CardTitle>
                             <CardDescription>
-                                پروژه به شعبه، کارفرما، پیمانکار و مرکز هزینه
-                                معتبر همین فضای کاری متصل می‌شود.
+                                {translate(
+                                    locale,
+                                    'projects.create.description',
+                                )}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                             {!props.canViewPartnerDirectory && (
                                 <p className="mb-3 text-sm text-muted-foreground">
-                                    دفتر طرف‌حساب‌ها در سطح مدیریت فضای کاری است.
-                                    مدیر می‌تواند طرف‌حساب را ثبت و به پروژه متصل
-                                    کند؛ ایجاد پروژه در این سطح بدون انتخاب
-                                    طرف‌حساب انجام می‌شود.
+                                    {translate(
+                                        locale,
+                                        'projects.create.directoryRestricted',
+                                    )}
                                 </p>
                             )}
                             <form
@@ -401,17 +624,47 @@ export default function ProjectsIndex() {
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
                                 <Field
-                                    label="عنوان پروژه"
+                                    id="project-title"
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.title',
+                                    )}
                                     value={form.data.title}
-                                    onChange={(v) => form.setData('title', v)}
+                                    onChange={(v) =>
+                                        setProjectField('title', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField('title')
+                                    }
+                                    error={
+                                        smartValidation.errors.title ??
+                                        form.errors.title
+                                    }
                                     required
                                 />
                                 <SelectField
-                                    label="شعبه"
+                                    id="project-branch"
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.branch',
+                                    )}
+                                    unselectedLabel={translate(
+                                        locale,
+                                        'projects.create.unselected',
+                                    )}
                                     required={!props.canViewPartnerDirectory}
                                     value={form.data.branch_id}
                                     onChange={(v) =>
-                                        form.setData('branch_id', v)
+                                        setProjectField('branch_id', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'branch_id',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors.branch_id ??
+                                        form.errors.branch_id
                                     }
                                     options={props.branches.map((branch) => ({
                                         value: String(branch.id),
@@ -420,34 +673,104 @@ export default function ProjectsIndex() {
                                     }))}
                                 />
                                 <SelectField
-                                    label="کارفرما"
+                                    id="project-client"
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.client',
+                                    )}
+                                    unselectedLabel={translate(
+                                        locale,
+                                        'projects.create.unselected',
+                                    )}
                                     value={form.data.client_party_id}
                                     onChange={(v) =>
-                                        form.setData('client_party_id', v)
+                                        setProjectField('client_party_id', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'client_party_id',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors
+                                            .client_party_id ??
+                                        form.errors.client_party_id
                                     }
                                     options={clientOptions}
-                                    emptyLabel="کارفرمایی ثبت نشده · مشاهده راهنمای ایجاد"
+                                    guideLabel={translate(
+                                        locale,
+                                        'projects.create.guideLabel',
+                                    )}
+                                    emptyLabel={translate(
+                                        locale,
+                                        'projects.create.empty.client',
+                                    )}
                                     onEmptyClick={() =>
                                         setSetupDialog('client')
                                     }
                                 />
                                 <SelectField
-                                    label="پیمانکار اصلی"
+                                    id="project-contractor"
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.contractor',
+                                    )}
+                                    unselectedLabel={translate(
+                                        locale,
+                                        'projects.create.unselected',
+                                    )}
                                     value={form.data.contractor_party_id}
                                     onChange={(v) =>
-                                        form.setData('contractor_party_id', v)
+                                        setProjectField(
+                                            'contractor_party_id',
+                                            v,
+                                        )
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'contractor_party_id',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors
+                                            .contractor_party_id ??
+                                        form.errors.contractor_party_id
                                     }
                                     options={contractorOptions}
-                                    emptyLabel="پیمانکار اصلی ثبت نشده · مشاهده راهنمای ایجاد"
+                                    guideLabel={translate(
+                                        locale,
+                                        'projects.create.guideLabel',
+                                    )}
+                                    emptyLabel={translate(
+                                        locale,
+                                        'projects.create.empty.contractor',
+                                    )}
                                     onEmptyClick={() =>
                                         setSetupDialog('contractor')
                                     }
                                 />
                                 <SelectField
-                                    label="مرکز هزینه"
+                                    id="project-cost-center"
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.costCenter',
+                                    )}
+                                    unselectedLabel={translate(
+                                        locale,
+                                        'projects.create.unselected',
+                                    )}
                                     value={form.data.cost_center_id}
                                     onChange={(v) =>
-                                        form.setData('cost_center_id', v)
+                                        setProjectField('cost_center_id', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'cost_center_id',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors.cost_center_id ??
+                                        form.errors.cost_center_id
                                     }
                                     options={visibleCostCenters.map(
                                         (center) => ({
@@ -458,50 +781,115 @@ export default function ProjectsIndex() {
                                                 center.name,
                                         }),
                                     )}
-                                    emptyLabel="مرکز هزینه قابل انتخابی نیست · مشاهده راهنمای ایجاد"
+                                    guideLabel={translate(
+                                        locale,
+                                        'projects.create.guideLabel',
+                                    )}
+                                    emptyLabel={translate(
+                                        locale,
+                                        'projects.create.empty.costCenter',
+                                    )}
                                     onEmptyClick={() =>
                                         setSetupDialog('cost_center')
                                     }
                                 />
                                 <Field
-                                    label="محل پروژه"
+                                    id="project-location"
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.location',
+                                    )}
                                     value={form.data.location}
                                     onChange={(v) =>
-                                        form.setData('location', v)
+                                        setProjectField('location', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'location',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors.location ??
+                                        form.errors.location
                                     }
                                 />
                                 <Field
-                                    label="تاریخ شروع"
+                                    id="project-starts-on"
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.startsOn',
+                                    )}
                                     type="date"
                                     value={form.data.starts_on}
-                                    onChange={(v) =>
-                                        form.setData('starts_on', v)
+                                    onChange={(v) => {
+                                        setProjectField('starts_on', v);
+                                        smartValidation.clearFieldError(
+                                            'ends_on',
+                                        );
+                                    }}
+                                    onBlur={() =>
+                                        smartValidation.validateField(
+                                            'starts_on',
+                                        )
+                                    }
+                                    error={
+                                        smartValidation.errors.starts_on ??
+                                        form.errors.starts_on
                                     }
                                 />
                                 <Field
-                                    label="تاریخ پایان"
+                                    id="project-ends-on"
+                                    label={translate(
+                                        locale,
+                                        'projects.create.field.endsOn',
+                                    )}
                                     type="date"
                                     value={form.data.ends_on}
-                                    onChange={(v) => form.setData('ends_on', v)}
+                                    onChange={(v) =>
+                                        setProjectField('ends_on', v)
+                                    }
+                                    onBlur={() =>
+                                        smartValidation.validateField('ends_on')
+                                    }
+                                    error={
+                                        smartValidation.errors.ends_on ??
+                                        form.errors.ends_on
+                                    }
                                 />
                                 {props.canManageFinance && (
                                     <Field
-                                        label={
-                                            'بودجه (' + workspace.currency + ')'
-                                        }
+                                        id="project-budget"
+                                        label={translate(
+                                            locale,
+                                            'projects.create.field.budget',
+                                            { currency: workspace.currency },
+                                        )}
                                         type="number"
                                         min="0"
                                         step="0.0001"
                                         value={form.data.budget_amount}
                                         onChange={(v) =>
-                                            form.setData('budget_amount', v)
+                                            setProjectField('budget_amount', v)
+                                        }
+                                        onBlur={() =>
+                                            smartValidation.validateField(
+                                                'budget_amount',
+                                            )
+                                        }
+                                        error={
+                                            smartValidation.errors
+                                                .budget_amount ??
+                                            form.errors.budget_amount
                                         }
                                         required
                                     />
                                 )}
                                 {!props.canManageFinance && (
                                     <p className="self-end text-xs text-muted-foreground">
-                                        ثبت بودجه به مجوز مدیریت مالی نیاز دارد.
+                                        {translate(
+                                            locale,
+                                            'projects.create.budgetPermission',
+                                        )}
                                     </p>
                                 )}
                                 <InputError
@@ -517,8 +905,14 @@ export default function ProjectsIndex() {
                                 <div className="sm:col-span-2 lg:col-span-3">
                                     <Button disabled={form.processing}>
                                         {form.processing
-                                            ? 'در حال ثبت…'
-                                            : 'ایجاد پروژه'}
+                                            ? translate(
+                                                  locale,
+                                                  'projects.create.submitting',
+                                              )
+                                            : translate(
+                                                  locale,
+                                                  'projects.create.submit',
+                                              )}
                                     </Button>
                                 </div>
                             </form>
@@ -553,17 +947,23 @@ export default function ProjectsIndex() {
                                         </div>
                                         <div className="space-y-1">
                                             <p className="text-xs font-semibold tracking-wide text-primary">
-                                                راهنمای تکمیل اطلاعات پروژه
+                                                {translate(
+                                                    locale,
+                                                    'projects.guide.eyebrow',
+                                                )}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {workspace.name}
                                             </p>
                                         </div>
                                     </div>
-                                    <DialogHeader className="mt-5 gap-3 text-right">
+                                    <DialogHeader className="mt-5 gap-3 text-start">
                                         <DialogTitle className="text-xl leading-8 font-bold sm:text-2xl">
-                                            برای انتخاب {setupGuide.title}،
-                                            ابتدا آن را ثبت کنید
+                                            {translate(
+                                                locale,
+                                                'projects.guide.title',
+                                                { name: setupGuide.title },
+                                            )}
                                         </DialogTitle>
                                         <DialogDescription className="text-sm leading-7">
                                             {setupGuide.intro}
@@ -586,33 +986,53 @@ export default function ProjectsIndex() {
                                         <div className="rounded-xl border bg-muted/25 p-4 sm:p-5">
                                             <div className="mb-4 flex items-center gap-2 font-semibold">
                                                 <ClipboardList className="size-4 text-primary" />
-                                                <span>مراحل انجام کار</span>
+                                                <span>
+                                                    {translate(
+                                                        locale,
+                                                        'projects.guide.steps',
+                                                    )}
+                                                </span>
                                             </div>
                                             <ol className="space-y-4">
                                                 <li className="flex gap-3">
                                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                                                        ۱
+                                                        {translate(
+                                                            locale,
+                                                            'projects.guide.number1',
+                                                        )}
                                                     </span>
                                                     <div className="space-y-1">
                                                         <p className="text-sm font-semibold">
-                                                            ورود به بخش مربوط
+                                                            {translate(
+                                                                locale,
+                                                                'projects.guide.step1',
+                                                            )}
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
-                                                            {
-                                                                setupGuide.destination
-                                                            }{' '}
-                                                            را در برگه جدید باز
-                                                            کنید.
+                                                            {translate(
+                                                                locale,
+                                                                'projects.guide.step1Description',
+                                                                {
+                                                                    destination:
+                                                                        setupGuide.destination,
+                                                                },
+                                                            )}
                                                         </p>
                                                     </div>
                                                 </li>
                                                 <li className="flex gap-3">
                                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                                                        ۲
+                                                        {translate(
+                                                            locale,
+                                                            'projects.guide.number2',
+                                                        )}
                                                     </span>
                                                     <div className="space-y-1">
                                                         <p className="text-sm font-semibold">
-                                                            ثبت اطلاعات
+                                                            {translate(
+                                                                locale,
+                                                                'projects.guide.step2',
+                                                            )}
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
                                                             {setupGuide.create}
@@ -621,19 +1041,23 @@ export default function ProjectsIndex() {
                                                 </li>
                                                 <li className="flex gap-3">
                                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                                                        ۳
+                                                        {translate(
+                                                            locale,
+                                                            'projects.guide.number3',
+                                                        )}
                                                     </span>
                                                     <div className="space-y-1">
                                                         <p className="text-sm font-semibold">
-                                                            بازگشت به فرم پروژه
+                                                            {translate(
+                                                                locale,
+                                                                'projects.guide.step3',
+                                                            )}
                                                         </p>
                                                         <p className="text-sm leading-6 text-muted-foreground">
-                                                            برگه پروژه باز
-                                                            می‌ماند؛ پس از ثبت،
-                                                            به همین‌جا برگردید و
-                                                            فهرست را تازه‌سازی
-                                                            کنید تا گزینه جدید
-                                                            قابل انتخاب شود.
+                                                            {translate(
+                                                                locale,
+                                                                'projects.guide.step3Description',
+                                                            )}
                                                         </p>
                                                     </div>
                                                 </li>
@@ -642,11 +1066,10 @@ export default function ProjectsIndex() {
                                         <div className="flex items-start gap-3 rounded-xl border border-primary/15 bg-primary/[0.04] p-4 text-sm leading-6 text-muted-foreground">
                                             <Building2 className="mt-0.5 size-5 shrink-0 text-primary" />
                                             <p>
-                                                اطلاعات فقط در محدوده همین فضای
-                                                کاری ثبت و نمایش داده می‌شود.
-                                                برای حفظ اطلاعاتی که در فرم پروژه
-                                                وارد کرده‌اید، بخش ثبت در برگه
-                                                جداگانه باز می‌شود.
+                                                {translate(
+                                                    locale,
+                                                    'projects.guide.privacy',
+                                                )}
                                             </p>
                                         </div>
                                     </>
@@ -671,7 +1094,10 @@ export default function ProjectsIndex() {
                                             setRefreshFeedback('');
                                         }}
                                     >
-                                        بازگشت به فرم پروژه
+                                        {translate(
+                                            locale,
+                                            'projects.guide.back',
+                                        )}
                                     </Button>
                                     {setupGuide.permission ? null : (
                                         <div className="flex flex-col gap-2 sm:flex-row">
@@ -686,13 +1112,19 @@ export default function ProjectsIndex() {
                                                 <RefreshCw
                                                     className={
                                                         refreshingReferences
-                                                            ? 'ml-2 size-4 animate-spin'
-                                                            : 'ml-2 size-4'
+                                                            ? 'me-2 size-4 animate-spin'
+                                                            : 'me-2 size-4'
                                                     }
                                                 />
                                                 {refreshingReferences
-                                                    ? 'در حال بررسی…'
-                                                    : 'به‌روزرسانی فهرست'}
+                                                    ? translate(
+                                                          locale,
+                                                          'projects.guide.refreshing',
+                                                      )
+                                                    : translate(
+                                                          locale,
+                                                          'projects.guide.refresh',
+                                                      )}
                                             </Button>
                                             <Button asChild>
                                                 <a
@@ -701,7 +1133,7 @@ export default function ProjectsIndex() {
                                                     rel="noopener noreferrer"
                                                 >
                                                     {setupGuide.action}
-                                                    <ArrowUpRight className="mr-2 size-4" />
+                                                    <ArrowUpRight className="ms-2 size-4" />
                                                 </a>
                                             </Button>
                                         </div>
@@ -712,82 +1144,300 @@ export default function ProjectsIndex() {
                     )}
                 </Dialog>
 
+                <BulkActionConfirmDialog
+                    open={bulkExportOpen}
+                    onOpenChange={setBulkExportOpen}
+                    title={translate(locale, 'projects.bulk.export.title')}
+                    description={translate(
+                        locale,
+                        'projects.bulk.export.description',
+                    )}
+                    confirmLabel={translate(
+                        locale,
+                        'projects.bulk.export.confirm',
+                    )}
+                    cancelLabel={translate(
+                        locale,
+                        'projects.bulk.export.cancel',
+                    )}
+                    items={selectedProjectPreview}
+                    direction={locale === 'fa' ? 'rtl' : 'ltr'}
+                    numberLocale={locale === 'fa' ? 'fa-IR' : locale}
+                    onConfirm={startBulkExport}
+                />
+
                 <Card>
-                    <CardHeader>
-                        <CardTitle>پروژه‌های ثبت‌شده</CardTitle>
+                    <CardHeader data-lenya-tour-target="project-directory-list">
+                        <CardTitle>
+                            {translate(locale, 'projects.directory.listTitle')}
+                        </CardTitle>
                         <CardDescription>
-                            نمای هر پروژه، قراردادها، پیشرفت وزنی و اسناد مالی
-                            در صفحه جزئیات قرار دارد.
+                            {translate(
+                                locale,
+                                'projects.directory.listDescription',
+                            )}
                         </CardDescription>
                     </CardHeader>
+                    <BulkActionToolbar
+                        selectedCount={projectSelection.selectedCount}
+                        totalCount={projectIds.length}
+                        allSelected={projectSelection.allSelected}
+                        onToggleAll={projectSelection.toggleAll}
+                        onClear={projectSelection.clear}
+                        selectionLabel={translate(
+                            locale,
+                            'projects.bulk.selection',
+                            {
+                                count: projectSelection.selectedCount.toLocaleString(
+                                    locale === 'fa' ? 'fa-IR' : locale,
+                                ),
+                            },
+                        )}
+                        totalLabel={translate(locale, 'projects.bulk.total', {
+                            count: projectIds.length.toLocaleString(
+                                locale === 'fa' ? 'fa-IR' : locale,
+                            ),
+                        })}
+                        clearLabel={translate(locale, 'projects.bulk.clear')}
+                        ariaLabel={translate(locale, 'projects.bulk.aria')}
+                        selectAllAriaLabel={translate(
+                            locale,
+                            'projects.bulk.selectAll',
+                        )}
+                        limitReached={
+                            projectSelection.selectionLimitReached &&
+                            projectIds.length > projectSelection.selectedCount
+                        }
+                        limitReachedLabel={translate(
+                            locale,
+                            'bulkAction.selection.limitReached',
+                            {
+                                count: projectSelection.maxSelection.toLocaleString(
+                                    locale === 'fa' ? 'fa-IR' : locale,
+                                ),
+                            },
+                        )}
+                    >
+                        <Button
+                            type="button"
+                            size="sm"
+                            disabled={projectSelection.selectedCount === 0}
+                            onClick={() => setBulkExportOpen(true)}
+
+                            className="min-h-11"
+                        >
+                            <Download className="size-4" aria-hidden="true" />
+                            {translate(locale, 'projects.bulk.export')}
+                        </Button>
+                    </BulkActionToolbar>
                     <CardContent>
                         {props.projects.data.length === 0 ? (
                             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                                پروژه‌ای ثبت نشده است.
+                                {translate(locale, 'projects.directory.empty')}
                             </div>
                         ) : (
-                            <div className="overflow-x-auto rounded-lg border">
-                                <table className="w-full min-w-[820px] text-right text-sm">
-                                    <thead className="bg-muted/50">
-                                        <tr>
-                                            {[
-                                                'کد',
-                                                'عنوان پروژه',
-                                                'کارفرما',
-                                                'پیمانکار',
-                                                'بازه زمانی',
-                                                ...(props.canViewFinance
-                                                    ? ['بودجه']
-                                                    : []),
-                                                'وضعیت',
-                                                '',
-                                            ].map((head) => (
+                            <>
+                                <div className="hidden overflow-x-auto rounded-lg border lg:block">
+                                    <table
+                                        aria-label={translate(
+                                            locale,
+                                            'projects.bulk.tableAria',
+                                        )}
+                                        className="w-full min-w-[860px] text-start text-sm"
+                                    >
+                                        <thead className="bg-muted/50">
+                                            <tr>
                                                 <th
-                                                    key={head}
-                                                    className="px-3 py-3 font-medium text-muted-foreground"
+                                                    scope="col"
+                                                    className="w-10 px-3 py-3"
                                                 >
-                                                    {head}
+                                                    <span className="sr-only">
+                                                        {translate(
+                                                            locale,
+                                                            'projects.bulk.selectItem',
+                                                        )}
+                                                    </span>
                                                 </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y">
-                                        {props.projects.data.map((project) => (
-                                            <tr key={project.id}>
-                                                <td className="px-3 py-3 font-medium">
-                                                    {project.code}
-                                                </td>
-                                                <td className="px-3 py-3">
-                                                    {project.title}
-                                                </td>
-                                                <td className="px-3 py-3">
-                                                    {project.client_name ?? '—'}
-                                                </td>
-                                                <td className="px-3 py-3">
-                                                    {project.contractor_name ??
-                                                        '—'}
-                                                </td>
-                                                <td className="px-3 py-3 text-xs">
-                                                    {project.starts_on
-                                                        ? formatPersianDate(
-                                                              project.starts_on,
-                                                          )
-                                                        : '—'}{' '}
-                                                    تا{' '}
-                                                    {project.ends_on
-                                                        ? formatPersianDate(
-                                                              project.ends_on,
-                                                          )
-                                                        : '—'}
-                                                </td>
-                                                {props.canViewFinance && (
-                                                    <td className="px-3 py-3 tabular-nums">
-                                                        {project.budget_amount ??
-                                                            '—'}{' '}
-                                                        {project.currency ?? ''}
-                                                    </td>
-                                                )}
-                                                <td className="px-3 py-3">
+                                                {[
+                                                    'code',
+                                                    'title',
+                                                    'client',
+                                                    'contractor',
+                                                    'dateRange',
+                                                    ...(props.canViewFinance
+                                                        ? ['budget']
+                                                        : []),
+                                                    'status',
+                                                    'actions',
+                                                ].map((column) => (
+                                                    <th
+                                                        key={column}
+                                                        scope="col"
+                                                        className="px-3 py-3 text-start font-medium text-muted-foreground"
+                                                    >
+                                                        {translate(
+                                                            locale,
+                                                            'projects.directory.column.' +
+                                                                column,
+                                                        )}
+                                                    </th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y">
+                                            {props.projects.data.map(
+                                                (project) => (
+                                                    <tr key={project.id}>
+                                                        <td className="px-3 py-3">
+                                                            <Checkbox
+                                                                checked={projectSelection.validSelectedIds.includes(
+                                                                    project.id,
+                                                                )}
+                                                                onCheckedChange={(
+                                                                    checked,
+                                                                ) =>
+                                                                    projectSelection.toggle(
+                                                                        project.id,
+                                                                        checked ===
+                                                                            true,
+                                                                    )
+                                                                }
+                                                                aria-label={
+                                                                    translate(
+                                                                        locale,
+                                                                        'projects.bulk.selectItem',
+                                                                    ) +
+                                                                    ' ' +
+                                                                    project.code +
+                                                                    ' ' +
+                                                                    project.title
+                                                                }
+                                                            />
+                                                        </td>
+                                                        <th
+                                                            scope="row"
+                                                            className="px-3 py-3 text-start font-medium"
+                                                        >
+                                                            {project.code}
+                                                        </th>
+                                                        <td className="px-3 py-3">
+                                                            {project.title}
+                                                        </td>
+                                                        <td className="px-3 py-3">
+                                                            {project.client_name ??
+                                                                '—'}
+                                                        </td>
+                                                        <td className="px-3 py-3">
+                                                            {project.contractor_name ??
+                                                                '—'}
+                                                        </td>
+                                                        <td className="px-3 py-3 text-xs">
+                                                            {projectDateRange(
+                                                                project,
+                                                                locale,
+                                                            )}
+                                                        </td>
+                                                        {props.canViewFinance && (
+                                                            <td className="px-3 py-3 tabular-nums">
+                                                                {project.budget_amount ??
+                                                                    '—'}{' '}
+                                                                {project.currency ??
+                                                                    ''}
+                                                            </td>
+                                                        )}
+                                                        <td className="px-3 py-3">
+                                                            <Badge
+                                                                variant={
+                                                                    project.status ===
+                                                                    'completed'
+                                                                        ? 'default'
+                                                                        : 'secondary'
+                                                                }
+                                                            >
+                                                                {projectStatusLabel(
+                                                                    project.status,
+                                                                    locale,
+                                                                )}
+                                                            </Badge>
+                                                        </td>
+                                                        <td className="px-3 py-3">
+                                                            <Button
+                                                                asChild
+                                                                variant="outline"
+                                                                size="sm"
+
+                                                                className="min-h-11"
+                                                            >
+                                                                <Link
+                                                                    href={
+                                                                        base +
+                                                                        '/' +
+                                                                        project.id
+                                                                    }
+                                                                >
+                                                                    {translate(
+                                                                        locale,
+                                                                        'projects.directory.details',
+                                                                    )}
+                                                                </Link>
+                                                            </Button>
+                                                        </td>
+                                                    </tr>
+                                                ),
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <ul
+                                    className="space-y-3 lg:hidden"
+                                    aria-label={translate(
+                                        locale,
+                                        'projects.bulk.tableAria',
+                                    )}
+                                >
+                                    {props.projects.data.map((project) => (
+                                        <li key={project.id}>
+                                            <article className="rounded-xl border bg-card p-4">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="flex min-w-0 items-start gap-3">
+                                                        <Checkbox
+                                                            checked={projectSelection.validSelectedIds.includes(
+                                                                project.id,
+                                                            )}
+                                                            onCheckedChange={(
+                                                                checked,
+                                                            ) =>
+                                                                projectSelection.toggle(
+                                                                    project.id,
+                                                                    checked ===
+                                                                        true,
+                                                                )
+                                                            }
+                                                            aria-label={
+                                                                translate(
+                                                                    locale,
+                                                                    'projects.bulk.selectItem',
+                                                                ) +
+                                                                ' ' +
+                                                                project.code +
+                                                                ' ' +
+                                                                project.title
+                                                            }
+                                                            className="mt-1 shrink-0"
+                                                        />
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {translate(
+                                                                    locale,
+                                                                    'projects.directory.column.code',
+                                                                )}{' '}
+                                                                · {project.code}
+                                                            </p>
+                                                            <h3 className="mt-1 leading-6 font-semibold break-words">
+                                                                {project.title}
+                                                            </h3>
+                                                        </div>
+                                                    </div>
                                                     <Badge
                                                         variant={
                                                             project.status ===
@@ -795,17 +1445,79 @@ export default function ProjectsIndex() {
                                                                 ? 'default'
                                                                 : 'secondary'
                                                         }
+                                                        className="shrink-0"
                                                     >
-                                                        {statusLabels[
-                                                            project.status
-                                                        ] ?? project.status}
+                                                        {projectStatusLabel(
+                                                            project.status,
+                                                            locale,
+                                                        )}
                                                     </Badge>
-                                                </td>
-                                                <td className="px-3 py-3">
+                                                </div>
+
+                                                <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                                                    <div className="min-w-0">
+                                                        <dt className="text-xs text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'projects.directory.column.client',
+                                                            )}
+                                                        </dt>
+                                                        <dd className="mt-1 font-medium break-words">
+                                                            {project.client_name ??
+                                                                '—'}
+                                                        </dd>
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <dt className="text-xs text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'projects.directory.column.contractor',
+                                                            )}
+                                                        </dt>
+                                                        <dd className="mt-1 font-medium break-words">
+                                                            {project.contractor_name ??
+                                                                '—'}
+                                                        </dd>
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <dt className="text-xs text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'projects.directory.column.dateRange',
+                                                            )}
+                                                        </dt>
+                                                        <dd className="mt-1 break-words">
+                                                            {projectDateRange(
+                                                                project,
+                                                                locale,
+                                                            )}
+                                                        </dd>
+                                                    </div>
+                                                    {props.canViewFinance && (
+                                                        <div className="min-w-0">
+                                                            <dt className="text-xs text-muted-foreground">
+                                                                {translate(
+                                                                    locale,
+                                                                    'projects.directory.column.budget',
+                                                                )}
+                                                            </dt>
+                                                            <dd className="mt-1 font-medium break-words tabular-nums">
+                                                                {project.budget_amount ??
+                                                                    '—'}{' '}
+                                                                {project.currency ??
+                                                                    ''}
+                                                            </dd>
+                                                        </div>
+                                                    )}
+                                                </dl>
+
+                                                <div className="mt-4 flex justify-end border-t pt-3">
                                                     <Button
                                                         asChild
                                                         variant="outline"
                                                         size="sm"
+
+                                                        className="min-h-11"
                                                     >
                                                         <Link
                                                             href={
@@ -814,24 +1526,36 @@ export default function ProjectsIndex() {
                                                                 project.id
                                                             }
                                                         >
-                                                            جزئیات
+                                                            {translate(
+                                                                locale,
+                                                                'projects.directory.details',
+                                                            )}
                                                         </Link>
                                                     </Button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                </div>
+                                            </article>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
                         )}
                         <p className="mt-3 text-xs text-muted-foreground">
-                            مجموع {props.projects.total.toLocaleString('fa-IR')}{' '}
-                            پروژه · صفحه{' '}
-                            {props.projects.current_page.toLocaleString(
-                                'fa-IR',
-                            )}{' '}
-                            از{' '}
-                            {props.projects.last_page.toLocaleString('fa-IR')}
+                            {translate(
+                                locale,
+                                'projects.directory.pagination',
+                                {
+                                    total: props.projects.total.toLocaleString(
+                                        numberLocale,
+                                    ),
+                                    current:
+                                        props.projects.current_page.toLocaleString(
+                                            numberLocale,
+                                        ),
+                                    last: props.projects.last_page.toLocaleString(
+                                        numberLocale,
+                                    ),
+                                },
+                            )}
                         </p>
                     </CardContent>
                 </Card>

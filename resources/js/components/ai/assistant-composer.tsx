@@ -13,7 +13,7 @@ import {
 import { useLiveVoice, type LiveVoiceStatus } from '@/hooks/ai/use-live-voice';
 import { usePushToTalk } from '@/hooks/ai/use-push-to-talk';
 import { aiClient } from '@/lib/ai/client';
-import type { AiExperienceMode } from '@/lib/ai/types';
+import type { AiExperienceMode, AiScope } from '@/lib/ai/types';
 import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
 
 const liveStatusText: Record<LiveVoiceStatus, string> = {
@@ -35,21 +35,27 @@ export default function AssistantComposer({
     sending,
     onSubmit,
     onVoiceSubmit,
+    onBeforeVoiceSubmit,
     onVoiceAudioReady,
     onAudioLevel,
     onLiveVoiceActiveChange,
     onAssistantStatusChange,
     experienceMode = 'text',
+    scope = 'private',
+    conversationId = null,
     onStop,
 }: {
     disabled?: boolean;
     sending: boolean;
-    onSubmit: (content: string) => Promise<boolean>;
+    onSubmit: (content: string, prefetchId?: string) => Promise<boolean>;
+    scope?: AiScope;
+    conversationId?: string | null;
     onVoiceSubmit: (
         content: string,
         onDelta?: (delta: string) => void,
         onComplete?: (serverMessageId: string) => void,
     ) => Promise<string | null>;
+    onBeforeVoiceSubmit?: () => Promise<boolean>;
     onVoiceAudioReady?: (serverMessageId: string, audio: Blob) => Promise<void>;
     onAudioLevel?: (level: number) => void;
     onLiveVoiceActiveChange?: (active: boolean) => void;
@@ -58,6 +64,67 @@ export default function AssistantComposer({
     onStop: () => void;
 }) {
     const [draft, setDraft] = useState('');
+    const prefetchRef = useRef<{ content: string; token: string } | null>(null);
+    const lastPrefetchAtRef = useRef(0);
+
+    useEffect(() => {
+        if (sending) {
+            return;
+        }
+
+        const content = draft.trim();
+        if (
+            disabled ||
+            experienceMode !== 'text' ||
+            content.length < 12 ||
+            content.split(/\s+/u).length < 2
+        ) {
+            prefetchRef.current = null;
+            return;
+        }
+
+        prefetchRef.current = null;
+        const controller = new AbortController();
+        const delay = Math.max(
+            560,
+            1400 - (Date.now() - lastPrefetchAtRef.current),
+        );
+        const timeout = window.setTimeout(() => {
+            lastPrefetchAtRef.current = Date.now();
+            void aiClient
+                .prefetchToolCatalog<{ prefetch_id?: unknown }>(
+                    content,
+                    scope,
+                    conversationId,
+                    controller.signal,
+                )
+                .then((result) => {
+                    const token =
+                        typeof result === 'object' && result !== null
+                            ? (result as { prefetch_id?: unknown }).prefetch_id
+                            : null;
+
+                    if (
+                        !controller.signal.aborted &&
+                        typeof token === 'string' &&
+                        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+                            token,
+                        )
+                    ) {
+                        prefetchRef.current = { content, token };
+                    }
+                })
+                .catch(() => {
+                    // Prefetch is best-effort and must never interrupt typing.
+                });
+        }, delay);
+
+        return () => {
+            window.clearTimeout(timeout);
+            controller.abort();
+        };
+    }, [conversationId, disabled, draft, experienceMode, scope, sending]);
+
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const experienceModeRef = useRef(experienceMode);
     experienceModeRef.current = experienceMode;
@@ -66,6 +133,21 @@ export default function AssistantComposer({
     >('idle');
     const [voiceMessageError, setVoiceMessageError] = useState<string | null>(
         null,
+    );
+
+    const guardedVoiceSubmit = useCallback(
+        async (
+            content: string,
+            onDelta?: (delta: string) => void,
+            onComplete?: (serverMessageId: string) => void,
+        ): Promise<string | null> => {
+            if (onBeforeVoiceSubmit && !(await onBeforeVoiceSubmit())) {
+                return null;
+            }
+
+            return onVoiceSubmit(content, onDelta, onComplete);
+        },
+        [onBeforeVoiceSubmit, onVoiceSubmit],
     );
 
     const submitRecordedVoiceMessage = useCallback(
@@ -80,7 +162,7 @@ export default function AssistantComposer({
             let serverMessageId: string | null = null;
 
             try {
-                const answer = await onVoiceSubmit(
+                const answer = await guardedVoiceSubmit(
                     cleanTranscript,
                     undefined,
                     (id) => {
@@ -114,7 +196,7 @@ export default function AssistantComposer({
                 );
             }
         },
-        [onVoiceAudioReady, onVoiceSubmit],
+        [guardedVoiceSubmit, onVoiceAudioReady],
     );
 
     const addTranscript = useCallback((transcript: string) => {
@@ -138,7 +220,7 @@ export default function AssistantComposer({
 
     const voice = usePushToTalk(handleTranscript);
     const liveVoice = useLiveVoice(
-        onVoiceSubmit,
+        guardedVoiceSubmit,
         onStop,
         experienceMode === 'live-voice',
     );
@@ -241,7 +323,11 @@ export default function AssistantComposer({
             return;
         }
 
-        const sent = await onSubmit(content);
+        const prefetched = prefetchRef.current;
+        const prefetchId =
+            prefetched?.content === content ? prefetched.token : undefined;
+        prefetchRef.current = null;
+        const sent = await onSubmit(content, prefetchId);
         if (sent) {
             setDraft('');
             if (textareaRef.current) {
@@ -330,6 +416,7 @@ export default function AssistantComposer({
 
     return (
         <form
+            data-lenya-tour-target="assistant-composer"
             data-experience-mode={experienceMode}
             onSubmit={(event) => {
                 event.preventDefault();
@@ -839,7 +926,7 @@ export default function AssistantComposer({
                         aria-label="نوشتن پیام برای فاکی"
                         placeholder="پیام خود را بنویسید…"
                         disabled={disabled || liveVoice.active}
-                        className="max-h-36 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-[13px] leading-5 text-slate-100 outline-none placeholder:text-slate-400 disabled:opacity-60"
+                        className="max-h-36 min-h-11 flex-1 resize-none bg-transparent px-3 py-2 text-[13px] leading-5 text-slate-100 outline-none placeholder:text-slate-400 disabled:opacity-60"
                     />
                 ) : null}
 
@@ -918,7 +1005,7 @@ export default function AssistantComposer({
                         }
                         aria-label="شروع گفت‌وگوی زنده"
                         title="شروع جلسهٔ صوتی نوبت‌محور"
-                        className="flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                        className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         {liveVoice.status === 'requesting' ||
                         liveVoice.status === 'connecting' ? (

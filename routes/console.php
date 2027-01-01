@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\ProcessCommerceChannelOperation;
 use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
 use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
 use App\Models\User;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Schema;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -34,10 +36,10 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         ->lockForUpdate()
                         ->first();
 
-                    if (! $submission || $submission->dispatch_lease_token === null
+                    if ($submission === null || $submission->dispatch_lease_token === null
                         || $submission->dispatch_locked_until === null
                         || now()->lt($submission->dispatch_locked_until)
-                        || ! in_array((string) $submission->status, ['awaiting_provider', 'retry_scheduled'], true)) {
+                        || in_array((string) $submission->status, ['awaiting_provider', 'retry_scheduled'], true) === false) {
                         return;
                     }
 
@@ -49,12 +51,12 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         ->lockForUpdate()
                         ->first();
 
-                    if (! $attempt || ! in_array((string) $attempt->status, ['claimed', 'dispatching'], true)) {
+                    if ($attempt === null || in_array((string) $attempt->status, ['claimed', 'dispatching'], true) === false) {
                         return;
                     }
 
                     $uncertain = $attempt->status === 'dispatching';
-                    $dead = ! $uncertain && (int) $attempt->attempt_number >= (int) $submission->max_attempts;
+                    $dead = $uncertain === false && (int) $attempt->attempt_number >= (int) $submission->max_attempts;
                     $target = $uncertain
                         ? 'reconciliation_required'
                         : ($dead ? 'dead_letter' : 'retry_scheduled');
@@ -121,9 +123,9 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
 })->purpose('Recover expired tax invoice dispatch leases without sending invoices');
 
 Artisan::command('tax-invoices:dispatch-ready {--limit=50}', function (): void {
-    if (! (bool) config('tax.self_tsp.enabled', false)
-        || ! (bool) config('tax.self_tsp.protocol_approved', false)
-        || ! filled(config('tax.self_tsp.username'))) {
+    if ((bool) config('tax.self_tsp.enabled', false) === false
+        || (bool) config('tax.self_tsp.protocol_approved', false) === false
+        || filled(config('tax.self_tsp.username')) === false) {
         $this->comment('Self-TSP dispatch is disabled or not fully configured; no jobs were queued.');
 
         return;
@@ -189,9 +191,9 @@ Schedule::command('tax-invoices:dispatch-ready --limit=50')
     ->withoutOverlapping(2);
 
 Artisan::command('tax-invoices:inquire-pending {--limit=50}', function (): void {
-    if (! (bool) config('tax.self_tsp.enabled', false)
-        || ! (bool) config('tax.self_tsp.protocol_approved', false)
-        || ! filled(config('tax.self_tsp.username'))) {
+    if ((bool) config('tax.self_tsp.enabled', false) === false
+        || (bool) config('tax.self_tsp.protocol_approved', false) === false
+        || filled(config('tax.self_tsp.username')) === false) {
         $this->comment('Self-TSP inquiry is disabled or not fully configured; no jobs were queued.');
 
         return;
@@ -307,7 +309,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if (! $reservation || $reservation->status !== 'confirmed') {
+            if ($reservation === null || $reservation->status !== 'confirmed') {
                 return false;
             }
 
@@ -434,7 +436,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if (! $reservation || $reservation->status !== 'checked_in') {
+            if ($reservation === null || $reservation->status !== 'checked_in') {
                 return false;
             }
 
@@ -446,7 +448,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if (! $stay || ! in_array($stay->status, ['active', 'checkout_due', 'awaiting_settlement'], true)) {
+            if ($stay === null || in_array($stay->status, ['active', 'checkout_due', 'awaiting_settlement'], true) === false) {
                 return false;
             }
 
@@ -459,7 +461,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if (! $room) {
+            if ($room === null) {
                 return false;
             }
 
@@ -471,7 +473,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if (! $folio) {
+            if ($folio === null) {
                 return false;
             }
 
@@ -640,6 +642,80 @@ Schedule::command('integrations:recover-stuck-deliveries')
     ->everyFifteenMinutes()
     ->withoutOverlapping(20);
 
+Artisan::command('commerce-channels:recover-operations {--limit=100}', function (): void {
+    if (! Schema::hasTable('commerce_channel_operations')) {
+        $this->comment('Commerce channel operation storage is not installed.');
+
+        return;
+    }
+
+    $limit = max(1, min(250, (int) $this->option('limit')));
+    $staleBefore = now()->subMinutes(15);
+    $now = now();
+
+    $ids = DB::table('commerce_channel_operations')
+        ->where(function ($query) use ($staleBefore, $now): void {
+            $query->where(function ($queued) use ($now): void {
+                $queued->where('status', 'queued')
+                    ->where(function ($due) use ($now): void {
+                        $due->whereNull('available_at')->orWhere('available_at', '<=', $now);
+                    });
+            })->orWhere(function ($retrying) use ($now): void {
+                $retrying->where('status', 'retrying')
+                    ->where(function ($due) use ($now): void {
+                        $due->whereNull('available_at')->orWhere('available_at', '<=', $now);
+                    });
+            })->orWhere(function ($processing) use ($staleBefore): void {
+                $processing->where('status', 'processing')
+                    ->where(function ($stale) use ($staleBefore): void {
+                        $stale->whereNull('processing_at')->orWhere('processing_at', '<=', $staleBefore);
+                    });
+            });
+        })
+        ->orderBy('id')
+        ->limit($limit)
+        ->pluck('id');
+
+    $dispatched = 0;
+    foreach ($ids as $id) {
+        $ready = DB::transaction(function () use ($id, $staleBefore): bool {
+            $operation = DB::table('commerce_channel_operations')
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first(['status', 'available_at', 'processing_at']);
+
+            if ($operation === null) {
+                return false;
+            }
+
+            $now = now();
+            if (in_array($operation->status, ['queued', 'retrying'], true)) {
+                return $operation->available_at === null
+                    || CarbonImmutable::parse($operation->available_at)->lessThanOrEqualTo($now);
+            }
+
+            return $operation->status === 'processing'
+                && ($operation->processing_at === null
+                    || CarbonImmutable::parse($operation->processing_at)->lessThanOrEqualTo($staleBefore));
+        }, 3);
+
+        if ($ready) {
+            ProcessCommerceChannelOperation::dispatch((int) $id);
+            $dispatched++;
+        }
+    }
+
+    $this->info("Queued {$dispatched} commerce channel operation recovery job(s).");
+})->purpose('Recover due commerce channel operations and stale processing leases');
+
+Schedule::command('commerce-channels:recover-operations --limit=100')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(4);
+
+Schedule::command('reservation-channels:recover-operations --limit=100')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(4);
+
 Schedule::command('sms:prune-delivery-reports')
     ->dailyAt('04:15')
     ->withoutOverlapping(60);
@@ -664,6 +740,47 @@ Schedule::command('growth:media-prune --limit=100')
     ->dailyAt('03:20')
     ->withoutOverlapping(60);
 
+Artisan::command('articles:publish-scheduled', function (): void {
+    if (Schema::hasTable('platform_articles') === false) {
+        $this->info('Platform article storage is not installed.');
+
+        return;
+    }
+
+    $published = DB::table('platform_articles')
+        ->where('status', 'scheduled')
+        ->whereNotNull('scheduled_at')
+        ->where('scheduled_at', '<=', now())
+        ->update([
+            'status' => 'published',
+            'published_at' => DB::raw('scheduled_at'),
+            'scheduled_at' => null,
+            'updated_at' => now(),
+        ]);
+
+    $this->info("Published {$published} scheduled article(s).");
+})->purpose('Publish platform articles whose scheduled publication time has arrived');
+
+Schedule::command('articles:publish-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping(2);
+
 Schedule::command('ai:knowledge-recover-stale --limit=100')
     ->everyFiveMinutes()
+    ->withoutOverlapping(10);
+
+Schedule::command('intelligence:prune-events')
+    ->dailyAt('03:20')
+    ->withoutOverlapping();
+
+Schedule::command('growth:tracking-prune-events')
+    ->dailyAt('03:25')
+    ->withoutOverlapping(60);
+
+Schedule::command('platform-missions:activate-scheduled-reward-grants --limit=200')
+    ->everyMinute()
+    ->withoutOverlapping(2);
+
+Schedule::command('platform-missions:expire-reward-grants --limit=500')
+    ->hourly()
     ->withoutOverlapping(10);

@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { ArrowRight, BriefcaseBusiness, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -6,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import MediaDropzone from '@/components/media/media-dropzone';
 import {
     Card,
     CardContent,
@@ -19,6 +22,8 @@ import {
     formatPersianDate,
     formatPersianDateTime,
 } from '@/lib/persian-calendar';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
 
 type Project = {
     id: number;
@@ -115,6 +120,7 @@ type WbsRevision = {
     created_at: string;
     approved_at: string | null;
 };
+type StageAssignee = { id: number; name: string };
 type Stage = {
     id: number;
     wbs_revision_id: number;
@@ -127,6 +133,8 @@ type Stage = {
     planned_start_on: string | null;
     planned_finish_on: string | null;
     sort_order: number;
+    assignee_user_id?: number | null;
+    assignee_name?: string | null;
 };
 type ProgressReportItem = {
     stage_id: number;
@@ -253,6 +261,7 @@ type Props = {
     valuationPayments: ValuationPayment[];
     stages: Stage[];
     wbsStages: Stage[];
+    stageAssignees: StageAssignee[];
     wbsRevisions: WbsRevision[];
     wbsStageChanges: WbsStageChange[];
     progressReports: ProgressReport[];
@@ -260,6 +269,7 @@ type Props = {
     documents: DocumentRow[];
     dailyLogs: DailyLog[];
     flash?: { success?: string };
+    locale?: string;
 };
 type ContractForm = {
     contract_number: string;
@@ -474,7 +484,7 @@ function SelectField({
                 required={required}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
                 <option value="">انتخاب کنید</option>
                 {options.map((option) => (
@@ -493,16 +503,29 @@ function Empty({ children }: { children: string }) {
         </p>
     );
 }
-function send(url: string, prefix: string, body: Record<string, unknown> = {}) {
+function sendConfirmed(
+    url: string,
+    prefix: string,
+    featureKey: string,
+    confirmMessage: string,
+    body: Record<string, unknown> = {},
+): void {
+    if (!window.confirm(confirmMessage)) return;
+
     router.post(
         url,
         { ...body, idempotency_key: key(prefix) },
-        { preserveScroll: true },
+        {
+            preserveScroll: true,
+            onSuccess: () => recordPlatformFeatureUse('projects', featureKey),
+        },
     );
 }
 
 export default function ProjectShow() {
     const props = usePage().props as unknown as Props;
+    const locale = normalizeLocale(props.locale);
+    const direction = localeDirection(locale);
     const project = props.project;
     const base = '/workspaces/' + props.workspaceId + '/projects';
     const projectBase = base + '/' + project.id;
@@ -539,6 +562,20 @@ export default function ProjectShow() {
     const [guaranteeContract, setGuaranteeContract] = useState(
         props.contracts[0] ? String(props.contracts[0].id) : '',
     );
+    const guaranteeForm = useForm<GuaranteeForm>({
+        contract_revision_id: '',
+        contract_milestone_id: '',
+        guarantee_type: 'performance',
+        instrument_type: 'bank_guarantee',
+        reference_number: '',
+        issuer_name: '',
+        amount: '',
+        document_id: '',
+        issued_on: new Date().toISOString().slice(0, 10),
+        expires_on: '',
+        notes: '',
+        idempotency_key: key('project-guarantee'),
+    });
     const guaranteeRevisions = approvedRevisions.filter(
         (revision) => revision.contract_id === Number(guaranteeContract),
     );
@@ -560,20 +597,6 @@ export default function ProjectShow() {
         milestones: [],
         idempotency_key: key('project-revision'),
     });
-    const guaranteeForm = useForm<GuaranteeForm>({
-        contract_revision_id: '',
-        contract_milestone_id: '',
-        guarantee_type: 'performance',
-        instrument_type: 'bank_guarantee',
-        reference_number: '',
-        issuer_name: '',
-        amount: '',
-        document_id: '',
-        issued_on: new Date().toISOString().slice(0, 10),
-        expires_on: '',
-        notes: '',
-        idempotency_key: key('project-guarantee'),
-    });
     const guaranteeReleaseForm = useForm<{ release_note: string }>({
         release_note: '',
     });
@@ -582,6 +605,13 @@ export default function ProjectShow() {
         idempotency_key: key('project-wbs-revision'),
     });
     const [editingStageId, setEditingStageId] = useState<number | null>(null);
+    const [savingStageAssignmentId, setSavingStageAssignmentId] = useState<
+        number | null
+    >(null);
+    const [stageAssignmentFeedback, setStageAssignmentFeedback] = useState<{
+        stageId: number;
+        state: 'saved' | 'failed';
+    } | null>(null);
     const stageEditForm = useForm<StageEditForm>({
         parent_stage_id: '',
         title: '',
@@ -701,6 +731,12 @@ export default function ProjectShow() {
         progress_report_id: '',
         idempotency_key: key('project-document'),
     });
+    const [pendingDocumentFiles, setPendingDocumentFiles] = useState<File[]>(
+        [],
+    );
+    const [documentBatchProgress, setDocumentBatchProgress] = useState<
+        number | null
+    >(null);
 
     function submitContract(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -845,6 +881,30 @@ export default function ProjectShow() {
                 );
             },
         });
+    }
+    function updateStageAssignee(stage: Stage, value: string) {
+        if (savingStageAssignmentId !== null) return;
+
+        setSavingStageAssignmentId(stage.id);
+        setStageAssignmentFeedback(null);
+        router.patch(
+            projectBase + '/stages/' + stage.id + '/assignee',
+            { assignee_user_id: value === '' ? null : Number(value) },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setStageAssignmentFeedback({
+                        stageId: stage.id,
+                        state: 'saved',
+                    }),
+                onError: () =>
+                    setStageAssignmentFeedback({
+                        stageId: stage.id,
+                        state: 'failed',
+                    }),
+                onFinish: () => setSavingStageAssignmentId(null),
+            },
+        );
     }
     function submitStage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -1022,18 +1082,76 @@ export default function ProjectShow() {
             },
         );
     }
-    function submitDocument(event: FormEvent<HTMLFormElement>) {
+    async function submitDocument(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        documentForm.post(projectBase + '/documents', {
-            preserveScroll: true,
-            onSuccess: () => {
-                documentForm.reset();
-                documentForm.setData(
-                    'idempotency_key',
-                    key('project-document'),
+        if (documentForm.processing || pendingDocumentFiles.length === 0)
+            return;
+
+        const files = pendingDocumentFiles;
+        const totalBytes = files.reduce((total, file) => total + file.size, 0);
+        let uploadedBytes = 0;
+        setDocumentBatchProgress(0);
+
+        try {
+            for (let index = 0; index < files.length; index += 1) {
+                const file = files[index];
+                let succeeded = false;
+                documentForm.clearErrors();
+                documentForm.transform((data) => ({
+                    ...data,
+                    file,
+                    idempotency_key: key('project-document'),
+                }));
+
+                await new Promise<void>((resolve) => {
+                    documentForm.post(projectBase + '/documents', {
+                        forceFormData: true,
+                        preserveScroll: true,
+                        onProgress: (progress) => {
+                            const currentBytes =
+                                uploadedBytes +
+                                (file.size * (progress?.percentage ?? 0)) / 100;
+                            setDocumentBatchProgress(
+                                totalBytes > 0
+                                    ? Math.min(
+                                          100,
+                                          Math.round(
+                                              (currentBytes / totalBytes) * 100,
+                                          ),
+                                      )
+                                    : 0,
+                            );
+                        },
+                        onSuccess: () => {
+                            succeeded = true;
+                        },
+                        onFinish: () => resolve(),
+                    });
+                });
+
+                if (!succeeded) {
+                    setPendingDocumentFiles(files.slice(index));
+                    return;
+                }
+
+                uploadedBytes += file.size;
+                setPendingDocumentFiles(files.slice(index + 1));
+                setDocumentBatchProgress(
+                    totalBytes > 0
+                        ? Math.min(
+                              100,
+                              Math.round((uploadedBytes / totalBytes) * 100),
+                          )
+                        : 100,
                 );
-            },
-        });
+            }
+
+            documentForm.reset();
+            documentForm.setData('idempotency_key', key('project-document'));
+            setPendingDocumentFiles([]);
+        } finally {
+            setDocumentBatchProgress(null);
+        }
     }
 
     return (
@@ -1043,33 +1161,47 @@ export default function ProjectShow() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--projects mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={base}
-                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به فهرست پروژه‌ها
-                    </Link>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <BriefcaseBusiness className="size-6 text-primary" />
-                        <h1 className="text-2xl font-bold">{project.title}</h1>
-                        <Badge variant="outline">{project.code}</Badge>
-                        {props.schedule.is_delayed && (
-                            <Badge variant="destructive">دارای تأخیر</Badge>
-                        )}
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                        {project.location ?? 'محل پروژه ثبت نشده'} ·{' '}
-                        {project.starts_on
-                            ? formatPersianDate(project.starts_on)
-                            : 'شروع نامشخص'}{' '}
-                        تا{' '}
-                        {project.ends_on
-                            ? formatPersianDate(project.ends_on)
-                            : 'پایان نامشخص'}
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>{project.title}</>}
+                    description={
+                        <>
+                            {project.location ?? 'محل پروژه ثبت نشده'} ·{' '}
+                            {project.starts_on
+                                ? formatPersianDate(project.starts_on)
+                                : 'شروع نامشخص'}{' '}
+                            تا{' '}
+                            {project.ends_on
+                                ? formatPersianDate(project.ends_on)
+                                : 'پایان نامشخص'}
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={base}
+                                className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight className="size-4" />
+                                بازگشت به فهرست پروژه‌ها
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="project-overview"
+                    actions={
+                        <>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <BriefcaseBusiness className="size-6 text-primary" />
+
+                                <Badge variant="outline">{project.code}</Badge>
+                                {props.schedule.is_delayed && (
+                                    <Badge variant="destructive">
+                                        دارای تأخیر
+                                    </Badge>
+                                )}
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
                 {props.flash?.success && (
                     <p
                         role="status"
@@ -1459,6 +1591,8 @@ export default function ProjectShow() {
                                                         ],
                                                     )
                                                 }
+
+                                                className="min-h-11"
                                             >
                                                 افزودن مرحله پرداخت
                                             </Button>
@@ -1564,6 +1698,8 @@ export default function ProjectShow() {
                                                                     ),
                                                                 )
                                                             }
+
+                                                            className="min-h-11"
                                                         >
                                                             حذف
                                                         </Button>
@@ -2039,6 +2175,8 @@ export default function ProjectShow() {
                                                                             revision,
                                                                         )
                                                                     }
+
+                                                                    className="min-h-11"
                                                                 >
                                                                     ایجاد اصلاحیه
                                                                     از این نسخه
@@ -2052,14 +2190,25 @@ export default function ProjectShow() {
                                                                         size="sm"
                                                                         variant="outline"
                                                                         onClick={() =>
-                                                                            send(
+                                                                            sendConfirmed(
                                                                                 base +
                                                                                     '/contract-revisions/' +
                                                                                     revision.id +
                                                                                     '/approve',
                                                                                 'contract-approve',
+                                                                                'projects.contract_revision.approve',
+                                                                                translate(
+                                                                                    locale,
+                                                                                    'projects.confirm.approveContractRevision',
+                                                                                    {
+                                                                                        revision:
+                                                                                            revision.revision_number,
+                                                                                    },
+                                                                                ),
                                                                             )
                                                                         }
+
+                                                                        className="min-h-11"
                                                                     >
                                                                         تأیید
                                                                         نسخه
@@ -2085,6 +2234,8 @@ export default function ProjectShow() {
                                                                                 );
                                                                             }
                                                                         }}
+
+                                                                        className="min-h-11"
                                                                     >
                                                                         لغو
                                                                         پیش‌نویس
@@ -2462,6 +2613,8 @@ export default function ProjectShow() {
                                                                 guarantee.id,
                                                             )
                                                         }
+
+                                                        className="min-h-11"
                                                     >
                                                         آزادسازی
                                                     </Button>
@@ -2476,7 +2629,7 @@ export default function ProjectShow() {
 
                 <div className="grid gap-5 lg:grid-cols-2">
                     <Card>
-                        <CardHeader>
+                        <CardHeader data-lenya-tour-target="project-wbs">
                             <CardTitle>ساختار شکست کار (WBS)</CardTitle>
                             <CardDescription>
                                 وزن مراحل نهایی باید پیش از ثبت پیشرفت دقیقاً ۱۰۰
@@ -2547,6 +2700,8 @@ export default function ProjectShow() {
                                                                         );
                                                                     }
                                                                 }}
+
+                                                                className="min-h-11"
                                                             >
                                                                 لغو پیش‌نویس
                                                             </Button>
@@ -2836,23 +2991,148 @@ export default function ProjectShow() {
                                                                     stage,
                                                                 )
                                                             }
+
+                                                            className="min-h-11"
                                                         >
-                                                            ویرایش
+                                                            {translate(
+                                                                locale,
+                                                                'workspace.project.stageEdit.open',
+                                                            )}
                                                         </Button>
                                                     )}
                                             </div>
+                                            {stage.assignee_name && (
+                                                <p className="w-full text-xs text-muted-foreground">
+                                                    {translate(
+                                                        locale,
+                                                        'workspace.project.stageAssignment.label',
+                                                    )}
+                                                    : {stage.assignee_name}
+                                                </p>
+                                            )}
+                                            {props.canManage &&
+                                                props.stageAssignees.length >
+                                                    0 && (
+                                                    <div className="w-full max-w-sm space-y-1">
+                                                        <label className="grid gap-1.5 text-sm">
+                                                            <span className="font-medium">
+                                                                {translate(
+                                                                    locale,
+                                                                    'workspace.project.stageAssignment.label',
+                                                                )}
+                                                            </span>
+                                                            <select
+                                                                dir={direction}
+                                                                aria-label={
+                                                                    translate(
+                                                                        locale,
+                                                                        'workspace.project.stageAssignment.selectAria',
+                                                                    ) +
+                                                                    ': ' +
+                                                                    stage.title
+                                                                }
+                                                                value={
+                                                                    stage.assignee_user_id ==
+                                                                    null
+                                                                        ? ''
+                                                                        : String(
+                                                                              stage.assignee_user_id,
+                                                                          )
+                                                                }
+                                                                disabled={
+                                                                    savingStageAssignmentId !==
+                                                                    null
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    updateStageAssignee(
+                                                                        stage,
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                            >
+                                                                <option value="">
+                                                                    {translate(
+                                                                        locale,
+                                                                        'workspace.project.stageAssignment.unassigned',
+                                                                    )}
+                                                                </option>
+                                                                {props.stageAssignees.map(
+                                                                    (
+                                                                        assignee,
+                                                                    ) => (
+                                                                        <option
+                                                                            key={
+                                                                                assignee.id
+                                                                            }
+                                                                            value={String(
+                                                                                assignee.id,
+                                                                            )}
+                                                                        >
+                                                                            {
+                                                                                assignee.name
+                                                                            }
+                                                                        </option>
+                                                                    ),
+                                                                )}
+                                                            </select>
+                                                        </label>
+                                                        {savingStageAssignmentId ===
+                                                            stage.id && (
+                                                            <p
+                                                                role="status"
+                                                                aria-live="polite"
+                                                                className="text-xs text-muted-foreground"
+                                                            >
+                                                                {translate(
+                                                                    locale,
+                                                                    'workspace.project.stageAssignment.saving',
+                                                                )}
+                                                            </p>
+                                                        )}
+                                                        {stageAssignmentFeedback?.stageId ===
+                                                            stage.id && (
+                                                            <p
+                                                                role="status"
+                                                                aria-live="polite"
+                                                                className="text-xs text-muted-foreground"
+                                                            >
+                                                                {translate(
+                                                                    locale,
+                                                                    stageAssignmentFeedback.state ===
+                                                                        'saved'
+                                                                        ? 'workspace.project.stageAssignment.saved'
+                                                                        : 'workspace.project.stageAssignment.failed',
+                                                                )}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                )}
                                             {editingStageId === stage.id && (
                                                 <form
                                                     onSubmit={submitStageEdit}
+                                                    dir={direction}
+                                                    aria-label={translate(
+                                                        locale,
+                                                        'workspace.project.stageEdit.formLabel',
+                                                    )}
                                                     className="grid w-full gap-3 border-t pt-3 sm:grid-cols-2"
                                                 >
-                                                    <p className="text-xs text-muted-foreground">
-                                                        شناسه مرحله ثبت‌شده ثابت
-                                                        می‌ماند و قابل ویرایش
-                                                        نیست.
+                                                    <p className="text-xs text-muted-foreground sm:col-span-2">
+                                                        {translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.immutableCode',
+                                                        )}
                                                     </p>
                                                     <Field
-                                                        label="عنوان مرحله"
+                                                        label={translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.title',
+                                                        )}
                                                         value={
                                                             stageEditForm.data
                                                                 .title
@@ -2866,7 +3146,10 @@ export default function ProjectShow() {
                                                         required
                                                     />
                                                     <SelectField
-                                                        label="مرحله والد (اختیاری)"
+                                                        label={translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.parent',
+                                                        )}
                                                         value={
                                                             stageEditForm.data
                                                                 .parent_stage_id
@@ -2898,7 +3181,10 @@ export default function ProjectShow() {
                                                             )}
                                                     />
                                                     <Field
-                                                        label="وزن (%)"
+                                                        label={translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.weight',
+                                                        )}
                                                         type="number"
                                                         min="0"
                                                         max="100"
@@ -2917,11 +3203,14 @@ export default function ProjectShow() {
                                                     />
                                                     {props.canManageFinance && (
                                                         <Field
-                                                            label={
-                                                                'بودجه (' +
-                                                                project.currency +
-                                                                ')'
-                                                            }
+                                                            label={translate(
+                                                                locale,
+                                                                'workspace.project.stageEdit.budget',
+                                                                {
+                                                                    currency:
+                                                                        project.currency,
+                                                                },
+                                                            )}
                                                             type="number"
                                                             min="0"
                                                             step="0.0001"
@@ -2939,7 +3228,10 @@ export default function ProjectShow() {
                                                         />
                                                     )}
                                                     <Field
-                                                        label="شروع برنامه‌ای"
+                                                        label={translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.plannedStart',
+                                                        )}
                                                         type="date"
                                                         value={
                                                             stageEditForm.data
@@ -2953,7 +3245,10 @@ export default function ProjectShow() {
                                                         }
                                                     />
                                                     <Field
-                                                        label="پایان برنامه‌ای"
+                                                        label={translate(
+                                                            locale,
+                                                            'workspace.project.stageEdit.plannedFinish',
+                                                        )}
                                                         type="date"
                                                         value={
                                                             stageEditForm.data
@@ -2973,7 +3268,10 @@ export default function ProjectShow() {
                                                                 stageEditForm.processing
                                                             }
                                                         >
-                                                            ثبت تغییرات
+                                                            {translate(
+                                                                locale,
+                                                                'workspace.project.stageEdit.save',
+                                                            )}
                                                         </Button>
                                                         <Button
                                                             type="button"
@@ -2984,7 +3282,10 @@ export default function ProjectShow() {
                                                                 )
                                                             }
                                                         >
-                                                            انصراف
+                                                            {translate(
+                                                                locale,
+                                                                'workspace.project.stageEdit.cancel',
+                                                            )}
                                                         </Button>
                                                         <InputError
                                                             message={
@@ -3019,10 +3320,16 @@ export default function ProjectShow() {
                                     <Button
                                         variant="outline"
                                         onClick={() =>
-                                            send(
+                                            sendConfirmed(
                                                 projectBase +
                                                     '/stages/approve-weights',
                                                 'stage-weights',
+                                                'projects.stage_weights.approve',
+                                                translate(
+                                                    locale,
+                                                    'projects.confirm.approveStageWeights',
+                                                    { project: project.title },
+                                                ),
                                                 {
                                                     wbs_revision_id:
                                                         draftWbsRevision?.id,
@@ -3038,7 +3345,7 @@ export default function ProjectShow() {
                     </Card>
 
                     <Card>
-                        <CardHeader>
+                        <CardHeader data-lenya-tour-target="project-progress">
                             <CardTitle>گزارش پیشرفت دوره‌ای</CardTitle>
                             <CardDescription>
                                 درصد کل فقط پس از تأیید گزارش و با وزن مصوب
@@ -3461,6 +3768,8 @@ export default function ProjectShow() {
                                                                 leafStages.length ===
                                                                 0
                                                             }
+
+                                                            className="min-h-11"
                                                         >
                                                             تهیه گزارش اصلاحی
                                                         </Button>
@@ -3472,14 +3781,24 @@ export default function ProjectShow() {
                                                             <Button
                                                                 size="sm"
                                                                 onClick={() =>
-                                                                    send(
+                                                                    sendConfirmed(
                                                                         base +
                                                                             '/progress-reports/' +
                                                                             report.id +
                                                                             '/approve',
                                                                         'progress-approve',
+                                                                        'projects.progress_report.approve',
+                                                                        translate(
+                                                                            locale,
+                                                                            'projects.confirm.approveProgress',
+                                                                            {
+                                                                                report: report.id,
+                                                                            },
+                                                                        ),
                                                                     )
                                                                 }
+
+                                                                className="min-h-11"
                                                             >
                                                                 تأیید گزارش
                                                             </Button>
@@ -3489,7 +3808,10 @@ export default function ProjectShow() {
                                                                 onClick={() => {
                                                                     const reason =
                                                                         window.prompt(
-                                                                            'دلیل برگشت گزارش برای اصلاح را وارد کنید:',
+                                                                            translate(
+                                                                                locale,
+                                                                                'projects.prompt.progressRejectionReason',
+                                                                            ),
                                                                         );
                                                                     if (
                                                                         reason ===
@@ -3502,8 +3824,25 @@ export default function ProjectShow() {
                                                                         5
                                                                     ) {
                                                                         window.alert(
-                                                                            'دلیل باید حداقل ۵ نویسه باشد.',
+                                                                            translate(
+                                                                                locale,
+                                                                                'projects.validation.progressRejectionReason',
+                                                                            ),
                                                                         );
+                                                                        return;
+                                                                    }
+                                                                    if (
+                                                                        !window.confirm(
+                                                                            translate(
+                                                                                locale,
+                                                                                'projects.confirm.rejectProgress',
+                                                                                {
+                                                                                    report: report.id,
+                                                                                    reason: reason.trim(),
+                                                                                },
+                                                                            ),
+                                                                        )
+                                                                    ) {
                                                                         return;
                                                                     }
                                                                     router.post(
@@ -3517,9 +3856,17 @@ export default function ProjectShow() {
                                                                         },
                                                                         {
                                                                             preserveScroll: true,
+                                                                            onSuccess:
+                                                                                () =>
+                                                                                    recordPlatformFeatureUse(
+                                                                                        'projects',
+                                                                                        'projects.progress_report.reject',
+                                                                                    ),
                                                                         },
                                                                     );
                                                                 }}
+
+                                                                className="min-h-11"
                                                             >
                                                                 برگشت برای اصلاح
                                                             </Button>
@@ -3657,70 +4004,37 @@ export default function ProjectShow() {
                                     onSubmit={submitDocument}
                                     className="space-y-3"
                                 >
-                                    <label className="grid gap-1.5 text-sm">
-                                        <span className="font-medium">
-                                            انتخاب فایل (PDF، JPG، PNG، DOCX،
-                                            XLSX)
-                                        </span>
-                                        <Input
-                                            type="file"
-                                            required
-                                            accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
-                                            onChange={(event) =>
-                                                documentForm.setData(
-                                                    'file',
-                                                    event.target.files?.[0] ??
-                                                        null,
-                                                )
-                                            }
-                                        />
-                                    </label>
-                                    {documentForm.errors.file && (
-                                        <p
-                                            className="text-sm text-destructive"
-                                            role="alert"
-                                        >
-                                            {documentForm.errors.file}
-                                        </p>
-                                    )}
-                                    {documentForm.progress && (
-                                        <div
-                                            className="space-y-1"
-                                            aria-live="polite"
-                                        >
-                                            <div className="flex justify-between text-xs text-muted-foreground">
-                                                <span>بارگذاری فایل</span>
-                                                <span>
-                                                    {
-                                                        documentForm.progress
-                                                            .percentage
-                                                    }
-                                                    %
-                                                </span>
-                                            </div>
-                                            <div className="h-2 overflow-hidden rounded-full bg-muted">
-                                                <div
-                                                    className="h-full rounded-full bg-primary transition-[width]"
-                                                    style={{
-                                                        width:
-                                                            documentForm
-                                                                .progress
-                                                                .percentage +
-                                                            '%',
-                                                    }}
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
+                                    <MediaDropzone
+                                        title="افزودن مدارک به پرونده پروژه"
+                                        description="تا ۱۰ فایل PDF، JPG، PNG، DOCX یا XLSX را هم‌زمان انتخاب کنید؛ حداکثر ۲۰ مگابایت برای هر فایل."
+                                        accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"
+                                        files={pendingDocumentFiles}
+                                        onFilesChange={setPendingDocumentFiles}
+                                        multiple
+                                        maxFiles={10}
+                                        maxFileSize={20 * 1024 * 1024}
+                                        disabled={documentForm.processing}
+                                        uploading={documentForm.processing}
+                                        progress={
+                                            documentBatchProgress ??
+                                            documentForm.progress?.percentage ??
+                                            null
+                                        }
+                                        error={documentForm.errors.file ?? null}
+                                    />
                                     <Button
                                         disabled={
                                             documentForm.processing ||
-                                            !documentForm.data.file
+                                            pendingDocumentFiles.length === 0
                                         }
                                     >
                                         {documentForm.processing
-                                            ? 'در حال بارگذاری…'
-                                            : 'افزودن مدرک'}
+                                            ? 'در حال بارگذاری مدارک…'
+                                            : 'افزودن ' +
+                                              pendingDocumentFiles.length.toLocaleString(
+                                                  'fa-IR',
+                                              ) +
+                                              ' مدرک'}
                                     </Button>
                                 </form>
                             )}
@@ -3749,6 +4063,8 @@ export default function ProjectShow() {
                                             asChild
                                             size="sm"
                                             variant="outline"
+
+                                            className="min-h-11"
                                         >
                                             <Link
                                                 href={
@@ -4657,14 +4973,25 @@ export default function ProjectShow() {
                                                     <Button
                                                         size="sm"
                                                         onClick={() =>
-                                                            send(
+                                                            sendConfirmed(
                                                                 base +
                                                                     '/valuations/' +
                                                                     valuation.id +
                                                                     '/approve',
                                                                 'valuation-approve',
+                                                                'projects.valuation.approve',
+                                                                translate(
+                                                                    locale,
+                                                                    'projects.confirm.approveValuation',
+                                                                    {
+                                                                        valuation:
+                                                                            valuation.id,
+                                                                    },
+                                                                ),
                                                             )
                                                         }
+
+                                                        className="min-h-11"
                                                     >
                                                         تأیید و ثبت در دفترکل
                                                     </Button>
@@ -4689,6 +5016,8 @@ export default function ProjectShow() {
                                                                 );
                                                             }
                                                         }}
+
+                                                        className="min-h-11"
                                                     >
                                                         لغو پیش‌نویس
                                                     </Button>
@@ -4728,6 +5057,8 @@ export default function ProjectShow() {
                                                             retentionReleaseForm.data.release_note.trim()
                                                                 .length < 5
                                                         }
+
+                                                        className="min-h-11"
                                                     >
                                                         آزادسازی سپرده
                                                     </Button>

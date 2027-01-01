@@ -2,14 +2,17 @@
 
 namespace Tests\Feature\Integrations;
 
+use App\Jobs\ApplySmsDeliveryReportJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\SmsProvider;
+use App\Services\Integrations\SmsProviderException;
 use App\Services\Integrations\SmsService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -127,6 +130,159 @@ final class SmsConsentDeliveryTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
+
+    public function test_ambiguous_provider_result_is_quarantined_when_idempotency_is_not_confirmed(): void
+    {
+        [$owner, $tenant, $workspace, , $messageId] = $this->queuedMessage();
+        config(['services.sms.idempotency_supported' => false]);
+        Bus::fake();
+
+        $provider = new class implements SmsProvider
+        {
+            public int $calls = 0;
+
+            public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
+            {
+                $this->calls++;
+
+                throw new SmsProviderException(
+                    'Provider response was lost after dispatch.',
+                    true,
+                    'provider_connection_failed',
+                    outcomeUnknown: true,
+                );
+            }
+        };
+
+        $this->app->instance(SmsProvider::class, $provider);
+        app(SmsService::class)->deliver($messageId);
+
+        $this->assertSame(1, $provider->calls);
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'unknown',
+            'sending_at' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'sms.message.outcome_unknown',
+            'subject_id' => $messageId,
+        ]);
+        Bus::assertNotDispatched(\App\Jobs\SendSmsJob::class);
+    }
+
+    public function test_ambiguous_provider_result_can_retry_when_idempotency_is_explicitly_enabled(): void
+    {
+        [$owner, $tenant, $workspace, , $messageId] = $this->queuedMessage();
+        config(['services.sms.idempotency_supported' => true]);
+
+        $provider = new class implements SmsProvider
+        {
+            public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
+            {
+                throw new SmsProviderException(
+                    'Provider response was lost after dispatch.',
+                    true,
+                    'provider_connection_failed',
+                    outcomeUnknown: true,
+                );
+            }
+        };
+
+        $this->app->instance(SmsProvider::class, $provider);
+
+        try {
+            app(SmsService::class)->deliver($messageId);
+            $this->fail('An ambiguous provider exception must be rethrown for the queue retry.');
+        } catch (SmsProviderException $exception) {
+            $this->assertSame('provider_connection_failed', $exception->errorCode);
+        }
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'retrying',
+            'sending_at' => null,
+        ]);
+    }
+
+    public function test_successful_provider_response_without_message_id_requires_manual_review(): void
+    {
+        [$owner, $tenant, $workspace, , $messageId] = $this->queuedMessage();
+        config(['services.sms.idempotency_supported' => true]);
+
+        $provider = new class implements SmsProvider
+        {
+            public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
+            {
+                return [
+                    'provider_message_id' => null,
+                    'status_code' => 202,
+                ];
+            }
+        };
+
+        $this->app->instance(SmsProvider::class, $provider);
+        app(SmsService::class)->deliver($messageId);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'unknown',
+            'provider_status_code' => 202,
+            'provider_message_id' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'sms.message.outcome_unknown',
+            'subject_id' => $messageId,
+        ]);
+    }
+
+    public function test_workspace_manager_can_manually_resolve_unknown_sms_without_resending(): void
+    {
+        [$owner, $tenant, $workspace, , $messageId] = $this->queuedMessage();
+        $providerMessageId = 'sms-manual-resolution-001';
+
+        DB::table('sms_messages')->where('id', $messageId)->update([
+            'status' => 'unknown',
+            'sending_at' => null,
+            'last_error' => 'نتیجه ارسال نامشخص است.',
+            'updated_at' => now(),
+        ]);
+
+        Bus::fake();
+
+        $this->actingAs($owner)
+            ->patch('/workspaces/'.$workspace->getKey().'/sms/messages/'.$messageId.'/outcome', [
+                'resolution' => 'delivered',
+                'provider_message_id' => $providerMessageId,
+                'reason' => 'تحویل پیام در پنل Provider بررسی و تأیید شد.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('sms_messages', [
+            'id' => $messageId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'delivered',
+            'provider_message_id' => $providerMessageId,
+        ]);
+        $this->assertNotNull(DB::table('sms_messages')->where('id', $messageId)->value('delivered_at'));
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'sms.message.outcome_manually_resolved',
+            'subject_id' => $messageId,
+        ]);
+        Bus::assertNotDispatched(\App\Jobs\SendSmsJob::class);
     }
 
     public function test_revoked_consent_after_queueing_suppresses_delivery(): void
@@ -247,7 +403,7 @@ final class SmsConsentDeliveryTest extends TestCase
         config(['services.sms.delivery_secret' => $secret]);
 
         DB::table('sms_messages')->where('id', $messageId)->update([
-            'status' => 'sent',
+            'status' => 'unknown',
             'provider_message_id' => $providerMessageId,
             'sent_at' => now(),
             'updated_at' => now(),
@@ -271,7 +427,7 @@ final class SmsConsentDeliveryTest extends TestCase
             'id' => $messageId,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'status' => 'sent',
+            'status' => 'unknown',
         ]);
 
         $this->postJson('/api/v1/sms/delivery-report', $payload, [
@@ -335,4 +491,90 @@ final class SmsConsentDeliveryTest extends TestCase
             ->where('subject_id', $messageId)
             ->count());
     }
+
+    public function test_provider_message_id_collision_cannot_cross_workspace_sms_messages(): void
+    {
+        [, $tenantA, $workspaceA, , $messageA] = $this->queuedMessage();
+        [, $tenantB, $workspaceB, , $messageB] = $this->queuedMessage();
+        $providerMessageId = 'sms-shared-provider-id-collision-001';
+        config(['services.sms.idempotency_supported' => true]);
+
+        $provider = new class($providerMessageId) implements SmsProvider
+        {
+            public function __construct(private readonly string $providerMessageId) {}
+
+            public function send(string $recipient, string $sender, string $message, string $idempotencyKey): array
+            {
+                return [
+                    'provider_message_id' => $this->providerMessageId,
+                    'status_code' => 200,
+                ];
+            }
+        };
+        $this->app->instance(SmsProvider::class, $provider);
+
+        $sms = app(SmsService::class);
+        app(CurrentTenant::class)->set($tenantA);
+        $sms->deliver($messageA);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'tenant_id' => $tenantA->getKey(),
+            'workspace_id' => $workspaceA->getKey(),
+            'id' => $messageA,
+            'status' => 'sent',
+            'provider_message_id' => $providerMessageId,
+        ]);
+
+        try {
+            DB::table('sms_messages')
+                ->where('tenant_id', $tenantB->getKey())
+                ->where('workspace_id', $workspaceB->getKey())
+                ->where('id', $messageB)
+                ->update(['provider_message_id' => $providerMessageId]);
+            $this->fail('The database must reject a Provider ID already assigned to another Workspace.');
+        } catch (QueryException) {
+            // The global unique index is the final cross-Workspace boundary.
+        }
+
+        app(CurrentTenant::class)->set($tenantB);
+        $sms->deliver($messageB);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'tenant_id' => $tenantB->getKey(),
+            'workspace_id' => $workspaceB->getKey(),
+            'id' => $messageB,
+            'status' => 'unknown',
+            'provider_message_id' => null,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenantB->getKey(),
+            'workspace_id' => $workspaceB->getKey(),
+            'event_key' => 'sms.message.outcome_unknown',
+            'subject_id' => $messageB,
+        ]);
+
+        Bus::fake();
+        app(CurrentTenant::class)->set($tenantA);
+        $sms->recordDeliveryReport($providerMessageId, true, 200);
+
+        $this->assertDatabaseHas('sms_messages', [
+            'tenant_id' => $tenantA->getKey(),
+            'workspace_id' => $workspaceA->getKey(),
+            'id' => $messageA,
+            'status' => 'delivered',
+            'provider_message_id' => $providerMessageId,
+        ]);
+        $this->assertDatabaseHas('sms_messages', [
+            'tenant_id' => $tenantB->getKey(),
+            'workspace_id' => $workspaceB->getKey(),
+            'id' => $messageB,
+            'status' => 'unknown',
+            'provider_message_id' => null,
+        ]);
+        $this->assertNotNull(DB::table('sms_delivery_reports')
+            ->where('provider_message_id', $providerMessageId)
+            ->value('applied_at'));
+        Bus::assertDispatched(ApplySmsDeliveryReportJob::class);
+    }
+
 }

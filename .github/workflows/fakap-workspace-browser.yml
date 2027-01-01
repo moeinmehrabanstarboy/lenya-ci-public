@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - development
+      - feature/lenya-liquid-glass-experience
     paths:
       - 'resources/js/pages/dashboard.tsx'
       - 'resources/js/pages/admin/growth/plans/**'
@@ -25,6 +26,8 @@ on:
       - 'resources/css/**'
       - 'tests/Browser/Fakap/**'
       - '.github/workflows/fakap-workspace-browser.yml'
+
+  workflow_dispatch:
 
 permissions:
   contents: read

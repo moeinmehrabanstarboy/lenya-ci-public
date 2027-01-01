@@ -1,4 +1,5 @@
 name: guarded-dependency-refresh
+# Reviewed dependency refresh workflow; Vite+ 1.12.0 core alias and CLI are kept in lockstep.
 
 on:
   push:
@@ -58,7 +59,7 @@ jobs:
 
       - name: Verify patched Vite+ version in lockfile
         run: |
-          node -e "const version = require('./package-lock.json').packages['node_modules/vite-plus']?.version; if (version !== '1.5.1') { console.error('Expected patched vite-plus 1.5.1, found:', version); process.exit(1); }"
+          node -e "const version = require('./package-lock.json').packages['node_modules/vite-plus']?.version; if (version !== '1.12.0') { console.error('Expected patched vite-plus 1.12.0, found:', version); process.exit(1); }"
 
       - name: Audit Composer dependencies
         run: composer audit --locked --no-interaction --abandoned=report

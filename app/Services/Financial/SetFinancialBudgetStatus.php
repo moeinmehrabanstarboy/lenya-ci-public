@@ -24,6 +24,7 @@ class SetFinancialBudgetStatus
         FinancialBudget $budget,
         User $actor,
         bool $isActive,
+        ?bool $expectedIsActive = null,
     ): FinancialBudget {
         $tenant = $this->currentTenant->require();
 
@@ -33,6 +34,7 @@ class SetFinancialBudgetStatus
             $budget,
             $actor,
             $isActive,
+            $expectedIsActive,
         ): FinancialBudget {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -47,6 +49,12 @@ class SetFinancialBudgetStatus
                 ->whereKey($budget->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($expectedIsActive !== null && (bool) $lockedBudget->is_active !== $expectedIsActive) {
+                throw ValidationException::withMessages([
+                    'expected_is_active' => 'وضعیت بودجه تغییر کرده است؛ فهرست را دوباره بخوانید و پیش‌نمایش تازه بسازید.',
+                ]);
+            }
 
             $this->authorization->assertCanAccessBranch(
                 $lockedWorkspace,

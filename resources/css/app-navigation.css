@@ -1,6 +1,8 @@
 /* Product navigation: clear, calm, RTL-aware surfaces. */
 .lenya-app-nav {
-    position: relative;
+    position: sticky;
+    top: 0;
+    z-index: 40;
     isolation: isolate;
     border-bottom: 1px solid var(--lenya-color-border);
     background-color: var(--lenya-color-canvas);
@@ -121,19 +123,6 @@
 
 .lenya-app-nav-context {
     background-color: var(--lenya-color-canvas);
-}
-
-.lenya-nav-active-workspace {
-    max-width: 13rem;
-    color: var(--lenya-color-content-secondary);
-}
-
-.lenya-nav-live-dot {
-    width: 0.42rem;
-    height: 0.42rem;
-    flex: 0 0 auto;
-    border-radius: 999px;
-    background-color: var(--lenya-color-success);
 }
 
 .lenya-command-sheet {
@@ -264,7 +253,7 @@
 .lenya-app-skip-link {
     position: fixed;
     top: 0.75rem;
-    right: 0.75rem;
+    inset-inline-start: 0.75rem;
     z-index: 100;
     display: inline-flex;
     min-height: 2.75rem;
@@ -288,7 +277,9 @@
 }
 
 #main-content:focus {
-    outline: none;
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 4px;
+    border-radius: var(--lenya-radius-card);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -417,4 +408,2191 @@
 .lenya-legacy-app-header-sheet :where(a, button):focus-visible {
     outline: 2px solid var(--lenya-color-interactive);
     outline-offset: 3px;
+}
+
+/* Persistent Telegram-inspired workspace shell and adaptive navigation. */
+.lenya-workspace-shell {
+    display: grid;
+    min-height: 100dvh;
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+    background: var(--lenya-color-canvas);
+    transition: grid-template-columns 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed {
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+}
+
+.lenya-workspace-main {
+    min-width: 0;
+    min-height: 100dvh;
+}
+
+.lenya-workspace-sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    height: 100dvh;
+    min-width: 0;
+    flex-direction: column;
+    align-self: start;
+    overflow: hidden;
+    border-inline-start: 1px solid var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+}
+
+.lenya-workspace-sidebar-header {
+    display: flex;
+    min-height: 4.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--lenya-color-border);
+    padding: 0.75rem 1rem;
+}
+
+.lenya-workspace-sidebar-heading {
+    display: grid;
+    min-width: 0;
+    gap: 0.2rem;
+}
+
+.lenya-workspace-sidebar-heading > span {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.68rem;
+    font-weight: 650;
+}
+
+.lenya-workspace-sidebar-heading > strong {
+    overflow: hidden;
+    color: var(--lenya-color-content);
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lenya-workspace-sidebar-toggle {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 0.8rem;
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content-secondary);
+    transition:
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease;
+}
+
+.lenya-workspace-sidebar-toggle:hover {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-workspace-sidebar-toggle svg {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.lenya-workspace-sidebar-toggle:focus-visible,
+.lenya-workspace-nav-item:focus-visible,
+.lenya-workspace-nav-group summary:focus-visible,
+.lenya-mobile-dock-item:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 2px;
+}
+
+.lenya-workspace-sidebar-nav {
+    min-height: 0;
+    flex: 1;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.65rem 0.7rem 1.25rem;
+    scrollbar-gutter: stable;
+}
+
+.lenya-workspace-nav-group {
+    border-bottom: 1px solid var(--lenya-color-border);
+    padding-block: 0.2rem;
+}
+
+.lenya-workspace-nav-group summary {
+    display: flex;
+    min-height: 3.25rem;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.65rem;
+    border-radius: 0.8rem;
+    padding: 0.55rem 0.65rem;
+    color: var(--lenya-color-content);
+    list-style: none;
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.lenya-workspace-nav-group summary::-webkit-details-marker {
+    display: none;
+}
+
+.lenya-workspace-nav-group summary:hover {
+    background: var(--lenya-color-surface-secondary);
+}
+
+.lenya-workspace-nav-group-icon {
+    display: grid;
+    width: 1.9rem;
+    height: 1.9rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 0.65rem;
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-workspace-nav-group-icon svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.lenya-workspace-nav-group-label {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    gap: 0.15rem;
+}
+
+.lenya-workspace-nav-group-label strong {
+    overflow: hidden;
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lenya-workspace-nav-group-label small {
+    overflow: hidden;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.62rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lenya-workspace-nav-group-chevron {
+    width: 0.9rem;
+    height: 0.9rem;
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    color: var(--lenya-color-content-secondary);
+    transition: transform 160ms ease;
+}
+
+.lenya-workspace-nav-group[open] .lenya-workspace-nav-group-chevron {
+    transform: rotate(180deg);
+}
+
+.lenya-workspace-nav-items {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.15rem 0.2rem 0.7rem;
+}
+
+.lenya-workspace-nav-item {
+    display: flex;
+    min-height: 2.75rem;
+    min-width: 0;
+    align-items: center;
+    gap: 0.65rem;
+    border: 1px solid transparent;
+    border-radius: 0.78rem;
+    padding: 0.45rem 0.7rem;
+    background: transparent;
+    color: var(--lenya-color-content-secondary);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: start;
+    text-decoration: none;
+    transition:
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease;
+}
+
+.lenya-workspace-nav-item-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+    flex: 0 0 auto;
+}
+
+.lenya-workspace-nav-item > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lenya-workspace-nav-item:hover {
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.lenya-workspace-nav-item.is-active,
+.lenya-workspace-nav-item[aria-current='page'] {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 18%,
+        transparent
+    );
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    font-weight: 750;
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-sidebar-header {
+    justify-content: center;
+    padding-inline: 0.5rem;
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-sidebar-heading,
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-group-label,
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-group-chevron,
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-item > span {
+    display: none;
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-sidebar-nav {
+    padding-inline: 0.45rem;
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-group summary {
+    justify-content: center;
+    padding-inline: 0.25rem;
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-items {
+    padding-inline: 0;
+}
+
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-item {
+    justify-content: center;
+    padding-inline: 0.25rem;
+}
+
+.lenya-mobile-dock {
+    display: none;
+}
+
+.lenya-mobile-dock-item {
+    display: flex;
+    min-width: 0;
+    min-height: 3.45rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.95rem;
+    padding: 0.35rem 0.2rem;
+    background: transparent;
+    color: var(--lenya-color-content-secondary);
+    font: inherit;
+    text-decoration: none;
+    transition:
+        background-color 140ms ease,
+        color 140ms ease,
+        transform 140ms ease;
+}
+
+.lenya-mobile-dock-item svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: 0 0 auto;
+}
+
+.lenya-mobile-dock-item > span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lenya-mobile-dock-item.is-active,
+.lenya-mobile-dock-item[aria-current='page'] {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 18%,
+        transparent
+    );
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-mobile-dock-item:active {
+    transform: scale(0.96);
+}
+
+.lenya-mobile-dock-command {
+    color: var(--lenya-color-interactive);
+}
+
+@media (max-width: 1279px) {
+    .lenya-workspace-shell,
+    .lenya-workspace-shell.is-sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+        transition: none;
+    }
+
+    .lenya-workspace-sidebar {
+        display: none;
+    }
+
+    .lenya-workspace-main {
+        padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+
+    .lenya-mobile-dock {
+        position: fixed;
+        z-index: 45;
+        inset-inline: 0.75rem;
+        bottom: calc(0.65rem + env(safe-area-inset-bottom));
+        display: grid;
+        min-height: 4.2rem;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.15rem;
+        border: 1px solid
+            color-mix(in srgb, var(--lenya-color-border) 84%, transparent);
+        border-radius: 1.25rem;
+        padding: 0.35rem;
+        background: color-mix(
+            in srgb,
+            var(--lenya-color-surface) 88%,
+            transparent
+        );
+        box-shadow: 0 12px 36px rgb(15 23 42 / 14%);
+        backdrop-filter: blur(22px) saturate(1.35);
+        -webkit-backdrop-filter: blur(22px) saturate(1.35);
+    }
+}
+
+@media (max-width: 420px) {
+    .lenya-mobile-dock {
+        inset-inline: 0.55rem;
+        border-radius: 1.1rem;
+    }
+
+    .lenya-mobile-dock-item > span {
+        font-size: 0.58rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-workspace-shell,
+    .lenya-workspace-sidebar-toggle,
+    .lenya-workspace-nav-group summary,
+    .lenya-workspace-nav-group-chevron,
+    .lenya-workspace-nav-item,
+    .lenya-mobile-dock-item {
+        transition: none !important;
+    }
+
+    .lenya-mobile-dock-item:active {
+        transform: none;
+    }
+}
+
+/* Central workspace pane: restrained spatial feedback, never a full-shell transition. */
+@keyframes lenya-page-enter {
+    from {
+        opacity: 1;
+        transform: translate3d(0, 0.9rem, 0) scale(0.994);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+.lenya-app-content.is-page-entering {
+    animation: lenya-page-enter 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-content.is-page-entering {
+        animation: none !important;
+    }
+}
+
+/* Header notification center: persistent unread state, compact and glanceable. */
+.lenya-notification-trigger {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content-secondary);
+}
+.lenya-notification-trigger:hover {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 30%,
+        var(--lenya-color-border)
+    );
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+.lenya-notification-badge {
+    position: absolute;
+    top: -0.3rem;
+    inset-inline-start: -0.35rem;
+    display: grid;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    place-items: center;
+    border: 2px solid var(--lenya-color-canvas);
+    border-radius: 999px;
+    padding-inline: 0.2rem;
+    background: var(--lenya-color-danger, #dc3d4b);
+    color: white;
+    font-size: 0.58rem;
+    font-weight: 900;
+    line-height: 1;
+    animation: lenya-notification-pop 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lenya-notification-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.65);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+.lenya-notification-menu {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    box-shadow: 0 18px 55px rgb(15 23 42 / 18%);
+}
+.lenya-notification-row {
+    display: flex;
+    width: 100%;
+    align-items: flex-start;
+    gap: 0.65rem;
+    border-radius: 0.8rem;
+    padding: 0.7rem;
+    white-space: normal;
+    text-decoration: none;
+}
+.lenya-notification-row.is-unread {
+    background: var(--lenya-color-interactive-soft);
+}
+.lenya-notification-state-dot {
+    width: 0.48rem;
+    height: 0.48rem;
+    margin-top: 0.35rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: transparent;
+}
+.lenya-notification-row.is-unread .lenya-notification-state-dot {
+    background: var(--lenya-color-interactive);
+    box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--lenya-color-interactive) 12%, transparent);
+}
+.lenya-notification-row strong {
+    display: block;
+    overflow: hidden;
+    color: var(--lenya-color-content);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lenya-notification-row.is-unread strong {
+    color: var(--lenya-color-interactive);
+}
+.lenya-notification-row span span {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 0.25rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.7rem;
+    line-height: 1.55;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+.lenya-notification-row time {
+    display: block;
+    margin-top: 0.35rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.62rem;
+}
+
+/* Pinned and ranked shortcut actions in the command center */
+.lenya-command-card-row {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+    align-items: stretch;
+    gap: 0.3rem;
+}
+
+.lenya-command-card-row > .lenya-command-card {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+    text-decoration: none;
+}
+
+.lenya-command-pin {
+    align-self: center;
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 0.75rem;
+    color: var(--lenya-color-content-secondary);
+}
+
+.lenya-command-pin[aria-pressed='true'] {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 35%,
+        var(--lenya-color-border)
+    );
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-command-pin:hover,
+.lenya-command-pin:focus-visible {
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-command-quick-section {
+    display: grid;
+    min-width: 0;
+    gap: 0.75rem;
+}
+
+.lenya-command-quick-section > h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.lenya-command-quick-section > h3 svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-command-card-row :where(a, button):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+    .lenya-command-card-row {
+        grid-template-columns: minmax(0, 1fr) 2.35rem;
+        gap: 0.2rem;
+    }
+
+    .lenya-command-pin {
+        width: 2.35rem;
+        min-width: 2.35rem;
+        height: 2.35rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-command-card-row *,
+    .lenya-command-quick-section * {
+        transition: none !important;
+    }
+}
+
+/* Short-lived contextual-tour spotlight with a visible keyboard focus handoff. */
+.lenya-contextual-spotlight {
+    position: relative;
+    z-index: 30;
+    border-radius: max(var(--lenya-radius-card), 0.75rem);
+    outline: 3px solid var(--lenya-color-interactive) !important;
+    outline-offset: 6px !important;
+    box-shadow: 0 0 0 6px
+        color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-contextual-spotlight {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* Compact page context: actions, page title/back navigation and workspace controls. */
+.lenya-app-nav-context-inner--page {
+    display: grid;
+    min-height: 3.75rem;
+    grid-template-areas: 'actions heading workspace';
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 1rem;
+    row-gap: 0.5rem;
+}
+
+.lenya-app-nav-context-start {
+    grid-area: workspace;
+    min-width: 0;
+    justify-self: end;
+}
+
+.lenya-nav-page-heading {
+    grid-area: heading;
+    display: flex;
+    min-width: 0;
+    max-width: min(46rem, 100%);
+    align-items: center;
+    justify-self: center;
+    gap: 0.5rem;
+}
+
+.lenya-nav-page-heading-copy {
+    display: grid;
+    min-width: 0;
+    justify-items: center;
+    gap: 0.12rem;
+}
+
+.lenya-nav-page-heading-title {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--lenya-color-content);
+    font-size: clamp(0.9rem, 1.25vw, 1.05rem);
+    font-weight: 800;
+    line-height: 1.35;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lenya-nav-page-heading-description {
+    max-width: min(42rem, 100%);
+    overflow: hidden;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.7rem;
+    line-height: 1.45;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lenya-nav-page-back {
+    border: 1px solid transparent;
+    transition:
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.lenya-nav-page-back:hover {
+    border-color: var(--lenya-color-border);
+}
+
+.lenya-nav-page-back:focus-visible,
+.lenya-nav-page-actions :where(a, button):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 2px;
+}
+
+.lenya-app-nav-context-end {
+    grid-area: actions;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-self: start;
+    gap: 0.75rem;
+}
+
+.lenya-nav-page-actions {
+    flex: 0 1 auto;
+}
+
+.lenya-app-nav-context--has-page-header {
+    background-color: var(--lenya-color-canvas);
+}
+
+@media (max-width: 767px) {
+    .lenya-app-nav-context-inner--page {
+        display: flex;
+        min-height: 0;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.55rem 0.75rem;
+    }
+
+    .lenya-nav-page-heading {
+        grid-area: auto;
+        order: -1;
+        width: 100%;
+        max-width: 100%;
+        justify-content: center;
+        padding-block: 0.1rem 0.25rem;
+    }
+
+    .lenya-app-nav-context-start,
+    .lenya-app-nav-context-end {
+        min-width: 0;
+        flex: 1 1 0;
+    }
+
+    .lenya-app-nav-context-end {
+        grid-area: auto;
+        order: 1;
+    }
+
+    .lenya-app-nav-context-start {
+        grid-area: auto;
+        order: 2;
+        justify-self: end;
+    }
+
+    .lenya-app-nav-context-end {
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    .lenya-nav-page-actions {
+        flex-wrap: wrap;
+    }
+
+    .lenya-nav-page-heading-description {
+        max-width: 100%;
+        font-size: 0.66rem;
+    }
+}
+
+@media (max-width: 479px) {
+    .lenya-nav-page-back {
+        min-height: 2.5rem;
+        padding-inline: 0.4rem;
+    }
+
+    .lenya-nav-page-heading-title {
+        font-size: 0.88rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-nav-page-back {
+        transition: none !important;
+    }
+}
+
+.lenya-nav-page-heading-eyebrow {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lenya-nav-page-back :where(a, button) {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 0.75rem;
+    padding-inline: 0.75rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    transition:
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.lenya-nav-page-back :where(a, button):hover {
+    background-color: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.lenya-nav-page-back :where(a, button):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 2px;
+}
+
+@media (max-width: 479px) {
+    .lenya-nav-page-back :where(a, button) {
+        min-height: 2.25rem;
+        padding-inline: 0.35rem;
+    }
+}
+
+/* Back links moved into the compact navigation should not retain page-header margins. */
+.lenya-nav-page-back :where(a, button) {
+    margin: 0 !important;
+}
+
+.lenya-page-header-fallback .lenya-nav-page-back :where(a, button) {
+    margin: 0 !important;
+}
+
+/* Page-context actions: a compact horizontal disclosure attached to the sticky app nav. */
+.lenya-nav-page-actions {
+    display: flex;
+    min-width: 0;
+    flex: 0 1 auto;
+    align-items: center;
+}
+
+.lenya-page-actions-disclosure {
+    position: relative;
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+}
+
+.lenya-page-actions-trigger {
+    display: inline-flex;
+    min-height: 2.55rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 999px;
+    padding: 0.4rem 0.8rem;
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    font-size: 0.76rem;
+    font-weight: 750;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px
+        color-mix(in srgb, var(--lenya-color-content) 5%, transparent);
+    cursor: pointer;
+    transition:
+        transform var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        box-shadow var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+:root.dark .lenya-page-actions-trigger,
+:root.dark .lenya-page-actions-trigger > span {
+    color: oklch(0.95 0 0);
+}
+
+.lenya-page-actions-trigger:hover,
+.lenya-page-actions-trigger[aria-expanded='true'] {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 48%,
+        var(--lenya-color-border)
+    );
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    box-shadow: 0 5px 18px
+        color-mix(in srgb, var(--lenya-color-interactive) 12%, transparent);
+}
+
+.lenya-page-actions-trigger:active {
+    transform: scale(0.97);
+}
+
+.lenya-page-actions-trigger:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.lenya-page-actions-trigger-chevron {
+    transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lenya-page-actions-trigger[aria-expanded='true']
+    .lenya-page-actions-trigger-chevron {
+    transform: rotate(180deg);
+}
+
+/* The transparent top padding bridges the trigger-to-panel hover gap. */
+.lenya-page-actions-panel {
+    position: absolute;
+    z-index: 80;
+    top: 100%;
+    inset-inline-start: 0;
+    width: max-content;
+    min-width: min(16rem, calc(100vw - 1.5rem));
+    max-width: calc(100vw - 1.5rem);
+    padding-top: 0.55rem;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate3d(0, -0.45rem, 0) scale(0.985);
+    transform-origin: top right;
+    transition:
+        opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        visibility 180ms;
+}
+
+[dir='ltr'] .lenya-page-actions-panel {
+    transform-origin: top left;
+}
+
+.lenya-page-actions-panel[data-open='true'] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+.lenya-page-actions-panel-inner {
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+    max-width: calc(100vw - 2.5rem);
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: 0.8rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-border) 88%, transparent);
+    border-radius: 1.15rem;
+    padding: 0.6rem 0.7rem;
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-surface) 94%,
+        var(--lenya-color-canvas)
+    );
+    box-shadow:
+        0 18px 48px
+            color-mix(in srgb, var(--lenya-color-content) 14%, transparent),
+        0 3px 10px
+            color-mix(in srgb, var(--lenya-color-content) 6%, transparent);
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
+.lenya-page-actions-panel-inner::-webkit-scrollbar {
+    display: none;
+}
+
+/* Keep actions on a single line; compact grouped toolbars stay horizontally composed. */
+/* Normalize every direct action toolbar, including flex-wrap wrappers, to one row. */
+.lenya-page-actions-panel-inner > .flex {
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+}
+
+.lenya-page-actions-panel-inner > * {
+    min-width: 0;
+    flex: 0 0 auto;
+}
+
+.lenya-page-actions-panel-inner > .flex.flex-col {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.8rem !important;
+}
+
+.lenya-page-actions-panel-inner > [data-lenya-tour-target='general-search'] {
+    width: max-content;
+    min-width: 0;
+    margin-block: 0 !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 0.75rem !important;
+}
+
+.lenya-page-actions-panel-inner
+    > [data-lenya-tour-target='general-search']
+    > .relative {
+    width: 17rem;
+    min-width: 13rem;
+    flex: 0 0 17rem;
+}
+
+.lenya-page-actions-panel-inner
+    > [data-lenya-tour-target='general-search']
+    > .flex {
+    flex-wrap: nowrap !important;
+    gap: 0.45rem;
+}
+
+.lenya-page-actions-panel-inner :where(a, button, input, select) {
+    flex-shrink: 0;
+}
+
+.lenya-page-actions-panel-inner :where(a, button):focus-visible,
+.lenya-page-actions-trigger:focus-visible {
+    outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+    .lenya-page-actions-panel {
+        max-width: calc(100vw - 1.25rem);
+    }
+
+    .lenya-page-actions-panel-inner {
+        max-width: calc(100vw - 2.25rem);
+        gap: 0.55rem;
+        padding: 0.5rem;
+    }
+
+    .lenya-page-actions-panel-inner
+        > [data-lenya-tour-target='general-search']
+        > .relative {
+        width: 14rem;
+        min-width: 12rem;
+        flex-basis: 14rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-page-actions-trigger,
+    .lenya-page-actions-trigger-chevron,
+    .lenya-page-actions-panel {
+        transition: none !important;
+    }
+
+    .lenya-page-actions-trigger:active,
+    .lenya-page-actions-panel,
+    .lenya-page-actions-panel[data-open='true'] {
+        transform: none !important;
+    }
+}
+
+/* Keep the active workspace selector in the primary navigation control row. */
+.lenya-app-nav-workspace-switcher {
+    width: clamp(7rem, 22vw, 13rem);
+    max-width: 13rem;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.lenya-app-nav-workspace-switcher .lenya-workspace-switcher {
+    width: 100%;
+    min-width: 0;
+    gap: 0;
+}
+
+.lenya-app-nav-workspace-switcher .lenya-workspace-switch-select {
+    width: 100%;
+    max-width: 100%;
+}
+
+@media (max-width: 639px) {
+    .lenya-app-nav-workspace-switcher {
+        width: clamp(6.5rem, 27vw, 8rem);
+        max-width: 8rem;
+    }
+
+    .lenya-app-nav-workspace-switcher .lenya-workspace-switcher > svg {
+        display: none;
+    }
+}
+
+@media (min-width: 640px) {
+    .lenya-app-nav-workspace-switcher {
+        width: min(13rem, 22vw);
+    }
+}
+
+@media (max-width: 479px) {
+    .lenya-app-nav-main {
+        gap: 0.5rem;
+        padding-inline: 0.5rem;
+    }
+
+    .lenya-app-nav-brand .lenya-app-logo-name {
+        display: none;
+    }
+
+    .lenya-app-nav-main > .ms-auto {
+        gap: 0.35rem;
+    }
+
+    .lenya-app-nav-workspace-switcher {
+        width: 5.5rem;
+        max-width: 5.5rem;
+        flex-basis: 5.5rem;
+    }
+}
+
+/* Navigation shell polish: true three-column page context and floating action panel. */
+.lenya-app-nav-context-inner--page {
+    grid-template-areas: 'actions heading back';
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    column-gap: clamp(0.5rem, 1.2vw, 1.25rem);
+}
+.lenya-nav-page-actions-column {
+    grid-area: actions;
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    justify-self: start;
+    gap: 0.55rem;
+}
+.lenya-nav-page-actions-column > * {
+    min-width: 0;
+    max-width: 100%;
+}
+.lenya-nav-page-heading {
+    grid-area: heading;
+    width: 100%;
+    max-width: none;
+    justify-self: center;
+    justify-content: center;
+}
+.lenya-nav-page-heading-copy {
+    width: 100%;
+    justify-items: center;
+    text-align: center;
+}
+.lenya-nav-page-back-column {
+    grid-area: back;
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    justify-self: end;
+    justify-content: flex-end;
+    text-align: end;
+}
+.lenya-nav-page-back-column :where(a, button) {
+    min-width: 0;
+    max-width: 100%;
+}
+.lenya-nav-page-back-column :where(a, button) > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lenya-nav-user {
+    display: inline-flex;
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    border-radius: 9999px;
+    padding: 0;
+}
+.lenya-nav-user > .grid {
+    display: none;
+}
+.lenya-nav-user [data-slot='avatar'] {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+}
+
+.lenya-nav-user--labelled {
+    width: auto;
+    min-width: 2.75rem;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    padding-inline: 0.6rem;
+}
+
+.lenya-nav-user-label {
+    color: var(--lenya-color-content);
+    font-size: 0.7rem;
+    font-weight: 750;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+@media (max-width: 479px) {
+    .lenya-nav-user--labelled [data-slot='avatar'] {
+        display: none;
+    }
+
+    .lenya-nav-user--labelled {
+        padding-inline: 0.65rem;
+    }
+}
+.lenya-app-logo-name {
+    display: grid;
+    min-width: 0;
+    gap: 0.1rem;
+    align-content: center;
+    line-height: 1;
+}
+.lenya-app-logo-title {
+    color: var(--lenya-color-content);
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.13em;
+    line-height: 1.05;
+}
+.lenya-app-logo-subtitle {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.49rem;
+    font-weight: 800;
+    letter-spacing: 0.105em;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+.lenya-app-nav-brand {
+    gap: 0.65rem;
+    transition:
+        opacity 180ms ease,
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lenya-app-nav-brand:hover {
+    transform: translateY(-1px);
+}
+.lenya-contextual-help-trigger {
+    right: 1rem !important;
+    left: auto !important;
+    z-index: 45;
+    border-color: var(--lenya-color-border);
+    background: color-mix(in srgb, var(--lenya-color-surface) 94%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    transition:
+        transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        border-color 180ms ease,
+        box-shadow 180ms ease;
+}
+.lenya-contextual-help-trigger:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 42%,
+        var(--lenya-color-border)
+    );
+    box-shadow: 0 10px 28px
+        color-mix(in srgb, var(--lenya-color-interactive) 18%, transparent);
+}
+.lenya-page-actions-panel {
+    position: fixed;
+    z-index: 1000;
+    top: 0;
+    left: 12px;
+    width: max-content;
+    min-width: min(16rem, calc(100vw - 1.5rem));
+    max-width: min(48rem, calc(100vw - 1.5rem));
+    max-height: min(72vh, calc(100vh - 1.5rem));
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-top: 0;
+    transform: translate3d(0, -0.35rem, 0) scale(0.985);
+    transform-origin: top left;
+}
+.lenya-page-actions-panel {
+    position: fixed;
+    z-index: 1000;
+    top: 0;
+    left: 12px;
+    right: auto;
+    inset-inline-start: auto;
+    inset-inline-end: auto;
+    width: max-content;
+    min-width: min(16rem, calc(100vw - 1.5rem));
+    max-width: min(48rem, calc(100vw - 1.5rem));
+    max-height: min(72vh, calc(100vh - 1.5rem));
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0;
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-border) 82%, transparent);
+    border-radius: 1.4rem;
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-surface) 94%,
+        var(--lenya-color-canvas)
+    );
+    box-shadow:
+        0 24px 64px -26px
+            color-mix(in srgb, var(--lenya-color-content) 30%, transparent),
+        0 8px 24px -16px
+            color-mix(in srgb, var(--lenya-color-content) 18%, transparent),
+        inset 0 1px 0 color-mix(in srgb, white 48%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(1.2);
+    backdrop-filter: blur(22px) saturate(1.2);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate3d(0, -0.55rem, 0) scale(0.975);
+    transform-origin: top left;
+    will-change: opacity, transform;
+    transition:
+        opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 240ms linear;
+}
+.lenya-page-actions-panel[dir='rtl'] {
+    transform-origin: top right;
+}
+.lenya-page-actions-panel[data-open='true'] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+.lenya-page-actions-panel[data-open='true'][data-positioned='false'] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: none;
+}
+.lenya-page-actions-panel-inner {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem;
+    overflow: visible;
+}
+.lenya-page-actions-panel-inner
+    :where(a, button, [role='button']):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+    border-radius: 0.85rem;
+}
+.lenya-page-actions-panel-inner > .flex,
+.lenya-page-actions-panel-inner > .flex.flex-col {
+    flex-flow: row wrap !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.65rem !important;
+}
+.lenya-page-actions-panel-inner > * {
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 1 auto;
+}
+.lenya-page-actions-panel-inner > [data-lenya-tour-target='general-search'] {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 100%;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+}
+.lenya-page-actions-panel-inner
+    > [data-lenya-tour-target='general-search']
+    > .relative {
+    width: min(17rem, 100%);
+    min-width: min(13rem, 100%);
+    max-width: 100%;
+    flex: 1 1 13rem;
+}
+@media (max-width: 767px) {
+    .lenya-app-nav-context-inner--page {
+        display: grid;
+        min-height: 0;
+        grid-template-areas: 'heading heading' 'actions back';
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: center;
+        gap: 0.45rem 0.65rem;
+    }
+    .lenya-nav-page-heading {
+        grid-area: heading;
+        width: 100%;
+        max-width: 100%;
+        padding-block: 0.1rem 0.2rem;
+    }
+    .lenya-nav-page-actions-column {
+        grid-area: actions;
+        justify-self: start;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+    .lenya-nav-page-back-column {
+        grid-area: back;
+        justify-self: end;
+        justify-content: flex-end;
+    }
+    .lenya-nav-page-heading-description {
+        max-width: 100%;
+        font-size: 0.66rem;
+    }
+}
+@media (max-width: 479px) {
+    .lenya-app-nav-context-inner--page {
+        column-gap: 0.4rem;
+        padding-inline: 0.65rem;
+    }
+    .lenya-nav-page-heading-title {
+        font-size: 0.88rem;
+    }
+    .lenya-nav-page-heading-description {
+        white-space: normal;
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+    .lenya-nav-page-back-column :where(a, button) {
+        padding-inline: 0.35rem;
+    }
+    .lenya-app-logo-subtitle {
+        font-size: 0.43rem;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-nav-brand,
+    .lenya-contextual-help-trigger {
+        transition: none !important;
+        transform: none !important;
+    }
+    .lenya-app-nav-brand:hover,
+    .lenya-contextual-help-trigger:hover {
+        transform: none !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .lenya-page-actions-panel-inner {
+        gap: 0.6rem;
+        padding: 0.7rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-page-actions-panel,
+    .lenya-page-actions-panel-inner,
+    .lenya-page-actions-panel-inner :where(a, button, [role='button']) {
+        transition: none !important;
+    }
+
+    .lenya-page-actions-panel,
+    .lenya-page-actions-panel[data-open='true'] {
+        transform: none !important;
+    }
+}
+
+/* Lenya Club shortcut: a restrained liquid-glass highlight in the quick dock. */
+.lenya-mobile-dock-item.is-featured {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 28%,
+        transparent
+    );
+    background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--lenya-color-surface) 70%, transparent),
+        color-mix(in srgb, var(--lenya-color-interactive) 10%, transparent)
+    );
+    color: var(--lenya-color-interactive);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 58%, transparent),
+        0 8px 20px -17px
+            color-mix(in srgb, var(--lenya-color-interactive) 65%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    backdrop-filter: blur(16px) saturate(1.25);
+}
+.lenya-mobile-dock-item.is-featured.is-active,
+.lenya-mobile-dock-item.is-featured[aria-current='page'] {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 46%,
+        transparent
+    );
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 16%,
+        var(--lenya-color-surface)
+    );
+}
+
+/* Lenya Club discovery card — layered glass and a quiet moving reflection. */
+.dashboard-club-entry {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    overflow: hidden;
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 22%,
+            var(--lenya-color-border)
+        );
+    border-radius: 1.65rem;
+    padding: clamp(1.15rem, 2.8vw, 1.8rem);
+    background: var(--lenya-color-surface);
+    background: linear-gradient(
+        128deg,
+        color-mix(in srgb, var(--lenya-color-surface) 82%, transparent),
+        color-mix(
+                in srgb,
+                var(--lenya-color-interactive) 8%,
+                var(--lenya-color-surface)
+            )
+            54%,
+        color-mix(in srgb, oklch(0.72 0.13 305) 8%, var(--lenya-color-surface))
+    );
+    color: var(--lenya-color-content);
+    text-decoration: none;
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 58%, transparent),
+        0 22px 54px -42px
+            color-mix(in srgb, var(--lenya-color-content) 32%, transparent),
+        0 8px 22px -20px
+            color-mix(in srgb, var(--lenya-color-interactive) 52%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(1.35);
+    backdrop-filter: blur(26px) saturate(1.35);
+    transition:
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        border-color 220ms ease,
+        box-shadow 220ms ease;
+}
+.dashboard-club-entry::before,
+.dashboard-club-entry::after {
+    position: absolute;
+    z-index: -1;
+    border-radius: inherit;
+    content: '';
+    pointer-events: none;
+}
+.dashboard-club-entry::before {
+    inset: 0;
+    border: 1px solid color-mix(in srgb, white 34%, transparent);
+    background: linear-gradient(
+        118deg,
+        color-mix(in srgb, white 22%, transparent),
+        transparent 36%,
+        transparent 68%,
+        color-mix(in srgb, var(--lenya-color-interactive) 8%, transparent)
+    );
+    opacity: 0.7;
+    animation: lenya-club-glass-reflection 9s ease-in-out infinite alternate;
+}
+.dashboard-club-entry::after {
+    inset-block-start: -8rem;
+    inset-inline-end: -4rem;
+    width: 18rem;
+    aspect-ratio: 1;
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent);
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--lenya-color-interactive) 15%, transparent),
+        transparent 68%
+    );
+    box-shadow:
+        0 0 0 1.8rem
+            color-mix(in srgb, var(--lenya-color-interactive) 3%, transparent),
+        0 0 0 3.6rem color-mix(in srgb, oklch(0.72 0.13 305) 3%, transparent);
+}
+.dashboard-club-entry-inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(0.9rem, 2vw, 1.35rem);
+}
+.dashboard-club-entry-icon {
+    display: grid;
+    width: 4.1rem;
+    height: 4.1rem;
+    place-items: center;
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
+    border-radius: 1.35rem;
+    background: color-mix(in srgb, var(--lenya-color-surface) 70%, transparent);
+    color: var(--lenya-color-interactive);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 65%, transparent),
+        0 12px 26px -20px
+            color-mix(in srgb, var(--lenya-color-interactive) 70%, transparent);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+.dashboard-club-entry-copy {
+    display: grid;
+    min-width: 0;
+    justify-items: start;
+    gap: 0.48rem;
+}
+.dashboard-club-entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+.dashboard-club-entry-eyebrow {
+    color: var(--lenya-color-interactive);
+    font-size: 0.66rem;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+}
+.dashboard-club-entry-access {
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+    background: color-mix(in srgb, var(--lenya-color-surface) 60%, transparent);
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.62rem;
+    font-weight: 750;
+}
+.dashboard-club-entry-title {
+    color: var(--lenya-color-content);
+    font-size: clamp(1.08rem, 2vw, 1.42rem);
+    font-weight: 850;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+}
+.dashboard-club-entry-description {
+    max-width: 54rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.82rem;
+    line-height: 1.85;
+}
+.dashboard-club-entry-action {
+    display: inline-flex;
+    min-height: 2.35rem;
+    align-items: center;
+    gap: 0.45rem;
+    margin-block-start: 0.25rem;
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 24%, transparent);
+    border-radius: 999px;
+    padding: 0.35rem 0.8rem;
+    background: color-mix(in srgb, var(--lenya-color-surface) 66%, transparent);
+    color: var(--lenya-color-interactive);
+    font-size: 0.72rem;
+    font-weight: 800;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, white 48%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+.dashboard-club-entry:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 40%,
+        var(--lenya-color-border)
+    );
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 62%, transparent),
+        0 28px 64px -42px
+            color-mix(in srgb, var(--lenya-color-content) 38%, transparent),
+        0 12px 28px -18px
+            color-mix(in srgb, var(--lenya-color-interactive) 56%, transparent);
+}
+.dashboard-club-entry:hover .dashboard-club-entry-action {
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 10%,
+        var(--lenya-color-surface)
+    );
+}
+.dashboard-club-entry:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 4px;
+}
+@keyframes lenya-club-glass-reflection {
+    from {
+        opacity: 0.5;
+        transform: translate3d(-0.4%, 0, 0);
+    }
+    to {
+        opacity: 0.82;
+        transform: translate3d(0.4%, 0, 0);
+    }
+}
+@media (max-width: 639px) {
+    .dashboard-club-entry {
+        border-radius: 1.35rem;
+        padding: 1rem;
+    }
+    .dashboard-club-entry-inner {
+        gap: 0.8rem;
+        align-items: start;
+    }
+    .dashboard-club-entry-icon {
+        width: 3.25rem;
+        height: 3.25rem;
+        border-radius: 1.05rem;
+    }
+    .dashboard-club-entry-description {
+        font-size: 0.74rem;
+        line-height: 1.75;
+    }
+    .dashboard-club-entry-access {
+        font-size: 0.58rem;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lenya-mobile-dock-item.is-featured,
+    .dashboard-club-entry,
+    .dashboard-club-entry-action {
+        transition: none !important;
+    }
+    .dashboard-club-entry::before {
+        animation: none !important;
+    }
+    .dashboard-club-entry:hover {
+        transform: none !important;
+    }
+}
+
+/* Distortion Liquid Glass — primary top navigation. */
+.lenya-app-nav {
+    isolation: isolate;
+    border-bottom-color: rgba(255, 255, 255, 0.18);
+    background: transparent;
+}
+
+.lenya-nav-glass-filter-defs {
+    position: absolute;
+    z-index: -2;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.lenya-app-nav-main {
+    position: relative;
+    isolation: isolate;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 28px;
+    background: transparent;
+    box-shadow: 0 0 21px -8px rgba(255, 255, 255, 0.3);
+}
+
+.lenya-app-nav-main::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 4px -8px rgba(255, 255, 255, 0.7);
+    background-color: rgba(255, 255, 255, 0);
+    pointer-events: none;
+}
+
+.lenya-app-nav-main::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    backdrop-filter: blur(22px) saturate(1.25);
+    -webkit-backdrop-filter: blur(22px) saturate(1.25);
+    filter: url(#lenya-nav-distortion);
+    -webkit-filter: url(#lenya-nav-distortion);
+    isolation: isolate;
+    pointer-events: none;
+}
+
+.lenya-app-nav-main > * {
+    position: relative;
+    z-index: 10;
+}
+
+/* The page-context strip below the main bar uses its own, lighter distortion map. */
+.lenya-app-nav-context {
+    position: relative;
+    border-top-color: rgba(255, 255, 255, 0.18);
+    background: transparent;
+}
+
+.lenya-app-nav-context > div {
+    position: relative;
+    isolation: isolate;
+    margin-block: 0.45rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 28px;
+    background: transparent;
+    box-shadow: 0 0 21px -8px rgba(255, 255, 255, 0.3);
+}
+
+.lenya-app-nav-context > div::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 4px -8px rgba(255, 255, 255, 0.7);
+    background-color: rgba(255, 255, 255, 0);
+    pointer-events: none;
+}
+
+.lenya-app-nav-context > div::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    filter: url(#lenya-context-distortion);
+    -webkit-filter: url(#lenya-context-distortion);
+    isolation: isolate;
+    pointer-events: none;
+}
+
+.lenya-app-nav-context > div > * {
+    position: relative;
+    z-index: 10;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .lenya-app-nav-main::before,
+    .lenya-app-nav-context > div::before {
+        background: var(--lenya-color-canvas);
+    }
+
+    .lenya-app-nav-main::after,
+    .lenya-app-nav-context > div::after {
+        filter: none;
+        -webkit-filter: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .lenya-app-nav-main::after,
+    .lenya-app-nav-context > div::after {
+        filter: none;
+        -webkit-filter: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .lenya-app-nav-main::before,
+    .lenya-app-nav-context > div::before {
+        background: var(--lenya-color-canvas);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-nav-main::before,
+    .lenya-app-nav-main::after,
+    .lenya-app-nav-context > div::before,
+    .lenya-app-nav-context > div::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* Floating Liquid Glass navigation: inset spacing, quiet edges and restrained motion. */
+.lenya-app-nav {
+    border-bottom: 0 !important;
+    background: transparent !important;
+}
+
+.lenya-app-nav > .lenya-app-nav-main {
+    width: calc(100% - clamp(1.25rem, 2.6vw, 2.5rem));
+    max-width: 1680px;
+    min-height: 4.5rem;
+    margin: 0.7rem auto 0;
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-border) 62%, transparent);
+    border-radius: 26px;
+    box-shadow:
+        0 14px 34px -27px rgba(15, 23, 42, 0.58),
+        0 1px 0 rgba(255, 255, 255, 0.12);
+    transition:
+        transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 180ms ease,
+        box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lenya-app-nav-main::before {
+    border-radius: inherit;
+    background-color: var(--lenya-color-canvas);
+    background:
+        linear-gradient(
+            122deg,
+            rgba(255, 255, 255, 0.15),
+            transparent 43%,
+            rgba(255, 255, 255, 0.025)
+        ),
+        color-mix(in srgb, var(--lenya-color-canvas) 92%, transparent);
+    box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.045);
+}
+
+.lenya-app-nav-context {
+    border: 0 !important;
+    padding-block: 0.12rem 0.32rem;
+    background: transparent !important;
+}
+
+.lenya-app-nav-context > div {
+    width: calc(100% - clamp(1.25rem, 2.6vw, 2.5rem));
+    max-width: 1680px;
+    margin: 0.3rem auto 0.55rem;
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-border) 58%, transparent);
+    border-block-color: transparent !important;
+    border-radius: 24px;
+    box-shadow:
+        0 12px 30px -25px rgba(15, 23, 42, 0.48),
+        0 1px 0 rgba(255, 255, 255, 0.08);
+    transition:
+        transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 180ms ease,
+        box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lenya-app-nav-context > div::before {
+    border-radius: inherit;
+    background-color: var(--lenya-color-canvas);
+    background:
+        linear-gradient(
+            125deg,
+            rgba(255, 255, 255, 0.11),
+            transparent 46%,
+            rgba(255, 255, 255, 0.025)
+        ),
+        color-mix(in srgb, var(--lenya-color-canvas) 94%, transparent);
+    box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.035);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .lenya-app-nav > .lenya-app-nav-main:hover,
+    .lenya-app-nav-context > div:hover {
+        transform: translateY(-1px);
+        border-color: color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 24%,
+            var(--lenya-color-border)
+        );
+        box-shadow:
+            0 16px 38px -26px rgba(15, 23, 42, 0.58),
+            0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+}
+
+.lenya-app-nav > .lenya-app-nav-main:focus-within,
+.lenya-app-nav-context > div:focus-within {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 38%,
+        var(--lenya-color-border)
+    );
+}
+
+@media (max-width: 639px) {
+    .lenya-app-nav > .lenya-app-nav-main {
+        width: calc(100% - 1rem);
+        min-height: 4.1rem;
+        margin-top: 0.5rem;
+        border-radius: 19px;
+    }
+
+    .lenya-app-nav-context > div {
+        width: calc(100% - 1rem);
+        margin-block: 0.22rem 0.42rem;
+        border-radius: 19px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-nav > .lenya-app-nav-main,
+    .lenya-app-nav-context > div {
+        transition: none !important;
+    }
+
+    .lenya-app-nav > .lenya-app-nav-main:hover,
+    .lenya-app-nav-context > div:hover {
+        transform: none;
+    }
+}
+
+/* Fixed dual-navbar shell. The outer header is clear; only the two inner
+   surfaces carry Liquid Glass. A measured spacer preserves document flow. */
+.lenya-app-nav {
+    position: fixed !important;
+    inset-block-start: 0;
+    inset-inline-start: var(--lenya-workspace-sidebar-width, 17.5rem);
+    inset-inline-end: 0;
+    z-index: 40;
+    width: auto;
+    padding-block-start: 0.7rem;
+    border: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    transition: inset-inline-start 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lenya-app-nav::before,
+.lenya-app-nav::after {
+    display: none !important;
+    content: none !important;
+}
+
+.lenya-app-nav-spacer {
+    display: block;
+    width: 100%;
+    min-height: 10rem;
+    pointer-events: none;
+}
+
+.lenya-app-nav > .lenya-app-nav-main {
+    margin: 0 auto;
+}
+
+@media (max-width: 1279px) {
+    .lenya-app-nav {
+        inset-inline-start: 0;
+        padding-block-start: 0.5rem;
+    }
+
+    .lenya-app-nav-spacer {
+        min-height: 9.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-nav {
+        transition: none !important;
+    }
+}
+
+/* The fixed header wrapper must stay visually inert; only its two nav surfaces
+   render glass. This prevents a third pale strip beneath the paired bars. */
+.lenya-app-nav,
+.lenya-app-nav-context {
+    border: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+}
+
+.lenya-app-nav::before,
+.lenya-app-nav::after,
+.lenya-app-nav-context::before,
+.lenya-app-nav-context::after {
+    display: none !important;
+    content: none !important;
+}
+
+.lenya-contextual-help-trigger--intro {
+    opacity: 0;
+    transform: translate3d(0, 0.9rem, 0) scale(0.92);
+    transition:
+        opacity 640ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+}
+
+.lenya-contextual-help-trigger--intro[data-visible='true'] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+.lenya-contextual-help-trigger--intro[data-visible='false'] {
+    opacity: 0;
+    transform: translate3d(0, 1.15rem, 0) scale(0.9);
+    pointer-events: none;
+}
+
+.lenya-contextual-help-trigger-countdown {
+    position: absolute;
+    inset-block-start: -0.34rem;
+    inset-inline-end: -0.34rem;
+    display: grid;
+    width: 1.35rem;
+    height: 1.35rem;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, white 72%, transparent);
+    border-radius: 999px;
+    background: var(--lenya-color-interactive);
+    color: white;
+    font-size: 0.65rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    box-shadow:
+        0 0 0 3px
+            color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent),
+        0 4px 12px
+            color-mix(in srgb, var(--lenya-color-interactive) 26%, transparent);
+    animation: lenya-contextual-help-countdown-blink 1s ease-in-out infinite;
+}
+
+@keyframes lenya-contextual-help-countdown-blink {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.52;
+        transform: scale(0.9);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-contextual-help-trigger--intro {
+        transition: none !important;
+        transform: none !important;
+        will-change: auto;
+    }
+
+    .lenya-contextual-help-trigger-countdown {
+        animation: none !important;
+    }
+}
+
+/* Scroll-aware paired navigation: both glass rows move as one surface. */
+.lenya-app-nav {
+    transition:
+        inset-inline-start 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lenya-app-nav[data-scroll-hidden='true'] {
+    transform: translate3d(0, calc(-100% - 1.5rem), 0);
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-nav {
+        transition: none !important;
+    }
+
+    .lenya-app-nav[data-scroll-hidden='true'] {
+        transform: none !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
 }

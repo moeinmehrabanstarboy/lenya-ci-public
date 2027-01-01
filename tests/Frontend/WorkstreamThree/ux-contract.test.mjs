@@ -143,8 +143,10 @@ void test('personal finance monthly chart includes year and accessible bar label
         'resources/js/pages/verticals/personal-finance/reports/index.tsx',
     );
     assert.ok(
-        source.includes('toPersianDigits(year)') &&
-            source.includes('months[month - 1]'),
+        source.includes("const monthKey = 'month.'") &&
+            source.includes('function monthLabel'),
+        source.includes('t(monthKey)') &&
+            source.includes("new Intl.NumberFormat('fa-IR').format(year)"),
         'Monthly Solar Hijri labels must include the Persian year and month name.',
     );
     assert.equal(
@@ -161,8 +163,28 @@ void test('personal finance monthly chart includes year and accessible bar label
         'Accessible chart labels must include the month.',
     );
     assert.ok(
-        source.includes('درآمد ') && source.includes('هزینه '),
-        'Both series need distinct accessible labels.',
+        source.includes("'chart.incomeAria'") &&
+            source.includes("'chart.expenseAria'"),
+        'Income and expense bars need separate localized accessible labels.',
+    );
+    const locale = read('resources/js/lib/locale.ts');
+    assert.equal(
+        (
+            locale.match(
+                /'personalFinance\.reports\.chart\.incomeAria'\s*:/g,
+            ) ?? []
+        ).length,
+        5,
+        'Income chart labels must exist in all five locales.',
+    );
+    assert.equal(
+        (
+            locale.match(
+                /'personalFinance\.reports\.chart\.expenseAria'\s*:/g,
+            ) ?? []
+        ).length,
+        5,
+        'Expense chart labels must exist in all five locales.',
     );
 });
 
@@ -170,15 +192,21 @@ void test('Personal Finance shell distinguishes live backend pages from sample p
     const source = read(
         'resources/js/components/verticals/personal-finance/finance-kit.tsx',
     );
-    assert.ok(
-        source.includes("live ? 'اتصال به دفتر مالی' : 'محیط آزمایشی'"),
-        'Live pages need a truthful connection label.',
+    assert.match(
+        source,
+        /translate\(locale, live \? 'personalFinance\.shell\.connectedTitle' : 'personalFinance\.shell\.demoTitle'\)/,
     );
-    assert.ok(
-        source.includes('اطلاعات این بخش از دفتر مالی فضای شخصی دریافت می‌شود'),
-        'Live pages need a data-source explanation.',
+    assert.match(
+        source,
+        /translate\(locale, live \? 'personalFinance\.shell\.connectedDescription' : 'personalFinance\.shell\.demoDescription'\)/,
     );
-    assert.match(source, /اعداد و رویدادهای این بخش نمونه‌اند/);
+    assert.match(source, /!live && \(/);
+    assert.ok(
+        source.includes(
+            "translate(locale, 'personalFinance.shell.demoNotice')",
+        ),
+        'Sample pages need an explicit, localized demo notice.',
+    );
 });
 
 void test('inventory transfer UX restricts destinations to a different authorized warehouse in the same branch', () => {
@@ -214,7 +242,7 @@ void test('inventory transfer UX restricts destinations to a different authorize
     );
     assert.match(
         source,
-        /if \(v === val\('to_warehouse_id'\)\) set\('to_warehouse_id', ''\)/,
+        /if\s*\(v === val\('to_warehouse_id'\)\)\s*\{\s*set\('to_warehouse_id', ''\);/,
     );
     assert.match(
         source,
@@ -232,7 +260,7 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
     );
     assert.match(
         source,
-        /<Input type=\{type\} required=\{required\} min=\{min\} step=\{step\}/,
+        /<Input\b[\s\S]{0,120}type=\{type\}[\s\S]{0,120}required=\{required\}[\s\S]{0,120}min=\{min\}[\s\S]{0,120}step=\{step\}/,
     );
     const normalizedSource = source.replace(/\s+/g, ' ');
     assert.match(
@@ -240,8 +268,8 @@ void test('quantity and unit-price inputs expose positive and non-negative numer
         /label=\{\s*line\.weight_method\s*\?\s*'مقدار خالص \(محاسبه سرور\)'\s*:\s*'تعداد \/ مقدار'\s*\}\s*type="number"\s*min=\{0\.0001\}\s*step="any"/,
     );
     assert.match(
-        source,
-        /<Field label="مقدار" type="number" min=\{0\.0001\} step="any"/,
+        normalizedSource,
+        /id="inventory-adjustment-quantity" label="مقدار" type="number" min=\{0\.0001\} step="any"/,
     );
     assert.match(
         source,
@@ -266,7 +294,10 @@ void test('live operations preserve unrelated drafts after inline mutations', ()
         source,
         /if \(clearDrafts\) \{[\s\S]*?setValues\(\{\}\);[\s\S]*?setLineItems/,
     );
-    assert.match(source, /send\(path, build\(\), 'post', true\)/);
+    assert.match(
+        source,
+        /send\(path, data, method, afterSuccess === undefined, afterSuccess\)/,
+    );
     assert.match(source, /processingRef\.current\) return/);
 });
 
@@ -473,8 +504,8 @@ void test('project creation opens guided setup dialogs for missing contractor re
     assert.match(page, /canViewPartnerDirectory/);
     assert.match(page, /canManageFinance/);
     assert.match(page, /!props\.canManageFinance \|\| !props\.canViewFinance/);
-    assert.match(page, /به‌روزرسانی فهرست/);
-    assert.match(page, /بازگشت به فرم پروژه/);
+    assert.match(page, /projects\.guide\.refresh/);
+    assert.match(page, /projects\.guide\.back/);
     assert.match(ledger, /id="cost-centers"/);
     assert.match(operationsPage, /ثبت طرف تجاری/);
     assert.match(operationsPage, /ثبت تأمین‌کننده/);

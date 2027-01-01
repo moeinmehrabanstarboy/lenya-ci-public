@@ -219,7 +219,7 @@ void test('Store party directories preserve server-side kind filters and support
     assert.ok(page.includes('router.get( partyListUrl'));
     assert.ok(page.includes('const filteredParties = parties;'));
     assert.ok(page.includes('ویرایش طرف تجاری'));
-    assert.ok(page.includes('send( `/parties/${editingPartyId}`'));
+    assert.ok(page.includes('`/parties/${editingPartyId}`'));
     assert.match(page, /expected_revision:\s*Number\(\s*val\(/);
     assert.ok(page.includes('idempotency_key: val('));
     assert.ok(!page.includes('API ویرایش مشخصات هنوز ارائه نشده است'));
@@ -248,8 +248,10 @@ void test('Store return financial controls are permission-gated and use the matc
         ),
     );
     assert.ok(page.includes('{canManageFinancials ? ('));
-    assert.ok(page.includes('incomeCategories.map'));
-    assert.ok(page.includes('expenseCategories.map'));
+    assert.match(
+        page,
+        /options=\{optionRows\(\s*val\('direction', 'in'\) === 'in'\s*\?\s*incomeCategories\s*:\s*expenseCategories\s*,?\s*\)\}/,
+    );
     assert.ok(
         /financial_account_id:\s*Number\(\s*financialAccountId\s*,?\s*\)/.test(
             page,
@@ -806,15 +808,17 @@ void test('Shared operations omit inventory valuation and order prices without f
             "...($canViewFinancials ? ['operations_purchase_orders.total_amount'] : [])",
         ),
     );
-    assert.ok(
-        service.includes(
-            "...($canViewFinancials ? ['operations_sales_orders.total_amount'] : [])",
-        ),
+    assert.match(
+        service,
+        /\.\.\.\(\$canViewFinancials\s*\?\s*\[[\s\S]{0,320}'operations_sales_orders\.total_amount'[\s\S]{0,320}\]\s*:\s*\[\s*\]\)/,
     );
-    assert.ok(
-        service.includes(
-            "...($canViewFinancials ? [$orderItemsTable.'.unit_price'] : [])",
-        ),
+    assert.match(
+        service,
+        /\.\.\.\(\$canViewFinancials\s*\?\s*\[[\s\S]*?\$orderItemsTable\s*\.\s*'\.entered_unit_price'[\s\S]*?\$orderItemsTable\s*\.\s*'\.unit_price'/,
+    );
+    assert.match(
+        service,
+        /\.\.\.\(\$canViewFinancials\s*\?\s*\[[\s\S]*?\$orderItemsTable\s*\.\s*'\.unit_price'[\s\S]*?\]\s*:\s*\[\s*\]\)/,
     );
     assert.ok(service.includes("'canViewFinancials' => $canViewFinancials"));
     assert.ok(
@@ -1694,8 +1698,13 @@ void test('POS finalization requires finance management permission in the client
     assert.match(page, /section ===\s*'pos'\s*&&\s*canManageFinancials/);
     assert.match(
         page,
-        /!canManageFinancials\s*\|\|\s*!val\(\s*'pos_account'\s*,?\s*\)/,
+        /schema\['pos\.finalization\.financial_account_id'\][\s\S]*?required:\s*section === 'pos' && canManageFinancials/,
     );
+    assert.match(
+        page,
+        /!isPos\s*\|\|\s*operationsValidation\.validateField\(\s*'pos\.finalization\.financial_account_id'/,
+    );
+    assert.match(page, /section ===\s*'pos'\s*&&\s*canManageFinancials/);
     assert.ok(controller.includes('public function postPosSale('));
     assert.ok(
         controller.includes(
@@ -1939,7 +1948,11 @@ void test('POS finalization requires an available and selected receiving account
             'حساب مالی فعال و مجاز برای دریافت POS در این شعبه موجود نیست.',
         ),
     );
-    assert.match(page, /!val\(\s*'pos_account'\s*,?\s*\)/);
+    assert.match(
+        page,
+        /operationsValidation\.validateField\(\s*'pos\.finalization\.financial_account_id'/,
+    );
+    assert.match(page, /options=\{optionRows\(accounts\)\}/);
 });
 
 void test('Restaurant live native controls have a visible keyboard focus treatment', () => {
@@ -2168,8 +2181,8 @@ void test('Action preview needs explicit confirmation and form draft stays separ
     assert.ok(action.includes('requiresStrongerApproval'));
     assert.ok(form.includes('aiClient.updateFormDraft'));
     assert.ok(form.includes('aiClient.previewFormDraft'));
-    assert.ok(form.includes('ذخیره پیش‌نویس'));
-    assert.ok(form.includes('تکمیل و پیش‌نمایش فرم، ثبت نهایی'));
+    assert.ok(form.includes("translate(locale, 'ai.saveDraft')"));
+    assert.ok(form.includes("translate(locale, 'ai.previewNotExecution')"));
     assert.ok(!form.includes('aiClient.executeAction'));
 });
 
@@ -2215,9 +2228,9 @@ void test('Form catalog, server drafts and preview result are exposed without cl
     assert.ok(client.includes('body: JSON.stringify({ fields })'));
     assert.ok(hook.includes('Object.entries(definition.fields)'));
     assert.ok(hook.includes('draftValues[key] ?? rawField.default'));
-    assert.ok(form.includes('normalizePreview(result)'));
+    assert.ok(form.includes('normalizePreview(result, locale)'));
     assert.ok(form.includes('<ActionPreviewCard'));
-    assert.ok(form.includes('نتیجه پیش‌نمایش سرور'));
+    assert.ok(form.includes("translate(locale, 'ai.previewResult')"));
     assert.ok(!form.includes('aiClient.executeAction'));
 });
 
@@ -2344,10 +2357,10 @@ void test('Form fields lock after the server binds an action snapshot', () => {
     const form = read('resources/js/components/ai/form-draft-card.tsx');
     const lockedFields =
         form.match(
-            /disabled=\{\s*Boolean\(preview\?\.actionPreview\)\s*\|\|\s*field\.readOnly\s*\}/g,
+            /disabled=\{\s*(?:busy === 'preview'\s*\|\|\s*)?Boolean\(preview\?\.actionPreview\)\s*\|\|\s*field\.readOnly\s*\}/g,
         ) ?? [];
 
-    assert.ok(lockedFields.length >= 4);
+    assert.equal(lockedFields.length, 4);
     assert.ok(form.includes('Boolean(preview?.actionPreview)'));
 });
 

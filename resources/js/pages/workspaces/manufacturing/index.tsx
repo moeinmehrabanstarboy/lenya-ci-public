@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { ArrowRight, Boxes, Factory, Plus } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useMemo, useRef, useState } from 'react';
@@ -388,7 +390,7 @@ function SelectField({
                         onEmptyClick();
                     }
                 }}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
                 <option value="">
                     {options.length === 0 && onEmptyClick
@@ -1102,55 +1104,68 @@ export default function ManufacturingIndex() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--manufacturing mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
-                <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                    <div className="space-y-2">
-                        <Link
-                            href="/dashboard"
-                            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowRight className="size-4" />
-                            بازگشت به فضاهای کاری
-                        </Link>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Factory className="size-6 text-primary" />
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                تولید و مدیریت کارخانه
-                            </h1>
-                            <Badge
-                                variant={
-                                    props.canManage ? 'default' : 'secondary'
-                                }
-                            >
-                                {props.canManage
-                                    ? 'دسترسی مدیریت'
-                                    : 'فقط مشاهده'}
-                            </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>تولید و مدیریت کارخانه</>}
+                    description={
+                        <>
                             {workspace.name} · فرمول‌ها، خطوط تولید، سفارش‌ها و
                             گردش واقعی انبار
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                                openPrerequisiteGuide('approved-bom')
-                            }
-                        >
-                            راهنمای پیش‌نیازها
-                        </Button>
-                        <Badge variant="outline">
-                            {props.orders.total.toLocaleString('fa-IR')} سفارش
-                        </Badge>
-                        <Badge variant="outline">
-                            {props.boms.length.toLocaleString('fa-IR')} نسخه
-                            فرمول
-                        </Badge>
-                    </div>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/dashboard"
+                                className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight className="size-4" />
+                                بازگشت به فضاهای کاری
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="manufacturing-overview"
+                    actions={
+                        <>
+                            <div className="space-y-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Factory className="size-6 text-primary" />
+
+                                    <Badge
+                                        variant={
+                                            props.canManage
+                                                ? 'default'
+                                                : 'secondary'
+                                        }
+                                    >
+                                        {props.canManage
+                                            ? 'دسترسی مدیریت'
+                                            : 'فقط مشاهده'}
+                                    </Badge>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                        openPrerequisiteGuide('approved-bom')
+                                    }
+                                >
+                                    راهنمای پیش‌نیازها
+                                </Button>
+                                <Badge variant="outline">
+                                    {props.orders.total.toLocaleString('fa-IR')}{' '}
+                                    سفارش
+                                </Badge>
+                                <Badge variant="outline">
+                                    {props.boms.length.toLocaleString('fa-IR')}{' '}
+                                    نسخه فرمول
+                                </Badge>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {props.flash?.success && (
                     <p
@@ -1527,6 +1542,7 @@ export default function ManufacturingIndex() {
 
                 <section
                     aria-label="خلاصه زمان‌بندی تولید"
+                    data-lenya-tour-target="manufacturing-schedule"
                     className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
                 >
                     {[
@@ -1653,7 +1669,10 @@ export default function ManufacturingIndex() {
                     </Card>
                 )}
 
-                <div className="flex flex-wrap gap-2 border-b pb-3">
+                <div
+                    className="flex flex-wrap gap-2 border-b pb-3"
+                    data-lenya-tour-target="manufacturing-navigation"
+                >
                     {(
                         [
                             ['orders', 'سفارش‌های تولید'],
@@ -2818,7 +2837,7 @@ export default function ManufacturingIndex() {
                                                                             );
                                                                         }
                                                                     }}
-                                                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                                                    className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                                                                 >
                                                                     <option value="">
                                                                         بدون
@@ -3084,7 +3103,7 @@ export default function ManufacturingIndex() {
                                                                                 name="product_id"
                                                                                 required
                                                                                 defaultValue=""
-                                                                                className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm"
+                                                                                className="h-11 min-w-0 rounded-md border border-input bg-background px-3 text-sm"
                                                                             >
                                                                                 <option value="">
                                                                                     کالای

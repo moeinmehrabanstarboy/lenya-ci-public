@@ -12,4 +12,10 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:commercial,store'
         Route::post('/purchases/{order}/payments', [BusinessFinancialIntegrationController::class, 'recordPurchasePayment'])
             ->middleware('throttle:20,1')
             ->name('workspaces.store.purchase-payments.store');
+
+        Route::post('/purchases/{order}/payments/{payment}/reverse', [BusinessFinancialIntegrationController::class, 'reversePurchasePayment'])
+            ->whereNumber('order')
+            ->whereNumber('payment')
+            ->middleware('throttle:10,1')
+            ->name('workspaces.store.purchase-payments.reverse');
     });

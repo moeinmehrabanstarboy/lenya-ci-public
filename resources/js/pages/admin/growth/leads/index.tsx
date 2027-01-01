@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState, type FormEvent } from 'react';
-import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
 
 type Lead = {
@@ -99,13 +100,13 @@ function PaymentLedger({
     onReverse: (lead: Lead, conversion: PaidConversion) => void;
 }) {
     return (
-        <section className="mt-3 space-y-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2">
+        <section className="mt-4 space-y-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
             <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold">دفتر پرداخت واقعی</span>
                 <button
                     type="button"
                     onClick={() => onRecord(lead)}
-                    className="rounded-md border bg-background px-2 py-1 text-xs font-bold"
+                    className="rounded-lg border border-emerald-500/20 bg-background px-3 py-2 text-xs font-bold transition-colors hover:bg-emerald-500/5"
                 >
                     ثبت پرداخت
                 </button>
@@ -119,7 +120,7 @@ function PaymentLedger({
                     {lead.paid_conversions.map((payment) => (
                         <li
                             key={payment.id}
-                            className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/15 bg-background/70 p-3 text-xs"
                         >
                             <div>
                                 <p className="font-semibold tabular-nums">
@@ -146,7 +147,7 @@ function PaymentLedger({
                                 <button
                                     type="button"
                                     onClick={() => onReverse(lead, payment)}
-                                    className="rounded-md border bg-background px-2 py-1"
+                                    className="rounded-lg border border-border/70 bg-background px-3 py-2 text-xs font-semibold transition-colors hover:bg-muted"
                                 >
                                     ثبت برگشت وجه
                                 </button>
@@ -434,39 +435,35 @@ export default function GrowthLeads({
     }
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'مدیریت سرنخ‌ها', href: '/admin/growth/leads' },
-            ]}
-        >
+        <>
             <Head title="مدیریت سرنخ‌ها | Lenya Growth" />
             <div
                 dir="rtl"
-                className="admin-growth-page admin-growth-page--leads space-y-6 p-4 sm:p-6 lg:p-8"
+                className="admin-growth-page admin-growth-page--leads space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="text-sm font-bold text-emerald-600">
-                            LENYA GROWTH / CRM
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            مدیریت سرنخ‌ها
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>مدیریت سرنخ‌ها</>}
+                    description={
+                        <>
                             اطلاعات تماس، منبع جذب و مرحله فروش را در یک نمای امن
                             مدیریت کنید.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/growth"
-                        className="rounded-lg border px-4 py-2 text-sm font-semibold"
-                    >
-                        بازگشت به داشبورد
-                    </Link>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-xl border border-border/70 bg-background px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-muted/60"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / CRM</>}
+                    dataTourTarget="admin-leads-overview"
+                ></PageContextHeader>
                 {follow_up_reminders.length > 0 && (
-                    <section className="space-y-3 rounded-2xl border bg-card p-4 sm:p-5">
+                    <section className="space-y-4 rounded-3xl border border-border/70 bg-card p-5 shadow-sm sm:p-6">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h2 className="font-black">
@@ -489,9 +486,9 @@ export default function GrowthLeads({
                                 <article
                                     key={reminder.id}
                                     className={
-                                        'flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ' +
+                                        'flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 shadow-sm ' +
                                         (reminder.read_at
-                                            ? 'opacity-70'
+                                            ? 'border-slate-200 bg-slate-50 dark:border-neutral-700 dark:bg-neutral-900/60'
                                             : 'border-amber-500/40')
                                     }
                                 >
@@ -499,10 +496,10 @@ export default function GrowthLeads({
                                         <p className="text-sm font-bold">
                                             {reminder.title}
                                         </p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
+                                        <p className="growth-reminder-meta mt-1 text-xs text-muted-foreground">
                                             {reminder.message}
                                         </p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
+                                        <p className="growth-reminder-meta mt-1 text-xs text-muted-foreground">
                                             {reminder.follow_up_at
                                                 ? new Date(
                                                       reminder.follow_up_at,
@@ -547,18 +544,22 @@ export default function GrowthLeads({
                         </div>
                     </section>
                 )}
-                <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row">
+                <section
+                    className="flex flex-col gap-4 rounded-3xl border border-border/70 bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:p-6"
+                    data-lenya-tour-target="admin-leads-filters"
+                >
                     <input
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
                         onKeyDown={(event) => event.key === 'Enter' && search()}
                         placeholder="جست‌وجوی نام، شرکت، ایمیل یا تلفن"
-                        className="h-11 flex-1 rounded-lg border bg-background px-3 text-sm"
+                        className="h-12 min-w-0 flex-1 rounded-xl border border-border/70 bg-background px-4 text-sm transition-shadow outline-none placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-primary/25"
                     />
                     <select
+                        aria-label="فیلتر بر اساس مرحله"
                         value={stage}
                         onChange={(event) => setStage(event.target.value)}
-                        className="h-11 rounded-lg border bg-background px-3 text-sm"
+                        className="h-12 min-w-[180px] rounded-xl border border-border/70 bg-background px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
                     >
                         <option value="">همه مراحل</option>
                         {stages.map((value) => (
@@ -569,20 +570,26 @@ export default function GrowthLeads({
                     </select>
                     <button
                         onClick={search}
-                        className="rounded-lg bg-primary px-6 py-2 text-sm font-bold text-primary-foreground"
+                        className="h-12 rounded-xl bg-primary px-7 text-sm font-bold text-primary-foreground shadow-sm transition-all hover:brightness-105 active:scale-[0.98] motion-reduce:transition-none"
                     >
                         جست‌وجو
                     </button>
                 </section>
-                <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-bold">قیف فروش</h2>
-                    <div className="flex gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm sm:p-5">
+                    <div>
+                        <h2 className="text-lg font-black">قیف فروش</h2>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            برای مشاهده ستون‌های بیشتر، برد را به‌صورت افقی پیمایش
+                            کنید.
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
                         <button
                             type="button"
                             onClick={() => setView('board')}
                             aria-pressed={view === 'board'}
                             className={
-                                'rounded-lg border px-3 py-2 text-sm ' +
+                                'rounded-xl border border-border/70 px-4 py-2.5 text-sm font-semibold transition-colors ' +
                                 (view === 'board'
                                     ? 'bg-primary text-primary-foreground'
                                     : '')
@@ -606,8 +613,11 @@ export default function GrowthLeads({
                     </div>
                 </div>
                 {view === 'board' && (
-                    <section className="overflow-x-auto pb-3">
-                        <div className="grid min-w-[1100px] grid-cols-4 gap-3 xl:grid-cols-8">
+                    <section
+                        className="-mx-1 overflow-x-auto px-1 pb-5"
+                        data-lenya-tour-target="admin-leads-results"
+                    >
+                        <div className="grid w-max min-w-full auto-cols-[minmax(18rem,20rem)] grid-flow-col gap-4">
                             {stages.map((value) => (
                                 <div
                                     key={value}
@@ -625,19 +635,19 @@ export default function GrowthLeads({
                                             moveLead(lead, value);
                                         setDraggedLeadId(null);
                                     }}
-                                    className="min-h-64 rounded-xl border bg-muted/20 p-2"
+                                    className="min-h-[28rem] rounded-2xl border border-border/70 bg-muted/20 p-3 shadow-sm sm:p-4"
                                 >
-                                    <div className="mb-3 flex items-center justify-between gap-2 px-1">
+                                    <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-card/80 px-3 py-3">
                                         <h3 className="text-sm font-bold">
                                             {stageLabels[value] ?? value}
                                         </h3>
-                                        <span className="rounded-full bg-background px-2 py-1 text-xs tabular-nums">
+                                        <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary tabular-nums">
                                             {(
                                                 kanban[value] ?? []
                                             ).length.toLocaleString('fa-IR')}
                                         </span>
                                     </div>
-                                    <div className="space-y-2">
+                                    <div className="space-y-4">
                                         {(kanban[value] ?? []).map((lead) => (
                                             <article
                                                 key={lead.id}
@@ -645,24 +655,28 @@ export default function GrowthLeads({
                                                 onDragStart={() =>
                                                     setDraggedLeadId(lead.id)
                                                 }
-                                                className="cursor-grab rounded-lg border bg-card p-3 shadow-sm active:cursor-grabbing"
+                                                className="cursor-grab rounded-2xl border border-border/70 bg-card p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md active:cursor-grabbing motion-reduce:transform-none motion-reduce:transition-none"
                                             >
-                                                <p className="text-sm font-bold">
+                                                <p className="text-base leading-7 font-black tracking-tight">
                                                     {lead.name}
                                                 </p>
                                                 {lead.company && (
-                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
                                                         {lead.company}
                                                     </p>
                                                 )}
-                                                <p className="mt-2 text-xs text-muted-foreground">
-                                                    {lead.industry ??
-                                                        'بدون صنعت'}{' '}
-                                                    · امتیاز{' '}
-                                                    {lead.score.toLocaleString(
-                                                        'fa-IR',
-                                                    )}
-                                                </p>
+                                                <div className="mt-3 flex flex-wrap gap-2">
+                                                    <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
+                                                        {lead.industry ??
+                                                            'بدون صنعت'}
+                                                    </span>
+                                                    <span className="rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                                        امتیاز{' '}
+                                                        {lead.score.toLocaleString(
+                                                            'fa-IR',
+                                                        )}
+                                                    </span>
+                                                </div>
                                                 <select
                                                     aria-label={
                                                         'انتقال ' + lead.name
@@ -674,7 +688,7 @@ export default function GrowthLeads({
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="mt-3 h-8 w-full rounded-md border bg-background px-2 text-xs"
+                                                    className="mt-4 h-11 w-full rounded-xl border border-border/70 bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
                                                 >
                                                     {stages.map((next) => (
                                                         <option
@@ -687,7 +701,7 @@ export default function GrowthLeads({
                                                         </option>
                                                     ))}
                                                 </select>
-                                                <label className="mt-3 grid gap-1 text-xs text-muted-foreground">
+                                                <label className="mt-4 grid gap-2 text-sm font-semibold text-muted-foreground">
                                                     مسئول پیگیری
                                                     <select
                                                         aria-label={
@@ -705,7 +719,7 @@ export default function GrowthLeads({
                                                                     .value,
                                                             )
                                                         }
-                                                        className="h-8 rounded-md border bg-background px-2 text-foreground"
+                                                        className="h-11 rounded-xl border border-border/70 bg-background px-3 text-sm font-normal text-foreground"
                                                     >
                                                         <option value="">
                                                             بدون مسئول
@@ -726,7 +740,7 @@ export default function GrowthLeads({
                                                         )}
                                                     </select>
                                                 </label>
-                                                <label className="mt-2 grid gap-1 text-xs text-muted-foreground">
+                                                <label className="mt-3 grid gap-2 text-sm font-semibold text-muted-foreground">
                                                     زمان پیگیری
                                                     <Input
                                                         type="datetime-local"
@@ -759,10 +773,10 @@ export default function GrowthLeads({
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-8 min-w-0 rounded-md border bg-background px-2 text-foreground disabled:opacity-50"
+                                                        className="h-11 min-w-0 rounded-xl border border-border/70 bg-background px-3 text-sm font-normal text-foreground disabled:opacity-50"
                                                     />
                                                 </label>
-                                                <div className="mt-2 flex gap-2">
+                                                <div className="mt-3 flex flex-wrap gap-2">
                                                     <button
                                                         type="button"
                                                         disabled={
@@ -779,7 +793,7 @@ export default function GrowthLeads({
                                                         onClick={() =>
                                                             saveFollowUp(lead)
                                                         }
-                                                        className="flex-1 rounded-md border px-2 py-1 text-xs disabled:opacity-40"
+                                                        className="min-h-10 flex-1 rounded-lg border border-border/70 px-3 py-2 text-xs font-semibold transition-colors hover:bg-muted disabled:opacity-40"
                                                     >
                                                         ثبت زمان
                                                     </button>
@@ -791,7 +805,7 @@ export default function GrowthLeads({
                                                                     lead,
                                                                 )
                                                             }
-                                                            className="rounded-md border px-2 py-1 text-xs"
+                                                            className="min-h-10 rounded-lg border border-border/70 px-3 py-2 text-xs font-semibold transition-colors hover:bg-muted"
                                                         >
                                                             انجام شد
                                                         </button>
@@ -810,7 +824,7 @@ export default function GrowthLeads({
                                 </div>
                             ))}
                         </div>
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card/80 p-4 text-xs text-muted-foreground shadow-sm">
                             <p>
                                 برای جابه‌جایی، کارت را به ستون مقصد بکشید یا از
                                 فهرست مرحله داخل کارت استفاده کنید. هر صفحه شامل
@@ -830,7 +844,7 @@ export default function GrowthLeads({
                                             kanban_pagination.current_page - 1,
                                         )
                                     }
-                                    className="rounded-lg border px-3 py-2 disabled:opacity-40"
+                                    className="min-h-10 rounded-xl border border-border/70 px-4 py-2 font-semibold transition-colors hover:bg-muted disabled:opacity-40"
                                 >
                                     قبلی
                                 </button>
@@ -869,10 +883,15 @@ export default function GrowthLeads({
                     </section>
                 )}
                 {view === 'list' && (
-                    <section className="overflow-hidden rounded-2xl border bg-card">
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+                    <section
+                        className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm"
+                        data-lenya-tour-target="admin-leads-results"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 bg-muted/15 p-5 sm:p-6">
                             <div>
-                                <h2 className="font-bold">فهرست سرنخ‌ها</h2>
+                                <h2 className="text-lg font-black">
+                                    فهرست سرنخ‌ها
+                                </h2>
                                 <span className="text-sm text-muted-foreground">
                                     {leads.total.toLocaleString('fa-IR')} سرنخ ·{' '}
                                     {selectedLeadIds.length.toLocaleString(
@@ -892,7 +911,7 @@ export default function GrowthLeads({
                                                 | 'stage',
                                         )
                                     }
-                                    className="h-9 rounded-lg border bg-background px-2 text-xs"
+                                    className="h-10 rounded-xl border border-border/70 bg-background px-3 text-xs"
                                 >
                                     <option value="assign">تغییر مسئول</option>
                                     <option value="stage">تغییر مرحله</option>
@@ -904,7 +923,7 @@ export default function GrowthLeads({
                                         onChange={(event) =>
                                             setBulkAssignee(event.target.value)
                                         }
-                                        className="h-9 max-w-44 rounded-lg border bg-background px-2 text-xs"
+                                        className="h-10 max-w-48 rounded-xl border border-border/70 bg-background px-3 text-xs"
                                     >
                                         <option value="">بدون مسئول</option>
                                         {assignable_users.map((user) => (
@@ -936,17 +955,17 @@ export default function GrowthLeads({
                                     type="button"
                                     disabled={selectedLeadIds.length === 0}
                                     onClick={runBulkAction}
-                                    className="h-9 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-40"
+                                    className="h-10 rounded-xl bg-primary px-5 text-xs font-bold text-primary-foreground shadow-sm transition-all hover:brightness-105 disabled:opacity-40"
                                 >
                                     اجرای عملیات گروهی
                                 </button>
                             </div>
                         </div>
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[1180px] text-right text-sm">
-                                <thead className="bg-muted/40 text-muted-foreground">
+                            <table className="w-full min-w-[1360px] text-right text-sm">
+                                <thead className="sticky top-0 z-10 bg-muted/70 text-muted-foreground backdrop-blur">
                                     <tr>
-                                        <th className="p-4">
+                                        <th className="px-5 py-5">
                                             <input
                                                 type="checkbox"
                                                 aria-label="انتخاب همه سرنخ‌های این صفحه"
@@ -965,23 +984,27 @@ export default function GrowthLeads({
                                                 }
                                             />
                                         </th>
-                                        <th className="p-4">مخاطب</th>
-                                        <th className="p-4">صنعت / کمپین</th>
-                                        <th className="p-4">منبع</th>
-                                        <th className="p-4">امتیاز</th>
-                                        <th className="p-4">مرحله فروش</th>
-                                        <th className="p-4">مسئول</th>
-                                        <th className="p-4">پیگیری</th>
-                                        <th className="p-4">پرداخت‌ها</th>
+                                        <th className="px-5 py-5">مخاطب</th>
+                                        <th className="px-5 py-5">
+                                            صنعت / کمپین
+                                        </th>
+                                        <th className="px-5 py-5">منبع</th>
+                                        <th className="px-5 py-5">امتیاز</th>
+                                        <th className="px-5 py-5">
+                                            مرحله فروش
+                                        </th>
+                                        <th className="px-5 py-5">مسئول</th>
+                                        <th className="px-5 py-5">پیگیری</th>
+                                        <th className="px-5 py-5">پرداخت‌ها</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {leads.data.map((lead) => (
                                         <tr
                                             key={lead.id}
-                                            className="border-t align-top hover:bg-muted/20"
+                                            className="border-t border-border/60 align-top transition-colors hover:bg-muted/30"
                                         >
-                                            <td className="p-4">
+                                            <td className="px-5 py-5">
                                                 <input
                                                     type="checkbox"
                                                     aria-label={
@@ -999,7 +1022,7 @@ export default function GrowthLeads({
                                                     }
                                                 />
                                             </td>
-                                            <td className="p-4">
+                                            <td className="px-5 py-5">
                                                 <p className="font-bold">
                                                     {lead.name}
                                                 </p>
@@ -1025,14 +1048,14 @@ export default function GrowthLeads({
                                                     </p>
                                                 )}
                                             </td>
-                                            <td className="p-4">
+                                            <td className="px-5 py-5">
                                                 <p>{lead.industry ?? '—'}</p>
                                                 <p className="mt-1 text-xs text-muted-foreground">
                                                     {lead.campaign ??
                                                         'بدون کمپین'}
                                                 </p>
                                             </td>
-                                            <td className="p-4">
+                                            <td className="px-5 py-5">
                                                 {lead.source}
                                             </td>
                                             <td className="p-4 tabular-nums">
@@ -1040,7 +1063,7 @@ export default function GrowthLeads({
                                                     'fa-IR',
                                                 )}
                                             </td>
-                                            <td className="p-4">
+                                            <td className="px-5 py-5">
                                                 <select
                                                     aria-label={
                                                         'مرحله فروش ' +
@@ -1295,6 +1318,6 @@ export default function GrowthLeads({
                     </div>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }

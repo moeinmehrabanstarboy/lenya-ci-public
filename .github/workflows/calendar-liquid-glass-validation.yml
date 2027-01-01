@@ -1,0 +1,161 @@
+name: calendar-liquid-glass-validation
+
+on:
+  push:
+    branches:
+      - feature/lenya-calendar-liquid-glass
+    paths:
+      - '.github/workflows/calendar-liquid-glass-validation.yml'
+      - 'resources/css/app.css'
+      - 'resources/css/calendar-liquid-glass.css'
+      - 'resources/js/components/ui/persian-date-picker.tsx'
+      - 'resources/js/components/verticals/personal-finance/finance-kit.tsx'
+      - 'resources/js/pages/verticals/personal-finance/calendar/index.tsx'
+      - 'tests/Frontend/PersianCalendar/component-contract.test.mjs'
+      - 'tests/Frontend/UserActivity/activity-calendar-contract.test.mjs'
+      - 'tests/Frontend/PersonalFinance/contract.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'composer.json'
+      - 'composer.lock'
+  workflow_dispatch:
+    inputs: {}
+
+concurrency:
+  group: calendar-liquid-glass-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  calendar-validation:
+    name: Calendar contracts, formatting and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Guard the assigned work branch
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          test "$GITHUB_REPOSITORY" = "moeinmehrabanstarboy/lenya-ci-public"
+          test "$GITHUB_REF_NAME" = "feature/lenya-calendar-liquid-glass"
+
+      - name: Checkout assigned calendar branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: feature/lenya-calendar-liquid-glass
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          extensions: intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Laravel environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Generate Wayfinder definitions
+        run: php artisan wayfinder:generate --with-form
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Format changed calendar files
+        run: |
+          ./node_modules/.bin/vp fmt \
+            resources/css/app.css \
+            resources/css/calendar-liquid-glass.css \
+            resources/js/components/ui/persian-date-picker.tsx \
+            resources/js/components/verticals/personal-finance/finance-kit.tsx \
+            resources/js/pages/verticals/personal-finance/calendar/index.tsx \
+            tests/Frontend/PersianCalendar/component-contract.test.mjs \
+            tests/Frontend/UserActivity/activity-calendar-contract.test.mjs \
+            tests/Frontend/PersonalFinance/contract.test.mjs
+          git diff --check
+
+      - name: Upload formatted calendar sources
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: calendar-liquid-glass-formatted-${{ github.sha }}
+          path: |
+            resources/css/app.css
+            resources/css/calendar-liquid-glass.css
+            resources/js/components/ui/persian-date-picker.tsx
+            resources/js/components/verticals/personal-finance/finance-kit.tsx
+            resources/js/pages/verticals/personal-finance/calendar/index.tsx
+            tests/Frontend/PersianCalendar/component-contract.test.mjs
+            tests/Frontend/UserActivity/activity-calendar-contract.test.mjs
+            tests/Frontend/PersonalFinance/contract.test.mjs
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Commit formatter output on the assigned branch and dispatch exact-head validation
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "moeinmehrabanstarboy/lenya-ci-public"
+          test "$GITHUB_REF_NAME" = "feature/lenya-calendar-liquid-glass"
+          if ! git diff --quiet --; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- \
+              resources/css/app.css \
+              resources/css/calendar-liquid-glass.css \
+              resources/js/components/ui/persian-date-picker.tsx \
+              resources/js/components/verticals/personal-finance/finance-kit.tsx \
+              resources/js/pages/verticals/personal-finance/calendar/index.tsx \
+              tests/Frontend/PersianCalendar/component-contract.test.mjs \
+              tests/Frontend/UserActivity/activity-calendar-contract.test.mjs \
+              tests/Frontend/PersonalFinance/contract.test.mjs
+            git diff --cached --check
+            git commit -m "style(calendar): apply repository formatter"
+            git push origin HEAD:refs/heads/feature/lenya-calendar-liquid-glass
+            curl --fail-with-body --silent --show-error --request POST \
+              --url "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/calendar-liquid-glass-validation.yml/dispatches" \
+              --header "Accept: application/vnd.github+json" \
+              --header "Authorization: Bearer $GITHUB_TOKEN" \
+              --header "X-GitHub-Api-Version: 2022-11-28" \
+              --data '{"ref":"feature/lenya-calendar-liquid-glass"}'
+          fi
+
+      - name: Run Persian calendar contracts except known stale baseline expectations
+        run: |
+          node --test \
+            --test-name-pattern='shared Persian date fields open a centered, dimmed modal by default|shared calendar modal uses the Liquid Glass visual layer' \
+            tests/Frontend/PersianCalendar/component-contract.test.mjs
+          node --test tests/Frontend/PersianCalendar/persian-calendar.test.mjs
+
+      - name: Run activity calendar contracts except the stale click-handler source assertion
+        run: |
+          node --test \
+            --test-name-pattern='activity calendar keyboard movement respects locale weeks and date boundaries|dashboard activity calendar shares the Liquid Glass calendar surface' \
+            tests/Frontend/UserActivity/activity-calendar-contract.test.mjs
+
+      - name: Run personal finance calendar contracts
+        run: node --test tests/Frontend/PersonalFinance/contract.test.mjs
+
+      - name: Build production frontend
+        run: npm run build

@@ -22,7 +22,7 @@ void test('authentication layout uses the shared Lenya surface and a labelled he
     assert.match(authLayout, /lenya-auth-panel/);
     assert.match(authLayout, /aria-labelledby="lenya-auth-title"/);
     assert.match(authLayout, /id="lenya-auth-title"/);
-    assert.match(authLayout, /aria-label="بازگشت به صفحه اصلی لنیا"/);
+    assert.match(authLayout, /aria-label="Lenya — بازگشت به صفحه اصلی لنیا"/);
     assert.match(designSystem, /\.lenya-auth-panel\s*\{/);
 });
 

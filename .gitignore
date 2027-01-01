@@ -43,3 +43,6 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+/storage/app/private/exports/
+/tests/Browser/UX131/page-props.generated.json
+/artifacts/ux131/

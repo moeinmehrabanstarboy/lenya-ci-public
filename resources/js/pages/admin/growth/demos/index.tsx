@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
 
+import { PageContextHeader } from '@/components/page-context-header';
 type Scenario = { industry: string; title: string; description: string };
 type DemoResult = {
     id: number;
@@ -21,9 +21,15 @@ type Props = {
     scenarios: Record<string, Scenario>;
     sessions: Session[];
     result: DemoResult | null;
+    notice?: string | null;
 };
 
-export default function GrowthDemos({ scenarios, sessions, result }: Props) {
+export default function GrowthDemos({
+    scenarios,
+    sessions,
+    result,
+    notice,
+}: Props) {
     function run(scenario: string) {
         router.post(
             '/admin/growth/demos/' + scenario + '/run',
@@ -33,49 +39,57 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
     }
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'مرکز تجربه Agent', href: '/admin/growth/demos' },
-            ]}
-        >
+        <>
             <Head title="مرکز تجربه Agent | Lenya Growth" />
             <div
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--demos space-y-7 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="text-sm font-bold text-emerald-600">
-                            LENYA GROWTH / SANDBOX
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            مرکز تجربه Agent
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>مرکز تجربه Agent</>}
+                    description={
+                        <>
                             سناریوهای مستقل با داده کاملاً مصنوعی؛ بدون اتصال به
                             عملیات مشتری.
-                        </p>
-                    </div>
-                    <Link
-                        href="/admin/growth"
-                        className="rounded-lg border px-4 py-2 text-sm"
-                    >
-                        بازگشت به داشبورد
-                    </Link>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-lg border px-4 py-2 text-sm"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / SANDBOX</>}
+                    dataTourTarget="admin-growth-demos-overview"
+                ></PageContextHeader>
                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[.04] p-4 text-sm leading-7">
                     <strong>محیط ایزوله:</strong> خروجی‌ها فقط از داده‌های نمونه
                     تولید می‌شوند. هیچ خرید، سفارش، رزرو، تراکنش یا تغییر واقعی
                     اجرا نمی‌شود.
                 </div>
-                <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {notice && (
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-xl border border-amber-500/25 bg-amber-500/[.05] p-4 text-sm leading-7"
+                    >
+                        {notice}
+                    </div>
+                )}
+                <section
+                    className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+                    data-lenya-tour-target="admin-growth-demos-scenarios"
+                >
                     {Object.entries(scenarios).map(([key, scenario]) => (
                         <article
                             key={key}
                             className="rounded-2xl border bg-card p-5 transition hover:-translate-y-1 hover:shadow-lg"
                         >
-                            <p className="text-xs font-bold text-emerald-600">
+                            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                                 {scenario.industry}
                             </p>
                             <h2 className="mt-2 text-xl font-black">
@@ -97,14 +111,14 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                     <section className="space-y-5 rounded-2xl border border-emerald-500/30 bg-card p-5 sm:p-7">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <p className="text-xs font-bold text-emerald-600">
+                                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                                     SANDBOX RUN #{result.id}
                                 </p>
                                 <h2 className="mt-2 text-2xl font-black">
                                     {result.title}
                                 </h2>
                             </div>
-                            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-700">
+                            <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-800 dark:text-emerald-300">
                                 تکمیل‌شده · داده مصنوعی
                             </span>
                         </div>
@@ -165,7 +179,10 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                         </div>
                     </section>
                 )}
-                <section className="rounded-2xl border bg-card p-5">
+                <section
+                    className="rounded-2xl border bg-card p-5"
+                    data-lenya-tour-target="admin-growth-demos-history"
+                >
                     <h2 className="font-black">تاریخچه اجراهای Sandbox</h2>
                     <div className="mt-4 divide-y">
                         {sessions.map((session) => (
@@ -200,6 +217,6 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
                     </div>
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }

@@ -6,18 +6,50 @@ use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
 use App\Ai\Memory\Models\AiPrivateMemory;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
+use App\Services\Storage\TenantStorageQuotaService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
 class PruneExpiredAiKnowledge extends Command
 {
-    protected $signature = 'ai:knowledge-prune-expired';
+    protected $signature = 'ai:knowledge-prune-expired {--dry-run : Inspect expired AI memories and knowledge sources without deleting them}';
 
     protected $description = 'Delete expired AI memories and knowledge source content.';
 
     public function handle(): int
     {
         $now = now();
+
+        if ($this->option('dry-run')) {
+            $privateCount = AiPrivateMemory::query()->where('expires_at', '<=', $now)->count();
+            $workspaceCount = AiWorkspaceMemory::query()->where('expires_at', '<=', $now)->count();
+            $sources = AiKnowledgeSource::query()
+                ->where('retention_until', '<=', $now)
+                ->whereNull('deleted_at')
+                ->get(['tenant_id', 'workspace_id', 'storage_path']);
+
+            $eligible = 0;
+            $unsafe = 0;
+            foreach ($sources as $source) {
+                if ($this->hasSafeSourcePath($source)) {
+                    $eligible++;
+                } else {
+                    $unsafe++;
+                }
+            }
+
+            $this->info(sprintf(
+                'Dry run: inspected %d expired private memory record(s), %d expired Workspace memory record(s) and %d expired knowledge source record(s); %d source path(s) are safe, %d are unsafe. No files or records were changed.',
+                $privateCount,
+                $workspaceCount,
+                $sources->count(),
+                $eligible,
+                $unsafe,
+            ));
+
+            return self::SUCCESS;
+        }
+
         $privateCount = AiPrivateMemory::query()->where('expires_at', '<=', $now)->delete();
         $workspaceCount = AiWorkspaceMemory::query()->where('expires_at', '<=', $now)->delete();
         $sourceCount = 0;
@@ -29,6 +61,12 @@ class PruneExpiredAiKnowledge extends Command
             ->orderBy('id')
             ->chunkById(100, function ($sources) use (&$sourceCount, &$failedCount): void {
                 foreach ($sources as $source) {
+                    if (! $this->hasSafeSourcePath($source)) {
+                        $failedCount++;
+
+                        continue;
+                    }
+
                     $source->forceFill(['status' => 'deleting'])->save();
 
                     AiKnowledgeChunk::query()
@@ -52,6 +90,12 @@ class PruneExpiredAiKnowledge extends Command
                         'storage_path' => '',
                     ])->save();
 
+                    app(TenantStorageQuotaService::class)->releaseStoredFile(
+                        (int) $source->tenant_id,
+                        'ai_knowledge_source',
+                        (int) $source->getKey(),
+                    );
+
                     $sourceCount++;
                 }
             });
@@ -65,5 +109,24 @@ class PruneExpiredAiKnowledge extends Command
         ));
 
         return $failedCount > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function hasSafeSourcePath(AiKnowledgeSource $source): bool
+    {
+        $path = (string) $source->storage_path;
+        if ($path === '') {
+            return true;
+        }
+
+        $prefix = 'ai-knowledge/'.(int) $source->tenant_id.'/'.(int) $source->workspace_id.'/';
+        if (! str_starts_with($path, $prefix)) {
+            return false;
+        }
+
+        $filename = substr($path, strlen($prefix));
+
+        return $filename !== ''
+            && ! str_contains($filename, '..')
+            && ! str_contains($filename, '/');
     }
 }

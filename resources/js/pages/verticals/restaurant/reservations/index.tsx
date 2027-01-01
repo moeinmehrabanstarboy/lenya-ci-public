@@ -1,7 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import type { FormDataConvertible } from '@inertiajs/core';
 
 import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
     CalendarClock,
@@ -15,6 +18,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { normalizeLocale, translate } from '@/lib/locale';
 import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
     CardContent,
@@ -79,6 +83,7 @@ type WaitlistEntry = {
     events: WaitlistEvent[];
 };
 type PageProps = {
+    locale?: string;
     workspace: { id: number; name: string; currency: string };
     branch: { id: number; name: string };
     timezone: string;
@@ -124,11 +129,7 @@ function formatDateTime(value: string, timezone: string): string {
         normalized.endsWith('Z') ? normalized : normalized + 'Z',
     );
     if (Number.isNaN(date.getTime())) return value;
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-        timeZone: timezone,
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(date);
+    return formatPersianDateTime(date.toISOString(), timezone);
 }
 
 function isPast(value: string): boolean {
@@ -141,6 +142,7 @@ function isPast(value: string): boolean {
 
 export default function RestaurantReservations() {
     const props = usePage().props as unknown as PageProps;
+    const locale = normalizeLocale(props.locale);
     const { workspace, branch, timezone } = props;
     const base =
         '/workspaces/' +
@@ -421,33 +423,44 @@ export default function RestaurantReservations() {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <Link
-                            href={base}
-                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            بازگشت به عملیات رستوران
-                        </Link>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                رزرو میز و صف انتظار
-                            </h1>
-                            <Badge variant="outline">متصل به سرور</Badge>
-                        </div>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>رزرو میز و صف انتظار</>}
+                    description={
+                        <>
                             {workspace.name} · {branch.name} · منطقه زمانی{' '}
                             {timezone}
-                        </p>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => router.reload()}
-                    >
-                        <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
-                    </Button>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={base}
+                                className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                بازگشت به عملیات رستوران
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="restaurant-reservations-overview"
+                    actions={
+                        <>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline">
+                                        متصل به سرور
+                                    </Badge>
+                                </div>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => router.reload()}
+                            >
+                                <RefreshCw className="size-4" /> تازه‌سازی اطلاعات
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p
@@ -529,7 +542,7 @@ export default function RestaurantReservations() {
                 </div>
 
                 <section className="grid gap-4 xl:grid-cols-2">
-                    <Card>
+                    <Card data-lenya-tour-target="restaurant-reservations-create">
                         <CardHeader>
                             <CardTitle>
                                 <CalendarClock className="ml-2 inline size-5" />
@@ -541,6 +554,16 @@ export default function RestaurantReservations() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
+                            <p
+                                id="restaurant-reservation-create-guidance"
+                                role="note"
+                                className="mb-3 text-sm leading-6 text-muted-foreground"
+                            >
+                                {translate(
+                                    locale,
+                                    'restaurant.reservationCreateHint',
+                                )}
+                            </p>
                             <form
                                 onSubmit={createReservation}
                                 className="grid gap-3 sm:grid-cols-2"
@@ -554,7 +577,8 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setGuestName(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-reservation-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -565,7 +589,8 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setContact(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-reservation-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -579,7 +604,8 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setPartySize(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-reservation-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -589,7 +615,8 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setAreaId(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-reservation-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <option value="">بدون ترجیح</option>
                                         {props.areas.map((area) => (
@@ -611,7 +638,8 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setDate(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-reservation-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -621,7 +649,8 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setSource(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-reservation-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <option value="direct">مستقیم</option>
                                         <option value="phone">تلفنی</option>
@@ -638,7 +667,8 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setStartTime(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-reservation-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -650,7 +680,8 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setEndTime(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-reservation-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <Button
@@ -675,6 +706,16 @@ export default function RestaurantReservations() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
+                            <p
+                                id="restaurant-waitlist-create-guidance"
+                                role="note"
+                                className="mb-3 text-sm leading-6 text-muted-foreground"
+                            >
+                                {translate(
+                                    locale,
+                                    'restaurant.waitlistCreateHint',
+                                )}
+                            </p>
                             <form
                                 onSubmit={createWaitlistEntry}
                                 className="grid gap-3 sm:grid-cols-2"
@@ -688,7 +729,8 @@ export default function RestaurantReservations() {
                                         onChange={(event) =>
                                             setWaitlistName(event.target.value)
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-waitlist-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -701,7 +743,8 @@ export default function RestaurantReservations() {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-waitlist-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -717,7 +760,8 @@ export default function RestaurantReservations() {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-waitlist-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
@@ -729,7 +773,8 @@ export default function RestaurantReservations() {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        aria-describedby="restaurant-waitlist-create-guidance"
+                                        className="h-11 rounded-md border bg-background px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <option value="">بدون ترجیح</option>
                                         {props.areas.map((area) => (
@@ -755,7 +800,7 @@ export default function RestaurantReservations() {
                     </Card>
                 </section>
 
-                <Card>
+                <Card data-lenya-tour-target="restaurant-reservations-list">
                     <CardHeader>
                         <CardTitle>فهرست رزروها</CardTitle>
                         <CardDescription>
@@ -773,7 +818,7 @@ export default function RestaurantReservations() {
                                     setQuery(event.target.value)
                                 }
                                 placeholder="کد، نام مهمان، تماس، سالن یا شماره میز"
-                                className="h-10 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                className="h-11 w-full rounded-md border bg-background pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             />
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -899,7 +944,7 @@ export default function RestaurantReservations() {
                                                                 }),
                                                             )
                                                         }
-                                                        className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                        className="h-11 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                                     >
                                                         <option value="">
                                                             انتخاب میز سازگار
@@ -1100,7 +1145,7 @@ export default function RestaurantReservations() {
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card data-lenya-tour-target="restaurant-reservations-waitlist">
                     <CardHeader>
                         <CardTitle>صف انتظار و پیگیری نوبت‌ها</CardTitle>
                         <CardDescription>

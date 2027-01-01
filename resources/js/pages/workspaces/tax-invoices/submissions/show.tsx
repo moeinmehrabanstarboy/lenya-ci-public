@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import type { FormEvent } from 'react';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
@@ -267,38 +269,43 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                 dir="rtl"
                 className="financial-command-page financial-command-page--tax-submission mx-auto max-w-5xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={
-                            '/workspaces/' +
-                            props.workspace.id +
-                            '/tax-invoices'
-                        }
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به صورتحساب‌های مالیاتی
-                    </Link>
-                    <h1 className="text-2xl font-bold md:text-3xl">
-                        تاریخچه صورتحساب #{item.id}
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        {props.workspace.name}
-                    </p>
-                    {props.canDownloadSnapshot ? (
-                        <a
-                            href={
-                                '/workspaces/' +
-                                props.workspace.id +
-                                '/tax-invoices/submissions/' +
-                                item.id +
-                                '/internal-snapshot'
-                            }
-                            className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
-                        >
-                            دریافت Snapshot داخلی JSON
-                        </a>
-                    ) : null}
-                </header>
+                <PageContextHeader
+                    title={<>تاریخچه صورتحساب #{item.id}</>}
+                    description={<>{props.workspace.name}</>}
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/tax-invoices'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به صورتحساب‌های مالیاتی
+                            </Link>
+                        </>
+                    }
+                    actions={
+                        <>
+                            {props.canDownloadSnapshot ? (
+                                <a
+                                    href={
+                                        '/workspaces/' +
+                                        props.workspace.id +
+                                        '/tax-invoices/submissions/' +
+                                        item.id +
+                                        '/internal-snapshot'
+                                    }
+                                    download
+                                    className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
+                                >
+                                    دریافت Snapshot داخلی JSON
+                                </a>
+                            ) : null}
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
                     <div>
@@ -429,7 +436,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             ([field, message]) => (
                                 <p
                                     key={field}
-                                    className="text-sm text-destructive"
+                                    className="text-sm text-destructive dark:text-destructive-foreground"
                                 >
                                     {field}: {message}
                                 </p>
@@ -443,7 +450,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 !schemaApprovalForm.data
                                     .confirm_official_schema_review
                             }
-                            className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {schemaApprovalForm.processing
                                 ? 'در حال ثبت تأیید…'
@@ -484,59 +491,64 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                         </p>
                     </div>
                     {props.fiscalAssignment ? (
-                        <dl className="grid gap-3 rounded-lg bg-muted/30 p-3 text-sm sm:grid-cols-2">
-                            <div>
-                                <dt className="text-xs text-muted-foreground">
-                                    حافظه مالیاتی
-                                </dt>
-                                <dd className="font-medium">
-                                    {props.fiscalAssignment.memoryLabel}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className="text-xs text-muted-foreground">
-                                    نسخه اعتبارنامه
-                                </dt>
-                                <dd className="font-medium">
-                                    {props.fiscalAssignment.credentialVersion}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className="text-xs text-muted-foreground">
-                                    سریال گواهی عمومی
-                                </dt>
-                                <dd className="font-mono text-xs break-all">
-                                    {props.fiscalAssignment.certificateSerial ??
-                                        '—'}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className="text-xs text-muted-foreground">
-                                    زمان ثبت اتصال
-                                </dt>
-                                <dd>
-                                    {formatPersianDateTime(
-                                        props.fiscalAssignment.createdAt,
-                                    )}
-                                </dd>
-                            </div>
-                            <div className="sm:col-span-2">
-                                <dt className="text-xs text-muted-foreground">
-                                    اثر انگشت گواهی
-                                </dt>
-                                <dd className="font-mono text-xs break-all">
-                                    {
-                                        props.fiscalAssignment
-                                            .certificateFingerprint
-                                    }
-                                </dd>
-                            </div>
-                            <p className="text-xs text-muted-foreground sm:col-span-2">
+                        <>
+                            <dl className="grid gap-3 rounded-lg bg-muted/30 p-3 text-sm sm:grid-cols-2">
+                                <div>
+                                    <dt className="text-xs text-muted-foreground">
+                                        حافظه مالیاتی
+                                    </dt>
+                                    <dd className="font-medium">
+                                        {props.fiscalAssignment.memoryLabel}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-muted-foreground">
+                                        نسخه اعتبارنامه
+                                    </dt>
+                                    <dd className="font-medium">
+                                        {
+                                            props.fiscalAssignment
+                                                .credentialVersion
+                                        }
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-muted-foreground">
+                                        سریال گواهی عمومی
+                                    </dt>
+                                    <dd className="font-mono text-xs break-all">
+                                        {props.fiscalAssignment
+                                            .certificateSerial ?? '—'}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-muted-foreground">
+                                        زمان ثبت اتصال
+                                    </dt>
+                                    <dd>
+                                        {formatPersianDateTime(
+                                            props.fiscalAssignment.createdAt,
+                                        )}
+                                    </dd>
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <dt className="text-xs text-muted-foreground">
+                                        اثر انگشت گواهی
+                                    </dt>
+                                    <dd className="font-mono text-xs break-all">
+                                        {
+                                            props.fiscalAssignment
+                                                .certificateFingerprint
+                                        }
+                                    </dd>
+                                </div>
+                            </dl>
+                            <p className="mt-3 text-xs leading-6 text-muted-foreground">
                                 اتصال ثبت‌شده تغییرپذیر نیست. برای تغییر گواهی یا
                                 حافظه، Snapshot جدید باید طبق گردش داخلی جداگانه
                                 ساخته شود.
                             </p>
-                        </dl>
+                        </>
                     ) : props.canAssignFiscalMemory ? (
                         props.credentialOptions.length > 0 ? (
                             <form
@@ -556,7 +568,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         onChange={(event) =>
                                             selectCredential(event.target.value)
                                         }
-                                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                                     >
                                         <option value="">
                                             انتخاب حافظه و اعتبارنامه
@@ -590,7 +602,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     </select>
                                 </label>
                                 {assignmentForm.errors.tax_fiscal_memory_id ? (
-                                    <p className="text-sm text-destructive">
+                                    <p className="text-sm text-destructive dark:text-destructive-foreground">
                                         {
                                             assignmentForm.errors
                                                 .tax_fiscal_memory_id
@@ -598,7 +610,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     </p>
                                 ) : null}
                                 {assignmentForm.errors.tax_credential_id ? (
-                                    <p className="text-sm text-destructive">
+                                    <p className="text-sm text-destructive dark:text-destructive-foreground">
                                         {
                                             assignmentForm.errors
                                                 .tax_credential_id
@@ -606,7 +618,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     </p>
                                 ) : null}
                                 {assignmentErrors.submission ? (
-                                    <p className="text-sm text-destructive">
+                                    <p className="text-sm text-destructive dark:text-destructive-foreground">
                                         {assignmentErrors.submission}
                                     </p>
                                 ) : null}
@@ -616,7 +628,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         assignmentForm.processing ||
                                         !assignmentForm.data.tax_credential_id
                                     }
-                                    className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {assignmentForm.processing
                                         ? 'در حال ثبت اتصال…'
@@ -713,7 +725,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                         </p>
                                     ) : null}
                                     {attempt.errorCode ? (
-                                        <p className="mt-1 text-destructive">
+                                        <p className="mt-1 text-destructive dark:text-destructive-foreground">
                                             خطا: {attempt.errorCode} —{' '}
                                             {attempt.errorMessage}
                                         </p>
@@ -811,7 +823,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 >
                                     <option value="correction">
                                         اصلاحی (ins=2)
@@ -839,7 +851,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 font-mono"
+                                    className="h-11 w-full rounded-md border bg-background px-3 font-mono"
                                 />
                             </label>
                             <label className="block space-y-1 text-sm">
@@ -853,7 +865,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 font-mono"
+                                    className="h-11 w-full rounded-md border bg-background px-3 font-mono"
                                 />
                             </label>
                             <label className="block space-y-1 text-sm">
@@ -869,7 +881,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3 font-mono"
+                                    className="h-11 w-full rounded-md border bg-background px-3 font-mono"
                                 />
                             </label>
                             <label className="block space-y-1 text-sm">
@@ -889,14 +901,14 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 />
                             </label>
                             {lifecycleForm.errors.payload_json ? (
-                                <p className="text-sm text-destructive">
+                                <p className="text-sm text-destructive dark:text-destructive-foreground">
                                     {lifecycleForm.errors.payload_json}
                                 </p>
                             ) : null}
                             <button
                                 type="submit"
                                 disabled={lifecycleForm.processing}
-                                className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50"
+                                className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50"
                             >
                                 {lifecycleForm.processing
                                     ? 'در حال ثبت…'

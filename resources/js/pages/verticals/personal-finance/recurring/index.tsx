@@ -510,7 +510,10 @@ export default function PersonalFinanceRecurring(props: Props) {
             active="/personal-finance/recurring"
             live
             actions={
-                <Button onClick={openCreate}>
+                <Button
+                    onClick={openCreate}
+                    data-lenya-tour-target="finance-recurring-create"
+                >
                     <Plus className="size-4" /> قانون جدید
                 </Button>
             }
@@ -539,6 +542,7 @@ export default function PersonalFinanceRecurring(props: Props) {
 
             <section
                 className="grid gap-3 sm:grid-cols-3"
+                data-lenya-tour-target="finance-recurring-overview"
                 aria-label="خلاصه قواعد تکرارشونده"
             >
                 <div className="rounded-xl border p-4">
@@ -981,7 +985,10 @@ export default function PersonalFinanceRecurring(props: Props) {
                     />
                 </div>
                 {visibleRules.length ? (
-                    <div className="grid gap-3 lg:grid-cols-2">
+                    <div
+                        className="grid gap-3 lg:grid-cols-2"
+                        data-lenya-tour-target="finance-recurring-list"
+                    >
                         {visibleRules.map((rule) => (
                             <article
                                 key={rule.id}
@@ -1159,7 +1166,10 @@ export default function PersonalFinanceRecurring(props: Props) {
                         ))}
                     </div>
                 ) : (
-                    <div className="rounded-xl border border-dashed p-8 text-center">
+                    <div
+                        className="rounded-xl border border-dashed p-8 text-center"
+                        data-lenya-tour-target="finance-recurring-list"
+                    >
                         <p className="font-medium">قاعده‌ای پیدا نشد</p>
                         <p className="mt-1 text-sm text-muted-foreground">
                             برای شروع یک یادآوری جدید بسازید یا فیلترها را تغییر
@@ -1185,7 +1195,12 @@ export default function PersonalFinanceRecurring(props: Props) {
                 description="تاریخچه فقط تأیید یا رد یادآوری را ثبت می‌کند؛ هیچ ردیف آن تراکنش مالی نیست."
             >
                 {props.occurrences.length ? (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div
+                        role="region"
+                        aria-label="سوابق بازبینی موعدها"
+                        tabIndex={0}
+                        className="overflow-x-auto rounded-xl border"
+                    >
                         <table className="w-full min-w-[680px] text-right text-sm">
                             <thead className="bg-muted/60 text-muted-foreground">
                                 <tr>

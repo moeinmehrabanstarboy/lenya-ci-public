@@ -4,7 +4,7 @@ namespace App\Services\Financial;
 
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\Calendar\PersianCalendar;
+use App\Support\Calendar\LocaleCalendar;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
@@ -15,7 +15,8 @@ class BuildPersonalFinanceReport
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly FinancialAccountAuthorization $authorization,
-        private readonly PersianCalendar $persianCalendar,
+        private readonly PersonalFinanceWorkspaceScope $workspaceScope,
+        private readonly LocaleCalendar $localeCalendar,
     ) {
     }
 
@@ -23,6 +24,9 @@ class BuildPersonalFinanceReport
     {
         $tenant = $this->currentTenant->require();
         $this->authorization->assertCanManage($workspace, $tenant, $actor);
+        $workspaceIds = $workspace->isPersonal()
+            ? $this->workspaceScope->resolve($tenant, $actor)['workspaceIds']
+            : [(int) $workspace->getKey()];
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -30,9 +34,10 @@ class BuildPersonalFinanceReport
             ->first(['timezone']);
         $timezone = $organization?->timezone ?: (string) config('app.timezone', 'UTC');
 
-        $currentMonth = $this->persianCalendar->monthBounds(
+        $currentMonth = $this->localeCalendar->monthBounds(
             CarbonImmutable::now($timezone),
             $timezone,
+            app()->getLocale(),
         );
         $fromLocal = CarbonImmutable::parse(
             $filters['from'] ?? $currentMonth['start']->toDateString(),
@@ -75,7 +80,7 @@ class BuildPersonalFinanceReport
         };
 
         for ($cursor = $fromLocal; $cursor->lessThan($toExclusiveLocal);) {
-            $monthBounds = $this->persianCalendar->monthBounds($cursor, $timezone);
+            $monthBounds = $this->localeCalendar->monthBounds($cursor, $timezone, app()->getLocale());
             $monthStart = $monthBounds['start'];
             $monthEnd = $monthBounds['end'];
             $periodStart = $monthStart->greaterThan($fromLocal)
@@ -96,7 +101,7 @@ class BuildPersonalFinanceReport
                         ->on('original.id', '=', 'entries.reversal_of_id');
                 })
                 ->where('entries.tenant_id', $tenant->getKey())
-                ->where('entries.workspace_id', $workspace->getKey())
+                ->whereIn('entries.workspace_id', $workspaceIds)
                 ->whereIn('entries.type', ['income', 'expense', 'reversal'])
                 ->where('entries.occurred_at', '>=', $periodStartUtc)
                 ->where('entries.occurred_at', '<', $periodEndUtc)

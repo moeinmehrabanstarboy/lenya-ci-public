@@ -8,6 +8,7 @@ use App\Models\FinancialCategory;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
@@ -154,6 +155,15 @@ class CreateFinancialBudget
                     'ends_on' => $budget->ends_on->toDateString(),
                     'branch_scoped' => $budget->branch_id !== null,
                 ],
+            );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: $lockedWorkspace->isPersonal() ? 'personal-finance' : 'workspace',
+                properties: ['feature_key' => 'financial.budget.create'],
             );
 
             return $budget;

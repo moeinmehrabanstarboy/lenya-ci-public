@@ -1,0 +1,302 @@
+/* Mobile-first Liquid Glass refinements: full material fidelity, safe touch ergonomics. */
+.lenya-app-content,
+.lenya-app-shell {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+@media (max-width: 79.999rem) {
+    .lenya-command-sheet {
+        width: min(96vw, 48rem) !important;
+        max-height: calc(
+            100dvh - max(0.65rem, env(safe-area-inset-top)) -
+                max(0.65rem, env(safe-area-inset-bottom))
+        );
+        overflow-x: clip;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: 1.65rem;
+        scroll-padding-block: 1.25rem;
+    }
+
+    .lenya-command-sheet .lenya-command-hero {
+        padding-top: max(2.6rem, env(safe-area-inset-top));
+    }
+
+    .lenya-command-search-wrap {
+        min-height: 3.25rem;
+    }
+
+    .lenya-app-nav-context-inner--page {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 48rem) {
+    [data-slot='dialog-content'] {
+        width: calc(
+            100vw - max(1rem, env(safe-area-inset-left)) -
+                max(1rem, env(safe-area-inset-right))
+        );
+        max-width: 36rem;
+        max-height: calc(
+            100dvh - max(1rem, env(safe-area-inset-top)) -
+                max(1rem, env(safe-area-inset-bottom))
+        );
+        gap: 1rem;
+        border-radius: 1.55rem;
+        padding: 1.15rem;
+        scroll-padding-block: 1.25rem;
+    }
+
+    [data-slot='dialog-header'] {
+        padding-inline-end: 2.4rem;
+        text-align: start;
+    }
+
+    [data-slot='dialog-footer'] {
+        gap: 0.6rem;
+    }
+
+    [data-slot='dialog-footer'] :where(button, [data-slot='button']) {
+        width: 100%;
+        min-height: 2.9rem;
+    }
+
+    [data-slot='sheet-content'][data-side='bottom'] {
+        inset-inline: max(0.45rem, env(safe-area-inset-left))
+            max(0.45rem, env(safe-area-inset-right));
+        bottom: max(0.45rem, env(safe-area-inset-bottom));
+        width: auto;
+        max-height: calc(
+            100dvh - max(0.75rem, env(safe-area-inset-top)) -
+                max(0.75rem, env(safe-area-inset-bottom))
+        );
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: 1.55rem;
+        padding-block-end: max(1.15rem, env(safe-area-inset-bottom));
+    }
+
+    [data-slot='sheet-content'][data-side='left'],
+    [data-slot='sheet-content'][data-side='right'] {
+        width: min(88vw, 26rem);
+        max-width: 26rem;
+        padding-block-start: max(1rem, env(safe-area-inset-top));
+        padding-block-end: max(1rem, env(safe-area-inset-bottom));
+    }
+
+    [data-slot='sheet-content'][data-side='top'] {
+        max-height: calc(100dvh - env(safe-area-inset-top) - 1rem);
+        overflow-y: auto;
+        border-radius: 0 0 1.5rem 1.5rem;
+        padding-block-start: max(1rem, env(safe-area-inset-top));
+    }
+
+    [data-slot='dropdown-menu-content'],
+    [data-slot='select-content'],
+    [data-slot='popover-content'],
+    [data-slot='context-menu-content'],
+    [data-slot='menubar-content'] {
+        max-width: calc(
+            100vw - max(1rem, env(safe-area-inset-left)) -
+                max(1rem, env(safe-area-inset-right))
+        );
+        max-height: min(68dvh, 30rem);
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: 1.2rem;
+    }
+
+    [data-slot='dropdown-menu-content'].lenya-notification-menu {
+        width: min(92vw, 24rem);
+    }
+
+    .lenya-command-sheet {
+        width: calc(
+            100vw - max(0.75rem, env(safe-area-inset-left)) -
+                max(0.75rem, env(safe-area-inset-right))
+        ) !important;
+        max-height: calc(
+            100dvh - max(0.5rem, env(safe-area-inset-top)) -
+                max(0.5rem, env(safe-area-inset-bottom))
+        );
+        border-radius: 1.45rem;
+    }
+
+    .lenya-command-sheet .lenya-command-hero {
+        padding-inline: 1.1rem;
+        padding-block-end: 1.35rem;
+    }
+
+    .lenya-command-sheet .lenya-command-hero h2 {
+        font-size: clamp(1.4rem, 6vw, 2rem);
+        line-height: 1.35;
+    }
+
+    .lenya-command-sheet .lenya-command-search-wrap {
+        min-height: 3.25rem;
+        border-radius: 1rem;
+    }
+
+    .lenya-app-nav-main {
+        min-height: 4rem;
+    }
+
+    .lenya-app-nav-context-inner--page {
+        border-radius: 1rem;
+        padding: 0.55rem;
+    }
+
+    .lenya-app-content
+        :where(
+            input:not([type='checkbox']):not([type='radio']):not([type='file']),
+            textarea,
+            select,
+            [data-slot='select-trigger']
+        ) {
+        min-height: 3rem;
+        font-size: 16px;
+    }
+
+    .lenya-app-content textarea {
+        min-height: 7.5rem;
+        padding-block: 0.8rem;
+    }
+
+    .lenya-app-content
+        :where(
+            [data-slot='button'],
+            [data-slot='dropdown-menu-item'],
+            [data-slot='dropdown-menu-checkbox-item'],
+            [data-slot='dropdown-menu-radio-item'],
+            [data-slot='select-item'],
+            [data-slot='toggle'],
+            [data-slot='toggle-group-item'],
+            [data-slot='navigation-menu-trigger']
+        ) {
+        min-height: 2.85rem;
+    }
+
+    .lenya-app-content :where(button, a, [role='button'], [role='tab']) {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .lenya-app-content
+        :where(
+            [data-slot='button'],
+            [data-slot='dropdown-menu-item'],
+            [data-slot='dropdown-menu-checkbox-item'],
+            [data-slot='dropdown-menu-radio-item'],
+            [data-slot='select-item'],
+            [data-slot='toggle'],
+            [data-slot='toggle-group-item']
+        ):active {
+        transform: scale(0.975);
+    }
+
+    .lenya-app-content table :where(th, td) {
+        overflow-wrap: anywhere;
+        padding-inline: 0.65rem;
+    }
+
+    .lenya-workspace-main {
+        min-width: 0;
+        padding-bottom: calc(6.15rem + env(safe-area-inset-bottom));
+    }
+
+    .lenya-mobile-dock {
+        bottom: max(0.55rem, env(safe-area-inset-bottom));
+        min-height: 4.35rem;
+    }
+
+    [data-sonner-toaster] {
+        inset-block-end: max(
+            5.4rem,
+            calc(4.8rem + env(safe-area-inset-bottom))
+        );
+    }
+}
+
+@media (max-width: 24rem) {
+    [data-slot='dialog-content'] {
+        padding: 1rem;
+    }
+
+    .lenya-command-sheet .lenya-command-hero {
+        padding-inline: 0.9rem;
+    }
+
+    .lenya-command-sheet .space-y-6 {
+        padding-inline: 0.9rem;
+    }
+
+    .lenya-app-nav-main {
+        gap: 0.35rem;
+        padding-inline: 0.6rem;
+    }
+
+    .lenya-mobile-dock-item > span {
+        font-size: 0.56rem;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .lenya-app-content
+        :where(
+            [data-slot='button'],
+            [data-slot='dropdown-menu-item'],
+            [data-slot='dropdown-menu-checkbox-item'],
+            [data-slot='dropdown-menu-radio-item'],
+            [data-slot='select-item'],
+            [data-slot='toggle'],
+            [data-slot='toggle-group-item'],
+            [data-slot='navigation-menu-trigger']
+        ) {
+        min-height: 2.9rem;
+    }
+
+    .lenya-app-content
+        :where(
+            [data-slot='button'],
+            [data-slot='dropdown-menu-item'],
+            [data-slot='dropdown-menu-checkbox-item'],
+            [data-slot='dropdown-menu-radio-item'],
+            [data-slot='select-item'],
+            [data-slot='toggle'],
+            [data-slot='toggle-group-item']
+        ):active {
+        transform: scale(0.97);
+    }
+
+    .lenya-mobile-dock-item:active {
+        transform: scale(0.94);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-command-sheet,
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'],
+    .lenya-mobile-dock,
+    .lenya-mobile-dock-item {
+        scroll-behavior: auto !important;
+        transition-duration: 1ms !important;
+    }
+}
+
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='select-content'],
+    [data-slot='popover-content'],
+    .lenya-command-sheet,
+    .lenya-mobile-dock {
+        background-color: var(--lenya-color-surface);
+    }
+}

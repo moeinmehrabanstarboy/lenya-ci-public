@@ -10,10 +10,14 @@ The following exact branches are currently authorized for active assistant devel
 - Assistant 2 — manufacturing, costing, WIP and project accounting: `assistant-2-manufacturing-costing`
 - Assistant 3 — subscriptions, billing, loyalty, messaging, APIs and integrations: `assistant-3-billing-customer-ux`
 - Assistant 3 — Lenya Growth platform acquisition, CRM, campaigns, analytics, experiments and content: `feature/lenya-growth-platform` (owner-assigned 2026-12-11; exact branch and scope only)
+- Owner-assigned Docs loading experience: `feature/docs-nonblocking-loading` (2026-12-30; public Docs navigation waiting feedback, request-scoped Markdown catalog caching, lighter article payloads and scoped tests only).
+- Owner-assigned Liquid Glass calendar redesign: `feature/lenya-calendar-liquid-glass` (2026-12-30; shared calendar/date-picker visual system only).
+- Owner-directed Growth leads UI refinement: `feature/growth-leads-layout` (owner-assigned 2026-12-30; exact presentation-only scope).
 - Assistant 4 — shared operations, Store, Restaurant, Gaming, Hospitality and UX: `assistant-4-operations-vertical-ux-2026-12-10`
 - Jack — Lenya Home and business-specific dashboards (Gaming, Hospitality, Restaurant/Cafe, Store), owner/operator experience, and scoped Gaming customer-payment permission: `feature/lenya-business-dashboards-jack` (owner-assigned 2026-12-12; exact branch and scope only)
 - FAKI — Lenya AI assistant identity and the `/ai` visual/interaction experience, three conversation modes, reference regression and recovery documentation: `feature/lenya-ai-experience-faki` (owner-assigned 2026-12-13; exact branch and scope only)
 - Fakap — workspace families, shared pricing/subscriptions, entitlements, billing lifecycle and unified workspace dashboard: `feature/lenya-pricing-dashboard-fakap-2026-12-13` (owner-assigned 2026-12-13; exact branch and scope only)
+- Assistant 3 — Identity, Workspace RBAC and governance: integration explicitly authorized on 2026-12-24 through PR #177 into `development` from `feature/lenya-identity-access-governance-v5`; preserve the source branch for audit/recovery and make any follow-up implementation on `development` only unless the owner explicitly reassigns it.
 
 The previous Assistant 4 branch `assistant-4-operations-vertical-ux` is frozen and preserved for audit/recovery. The project owner reassigned the Assistant 4 workstream to `assistant-4-operations-vertical-ux-2026-12-10` on 2026-12-10. This branch was initially based on `2daf8984618cfe0dd5852ea2ddb904f6e5f85f37`; two ordinary merge commits brought in development through `8a470512270bf07a3f3308b44fc75bd38865e4c0`, and PR #105 integrated the work into `development` at merge commit `64c64926935b51bbe4928724ed3ee0f4deb4f3af` on 2026-12-10. Continue Assistant 4 work only on this authorized branch; the former branch remains frozen and preserved.
 
@@ -145,3 +149,95 @@ Scope:
 - Maintain a dedicated recovery checkpoint under `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` and append accurate progress to the root `docs/DEVELOPMENT_CHECKPOINT.md` after each logical slice.
 
 The owner explicitly authorized integration of `feature/reservation-booking-wizard` into `development` on 2026-12-17. This workstream is now maintained on `development`; use only `development` for all follow-up implementation and fixes. Preserve the source branch as an audit/recovery reference. Never modify `main`, force-push, rewrite history, delete branches, commit secrets or change unrelated workstreams.
+
+
+## Monica user activity calendar — integrated (2026-12-19)
+
+The owner-authorized user activity calendar workstream from `feature/github-style-user-activity` has been reconciled into `development` through PR #169. All follow-up fixes and enhancements now belong on `development`; preserve the source feature branch as audit/recovery history. The integration preserves the latest development dashboard reveal behavior and its CoreWorkspace contract while adding the UserActivity calendar. Keep `main` untouched; no history rewrite or branch deletion.
+
+
+## Owner-assigned Jozi Flame Living Avatar Visi workstream (2026-12-19)
+
+The owner-supplied Jozi mission explicitly authorizes the exact branch `feature/flame-living-avatar-visi`, created from development commit `5025b7206f11cd52b054680de421aea2e1bd0200`. This is a narrow exception to the general freeze of other `feature/*` branches, and applies only to replacing the existing Flame appearance with the Visi-powered Flame Living Avatar in the existing launcher and `/ai` experience.
+
+- Keep all implementation, tests, documentation and checkpoint commits only on `feature/flame-living-avatar-visi`.
+- Preserve the existing Lenya AI runtime, permissions, workspace scope, voice capture/playback and tool lifecycle; Visi remains a visual adapter and may not bypass server-authorized tool execution.
+- Keep the existing Flame renderer only as a failure fallback; do not show it alongside Visi during the normal experience.
+- Do not commit directly to `development` or `main`. Do not create a Pull Request, merge, rebase or synchronize this branch unless the owner explicitly requests that exact next action.
+- Preserve every other assistant branch and all existing PR history. Never force-push, delete or rewrite branch history.
+- Maintain `docs/checkpoints/FLAME_LIVING_AVATAR.md` and append accurate progress to `docs/DEVELOPMENT_CHECKPOINT.md` on this branch.
+
+
+## Owner-assigned Assistant 4 — Financial, Commercial, Integrations and Platform workstream (2026-12-21)
+
+The project owner explicitly assigned Assistant 4 the financial, commercial operations, external integrations and platform-management mission on the exact branch `feature/lenya-financial-commercial-platform`, created from the verified `development` HEAD `abdd55484c8502d63508554e6a93f324cce50d04`.
+
+Scope is limited to:
+- Complete existing financial reconciliation, reporting, receivables/payables, cheque maturity, branch document flows, reversal history and multi-currency policy.
+- Harden commercial pricing, order approvals, discount controls, cash/stock concurrency and accounting links using existing shared domains.
+- Complete reusable import/export adapters, webhook recovery/idempotency, email/SMS operational status and safe external-integration contracts.
+- Complete platform capacity/usage, workspace/plan lifecycle, audit, retention and organization-account administration.
+
+Rules:
+- Keep all implementation, commits and recovery documents only on `feature/lenya-financial-commercial-platform`; do not commit or push to `development` or `main`.
+- Keep `main` untouched. Do not merge, rebase, cherry-pick, close, or auto-merge any branch or PR without explicit owner authorization.
+- Preserve all other branches and workstream scopes. Reuse existing Financial, Payments, Operations, DataExchange, Integrations, Subscriptions, Tenancy and PlatformAdmin services; do not create parallel ledgers, subscription systems or tenant boundaries.
+- Do not claim live external connectivity without configured credentials and verified provider contracts. Production payment, SMS, email and external side effects remain disabled unless separately approved.
+- Maintain `docs/FINANCIAL-COMMERCIAL-PLATFORM-CHECKPOINT.md` after each logical implementation slice. Complete implementation before the broad final test matrix; perform only essential safety checks during development.
+
+
+## Owner-assigned Growth leads layout workstream (2026-12-30)
+
+The project owner explicitly assigned the isolated visual and layout refinement of `/admin/growth/leads` to `feature/growth-leads-layout`, created from the verified `development` HEAD `98bc62282851a657c734dea89bfe87ba4d12a34a`.
+
+Scope is presentation-only: improve whitespace, hierarchy, responsive Kanban lane/card widths, form spacing, and list-view readability. Preserve lead data, CRM workflows, permissions, routes, server contracts, pagination, drag-and-drop, assignment, follow-up, bulk actions, payment/refund ledger behavior, and all existing labels/content semantics.
+
+Keep all implementation, tests, and recovery records on `feature/growth-leads-layout`. Do not commit to `development` or `main`; do not merge, rebase, cherry-pick, synchronize, or open a PR unless the owner explicitly requests that step. Keep `main` untouched and preserve every existing branch.
+
+## Owner-assigned Growth Agent non-blocking waiting experience (2026-12-30)
+
+The project owner explicitly assigned the isolated waiting-state and interaction refinement for `/admin/growth/agent` to `feature/growth-agent-nonblocking-wait`, created from development HEAD `d2a00901e27ed4d6d4bdcab408e4060d1c46102e`.
+
+Scope is limited to the Growth Agent page experience: provide a clear, accessible, animated but non-modal activity indicator while analysis is processing; show elapsed time without inventing a completion percentage; keep the prompt editable and the rest of the page interactive; prevent duplicate submissions while one request is active; respect reduced motion and RTL. Preserve the existing POST route, controller, aggregated-data privacy boundary, AI runtime, response contract and audit behavior. Do not add polling, background jobs, external providers, persistent prompt storage or new agent capabilities.
+
+Keep all implementation, focused tests and recovery records on `feature/growth-agent-nonblocking-wait`. Do not commit to `development` or `main`; do not merge, rebase, cherry-pick, synchronize or open a PR unless the owner explicitly requests that exact next action. Keep `main` untouched and preserve all existing branches. Maintain `docs/growth/AGENT_NONBLOCKING_WAIT_CHECKPOINT.md` and append a concise, accurate entry to `docs/DEVELOPMENT_CHECKPOINT.md` on this branch.
+
+
+## Owner-assigned Docs non-blocking loading experience (2026-12-30)
+
+Keep all implementation, tests, and recovery records for the public `/docs` navigation loading experience on `feature/docs-nonblocking-loading`. Scope is limited to accessible, non-blocking Inertia navigation feedback, restrained route-entry motion, request-scoped Docs catalog/Markdown reuse, reduced article response payloads, and focused Docs tests. Preserve public article access, search, related/previous/next navigation, feedback POST behavior, safe Markdown rendering, RTL, keyboard access and reduced-motion support. Do not alter unrelated pages, route semantics, content publication/access rules or persistence. Do not commit to `development` or `main`; do not merge, rebase, cherry-pick, synchronize or open a PR unless the owner explicitly requests that exact next step. Preserve every existing branch and keep `main` untouched. Maintain `docs/docs-loading-experience/DEVELOPMENT_CHECKPOINT.md` and append accurate progress to `docs/DEVELOPMENT_CHECKPOINT.md` on this branch.
+
+
+## Owner-authorized dashboard layout integration (2026-12-30)
+
+The owner authorized integration of `feature/dashboard-layout-experience` into `development` through PR #188. The feature adds four-dot card reorder, a separate side width handle, touch support, animated interaction feedback and container-responsive dashboard widgets. Preserve the existing per-account layout preferences, profiles, visibility, undo/redo, keyboard alternatives and backend preference contract. Keep `main` untouched. The branch was synchronized with the latest development history as part of the authorized integration; no unrelated Docs loading experience changes may be removed.
+
+
+## Owner-directed announcements inbox filter/card stability — integrated (2026-12-30)
+
+- PR #191 merged `feature/announcements-filter-card-stability` into `development`.
+- Merge commit: `cf3951db9e5191c0a7125f04fc69f492ff5fd886`; merged source head: `ccf93f45737af6b5ca8ce6303e400ca50534de3b`.
+- The source branch is preserved as a historical audit/recovery ref and is no longer an active workstream.
+- Follow-up changes belong on `development` unless the project owner explicitly assigns another branch.
+- `main` remains untouched.
+
+
+## Shared Persian date-picker modal — integrated (2026-12-30)
+
+The owner-authorized `feature/global-date-picker-modal` change was integrated through PR #195 (merge commit `441056f82d6b9b69e902de0149cc7fff2cfdf39f`) into `development`. All follow-up implementation belongs on `development`; preserve the original feature branch `feature/global-date-picker-modal` at `e459f5d334270b3df94560ddb2ef99978480ae67` for audit/recovery. Shared Persian date and datetime fields now default to the viewport-level calendar modal, while ISO form values, range validation, non-Persian native controls, keyboard/focus behavior and reduced-motion support remain intact. Keep `main` untouched; do not rewrite or delete source branch history.
+
+
+## Owner-directed compact page-context navigation — integrated (2026-12-30)
+
+The owner-authorized workstream on `feature/compact-page-context-navigation` has been integrated into `development` through PR #196. The work consolidates authenticated page-level titles, concise descriptions, back links and primary actions in the shared app navigation across 107 page files. Preserve the source branch at its final merge head for audit/recovery; all follow-up implementation belongs on `development`. Keep `main` unchanged.
+
+
+## Owner-assigned Liquid Glass calendar redesign (2026-12-30)
+
+Keep all implementation, focused tests, and recovery records for the unified Lenya calendar visual redesign on `feature/lenya-calendar-liquid-glass`. Scope is limited to:
+- Re-style the shared Persian date/date-time calendar overlay and all forms that use it with a restrained Liquid Glass treatment.
+- Preserve the centered viewport-level modal, softly blurred/dimmed backdrop, close/selection transitions, Persian calendar arithmetic, ISO 8601 form values, min/max validation, manual input, Today action, keyboard behavior, focus restoration, reduced-motion behavior, locale handling, and current disabled/read-only behavior.
+- Bring the dashboard activity calendar and personal-finance calendar surface into the same visual language without changing their data, range selection, navigation, event selection, keyboard access, or page layout semantics.
+- Keep mobile sizing, RTL/LTR, light/dark themes, contrast and readable date states.
+
+Do not change backend behavior, routes, persistence, financial/activity calculations, or unrelated form controls. Do not modify `development` or `main`; do not merge, rebase, cherry-pick, synchronize, or open a PR unless the owner explicitly requests that exact next step. Preserve every existing branch and PR. Maintain `docs/calendar-liquid-glass/DEVELOPMENT_CHECKPOINT.md` and append a concise, accurate entry to `docs/DEVELOPMENT_CHECKPOINT.md` on this branch.

@@ -366,3 +366,19 @@ CI برش اصلاحی را دقیقاً روی SHA جدید development برر�
 - Security audit [49445437435](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437435): success.
 - **Manual owner acceptance is still open:** no local-browser access to owner WAMP; no screenshot or visual sign-off from the laptop has been received.
 - Status remains partial until owner verifies local layout/themes/keyboard interaction. Other 130 pages and remaining design system components are not declared accepted by this dashboard slice.
+
+
+## Workspace navigation scrollbar refinement — 2026-12-30
+- Replaced the completely hidden workspace-navigation scrollbar with a thin native scrollbar, rounded transparent track, semantic interactive-color thumb, and restrained hover/focus/active feedback.
+- The scrollbar follows the workspace shell's locale-aware `dir`: Persian RTL places it at the left edge of the right-hand sidebar; LTR keeps its natural right-side placement. Navigation content direction and ordering remain unchanged.
+- Native scrolling and contained overscroll remain in place. The existing reduced-motion rule continues to disable smooth scrolling and transitions for users who request reduced motion.
+- Updated the frontend navigation contract to reject hidden scrollbars and require the semantic scrollbar styling and locale-aware shell direction.
+- Manual browser verification at desktop RTL/LTR, light/dark themes, and expanded/collapsed sidebar states remains pending.
+
+
+## Global viewport scrollbar refinement — 2026-12-30
+- Added a shared viewport scrollbar stylesheet, loaded globally by `resources/css/app.css`, so the main page scrollbar now shares the same thin, rounded, theme-aware visual treatment as the workspace navigation.
+- The root document's existing locale `dir` determines physical placement: RTL uses the left edge of the viewport, while LTR retains the right edge. No page content direction or layout order is changed.
+- Added a stable gutter, softly graded WebKit thumb, transparent track, hover/active feedback, Firefox thin-scrollbar colors, and smooth scrolling with an explicit reduced-motion override.
+- Extended the design-system contract to verify stylesheet loading, native scrollbar appearance, reduced-motion handling, and theme tokens.
+- Browser screenshot and physical placement verification remain pending.

@@ -1,4 +1,6 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -344,14 +346,11 @@ export default function LoyaltyIndex({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--loyalty mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header>
-                    <h1 className="text-2xl font-bold">
-                        باشگاه مشتریان و وفاداری
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name}
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>باشگاه مشتریان و وفاداری</>}
+                    description={<>{workspace.name}</>}
+                    dataTourTarget="loyalty-overview"
+                ></PageContextHeader>
 
                 {flash?.success ? (
                     <p
@@ -363,7 +362,11 @@ export default function LoyaltyIndex({
                     </p>
                 ) : null}
 
-                <section className="grid gap-3 sm:grid-cols-3">
+                <section
+                    className="grid gap-3 sm:grid-cols-3"
+                    aria-label="خلاصه عملکرد باشگاه"
+                    data-lenya-tour-target="loyalty-metrics"
+                >
                     <article className="rounded-xl border p-4">
                         <p className="text-sm text-muted-foreground">
                             اعضای فعال
@@ -1231,7 +1234,11 @@ export default function LoyaltyIndex({
                     </form>
                 </BusinessTaskSection>
 
-                <section className="overflow-hidden rounded-xl border">
+                <section
+                    className="overflow-hidden rounded-xl border"
+                    aria-label="اعضای باشگاه"
+                    data-lenya-tour-target="loyalty-members"
+                >
                     <div className="border-b p-5">
                         <h2 className="font-semibold">اعضای باشگاه</h2>
                         <p className="mt-1 text-sm text-muted-foreground">
@@ -1239,7 +1246,12 @@ export default function LoyaltyIndex({
                             به‌دست می‌آید.
                         </p>
                     </div>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول اعضای باشگاه مشتریان؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[760px] text-right text-sm">
                             <thead className="bg-muted/50">
                                 <tr>
@@ -1274,7 +1286,7 @@ export default function LoyaltyIndex({
                                             </div>
                                         </td>
                                         <td className="px-3 py-3">
-                                            <a
+                                            <Link
                                                 className="underline underline-offset-4"
                                                 href={
                                                     '/workspaces/' +
@@ -1282,9 +1294,10 @@ export default function LoyaltyIndex({
                                                     '/loyalty/members/' +
                                                     member.id
                                                 }
+                                                prefetch
                                             >
                                                 {member.member_number}
-                                            </a>
+                                            </Link>
                                         </td>
                                         <td className="px-3 py-3">
                                             {member.tier_name ?? 'بدون سطح'}
@@ -1363,7 +1376,7 @@ export default function LoyaltyIndex({
                     >
                         {members.links.map((link, index) =>
                             link.url ? (
-                                <a
+                                <Link
                                     key={index}
                                     href={link.url}
                                     aria-current={

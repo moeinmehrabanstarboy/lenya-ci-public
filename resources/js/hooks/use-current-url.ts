@@ -28,35 +28,47 @@ export type UseCurrentUrlReturn = {
 
 export function useCurrentUrl(): UseCurrentUrlReturn {
     const page = usePage();
-    const currentUrlPath = new URL(
-        page.url,
-        typeof window !== 'undefined'
-            ? window.location.origin
-            : 'http://localhost',
-    ).pathname;
+    const normalizePath = (path: string): string | null => {
+        try {
+            const pathname = new URL(
+                path,
+                typeof window !== 'undefined'
+                    ? window.location.origin
+                    : 'http://localhost',
+            ).pathname;
+            let normalized = pathname;
+
+            while (normalized.length > 1 && normalized.endsWith('/')) {
+                normalized = normalized.slice(0, -1);
+            }
+
+            return normalized;
+        } catch {
+            return null;
+        }
+    };
+    const currentUrlPath = normalizePath(page.url) ?? '/';
 
     const isCurrentUrl: IsCurrentUrlFn = (
         urlToCheck: NonNullable<InertiaLinkProps['href']>,
         currentUrl?: string,
         startsWith: boolean = false,
     ) => {
-        const urlToCompare = currentUrl ?? currentUrlPath;
-        const urlString = toUrl(urlToCheck);
+        const urlToCompare = normalizePath(currentUrl ?? currentUrlPath);
+        const pathToCompare = normalizePath(toUrl(urlToCheck));
 
-        const comparePath = (path: string): boolean =>
-            startsWith ? urlToCompare.startsWith(path) : path === urlToCompare;
-
-        if (!urlString.startsWith('http')) {
-            return comparePath(urlString);
-        }
-
-        try {
-            const absoluteUrl = new URL(urlString);
-
-            return comparePath(absoluteUrl.pathname);
-        } catch {
+        if (urlToCompare === null || pathToCompare === null) {
             return false;
         }
+
+        if (!startsWith) {
+            return pathToCompare === urlToCompare;
+        }
+
+        return pathToCompare === '/'
+            ? urlToCompare.startsWith('/')
+            : urlToCompare === pathToCompare ||
+                  urlToCompare.startsWith(pathToCompare + '/');
     };
 
     const isCurrentOrParentUrl: IsCurrentOrParentUrlFn = (

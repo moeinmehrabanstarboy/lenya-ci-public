@@ -2,16 +2,111 @@
 
 namespace Tests\Feature\Workspaces;
 
+use App\Models\IndustryPackInstallation;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class BusinessWorkspaceCreationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_workspace_creation_screen_exposes_versioned_industry_pack_previews(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.business.create'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/create')
+                ->has('workspaceProfiles', count(WorkspaceProfileCatalog::selectableProfiles()))
+                ->has('industryPacks', count(WorkspaceProfileCatalog::selectableIds()))
+                ->where('industryPacks.0.profile_id', 'commercial.retail')
+                ->where('industryPacks.0.version', config('industry-packs.pack_version'))
+                ->where('industryPacks.0.platform_compatible', true)
+                ->where(
+                    'industryPacks.0.required_modules',
+                    array_values(array_diff(
+                        WorkspaceProfileCatalog::find('commercial.retail')['modules'],
+                        ['branches'],
+                    )),
+                )
+                ->where('industryPacks.0.optional_modules', ['branches'])
+                ->where('moduleOptions.0.key', 'operations')
+                ->where('moduleOptions.0.label', 'عملیات مشترک')
+            );
+    }
+
+    public function test_legacy_compatibility_profile_cannot_be_used_to_create_a_new_workspace(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.business.create'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('workspaceProfiles', count(WorkspaceProfileCatalog::selectableProfiles()))
+                ->has('industryPacks', count(WorkspaceProfileCatalog::selectableIds()))
+                ->where(
+                    'workspaceProfiles',
+                    fn ($profiles): bool => ! collect($profiles)->contains('id', 'commercial.legacy'),
+                )
+                ->where(
+                    'industryPacks',
+                    fn ($packs): bool => ! collect($packs)->contains('profile_id', 'commercial.legacy'),
+                )
+            );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('workspaces.business.create'))
+            ->post(route('workspaces.business.store'), [
+                'name' => 'پروفایل سازگاری قدیمی',
+                'workspace_profile' => 'commercial.legacy',
+                'organization' => [
+                    'name' => 'سازمان پروفایل قدیمی',
+                ],
+            ])
+            ->assertRedirect(route('workspaces.business.create'))
+            ->assertSessionHasErrors('workspace_profile');
+
+        app(CurrentTenant::class)->set($tenant);
+        try {
+            app(CreateBusinessWorkspace::class)->execute(
+                $owner,
+                [
+                    'name' => 'پروفایل قدیمی در سرویس',
+                    'workspace_profile' => 'commercial.legacy',
+                ],
+                ['name' => 'سازمان پروفایل قدیمی در سرویس'],
+            );
+            $this->fail('The domain service must reject compatibility-only profiles for new Workspaces.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('workspace_profile', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'پروفایل سازگاری قدیمی',
+        ]);
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'type' => 'business',
+            'name' => 'پروفایل قدیمی در سرویس',
+        ]);
+    }
 
     public function test_tenant_owner_can_create_a_business_workspace_through_the_http_flow(): void
     {
@@ -55,6 +150,91 @@ class BusinessWorkspaceCreationTest extends TestCase
         ]);
     }
 
+    public function test_workspace_creation_persists_the_owner_selected_optional_modules(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'فروشگاه بدون ماژول شعب',
+                'workspace_profile' => 'commercial.retail',
+                'optional_modules' => [],
+                'organization' => [
+                    'name' => 'سازمان فروشگاه بدون شعب',
+                    'business_type' => 'retail',
+                ],
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('status', 'workspace-created')
+            ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspaceId = session('created_workspace_id');
+        $installation = IndustryPackInstallation::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->firstOrFail();
+
+        $this->assertNotContains('branches', $installation->enabled_modules);
+        $this->assertContains('store', $installation->enabled_modules);
+        $this->assertSame(1, (int) $installation->revision);
+    }
+
+    public function test_workspace_creation_rejects_optional_modules_outside_the_selected_manifest(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('workspaces.business.create'))
+            ->post(route('workspaces.business.store'), [
+                'name' => 'فروشگاه با انتخاب نامعتبر',
+                'workspace_profile' => 'commercial.retail',
+                'optional_modules' => ['manufacturing'],
+                'organization' => [
+                    'name' => 'سازمان انتخاب نامعتبر',
+                    'business_type' => 'retail',
+                ],
+            ])
+            ->assertRedirect(route('workspaces.business.create'))
+            ->assertSessionHasErrors('optional_modules.0');
+
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'فروشگاه با انتخاب نامعتبر',
+        ]);
+    }
+
+    public function test_legacy_workspace_creation_without_an_optional_selection_keeps_default_modules_enabled(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'فروشگاه سازگار با فرم قدیمی',
+                'workspace_profile' => 'commercial.retail',
+                'organization' => [
+                    'name' => 'سازمان فرم قدیمی',
+                    'business_type' => 'retail',
+                ],
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $workspaceId = session('created_workspace_id');
+        $installation = IndustryPackInstallation::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->firstOrFail();
+
+        $this->assertContains('branches', $installation->enabled_modules);
+    }
+
     public function test_workspace_creation_normalizes_legacy_gaming_type_aliases(): void
     {
         [$owner, $tenant] = $this->createOwnerTenant();
@@ -79,6 +259,50 @@ class BusinessWorkspaceCreationTest extends TestCase
             'workspace_id' => $workspaceId,
             'business_type' => 'gaming_center',
         ]);
+    }
+
+    public function test_workspace_creation_persists_rental_goods_profile_and_installation(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $response = $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'مرکز اجاره کالا',
+                'workspace_profile' => 'commercial.rental_goods',
+                'organization' => [
+                    'name' => 'سازمان اجاره کالا',
+                    'business_type' => 'rental_goods',
+                ],
+            ]);
+
+        $response->assertRedirect(route('dashboard'))
+            ->assertSessionHas('status', 'workspace-created')
+            ->assertSessionHasNoErrors();
+
+        app(CurrentTenant::class)->set($tenant);
+        $workspaceId = session('created_workspace_id');
+
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $workspaceId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_profile' => 'commercial.rental_goods',
+            'type' => 'business',
+        ]);
+        $this->assertDatabaseHas('organizations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'business_type' => 'rental_goods',
+        ]);
+
+        $installation = IndustryPackInstallation::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->firstOrFail();
+
+        $this->assertSame('active', $installation->status);
+        $this->assertContains('rental', $installation->enabled_modules);
+        $this->assertContains('finance', $installation->enabled_modules);
     }
 
     public function test_workspace_creation_rejects_unregistered_business_types(): void

@@ -26,6 +26,10 @@ class ConversationAccess
 
     public function currentWorkspaceFor(User $user): ?Workspace
     {
+        if (! $this->accountIsEnabled($user)) {
+            return null;
+        }
+
         $tenantId = $this->currentTenant->id();
         $workspace = $this->currentWorkspace->get();
 
@@ -41,6 +45,7 @@ class ConversationAccess
         $isTenantMember = DB::table('tenant_user')
             ->where('tenant_id', $tenantId)
             ->where('user_id', $user->getKey())
+            ->where('status', 'active')
             ->exists();
 
         if (! $isTenantMember) {
@@ -70,6 +75,10 @@ class ConversationAccess
 
     public function queryFor(User $user): Builder
     {
+        if (! $this->accountIsEnabled($user)) {
+            return AiConversation::query()->whereRaw('1 = 0');
+        }
+
         $workspace = $this->currentWorkspaceFor($user);
 
         return AiConversation::query()->where(function (Builder $query) use ($user, $workspace): void {
@@ -84,6 +93,14 @@ class ConversationAccess
                 });
             }
         });
+    }
+
+    private function accountIsEnabled(User $user): bool
+    {
+        return DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
     }
 
     public function findFor(User $user, int|string $conversationId): AiConversation

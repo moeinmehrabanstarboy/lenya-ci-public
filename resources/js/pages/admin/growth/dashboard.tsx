@@ -1,6 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
+import {
+    formatLocaleDate,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
 import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
 
 type Campaign = {
@@ -58,23 +65,28 @@ type Props = {
     trend: TrendPoint[];
     industries: Industry[];
     campaigns: { id: number; name: string }[];
+    locale?: string;
 };
 
-const number = (value: number | null) =>
-    value === null ? 'داده کافی نیست' : value.toLocaleString('fa-IR');
-const changeLabel = (value: number | null) =>
+const number = (value: number | null, locale: string) =>
     value === null
-        ? 'مبنای مقایسه ندارد'
-        : (value > 0 ? '+' : '') +
-          value.toLocaleString('fa-IR') +
-          '٪ نسبت به دوره قبل';
+        ? translate(locale, 'growth.dashboard.metric.unavailable')
+        : value.toLocaleString(locale === 'fa' ? 'fa-IR' : locale);
+const changeLabel = (value: number | null, locale: string) =>
+    value === null
+        ? translate(locale, 'growth.dashboard.metric.noComparison')
+        : translate(locale, 'growth.dashboard.metric.change', {
+              value:
+                  (value > 0 ? '+' : '') +
+                  value.toLocaleString(locale === 'fa' ? 'fa-IR' : locale),
+          });
 const cards = [
-    ['بازدیدکنندگان', 'visitors'],
-    ['سرنخ‌ها', 'leads'],
-    ['سرنخ واجد شرایط', 'qualified_leads'],
-    ['درخواست دمو', 'demo_requests'],
-    ['فعال‌سازی آزمایشی', 'trial_activations'],
-    ['تبدیل به مشتری', 'paid_conversions'],
+    ['visitors', 'visitors'],
+    ['leads', 'leads'],
+    ['qualifiedLeads', 'qualified_leads'],
+    ['demoRequests', 'demo_requests'],
+    ['trialActivations', 'trial_activations'],
+    ['paidConversions', 'paid_conversions'],
 ] as const;
 
 export default function GrowthDashboard({
@@ -84,7 +96,10 @@ export default function GrowthDashboard({
     industries,
     campaigns,
     comparison,
+    locale: localePreference,
 }: Props) {
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
     const [from, setFrom] = useState(filters.from);
     const [to, setTo] = useState(filters.to);
     const [industryId, setIndustryId] = useState(
@@ -93,12 +108,38 @@ export default function GrowthDashboard({
     const [campaignId, setCampaignId] = useState(
         filters.campaign_id?.toString() ?? '',
     );
+    const [filterError, setFilterError] = useState<string | null>(null);
+    const [applying, setApplying] = useState(false);
     const maxTrend = Math.max(
         1,
         ...trend.map((point) => Math.max(point.visitors, point.leads)),
     );
 
     function applyFilters() {
+        setFilterError(null);
+
+        const fromTimestamp = Date.parse(from + 'T00:00:00.000Z');
+        const toTimestamp = Date.parse(to + 'T00:00:00.000Z');
+
+        if (
+            !Number.isFinite(fromTimestamp) ||
+            !Number.isFinite(toTimestamp) ||
+            fromTimestamp > toTimestamp
+        ) {
+            setFilterError(
+                translate(locale, 'growth.dashboard.filters.invalidRange'),
+            );
+            return;
+        }
+
+        if (toTimestamp - fromTimestamp >= 366 * 86400000) {
+            setFilterError(
+                translate(locale, 'growth.dashboard.filters.maximumRange'),
+            );
+            return;
+        }
+
+        setApplying(true);
         router.get(
             '/admin/growth',
             {
@@ -107,74 +148,120 @@ export default function GrowthDashboard({
                 industry_id: industryId || undefined,
                 campaign_id: campaignId || undefined,
             },
-            { preserveState: true, preserveScroll: true },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onError: () =>
+                    setFilterError(
+                        translate(
+                            locale,
+                            'growth.dashboard.filters.serverError',
+                        ),
+                    ),
+                onFinish: () => setApplying(false),
+            },
         );
     }
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'رشد لنیا', href: '/admin/growth' }]}>
-            <Head title="داشبورد رشد لنیا" />
+        <>
+            <Head title={translate(locale, 'growth.dashboard.title')} />
             <div
-                dir="rtl"
+                dir={direction}
+                lang={locale}
                 className="admin-growth-page space-y-8 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-header relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
-                    <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-                        <div>
-                            <p className="admin-growth-kicker text-sm font-bold tracking-widest">
-                                LENYA GROWTH / CONTROL CENTER
-                            </p>
-                            <h1 className="admin-growth-title mt-4 text-3xl font-black sm:text-4xl">
-                                مرکز فرمان رشد
-                            </h1>
-                            <p className="admin-growth-description mt-3 max-w-2xl leading-8">
-                                عملکرد جذب، سرنخ‌ها و تبدیل مشتری را بر پایه
-                                داده‌های ثبت‌شده در Growth دنبال کنید.
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <span className="admin-growth-status rounded-full border px-4 py-2 text-sm">
-                                داده‌های واقعی سیستم
-                            </span>
-                            <Link
-                                href="/admin/growth/plans"
-                                className="admin-growth-action rounded-full border px-4 py-2 text-sm font-semibold transition"
-                            >
-                                مدیریت پلن‌ها و ظرفیت
-                            </Link>
+                <PageContextHeader
+                    title={<>{translate(locale, 'growth.dashboard.heading')}</>}
+                    description={
+                        <>{translate(locale, 'growth.dashboard.description')}</>
+                    }
+                    eyebrow={
+                        <>{translate(locale, 'growth.dashboard.eyebrow')}</>
+                    }
+                    dataTourTarget="admin-growth-overview"
+                >
+                    <div className="admin-growth-header relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
+                        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <span className="admin-growth-status rounded-full border px-4 py-2 text-sm">
+                                    {translate(
+                                        locale,
+                                        'growth.dashboard.liveStatus',
+                                    )}
+                                </span>
+                                <Link
+                                    href="/admin/growth/plans"
+                                    className="admin-growth-action rounded-full border px-4 py-2 text-sm font-semibold transition"
+                                >
+                                    {translate(
+                                        locale,
+                                        'growth.dashboard.plansLink',
+                                    )}
+                                </Link>
+                            </div>
                         </div>
                     </div>
-                </header>
+                </PageContextHeader>
 
-                <section className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
-                    <label className="grid gap-2 text-sm">
-                        از تاریخ
+                <section
+                    aria-label={translate(
+                        locale,
+                        'growth.dashboard.filters.title',
+                    )}
+                    className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5"
+                >
+                    <label className="grid min-w-0 gap-2 text-sm">
+                        {translate(locale, 'growth.dashboard.filters.from')}
                         <Input
+                            required
                             type="date"
                             value={from}
-                            onChange={(event) => setFrom(event.target.value)}
-                            className="h-10 rounded-lg border bg-background px-3"
+                            aria-invalid={Boolean(filterError)}
+                            aria-describedby={
+                                filterError ? 'growth-filter-error' : undefined
+                            }
+                            onChange={(event) => {
+                                setFrom(event.target.value);
+                                setFilterError(null);
+                            }}
+                            className="h-11 min-w-0 rounded-lg border bg-background px-3"
                         />
                     </label>
-                    <label className="grid gap-2 text-sm">
-                        تا تاریخ
+                    <label className="grid min-w-0 gap-2 text-sm">
+                        {translate(locale, 'growth.dashboard.filters.to')}
                         <Input
+                            required
                             type="date"
                             value={to}
-                            onChange={(event) => setTo(event.target.value)}
-                            className="h-10 rounded-lg border bg-background px-3"
+                            min={from || undefined}
+                            aria-invalid={Boolean(filterError)}
+                            aria-describedby={
+                                filterError ? 'growth-filter-error' : undefined
+                            }
+                            onChange={(event) => {
+                                setTo(event.target.value);
+                                setFilterError(null);
+                            }}
+                            className="h-11 min-w-0 rounded-lg border bg-background px-3"
                         />
                     </label>
-                    <label className="grid gap-2 text-sm">
-                        صنعت
+                    <label className="grid min-w-0 gap-2 text-sm">
+                        {translate(locale, 'growth.dashboard.filters.industry')}
                         <select
                             value={industryId}
-                            onChange={(event) =>
-                                setIndustryId(event.target.value)
-                            }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            onChange={(event) => {
+                                setIndustryId(event.target.value);
+                                setFilterError(null);
+                            }}
+                            className="h-11 min-w-0 rounded-lg border bg-background px-3"
                         >
-                            <option value="">همه صنایع</option>
+                            <option value="">
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.filters.allIndustries',
+                                )}
+                            </option>
                             {industries.map((industry) => (
                                 <option key={industry.id} value={industry.id}>
                                     {industry.name_fa}
@@ -182,16 +269,22 @@ export default function GrowthDashboard({
                             ))}
                         </select>
                     </label>
-                    <label className="grid gap-2 text-sm">
-                        کمپین
+                    <label className="grid min-w-0 gap-2 text-sm">
+                        {translate(locale, 'growth.dashboard.filters.campaign')}
                         <select
                             value={campaignId}
-                            onChange={(event) =>
-                                setCampaignId(event.target.value)
-                            }
-                            className="h-10 rounded-lg border bg-background px-3"
+                            onChange={(event) => {
+                                setCampaignId(event.target.value);
+                                setFilterError(null);
+                            }}
+                            className="h-11 min-w-0 rounded-lg border bg-background px-3"
                         >
-                            <option value="">همه کمپین‌ها</option>
+                            <option value="">
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.filters.allCampaigns',
+                                )}
+                            </option>
                             {campaigns.map((campaign) => (
                                 <option key={campaign.id} value={campaign.id}>
                                     {campaign.name}
@@ -202,65 +295,102 @@ export default function GrowthDashboard({
                     <button
                         type="button"
                         onClick={applyFilters}
-                        className="self-end rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground"
+                        disabled={applying}
+                        aria-busy={applying}
+                        className="min-h-11 self-end rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground disabled:cursor-wait disabled:opacity-60"
                     >
-                        اعمال فیلتر
+                        {translate(
+                            locale,
+                            applying
+                                ? 'growth.dashboard.filters.applying'
+                                : 'growth.dashboard.filters.apply',
+                        )}
                     </button>
+                    {filterError ? (
+                        <p
+                            id="growth-filter-error"
+                            role="alert"
+                            aria-live="assertive"
+                            className="text-sm font-medium text-destructive sm:col-span-2 lg:col-span-5"
+                        >
+                            {filterError}
+                        </p>
+                    ) : null}
                 </section>
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <section
+                    className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                    data-lenya-tour-target="admin-growth-kpis"
+                >
                     {cards.map(([label, key]) => (
                         <article
                             key={key}
                             className="rounded-2xl border bg-card p-5 transition hover:-translate-y-1 hover:shadow-lg"
                         >
                             <p className="text-sm text-muted-foreground">
-                                {label}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.metric.' + label,
+                                )}
                             </p>
                             <p className="mt-3 text-3xl font-black tabular-nums">
-                                {number(metrics[key])}
+                                {number(metrics[key], locale)}
                             </p>
                             <p className="mt-2 text-xs text-muted-foreground">
                                 {changeLabel(
                                     comparison.metrics[key]?.change_percent ??
                                         null,
+                                    locale,
                                 )}
                             </p>
                         </article>
                     ))}
                     <article className="rounded-2xl border bg-card p-5">
                         <p className="text-sm text-muted-foreground">
-                            نرخ تبدیل بازدید به سرنخ
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.conversionRate',
+                            )}
                         </p>
                         <p className="mt-3 text-3xl font-black">
                             {metrics.conversion_rate === null
-                                ? 'داده کافی نیست'
+                                ? translate(
+                                      locale,
+                                      'growth.dashboard.metric.unavailable',
+                                  )
                                 : metrics.conversion_rate.toLocaleString(
-                                      'fa-IR',
+                                      locale === 'fa' ? 'fa-IR' : locale,
                                   ) + '٪'}
                         </p>
                     </article>
                     <article className="rounded-2xl border bg-card p-5">
                         <p className="text-sm text-muted-foreground">
-                            هزینه جذب مشتری (CAC)
+                            {translate(locale, 'growth.dashboard.metric.cac')}
                         </p>
                         <p className="mt-3 text-xl font-black text-muted-foreground">
                             {Object.keys(
                                 metrics.customer_acquisition_cost_by_currency,
                             ).length === 0
-                                ? 'داده کافی نیست'
+                                ? translate(
+                                      locale,
+                                      'growth.dashboard.metric.unavailable',
+                                  )
                                 : Object.entries(
                                       metrics.customer_acquisition_cost_by_currency,
                                   )
                                       .map(
                                           ([currency, amount]) =>
-                                              number(amount) + ' ' + currency,
+                                              number(amount, locale) +
+                                              ' ' +
+                                              currency,
                                       )
                                       .join(' · ')}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            بر پایه هزینه خالص ثبت‌شده پس از برگشت و مشتریان
-                            پرداخت‌کننده یکتا، به تفکیک ارز.
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.cacNote',
+                            )}
                         </p>
                         {Object.entries(comparison.cac_by_currency).length >
                             0 && (
@@ -270,7 +400,10 @@ export default function GrowthDashboard({
                                         ([currency, value]) =>
                                             currency +
                                             ': ' +
-                                            changeLabel(value.change_percent),
+                                            changeLabel(
+                                                value.change_percent,
+                                                locale,
+                                            ),
                                     )
                                     .join(' · ')}
                             </p>
@@ -278,60 +411,80 @@ export default function GrowthDashboard({
                     </article>
                     <article className="rounded-2xl border bg-card p-5">
                         <p className="text-sm text-muted-foreground">
-                            ارزش طول عمر مشتری (LTV)
+                            {translate(locale, 'growth.dashboard.metric.ltv')}
                         </p>
                         <p className="mt-3 text-xl font-black text-muted-foreground">
-                            {number(metrics.lifetime_value)}
+                            {number(metrics.lifetime_value, locale)}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            به داده درآمد و حاشیه سود در طول عمر مشتری نیاز
-                            دارد.
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.ltvNote',
+                            )}
                         </p>
                     </article>
                     <article className="rounded-2xl border bg-card p-5">
                         <p className="text-sm text-muted-foreground">
-                            ماندگاری مشتری
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.retention',
+                            )}
                         </p>
                         <p className="mt-3 text-xl font-black text-muted-foreground">
-                            {number(metrics.retention_rate)}
+                            {number(metrics.retention_rate, locale)}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            تا زمان شکل‌گیری داده‌های cohort قابل محاسبه نیست.
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.retentionNote',
+                            )}
                         </p>
                     </article>
                     <article className="rounded-2xl border bg-card p-5">
                         <p className="text-sm text-muted-foreground">
-                            نرخ ریزش
+                            {translate(locale, 'growth.dashboard.metric.churn')}
                         </p>
                         <p className="mt-3 text-xl font-black text-muted-foreground">
-                            {number(metrics.churn_rate)}
+                            {number(metrics.churn_rate, locale)}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            به وضعیت اشتراک و مشتری در ابتدا و انتهای دوره نیاز
-                            دارد.
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.churnNote',
+                            )}
                         </p>
                     </article>
                     <article className="rounded-2xl border bg-card p-5">
                         <p className="text-sm text-muted-foreground">
-                            درآمد منتسب به بازاریابی
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.revenue',
+                            )}
                         </p>
                         <p className="mt-3 text-xl font-black">
                             {Object.keys(
                                 metrics.revenue_attribution_by_currency,
                             ).length === 0
-                                ? 'داده کافی نیست'
+                                ? translate(
+                                      locale,
+                                      'growth.dashboard.metric.unavailable',
+                                  )
                                 : Object.entries(
                                       metrics.revenue_attribution_by_currency,
                                   )
                                       .map(
                                           ([currency, amount]) =>
-                                              number(amount) + ' ' + currency,
+                                              number(amount, locale) +
+                                              ' ' +
+                                              currency,
                                       )
                                       .join(' · ')}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                            درآمدها به تفکیک ارز گزارش می‌شوند و با هم جمع
-                            نمی‌شوند.
+                            {translate(
+                                locale,
+                                'growth.dashboard.metric.currencyNote',
+                            )}
                         </p>
                         {Object.entries(comparison.revenue_by_currency).length >
                             0 && (
@@ -341,7 +494,10 @@ export default function GrowthDashboard({
                                         ([currency, value]) =>
                                             currency +
                                             ': ' +
-                                            changeLabel(value.change_percent),
+                                            changeLabel(
+                                                value.change_percent,
+                                                locale,
+                                            ),
                                     )
                                     .join(' · ')}
                             </p>
@@ -349,29 +505,76 @@ export default function GrowthDashboard({
                     </article>
                 </section>
 
-                <section className="rounded-2xl border bg-card p-5 sm:p-7">
+                <section
+                    className="rounded-2xl border bg-card p-5 sm:p-7"
+                    data-lenya-tour-target="admin-growth-trends"
+                >
                     <div className="flex flex-wrap items-end justify-between gap-3">
                         <div>
-                            <h2 className="text-xl font-black">روند روزانه</h2>
+                            <h2
+                                id="admin-growth-trend-title"
+                                className="text-xl font-black"
+                            >
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.trend.title',
+                                )}
+                            </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                مقایسه بازدیدکنندگان یکتا و سرنخ‌های ثبت‌شده
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.trend.description',
+                                )}
                             </p>
                         </div>
                         <div className="flex gap-4 text-xs">
-                            <span>● بازدید</span>
-                            <span className="text-emerald-600">● سرنخ</span>
+                            <span>
+                                ●{' '}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.trend.visitors',
+                                )}
+                            </span>
+                            <span className="text-emerald-700 dark:text-emerald-300">
+                                ●{' '}
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.trend.leads',
+                                )}
+                            </span>
                         </div>
                     </div>
-                    <div className="mt-8 flex h-48 items-end gap-1 overflow-x-auto border-b pb-2">
+                    <div
+                        role="region"
+                        aria-label={translate(
+                            locale,
+                            'growth.dashboard.trend.region',
+                        )}
+                        aria-labelledby="admin-growth-trend-title"
+                        aria-describedby="admin-growth-trend-data"
+                        tabIndex={0}
+                        className="mt-8 flex h-48 items-end gap-1 overflow-x-auto border-b pb-2"
+                    >
                         {trend.map((point) => (
                             <div
                                 key={point.date}
+                                aria-hidden="true"
                                 title={
-                                    point.date +
-                                    ' · بازدید: ' +
-                                    point.visitors +
-                                    ' · سرنخ: ' +
-                                    point.leads
+                                    formatLocaleDate(point.date, locale) +
+                                    ' · ' +
+                                    translate(
+                                        locale,
+                                        'growth.dashboard.trend.visitors',
+                                    ) +
+                                    ': ' +
+                                    number(point.visitors, locale) +
+                                    ' · ' +
+                                    translate(
+                                        locale,
+                                        'growth.dashboard.trend.leads',
+                                    ) +
+                                    ': ' +
+                                    number(point.leads, locale)
                                 }
                                 className="flex h-full min-w-3 flex-1 items-end gap-0.5"
                             >
@@ -400,19 +603,72 @@ export default function GrowthDashboard({
                         ))}
                     </div>
                     <p className="mt-3 text-xs text-muted-foreground">
-                        {trend.length.toLocaleString('fa-IR')} روز در بازه
-                        انتخاب‌شده
+                        {translate(locale, 'growth.dashboard.trend.days', {
+                            count: number(trend.length, locale),
+                        })}
                     </p>
+                    <div id="admin-growth-trend-data" className="sr-only">
+                        <h3>
+                            {translate(locale, 'growth.dashboard.trend.region')}
+                        </h3>
+                        <ul>
+                            {trend.map((point) => (
+                                <li key={point.date}>
+                                    {translate(
+                                        locale,
+                                        'growth.dashboard.trend.daySummary',
+                                        {
+                                            date: formatLocaleDate(
+                                                point.date,
+                                                locale,
+                                            ),
+                                            visitors: number(
+                                                point.visitors,
+                                                locale,
+                                            ),
+                                            leads: number(point.leads, locale),
+                                        },
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
                 </section>
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
-                    <h2 className="text-xl font-black">عملکرد صنایع</h2>
-                    <div className="mt-5 overflow-x-auto">
-                        <table className="w-full min-w-[420px] text-right text-sm">
+                    <h2
+                        id="admin-growth-industries-title"
+                        className="text-xl font-black"
+                    >
+                        {translate(locale, 'growth.dashboard.table.industries')}
+                    </h2>
+                    <div
+                        role="region"
+                        aria-labelledby="admin-growth-industries-title"
+                        tabIndex={0}
+                        className="mt-5 overflow-x-auto"
+                    >
+                        <table className="w-full min-w-[420px] text-start text-sm">
+                            <caption className="sr-only">
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.industries',
+                                )}
+                            </caption>
                             <thead>
                                 <tr className="border-b text-muted-foreground">
-                                    <th className="p-3">صنعت</th>
-                                    <th className="p-3">سرنخ‌های ثبت‌شده</th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.industry',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.leads',
+                                        )}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -426,7 +682,7 @@ export default function GrowthDashboard({
                                                 {industry.industry}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {number(industry.leads)}
+                                                {number(industry.leads, locale)}
                                             </td>
                                         </tr>
                                     ),
@@ -435,22 +691,49 @@ export default function GrowthDashboard({
                         </table>
                         {metrics.industry_performance.length === 0 && (
                             <p className="py-8 text-center text-sm text-muted-foreground">
-                                هنوز داده‌ای برای نمایش صنایع ثبت نشده است.
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.emptyIndustries',
+                                )}
                             </p>
                         )}
                     </div>
                 </section>
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
-                    <h2 className="text-xl font-black">
-                        جذب سرنخ بر اساس کانال
+                    <h2
+                        id="admin-growth-channels-title"
+                        className="text-xl font-black"
+                    >
+                        {translate(locale, 'growth.dashboard.table.channels')}
                     </h2>
-                    <div className="mt-5 overflow-x-auto">
-                        <table className="w-full min-w-[420px] text-right text-sm">
+                    <div
+                        role="region"
+                        aria-labelledby="admin-growth-channels-title"
+                        tabIndex={0}
+                        className="mt-5 overflow-x-auto"
+                    >
+                        <table className="w-full min-w-[420px] text-start text-sm">
+                            <caption className="sr-only">
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.channels',
+                                )}
+                            </caption>
                             <thead>
                                 <tr className="border-b text-muted-foreground">
-                                    <th className="p-3">کانال کمپین</th>
-                                    <th className="p-3">سرنخ ثبت‌شده</th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.channel',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.leads',
+                                        )}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -463,7 +746,7 @@ export default function GrowthDashboard({
                                             {item.channel}
                                         </td>
                                         <td className="p-3 tabular-nums">
-                                            {number(item.leads)}
+                                            {number(item.leads, locale)}
                                         </td>
                                     </tr>
                                 ))}
@@ -471,7 +754,10 @@ export default function GrowthDashboard({
                         </table>
                         {metrics.channel_performance.length === 0 && (
                             <p className="py-8 text-center text-sm text-muted-foreground">
-                                برای این بازه سرنخی با انتساب کمپین ثبت نشده
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.emptyChannels',
+                                )}
                                 است.
                             </p>
                         )}
@@ -479,16 +765,57 @@ export default function GrowthDashboard({
                 </section>
 
                 <section className="rounded-2xl border bg-card p-5 sm:p-7">
-                    <h2 className="text-xl font-black">عملکرد کمپین‌ها</h2>
-                    <div className="mt-5 overflow-x-auto">
-                        <table className="w-full min-w-[640px] text-right text-sm">
+                    <h2
+                        id="admin-growth-campaigns-title"
+                        className="text-xl font-black"
+                    >
+                        {translate(locale, 'growth.dashboard.table.campaigns')}
+                    </h2>
+                    <div
+                        role="region"
+                        aria-labelledby="admin-growth-campaigns-title"
+                        tabIndex={0}
+                        className="mt-5 overflow-x-auto"
+                    >
+                        <table className="w-full min-w-[640px] text-start text-sm">
+                            <caption className="sr-only">
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.campaigns',
+                                )}
+                            </caption>
                             <thead>
                                 <tr className="border-b text-muted-foreground">
-                                    <th className="p-3">کمپین</th>
-                                    <th className="p-3">کانال</th>
-                                    <th className="p-3">بازدید</th>
-                                    <th className="p-3">سرنخ</th>
-                                    <th className="p-3">مشتری پرداخت‌کننده</th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.campaign',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.campaignChannel',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.views',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.leads',
+                                        )}
+                                    </th>
+                                    <th scope="col" className="p-3">
+                                        {translate(
+                                            locale,
+                                            'growth.dashboard.table.customers',
+                                        )}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -507,14 +834,19 @@ export default function GrowthDashboard({
                                             <td className="p-3 tabular-nums">
                                                 {number(
                                                     campaign.page_views_count,
+                                                    locale,
                                                 )}
                                             </td>
                                             <td className="p-3 tabular-nums">
-                                                {number(campaign.leads_count)}
+                                                {number(
+                                                    campaign.leads_count,
+                                                    locale,
+                                                )}
                                             </td>
                                             <td className="p-3 tabular-nums">
                                                 {number(
                                                     campaign.paid_conversions_count,
+                                                    locale,
                                                 )}
                                             </td>
                                         </tr>
@@ -524,12 +856,15 @@ export default function GrowthDashboard({
                         </table>
                         {metrics.campaign_performance.length === 0 && (
                             <p className="py-8 text-center text-sm text-muted-foreground">
-                                هنوز داده‌ای برای نمایش کمپین‌ها ثبت نشده است.
+                                {translate(
+                                    locale,
+                                    'growth.dashboard.table.emptyCampaigns',
+                                )}
                             </p>
                         )}
                     </div>
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }

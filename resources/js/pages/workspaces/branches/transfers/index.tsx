@@ -1,7 +1,10 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
+import { hasGs1SupplementalMetadata } from '@/lib/universal-scanner-core.mjs';
 import {
     ArrowRight,
     ArrowLeftRight,
@@ -9,14 +12,22 @@ import {
     ClipboardList,
     Package,
     Plus,
+    ScanLine,
     Send,
     X,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import InputError from '@/components/input-error';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import type { SmartFormSchema } from '@/lib/smart-form-validation';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import UniversalScannerDialog, {
+    type ScanQueueItem,
+} from '@/components/workspaces/operations/universal-scanner-dialog';
 
 type Status =
     | 'draft'
@@ -33,6 +44,11 @@ type TransferItem = {
     source_warehouse_id: number;
     destination_warehouse_id: number;
     quantity: string;
+    traceability?: {
+        kind: 'lot' | 'serial';
+        identifier: string;
+        quantity: string;
+    }[];
     product_name?: string;
     sku?: string;
     source_warehouse_name?: string;
@@ -86,22 +102,20 @@ type Props = {
     filters: { search: string; status: Status | 'all' };
 };
 
+type DraftTraceability = {
+    raw_value: string;
+    quantity: string;
+    format: string | null;
+    kind: 'lot' | 'serial';
+    identifier: string;
+};
+
 type DraftItem = {
     product_id: number | '';
     source_warehouse_id: number | '';
     destination_warehouse_id: number | '';
     quantity: string;
-};
-
-const statusLabels: Record<Status, string> = {
-    draft: 'پیش‌نویس',
-    requested: 'در انتظار تأیید مقصد',
-    approved: 'تأییدشده برای ارسال',
-    in_transit: 'در حال انتقال',
-    received: 'دریافت‌شده',
-    completed: 'تکمیل‌شده',
-    rejected: 'ردشده',
-    cancelled: 'لغوشده',
+    traceability: DraftTraceability[];
 };
 
 const emptyItem = (): DraftItem => ({
@@ -109,6 +123,7 @@ const emptyItem = (): DraftItem => ({
     source_warehouse_id: '',
     destination_warehouse_id: '',
     quantity: '',
+    traceability: [],
 });
 
 export default function BranchTransfersPage({
@@ -126,6 +141,28 @@ export default function BranchTransfersPage({
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState<Status | 'all'>(filters.status);
     const [notice, setNotice] = useState('');
+    const [scannerOpen, setScannerOpen] = useState(false);
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
+    const numberLocale = locale === 'fa' ? 'fa-IR' : locale;
+    const formatNumber = (value: number) => value.toLocaleString(numberLocale);
+    const statusLabels: Record<Status, string> = {
+        draft: translate(locale, 'branchTransferPage.statusDraft'),
+        requested: translate(locale, 'branchTransferPage.statusRequested'),
+        approved: translate(locale, 'branchTransferPage.statusApproved'),
+        in_transit: translate(locale, 'branchTransferPage.statusInTransit'),
+        received: translate(locale, 'branchTransferPage.statusReceived'),
+        completed: translate(locale, 'branchTransferPage.statusCompleted'),
+        rejected: translate(locale, 'branchTransferPage.statusRejected'),
+        cancelled: translate(locale, 'branchTransferPage.statusCancelled'),
+    };
+    const formatDateTime = (value: string) =>
+        locale === 'fa'
+            ? formatPersianDateTime(value)
+            : new Intl.DateTimeFormat(locale, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+              }).format(new Date(value));
     const form = useForm({
         destination_branch_id: 0,
         idempotency_key: '',
@@ -133,6 +170,414 @@ export default function BranchTransfersPage({
         notes: '',
         items: [emptyItem()],
     });
+    const validationValues = useMemo(() => {
+        const values: Record<string, string> = {
+            destination_branch_id: String(
+                form.data.destination_branch_id || '',
+            ),
+            reason: form.data.reason,
+            notes: form.data.notes,
+        };
+
+        form.data.items.forEach((item, index) => {
+            values[`items.${index}.product_id`] = String(item.product_id || '');
+            values[`items.${index}.source_warehouse_id`] = String(
+                item.source_warehouse_id || '',
+            );
+            values[`items.${index}.destination_warehouse_id`] = String(
+                item.destination_warehouse_id || '',
+            );
+            values[`items.${index}.quantity`] = item.quantity;
+        });
+
+        return values;
+    }, [form.data]);
+    const validationSchema = useMemo(() => {
+        const schema: SmartFormSchema<Record<string, string>> = {
+            destination_branch_id: {
+                label: translate(
+                    locale,
+                    'branchTransfers.field.destinationBranch',
+                ),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            },
+            reason: {
+                label: translate(locale, 'branchTransfers.field.reason'),
+                required: true,
+                maxLength: 2000,
+            },
+            notes: {
+                label: translate(locale, 'branchTransfers.field.notes'),
+                maxLength: 5000,
+            },
+        };
+
+        form.data.items.forEach((_, index) => {
+            schema[`items.${index}.product_id`] = {
+                label: translate(locale, 'branchTransfers.field.product'),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`items.${index}.source_warehouse_id`] = {
+                label: translate(
+                    locale,
+                    'branchTransfers.field.sourceWarehouse',
+                ),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`items.${index}.destination_warehouse_id`] = {
+                label: translate(
+                    locale,
+                    'branchTransfers.field.destinationWarehouse',
+                ),
+                type: 'number',
+                integer: true,
+                required: true,
+                min: 1,
+            };
+            schema[`items.${index}.quantity`] = {
+                label: translate(locale, 'branchTransfers.field.quantity'),
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                decimalPlaces: 4,
+            };
+        });
+
+        return schema;
+    }, [form.data.items.length, locale]);
+    const validation = useSmartFormValidation(
+        validationValues,
+        validationSchema,
+        locale,
+    );
+    const transferServerErrors = form.errors as Record<
+        string,
+        string | undefined
+    >;
+
+    const quantityUnits = (value: string): number => {
+        const normalized = value.trim();
+        if (!/^\d+(?:\.\d{1,4})?$/u.test(normalized)) return 0;
+        const [whole, fraction = ''] = normalized.split('.');
+        return Number(whole) * 10000 + Number((fraction + '0000').slice(0, 4));
+    };
+
+    const formatQuantityUnits = (value: number): string => {
+        const safe = Math.max(0, Math.floor(value));
+        return (
+            Math.floor(safe / 10000) +
+            '.' +
+            String(safe % 10000).padStart(4, '0')
+        );
+    };
+
+    function applyScannedTransferItems(scanned: ScanQueueItem[]): void {
+        type ScannedProductGroup = {
+            quantityUnits: number;
+            traceability: DraftTraceability[];
+            traceable: boolean;
+        };
+
+        const grouped = new Map<number, ScannedProductGroup>();
+        let skipped = 0;
+        let invalidTraceability = false;
+        let mixedTraceability = false;
+        let duplicateSerial = false;
+
+        for (const item of scanned) {
+            if (item.status !== 'matched' || !item.productId) {
+                skipped += 1;
+                continue;
+            }
+
+            const productId = Number(item.productId);
+            if (
+                !Number.isSafeInteger(productId) ||
+                productId < 1 ||
+                !products.some((product) => product.id === productId)
+            ) {
+                skipped += 1;
+                continue;
+            }
+
+            const scannedUnits = quantityUnits(item.quantity);
+            if (scannedUnits < 1 || !Number.isSafeInteger(scannedUnits)) {
+                skipped += 1;
+                continue;
+            }
+
+            const gs1 = item.gs1;
+            const traceable = hasGs1SupplementalMetadata(gs1);
+            let traceabilityScan: DraftTraceability | null = null;
+
+            if (traceable) {
+                const serial =
+                    typeof gs1?.['21'] === 'string' ? gs1['21'] : null;
+                const lot = typeof gs1?.['10'] === 'string' ? gs1['10'] : null;
+                const hasGtin = ['01', '02', '03'].some(
+                    (ai) => typeof gs1?.[ai] === 'string' && gs1[ai] !== '',
+                );
+                const code = item.scannedCodes.find(
+                    (candidate) => candidate.value.trim() !== '',
+                ) ?? {
+                    value: item.barcode,
+                    format: item.format,
+                };
+
+                if ((!serial && !lot) || !hasGtin || !code.value.trim()) {
+                    invalidTraceability = true;
+                    break;
+                }
+
+                traceabilityScan = {
+                    raw_value: code.value,
+                    quantity: item.quantity,
+                    format: code.format,
+                    kind: serial ? 'serial' : 'lot',
+                    identifier: serial ?? lot ?? '',
+                };
+            }
+
+            const existing = grouped.get(productId);
+            if (existing && existing.traceable !== traceable) {
+                mixedTraceability = true;
+                break;
+            }
+
+            if (existing) {
+                if (
+                    traceabilityScan?.kind === 'serial' &&
+                    existing.traceability.some(
+                        (entry) =>
+                            entry.kind === 'serial' &&
+                            entry.identifier === traceabilityScan.identifier,
+                    )
+                ) {
+                    duplicateSerial = true;
+                    break;
+                }
+                existing.quantityUnits += scannedUnits;
+                if (traceabilityScan) {
+                    existing.traceability.push(traceabilityScan);
+                }
+            } else {
+                grouped.set(productId, {
+                    quantityUnits: scannedUnits,
+                    traceability: traceabilityScan ? [traceabilityScan] : [],
+                    traceable,
+                });
+            }
+        }
+
+        if (invalidTraceability || mixedTraceability || duplicateSerial) {
+            setNotice(
+                translate(
+                    locale,
+                    duplicateSerial
+                        ? 'branchTransferPage.scan.notice.duplicateSerial'
+                        : invalidTraceability
+                          ? 'branchTransferPage.scan.notice.invalidTraceability'
+                          : 'branchTransferPage.scan.notice.mixedTraceability',
+                ),
+            );
+            setScannerOpen(false);
+            return;
+        }
+
+        if (grouped.size === 0) {
+            setNotice(
+                translate(locale, 'branchTransferPage.scan.notice.empty'),
+            );
+            setScannerOpen(false);
+            return;
+        }
+
+        const next = form.data.items.map((item) => ({
+            ...item,
+            traceability: [...item.traceability],
+        }));
+        let added = 0;
+        let merged = 0;
+        let capacitySkipped = 0;
+        let incompatibleExisting = false;
+
+        for (const [productId, group] of grouped) {
+            let targetIndex = next.findIndex(
+                (item) =>
+                    item.product_id === productId &&
+                    item.source_warehouse_id === '' &&
+                    item.destination_warehouse_id === '',
+            );
+
+            if (targetIndex < 0) {
+                const matchingRows = next
+                    .map((item, index) => ({ item, index }))
+                    .filter(({ item }) => item.product_id === productId);
+                if (matchingRows.length === 1) {
+                    targetIndex = matchingRows[0].index;
+                }
+            }
+
+            if (targetIndex >= 0) {
+                const existing = next[targetIndex];
+                const existingUnits = quantityUnits(existing.quantity);
+                const existingTraceable = existing.traceability.length > 0;
+
+                if (
+                    (existingUnits > 0 &&
+                        existingTraceable !== group.traceable) ||
+                    (existingTraceable && !group.traceable)
+                ) {
+                    incompatibleExisting = true;
+                    break;
+                }
+
+                const combinedTraceability = [
+                    ...existing.traceability,
+                    ...group.traceability,
+                ];
+                const serials = combinedTraceability
+                    .filter((entry) => entry.kind === 'serial')
+                    .map((entry) => entry.identifier);
+                if (new Set(serials).size !== serials.length) {
+                    duplicateSerial = true;
+                    incompatibleExisting = true;
+                    break;
+                }
+
+                next[targetIndex] = {
+                    ...existing,
+                    quantity: formatQuantityUnits(
+                        existingUnits + group.quantityUnits,
+                    ),
+                    traceability: combinedTraceability,
+                };
+                merged += 1;
+                continue;
+            }
+
+            const emptyIndex = next.findIndex(
+                (item) =>
+                    item.product_id === '' &&
+                    item.source_warehouse_id === '' &&
+                    item.destination_warehouse_id === '',
+            );
+            const newItem: DraftItem = {
+                ...emptyItem(),
+                product_id: productId,
+                quantity: formatQuantityUnits(group.quantityUnits),
+                traceability: group.traceability,
+            };
+
+            if (emptyIndex >= 0) {
+                next[emptyIndex] = newItem;
+                added += 1;
+            } else if (next.length < 100) {
+                next.push(newItem);
+                added += 1;
+            } else {
+                capacitySkipped += 1;
+            }
+        }
+
+        if (incompatibleExisting) {
+            setNotice(
+                translate(
+                    locale,
+                    duplicateSerial
+                        ? 'branchTransferPage.scan.notice.duplicateSerial'
+                        : 'branchTransferPage.scan.notice.mixedTraceability',
+                ),
+            );
+            setScannerOpen(false);
+            return;
+        }
+
+        form.setData('items', next);
+        form.clearErrors('items');
+        validation.clearErrors();
+
+        const scanNotices = [
+            ...(added > 0
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.added',
+                          {
+                              count: added.toLocaleString(numberLocale),
+                          },
+                      ),
+                  ]
+                : []),
+            ...(merged > 0
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.merged',
+                          {
+                              count: merged.toLocaleString(numberLocale),
+                          },
+                      ),
+                  ]
+                : []),
+            ...(skipped + capacitySkipped > 0
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.skipped',
+                          {
+                              count: (skipped + capacitySkipped).toLocaleString(
+                                  numberLocale,
+                              ),
+                          },
+                      ),
+                  ]
+                : []),
+            ...(Array.from(grouped.values()).some((group) => group.traceable)
+                ? [
+                      translate(
+                          locale,
+                          'branchTransferPage.scan.notice.traceabilitySelected',
+                      ),
+                  ]
+                : []),
+            translate(
+                locale,
+                'branchTransferPage.scan.notice.warehouseReminder',
+            ),
+        ];
+        setNotice(scanNotices.join(' '));
+        setScannerOpen(false);
+    }
+
+    function itemFieldError(
+        index: number,
+        field: keyof DraftItem,
+    ): string | undefined {
+        return (
+            transferServerErrors[`items.${index}.${field}`] ??
+            validation.errors[`items.${index}.${field}`]
+        );
+    }
+
+    function focusFirstInvalid(): void {
+        window.requestAnimationFrame(() => {
+            document
+                .querySelector<HTMLElement>(
+                    '#branch-transfer-create-form [aria-invalid="true"]',
+                )
+                ?.focus();
+        });
+    }
 
     function applyFilters() {
         router.get(
@@ -156,27 +601,94 @@ export default function BranchTransfersPage({
                 current === index ? { ...item, ...patch } : item,
             ),
         );
+        form.clearErrors('items');
+        Object.keys(patch).forEach((field) => {
+            validation.clearFieldError(
+                `items.${index}.${field}` as keyof typeof validationValues,
+            );
+        });
     }
 
     function submitDraft(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (form.processing) return;
+        if (!canCreate || form.processing) return;
+
+        if (!validation.validate()) {
+            focusFirstInvalid();
+            return;
+        }
+
+        if (form.data.items.length > 100) {
+            form.setError(
+                'items',
+                translate(locale, 'branchTransfers.validation.maxItems'),
+            );
+            focusFirstInvalid();
+            return;
+        }
+
+        const duplicateItemIndex = form.data.items.findIndex(
+            (item, index, items) => {
+                if (
+                    !item.product_id ||
+                    !item.source_warehouse_id ||
+                    !item.destination_warehouse_id
+                ) {
+                    return false;
+                }
+
+                return (
+                    items.findIndex(
+                        (candidate) =>
+                            candidate.product_id === item.product_id &&
+                            candidate.source_warehouse_id ===
+                                item.source_warehouse_id &&
+                            candidate.destination_warehouse_id ===
+                                item.destination_warehouse_id,
+                    ) !== index
+                );
+            },
+        );
+
+        if (duplicateItemIndex >= 0) {
+            form.setError(
+                'items',
+                translate(locale, 'branchTransfers.validation.duplicateItem'),
+            );
+            focusFirstInvalid();
+            return;
+        }
 
         form.transform((data) => ({
             ...data,
             idempotency_key: crypto.randomUUID(),
+            items: data.items.map((item) => ({
+                ...item,
+                traceability: item.traceability.map(
+                    ({ raw_value, quantity, format }) => ({
+                        raw_value,
+                        quantity,
+                        format,
+                    }),
+                ),
+            })),
         }));
         form.post('/branches/' + branch.id + '/transfers', {
             preserveScroll: true,
             onSuccess: () => {
                 form.reset();
                 form.setData('items', [emptyItem()]);
-                setNotice('پیش‌نویس انتقال ثبت شد.');
-            },
-            onError: () =>
+                validation.clearErrors();
                 setNotice(
-                    'ثبت انتقال انجام نشد؛ اطلاعات کالا، انبار و مقدار را بررسی کنید.',
-                ),
+                    translate(locale, 'branchTransferPage.noticeDraftSaved'),
+                );
+            },
+            onError: () => {
+                setNotice(
+                    translate(locale, 'branchTransferPage.noticeCreateFailed'),
+                );
+                focusFirstInvalid();
+            },
         });
     }
 
@@ -192,13 +704,13 @@ export default function BranchTransfersPage({
             | 'cancel',
     ) {
         const labels = {
-            request: 'درخواست انتقال ثبت شود؟',
-            approve: 'درخواست انتقال تأیید شود؟',
-            reject: 'علت رد درخواست را وارد کنید:',
-            ship: 'ارسال موجودی از مبدأ ثبت شود؟',
-            receive: 'دریافت موجودی در مقصد ثبت شود؟',
-            complete: 'انتقال تکمیل نهایی شود؟',
-            cancel: 'علت لغو درخواست را وارد کنید:',
+            request: translate(locale, 'branchTransferPage.confirmRequest'),
+            approve: translate(locale, 'branchTransferPage.confirmApprove'),
+            reject: translate(locale, 'branchTransferPage.promptReject'),
+            ship: translate(locale, 'branchTransferPage.confirmShip'),
+            receive: translate(locale, 'branchTransferPage.confirmReceive'),
+            complete: translate(locale, 'branchTransferPage.confirmComplete'),
+            cancel: translate(locale, 'branchTransferPage.promptCancel'),
         };
 
         const needsReason = action === 'reject' || action === 'cancel';
@@ -209,6 +721,12 @@ export default function BranchTransfersPage({
         if (needsReason && (typeof confirmed !== 'string' || !confirmed.trim()))
             return;
         if (!needsReason && !confirmed) return;
+        if (needsReason && String(confirmed).trim().length > 2000) {
+            setNotice(
+                translate(locale, 'branchTransfers.validation.reasonMax'),
+            );
+            return;
+        }
 
         const url =
             '/branches/' +
@@ -224,13 +742,20 @@ export default function BranchTransfersPage({
                 preserveScroll: true,
                 onSuccess: () =>
                     setNotice(
-                        'وضعیت انتقال «' +
-                            transfer.reference +
-                            '» به‌روزرسانی شد.',
+                        translate(
+                            locale,
+                            'branchTransferPage.noticeActionUpdated',
+                            {
+                                reference: transfer.reference,
+                            },
+                        ),
                     ),
                 onError: () =>
                     setNotice(
-                        'تغییر وضعیت انتقال انجام نشد؛ وضعیت فعلی و مجوز این شعبه را بررسی کنید.',
+                        translate(
+                            locale,
+                            'branchTransferPage.noticeActionFailed',
+                        ),
                     ),
             },
         );
@@ -249,21 +774,23 @@ export default function BranchTransfersPage({
                     <Button
                         key="request"
                         size="sm"
+                        className="min-h-11"
                         onClick={() => performAction(transfer, 'request')}
                     >
-                        <Send aria-hidden="true" className="ml-1 size-4" />
-                        ارسال برای تأیید
+                        <Send aria-hidden="true" className="me-1 size-4" />
+                        {translate(locale, 'branchTransferPage.actionRequest')}
                     </Button>,
                 );
             buttons.push(
                 <Button
                     key="cancel"
                     size="sm"
+                    className="min-h-11"
                     variant="outline"
                     onClick={() => performAction(transfer, 'cancel')}
                 >
-                    <X aria-hidden="true" className="ml-1 size-4" />
-                    لغو
+                    <X aria-hidden="true" className="me-1 size-4" />
+                    {translate(locale, 'branchTransferPage.actionCancel')}
                 </Button>,
             );
         }
@@ -273,21 +800,23 @@ export default function BranchTransfersPage({
                     <Button
                         key="approve"
                         size="sm"
+                        className="min-h-11"
                         onClick={() => performAction(transfer, 'approve')}
                     >
-                        <Check aria-hidden="true" className="ml-1 size-4" />
-                        تأیید
+                        <Check aria-hidden="true" className="me-1 size-4" />
+                        {translate(locale, 'branchTransferPage.actionApprove')}
                     </Button>,
                 );
             buttons.push(
                 <Button
                     key="reject"
                     size="sm"
+                    className="min-h-11"
                     variant="destructive"
                     onClick={() => performAction(transfer, 'reject')}
                 >
-                    <X aria-hidden="true" className="ml-1 size-4" />
-                    رد درخواست
+                    <X aria-hidden="true" className="me-1 size-4" />
+                    {translate(locale, 'branchTransferPage.actionReject')}
                 </Button>,
             );
         }
@@ -296,10 +825,11 @@ export default function BranchTransfersPage({
                 <Button
                     key="ship"
                     size="sm"
+                    className="min-h-11"
                     onClick={() => performAction(transfer, 'ship')}
                 >
-                    <Package aria-hidden="true" className="ml-1 size-4" />
-                    ثبت ارسال
+                    <Package aria-hidden="true" className="me-1 size-4" />
+                    {translate(locale, 'branchTransferPage.actionShip')}
                 </Button>,
             );
         }
@@ -308,10 +838,11 @@ export default function BranchTransfersPage({
                 <Button
                     key="receive"
                     size="sm"
+                    className="min-h-11"
                     onClick={() => performAction(transfer, 'receive')}
                 >
-                    <Check aria-hidden="true" className="ml-1 size-4" />
-                    ثبت دریافت
+                    <Check aria-hidden="true" className="me-1 size-4" />
+                    {translate(locale, 'branchTransferPage.actionReceive')}
                 </Button>,
             );
         }
@@ -320,9 +851,10 @@ export default function BranchTransfersPage({
                 <Button
                     key="complete"
                     size="sm"
+                    className="min-h-11"
                     onClick={() => performAction(transfer, 'complete')}
                 >
-                    تکمیل نهایی
+                    {translate(locale, 'branchTransferPage.actionComplete')}
                 </Button>,
             );
         }
@@ -334,47 +866,73 @@ export default function BranchTransfersPage({
 
     return (
         <>
-            <Head title={'انتقال عملیات ' + branch.name} />
+            <Head
+                title={translate(locale, 'branchTransferPage.pageTitle', {
+                    branch: branch.name,
+                })}
+            />
             <div
-                dir="rtl"
+                dir={direction}
                 className="workspace-branch-transfers-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="workspace-branch-transfers-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <Link
-                            href={'/workspaces'}
-                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowRight aria-hidden="true" className="size-4" />
-                            بازگشت
-                        </Link>
-                        <p className="text-sm text-muted-foreground">
-                            شعبه {branch.code}
-                        </p>
-                        <h1 className="text-2xl font-bold">
-                            انتقال عملیات بین شعب
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {branch.name} · گردش‌کار ثبت، تأیید، ارسال، دریافت و
-                            تکمیل موجودی
-                        </p>
-                    </div>
-                    <Button type="button" variant="outline" asChild>
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                branch.workspace_id +
-                                '/branches'
-                            }
-                        >
-                            <ArrowLeftRight
-                                aria-hidden="true"
-                                className="ml-2 size-4"
-                            />
-                            فهرست شعب
-                        </Link>
-                    </Button>
-                </header>
+                <PageContextHeader
+                    title={
+                        <>{translate(locale, 'branchTransferPage.heading')}</>
+                    }
+                    description={
+                        <>
+                            {translate(locale, 'branchTransferPage.subtitle', {
+                                branch: branch.name,
+                            })}
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={'/workspaces'}
+                                className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                <ArrowRight
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                                {translate(locale, 'branchTransferPage.back')}
+                            </Link>
+                        </>
+                    }
+                    eyebrow={
+                        <>
+                            {translate(
+                                locale,
+                                'branchTransferPage.branchCode',
+                                { code: branch.code },
+                            )}
+                        </>
+                    }
+                    dataTourTarget="workspace-overview"
+                    actions={
+                        <>
+                            <Button type="button" variant="outline" asChild>
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        branch.workspace_id +
+                                        '/branches'
+                                    }
+                                >
+                                    <ArrowLeftRight
+                                        aria-hidden="true"
+                                        className="me-2 size-4"
+                                    />
+                                    {translate(
+                                        locale,
+                                        'branchTransferPage.branches',
+                                    )}
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 {notice && (
                     <p
@@ -389,14 +947,29 @@ export default function BranchTransfersPage({
                 {canCreate && (
                     <BusinessTaskSection
                         className="workspace-branch-transfers-panel"
-                        title="ایجاد پیش‌نویس انتقال موجودی"
-                        description="انبار مبدأ باید متعلق به این شعبه و انبار مقصد متعلق به شعبه انتخاب‌شده باشد."
+                        title={translate(
+                            locale,
+                            'branchTransferPage.createTitle',
+                        )}
+                        description={translate(
+                            locale,
+                            'branchTransferPage.createDescription',
+                        )}
                     >
-                        <form onSubmit={submitDraft} className="space-y-5">
+                        <form
+                            id="branch-transfer-create-form"
+                            data-lenya-tour-target="workspace-actions"
+                            noValidate
+                            onSubmit={submitDraft}
+                            className="space-y-5"
+                        >
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-2">
                                     <Label htmlFor="transfer-destination">
-                                        شعبه مقصد
+                                        {translate(
+                                            locale,
+                                            'branchTransfers.field.destinationBranch',
+                                        )}
                                     </Label>
                                     <select
                                         id="transfer-destination"
@@ -417,12 +990,34 @@ export default function BranchTransfersPage({
                                                         '',
                                                 })),
                                             );
+                                            form.clearErrors();
+                                            validation.clearErrors();
                                         }}
+                                        onBlur={() =>
+                                            validation.validateField(
+                                                'destination_branch_id',
+                                            )
+                                        }
                                         required
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        aria-invalid={Boolean(
+                                            form.errors.destination_branch_id ??
+                                            validation.errors
+                                                .destination_branch_id,
+                                        )}
+                                        aria-describedby={
+                                            form.errors.destination_branch_id ||
+                                            validation.errors
+                                                .destination_branch_id
+                                                ? 'transfer-destination-error'
+                                                : undefined
+                                        }
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">
-                                            انتخاب شعبه مقصد
+                                            {translate(
+                                                locale,
+                                                'branchTransferPage.selectDestination',
+                                            )}
                                         </option>
                                         {destinationBranches.map((item) => (
                                             <option
@@ -433,65 +1028,186 @@ export default function BranchTransfersPage({
                                             </option>
                                         ))}
                                     </select>
+                                    <InputError
+                                        id="transfer-destination-error"
+                                        role="alert"
+                                        message={
+                                            form.errors.destination_branch_id ??
+                                            validation.errors
+                                                .destination_branch_id
+                                        }
+                                    />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="transfer-reason">
-                                        علت انتقال
+                                        {translate(
+                                            locale,
+                                            'branchTransfers.field.reason',
+                                        )}
                                     </Label>
                                     <Input
                                         id="transfer-reason"
                                         value={form.data.reason}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
                                             form.setData(
                                                 'reason',
                                                 event.target.value,
-                                            )
+                                            );
+                                            form.clearErrors('reason');
+                                            validation.clearFieldError(
+                                                'reason',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            validation.validateField('reason')
                                         }
                                         required
                                         maxLength={2000}
+                                        aria-invalid={Boolean(
+                                            form.errors.reason ??
+                                            validation.errors.reason,
+                                        )}
+                                        aria-describedby={
+                                            form.errors.reason ||
+                                            validation.errors.reason
+                                                ? 'transfer-reason-error'
+                                                : undefined
+                                        }
+                                    />
+                                    <InputError
+                                        id="transfer-reason-error"
+                                        role="alert"
+                                        message={
+                                            form.errors.reason ??
+                                            validation.errors.reason
+                                        }
                                     />
                                 </div>
                                 <div className="space-y-2 sm:col-span-2">
                                     <Label htmlFor="transfer-notes">
-                                        توضیحات تکمیلی
+                                        {translate(
+                                            locale,
+                                            'branchTransfers.field.notes',
+                                        )}
                                     </Label>
                                     <textarea
                                         id="transfer-notes"
                                         rows={2}
                                         value={form.data.notes}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
                                             form.setData(
                                                 'notes',
                                                 event.target.value,
-                                            )
+                                            );
+                                            form.clearErrors('notes');
+                                            validation.clearFieldError('notes');
+                                        }}
+                                        onBlur={() =>
+                                            validation.validateField('notes')
+                                        }
+                                        maxLength={5000}
+                                        aria-invalid={Boolean(
+                                            form.errors.notes ??
+                                            validation.errors.notes,
+                                        )}
+                                        aria-describedby={
+                                            form.errors.notes ||
+                                            validation.errors.notes
+                                                ? 'transfer-notes-error'
+                                                : undefined
                                         }
                                         className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                    />
+                                    <InputError
+                                        id="transfer-notes-error"
+                                        role="alert"
+                                        message={
+                                            form.errors.notes ??
+                                            validation.errors.notes
+                                        }
                                     />
                                 </div>
                             </div>
 
-                            <div className="space-y-3">
+                            <div
+                                id="branch-transfer-items"
+                                tabIndex={
+                                    transferServerErrors.items ? -1 : undefined
+                                }
+                                aria-invalid={Boolean(
+                                    transferServerErrors.items,
+                                )}
+                                aria-describedby={
+                                    transferServerErrors.items
+                                        ? 'branch-transfer-items-error'
+                                        : undefined
+                                }
+                                className="space-y-3"
+                            >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <h3 className="font-medium">اقلام انتقال</h3>
+                                    <h3 className="font-medium">
+                                        {translate(
+                                            locale,
+                                            'branchTransfers.field.items',
+                                        )}
+                                    </h3>
                                     <Button
                                         type="button"
                                         size="sm"
+                                        className="min-h-11"
+                                        variant="outline"
+                                        disabled={
+                                            form.processing ||
+                                            form.data.items.length >= 100
+                                        }
+                                        onClick={() => setScannerOpen(true)}
+                                    >
+                                        <ScanLine
+                                            aria-hidden="true"
+                                            className="me-1 size-4"
+                                        />
+                                        {translate(
+                                            locale,
+                                            'branchTransferPage.scan.addItems',
+                                        )}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        className="min-h-11"
                                         variant="outline"
                                         disabled={form.data.items.length >= 100}
-                                        onClick={() =>
+                                        onClick={() => {
                                             form.setData('items', [
                                                 ...form.data.items,
                                                 emptyItem(),
-                                            ])
-                                        }
+                                            ]);
+                                            form.clearErrors();
+                                            validation.clearErrors();
+                                        }}
                                     >
                                         <Plus
                                             aria-hidden="true"
-                                            className="ml-1 size-4"
+                                            className="me-1 size-4"
                                         />
-                                        افزودن قلم
+                                        {translate(
+                                            locale,
+                                            'branchTransferPage.addItem',
+                                        )}
                                     </Button>
+                                    <span
+                                        className="text-xs text-muted-foreground"
+                                        aria-live="polite"
+                                    >
+                                        {formatNumber(form.data.items.length)}/
+                                        {formatNumber(100)}
+                                    </span>
                                 </div>
+                                <InputError
+                                    id="branch-transfer-items-error"
+                                    role="alert"
+                                    message={transferServerErrors.items}
+                                />
                                 {form.data.items.map((item, index) => {
                                     const targetWarehouses =
                                         destinationWarehouses.filter(
@@ -499,21 +1215,69 @@ export default function BranchTransfersPage({
                                                 warehouse.branch_id ===
                                                 form.data.destination_branch_id,
                                         );
+                                    const itemServerError =
+                                        transferServerErrors[`items.${index}`];
+                                    const productError =
+                                        itemFieldError(index, 'product_id') ??
+                                        itemServerError;
+                                    const sourceWarehouseError = itemFieldError(
+                                        index,
+                                        'source_warehouse_id',
+                                    );
+                                    const destinationWarehouseError =
+                                        itemFieldError(
+                                            index,
+                                            'destination_warehouse_id',
+                                        );
+                                    const quantityError = itemFieldError(
+                                        index,
+                                        'quantity',
+                                    );
                                     return (
                                         <div
                                             key={index}
+                                            role="group"
+                                            aria-label={translate(
+                                                locale,
+                                                'branchTransferPage.itemAriaLabel',
+                                                {
+                                                    number: formatNumber(
+                                                        index + 1,
+                                                    ),
+                                                },
+                                            )}
+                                            tabIndex={
+                                                itemServerError ? -1 : undefined
+                                            }
+                                            aria-invalid={Boolean(
+                                                itemServerError,
+                                            )}
+                                            aria-describedby={
+                                                itemServerError
+                                                    ? `transfer-item-error-${index}`
+                                                    : undefined
+                                            }
                                             className="workspace-branch-transfer-item rounded-lg border p-3"
                                         >
                                             <div className="mb-3 flex items-center justify-between">
                                                 <p className="text-sm font-medium">
-                                                    قلم {index + 1}
+                                                    {translate(
+                                                        locale,
+                                                        'branchTransferPage.itemLabel',
+                                                        {
+                                                            number: formatNumber(
+                                                                index + 1,
+                                                            ),
+                                                        },
+                                                    )}
                                                 </p>
                                                 {form.data.items.length > 1 && (
                                                     <Button
                                                         type="button"
                                                         size="sm"
+                                                        className="min-h-11"
                                                         variant="ghost"
-                                                        onClick={() =>
+                                                        onClick={() => {
                                                             form.setData(
                                                                 'items',
                                                                 form.data.items.filter(
@@ -524,10 +1288,15 @@ export default function BranchTransfersPage({
                                                                         current !==
                                                                         index,
                                                                 ),
-                                                            )
-                                                        }
+                                                            );
+                                                            form.clearErrors();
+                                                            validation.clearErrors();
+                                                        }}
                                                     >
-                                                        حذف قلم
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.removeItem',
+                                                        )}
                                                     </Button>
                                                 )}
                                             </div>
@@ -539,7 +1308,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        کالا
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransfers.field.product',
+                                                        )}
                                                     </Label>
                                                     <select
                                                         id={
@@ -557,11 +1329,27 @@ export default function BranchTransfersPage({
                                                                     ) || '',
                                                             })
                                                         }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                `items.${index}.product_id` as keyof typeof validationValues,
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(
+                                                            productError,
+                                                        )}
+                                                        aria-describedby={
+                                                            productError
+                                                                ? `transfer-product-error-${index}`
+                                                                : undefined
+                                                        }
                                                         required
-                                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                        className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
-                                                            انتخاب کالا
+                                                            {translate(
+                                                                locale,
+                                                                'branchTransferPage.selectProduct',
+                                                            )}
                                                         </option>
                                                         {products.map(
                                                             (product) => (
@@ -585,6 +1373,11 @@ export default function BranchTransfersPage({
                                                             ),
                                                         )}
                                                     </select>
+                                                    <InputError
+                                                        id={`transfer-product-error-${index}`}
+                                                        role="alert"
+                                                        message={productError}
+                                                    />
                                                 </div>
                                                 <div className="space-y-1">
                                                     <Label
@@ -593,7 +1386,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        انبار مبدأ
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransfers.field.sourceWarehouse',
+                                                        )}
                                                     </Label>
                                                     <select
                                                         id={
@@ -613,11 +1409,27 @@ export default function BranchTransfersPage({
                                                                     ) || '',
                                                             })
                                                         }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                `items.${index}.source_warehouse_id` as keyof typeof validationValues,
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(
+                                                            sourceWarehouseError,
+                                                        )}
+                                                        aria-describedby={
+                                                            sourceWarehouseError
+                                                                ? `transfer-source-error-${index}`
+                                                                : undefined
+                                                        }
                                                         required
-                                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                        className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
-                                                            انتخاب انبار
+                                                            {translate(
+                                                                locale,
+                                                                'branchTransferPage.selectWarehouse',
+                                                            )}
                                                         </option>
                                                         {sourceWarehouses.map(
                                                             (warehouse) => (
@@ -641,6 +1453,13 @@ export default function BranchTransfersPage({
                                                             ),
                                                         )}
                                                     </select>
+                                                    <InputError
+                                                        id={`transfer-source-error-${index}`}
+                                                        role="alert"
+                                                        message={
+                                                            sourceWarehouseError
+                                                        }
+                                                    />
                                                 </div>
                                                 <div className="space-y-1">
                                                     <Label
@@ -649,7 +1468,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        انبار مقصد
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransfers.field.destinationWarehouse',
+                                                        )}
                                                     </Label>
                                                     <select
                                                         id={
@@ -669,15 +1491,31 @@ export default function BranchTransfersPage({
                                                                     ) || '',
                                                             })
                                                         }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                `items.${index}.destination_warehouse_id` as keyof typeof validationValues,
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(
+                                                            destinationWarehouseError,
+                                                        )}
+                                                        aria-describedby={
+                                                            destinationWarehouseError
+                                                                ? `transfer-destination-warehouse-error-${index}`
+                                                                : undefined
+                                                        }
                                                         required
                                                         disabled={
                                                             !form.data
                                                                 .destination_branch_id
                                                         }
-                                                        className="h-10 w-full rounded-md border bg-background px-2 text-sm"
+                                                        className="h-11 w-full rounded-md border bg-background px-2 text-sm"
                                                     >
                                                         <option value="">
-                                                            انتخاب انبار
+                                                            {translate(
+                                                                locale,
+                                                                'branchTransferPage.selectWarehouse',
+                                                            )}
                                                         </option>
                                                         {targetWarehouses.map(
                                                             (warehouse) => (
@@ -696,6 +1534,13 @@ export default function BranchTransfersPage({
                                                             ),
                                                         )}
                                                     </select>
+                                                    <InputError
+                                                        id={`transfer-destination-warehouse-error-${index}`}
+                                                        role="alert"
+                                                        message={
+                                                            destinationWarehouseError
+                                                        }
+                                                    />
                                                 </div>
                                                 <div className="space-y-1">
                                                     <Label
@@ -704,7 +1549,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                     >
-                                                        مقدار
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransfers.field.quantity',
+                                                        )}
                                                     </Label>
                                                     <Input
                                                         id={
@@ -712,6 +1560,10 @@ export default function BranchTransfersPage({
                                                             index
                                                         }
                                                         inputMode="decimal"
+                                                        readOnly={
+                                                            item.traceability
+                                                                .length > 0
+                                                        }
                                                         value={item.quantity}
                                                         onChange={(event) =>
                                                             updateItem(index, {
@@ -720,11 +1572,76 @@ export default function BranchTransfersPage({
                                                                         .value,
                                                             })
                                                         }
+                                                        onBlur={() =>
+                                                            validation.validateField(
+                                                                `items.${index}.quantity` as keyof typeof validationValues,
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(
+                                                            quantityError,
+                                                        )}
+                                                        aria-describedby={
+                                                            quantityError
+                                                                ? `transfer-quantity-error-${index}`
+                                                                : undefined
+                                                        }
                                                         required
-                                                        placeholder="مثلاً 12.5000"
+                                                        placeholder={translate(
+                                                            locale,
+                                                            'branchTransferPage.quantityPlaceholder',
+                                                        )}
                                                     />
+                                                    <InputError
+                                                        id={`transfer-quantity-error-${index}`}
+                                                        role="alert"
+                                                        message={quantityError}
+                                                    />
+                                                    {item.traceability.length >
+                                                        0 && (
+                                                        <div
+                                                            className="space-y-1 rounded-md bg-muted/40 p-2 text-xs"
+                                                            aria-live="polite"
+                                                        >
+                                                            {item.traceability.map(
+                                                                (entry) => (
+                                                                    <p
+                                                                        key={
+                                                                            entry.kind +
+                                                                            ':' +
+                                                                            entry.identifier
+                                                                        }
+                                                                        className="break-all"
+                                                                    >
+                                                                        {translate(
+                                                                            locale,
+                                                                            entry.kind ===
+                                                                                'serial'
+                                                                                ? 'branchTransferPage.scan.kind.serial'
+                                                                                : 'branchTransferPage.scan.kind.lot',
+                                                                        )}
+                                                                        :{' '}
+                                                                        {
+                                                                            entry.identifier
+                                                                        }{' '}
+                                                                        ·{' '}
+                                                                        {formatNumber(
+                                                                            quantityUnits(
+                                                                                entry.quantity,
+                                                                            ) /
+                                                                                10000,
+                                                                        )}
+                                                                    </p>
+                                                                ),
+                                                            )}
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
+                                            <InputError
+                                                id={`transfer-item-error-${index}`}
+                                                role="alert"
+                                                message={itemServerError}
+                                            />
                                         </div>
                                     );
                                 })}
@@ -735,8 +1652,10 @@ export default function BranchTransfersPage({
                                     role="alert"
                                     className="text-sm text-destructive"
                                 >
-                                    اطلاعات انتقال معتبر نیست؛ فیلدهای فرم را
-                                    بررسی کنید.
+                                    {translate(
+                                        locale,
+                                        'forms.validation.summary',
+                                    )}
                                 </p>
                             )}
                             <div className="flex flex-wrap gap-2">
@@ -750,46 +1669,76 @@ export default function BranchTransfersPage({
                                     }
                                 >
                                     {form.processing
-                                        ? 'در حال ثبت…'
-                                        : 'ثبت پیش‌نویس انتقال'}
+                                        ? translate(
+                                              locale,
+                                              'branchTransferPage.submitting',
+                                          )
+                                        : translate(
+                                              locale,
+                                              'branchTransferPage.submitDraft',
+                                          )}
                                 </Button>
                             </div>
                         </form>
                     </BusinessTaskSection>
                 )}
 
-                <section className="workspace-branch-transfers-list space-y-4">
+                <section
+                    data-lenya-tour-target="workspace-list"
+                    className="workspace-branch-transfers-list space-y-4"
+                >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 className="text-lg font-semibold">
-                                تاریخچه انتقال‌ها (
-                                {transfers.total.toLocaleString('fa-IR')})
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.historyTitle',
+                                    {
+                                        total: formatNumber(transfers.total),
+                                    },
+                                )}
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                نمایش انتقال‌هایی که این شعبه مبدأ یا مقصد
-                                آن‌هاست.
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.historyDescription',
+                                )}
                             </p>
                         </div>
                         <div className="grid gap-2 sm:grid-cols-[minmax(12rem,1fr)_12rem_auto]">
                             <Input
-                                aria-label="جست‌وجوی انتقال"
-                                placeholder="شماره یا علت انتقال"
+                                aria-label={translate(
+                                    locale,
+                                    'branchTransferPage.searchLabel',
+                                )}
+                                placeholder={translate(
+                                    locale,
+                                    'branchTransferPage.searchPlaceholder',
+                                )}
                                 value={search}
                                 onChange={(event) =>
                                     setSearch(event.target.value)
                                 }
                             />
                             <select
-                                aria-label="وضعیت انتقال"
+                                aria-label={translate(
+                                    locale,
+                                    'branchTransferPage.statusLabel',
+                                )}
                                 value={status}
                                 onChange={(event) =>
                                     setStatus(
                                         event.target.value as Status | 'all',
                                     )
                                 }
-                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                className="h-11 rounded-md border bg-background px-3 text-sm"
                             >
-                                <option value="all">همه وضعیت‌ها</option>
+                                <option value="all">
+                                    {translate(
+                                        locale,
+                                        'branchTransferPage.allStatuses',
+                                    )}
+                                </option>
                                 {Object.entries(statusLabels).map(
                                     ([value, label]) => (
                                         <option key={value} value={value}>
@@ -803,7 +1752,10 @@ export default function BranchTransfersPage({
                                 variant="outline"
                                 onClick={applyFilters}
                             >
-                                اعمال فیلتر
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.applyFilters',
+                                )}
                             </Button>
                         </div>
                     </div>
@@ -815,11 +1767,16 @@ export default function BranchTransfersPage({
                                 className="mx-auto size-8 text-muted-foreground"
                             />
                             <p className="mt-3 font-medium">
-                                انتقالی برای نمایش وجود ندارد
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.emptyTitle',
+                                )}
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                با ثبت یک پیش‌نویس، گردش‌کار انتقال بین شعب آغاز
-                                می‌شود.
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.emptyDescription',
+                                )}
                             </p>
                         </div>
                     ) : (
@@ -866,27 +1823,140 @@ export default function BranchTransfersPage({
                                             className="shrink-0 text-xs text-muted-foreground"
                                             dateTime={transfer.created_at}
                                         >
-                                            {formatPersianDateTime(
+                                            {formatDateTime(
                                                 transfer.created_at,
                                             )}
                                         </time>
                                     </div>
 
-                                    <div className="overflow-x-auto rounded-lg border">
-                                        <table className="w-full min-w-[36rem] text-right text-sm">
+                                    <div className="space-y-2 lg:hidden">
+                                        {transfer.items.map((item, index) => (
+                                            <dl
+                                                key={
+                                                    transfer.id +
+                                                    '-mobile-' +
+                                                    index
+                                                }
+                                                className="grid gap-3 rounded-lg border p-3 text-sm"
+                                            >
+                                                <div className="grid gap-1">
+                                                    <dt className="text-xs font-medium text-muted-foreground">
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableProduct',
+                                                        )}
+                                                    </dt>
+                                                    <dd className="font-medium break-words">
+                                                        {item.product_name}{' '}
+                                                        <span className="text-xs text-muted-foreground">
+                                                            ({item.sku})
+                                                        </span>
+                                                    </dd>
+                                                    {item.traceability &&
+                                                        item.traceability
+                                                            .length > 0 && (
+                                                            <dd className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                                                                {item.traceability.map(
+                                                                    (
+                                                                        entry,
+                                                                        traceIndex,
+                                                                    ) => (
+                                                                        <span
+                                                                            key={
+                                                                                traceIndex
+                                                                            }
+                                                                            className="rounded bg-muted px-2 py-1"
+                                                                        >
+                                                                            {translate(
+                                                                                locale,
+                                                                                entry.kind ===
+                                                                                    'serial'
+                                                                                    ? 'branchTransferPage.scan.kind.serial'
+                                                                                    : 'branchTransferPage.scan.kind.lot',
+                                                                            )}
+                                                                            :{' '}
+                                                                            {
+                                                                                entry.identifier
+                                                                            }{' '}
+                                                                            ×{' '}
+                                                                            {
+                                                                                entry.quantity
+                                                                            }
+                                                                        </span>
+                                                                    ),
+                                                                )}
+                                                            </dd>
+                                                        )}
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-3">
+                                                    <div className="min-w-0">
+                                                        <dt className="text-xs font-medium text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'branchTransferPage.tableSource',
+                                                            )}
+                                                        </dt>
+                                                        <dd className="mt-1 break-words">
+                                                            {
+                                                                item.source_warehouse_name
+                                                            }
+                                                        </dd>
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <dt className="text-xs font-medium text-muted-foreground">
+                                                            {translate(
+                                                                locale,
+                                                                'branchTransferPage.tableDestination',
+                                                            )}
+                                                        </dt>
+                                                        <dd className="mt-1 break-words">
+                                                            {
+                                                                item.destination_warehouse_name
+                                                            }
+                                                        </dd>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center justify-between gap-3 border-t pt-2">
+                                                    <dt className="text-xs font-medium text-muted-foreground">
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableQuantity',
+                                                        )}
+                                                    </dt>
+                                                    <dd className="text-end font-semibold tabular-nums">
+                                                        {item.quantity}
+                                                    </dd>
+                                                </div>
+                                            </dl>
+                                        ))}
+                                    </div>
+                                    <div className="hidden overflow-x-auto rounded-lg border lg:block">
+                                        <table className="w-full min-w-[36rem] text-start text-sm">
                                             <thead className="bg-muted/50">
                                                 <tr>
                                                     <th className="px-3 py-2 font-medium">
-                                                        کالا
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableProduct',
+                                                        )}
                                                     </th>
                                                     <th className="px-3 py-2 font-medium">
-                                                        انبار مبدأ
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableSource',
+                                                        )}
                                                     </th>
                                                     <th className="px-3 py-2 font-medium">
-                                                        انبار مقصد
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableDestination',
+                                                        )}
                                                     </th>
-                                                    <th className="px-3 py-2 font-medium">
-                                                        مقدار
+                                                    <th className="px-3 py-2 text-end font-medium">
+                                                        {translate(
+                                                            locale,
+                                                            'branchTransferPage.tableQuantity',
+                                                        )}
                                                     </th>
                                                 </tr>
                                             </thead>
@@ -908,6 +1978,43 @@ export default function BranchTransfersPage({
                                                                 <span className="text-xs text-muted-foreground">
                                                                     ({item.sku})
                                                                 </span>
+                                                                {item.traceability &&
+                                                                    item
+                                                                        .traceability
+                                                                        .length >
+                                                                        0 && (
+                                                                        <div className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground">
+                                                                            {item.traceability.map(
+                                                                                (
+                                                                                    entry,
+                                                                                    traceIndex,
+                                                                                ) => (
+                                                                                    <span
+                                                                                        key={
+                                                                                            traceIndex
+                                                                                        }
+                                                                                        className="rounded bg-muted px-2 py-1"
+                                                                                    >
+                                                                                        {translate(
+                                                                                            locale,
+                                                                                            entry.kind ===
+                                                                                                'serial'
+                                                                                                ? 'branchTransferPage.scan.kind.serial'
+                                                                                                : 'branchTransferPage.scan.kind.lot',
+                                                                                        )}
+                                                                                        :{' '}
+                                                                                        {
+                                                                                            entry.identifier
+                                                                                        }{' '}
+                                                                                        ×{' '}
+                                                                                        {
+                                                                                            entry.quantity
+                                                                                        }
+                                                                                    </span>
+                                                                                ),
+                                                                            )}
+                                                                        </div>
+                                                                    )}
                                                             </td>
                                                             <td className="px-3 py-2">
                                                                 {
@@ -919,7 +2026,7 @@ export default function BranchTransfersPage({
                                                                     item.destination_warehouse_name
                                                                 }
                                                             </td>
-                                                            <td className="px-3 py-2 tabular-nums">
+                                                            <td className="px-3 py-2 text-end tabular-nums">
                                                                 {item.quantity}
                                                             </td>
                                                         </tr>
@@ -938,9 +2045,16 @@ export default function BranchTransfersPage({
                     {transfers.last_page > 1 && (
                         <div className="flex items-center justify-between border-t pt-4">
                             <p className="text-sm text-muted-foreground">
-                                صفحه{' '}
-                                {transfers.current_page.toLocaleString('fa-IR')}{' '}
-                                از {transfers.last_page.toLocaleString('fa-IR')}
+                                {translate(
+                                    locale,
+                                    'branchTransferPage.pagination',
+                                    {
+                                        current: formatNumber(
+                                            transfers.current_page,
+                                        ),
+                                        last: formatNumber(transfers.last_page),
+                                    },
+                                )}
                             </p>
                             <div className="flex gap-2">
                                 {transfers.prev_page_url && (
@@ -949,7 +2063,10 @@ export default function BranchTransfersPage({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        صفحه قبل
+                                        {translate(
+                                            locale,
+                                            'branchTransferPage.previous',
+                                        )}
                                     </Link>
                                 )}
                                 {transfers.next_page_url && (
@@ -958,7 +2075,10 @@ export default function BranchTransfersPage({
                                         preserveScroll
                                         className="rounded-md border px-3 py-2 text-sm"
                                     >
-                                        صفحه بعد
+                                        {translate(
+                                            locale,
+                                            'branchTransferPage.next',
+                                        )}
                                     </Link>
                                 )}
                             </div>
@@ -966,6 +2086,19 @@ export default function BranchTransfersPage({
                     )}
                 </section>
             </div>
+            <UniversalScannerDialog
+                open={scannerOpen}
+                onOpenChange={setScannerOpen}
+                workspaceId={branch.workspace_id}
+                title={translate(locale, 'branchTransferPage.scan.title')}
+                entityLabel={translate(
+                    locale,
+                    'branchTransferPage.scan.entityLabel',
+                )}
+                duplicatePolicy="increment"
+                quantityEnabled
+                onApply={applyScannedTransferItems}
+            />
         </>
     );
 }

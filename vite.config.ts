@@ -8,6 +8,11 @@ import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
+    // Pre-bundle the lazy camera reader at dev-server startup. Discovering it
+    // only on first use can reload Vite mid-capture and abort its WASM request.
+    optimizeDeps: {
+        include: ['zxing-wasm/reader'],
+    },
     plugins: lazyPlugins(() => [
         laravel({
             input: [

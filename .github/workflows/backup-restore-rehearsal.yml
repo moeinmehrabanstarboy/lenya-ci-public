@@ -6,6 +6,7 @@ on:
       - 'verify/**'
       - assistant-1-compliance-operations
       - assistant-1-compliance-integration
+      - feature/lenya-financial-commercial-platform
     paths:
       - 'scripts/ci/mysql-backup-restore-smoke.sh'
       - '.github/workflows/backup-restore-rehearsal.yml'

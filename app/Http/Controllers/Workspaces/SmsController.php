@@ -96,6 +96,26 @@ final class SmsController extends Controller
         return back()->with('success', $data['status'] === 'granted' ? 'رضایت ارسال ثبت شد.' : 'لغو دریافت پیامک ثبت شد.');
     }
 
+    public function resolveUnknownOutcome(Request $request, int $workspace, int $message): RedirectResponse
+    {
+        $data = $request->validate([
+            'resolution' => ['required', Rule::in(['sent', 'delivered', 'failed'])],
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+            'provider_message_id' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $this->sms->resolveUnknownOutcome(
+            $workspace,
+            $message,
+            $request->user(),
+            $data['resolution'],
+            $data['reason'],
+            $data['provider_message_id'] ?? null,
+        );
+
+        return back()->with('success', 'نتیجه بررسی‌شده پیامک ثبت شد؛ هیچ ارسال تازه‌ای انجام نشد.');
+    }
+
     public function send(Request $request, int $workspace): RedirectResponse
     {
         $data = $request->validate([

@@ -1,4 +1,6 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -25,6 +27,7 @@ type Template = {
 };
 type Message = {
     id: number;
+    provider_message_id: string | null;
     category: string;
     event_key: string | null;
     status: string;
@@ -41,6 +44,7 @@ type DeliveryCategoryAnalytics = {
     total: number;
     delivered: number;
     failed: number;
+    unknown: number;
     pending: number;
 };
 type Props = {
@@ -56,7 +60,7 @@ type Props = {
     messages: Message[];
     consentParties: Party[];
     consents: Consent[];
-    summary: { queued: number; sent: number; failed: number };
+    summary: { queued: number; sent: number; failed: number; unknown: number };
     analytics: { deliveryByCategory: DeliveryCategoryAnalytics[] };
     environmentProviderConfigured: boolean;
     flash?: { success?: string };
@@ -69,6 +73,7 @@ const statusLabel: Record<string, string> = {
     sent: 'ارسال‌شده',
     delivered: 'تحویل‌شده',
     failed: 'ناموفق',
+    unknown: 'نتیجه نامشخص؛ بررسی وضعیت در Provider لازم است',
 };
 
 function SmsTemplateCard({
@@ -124,7 +129,7 @@ function SmsTemplateCard({
                         onChange={(event) =>
                             form.setData('category', event.target.value)
                         }
-                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                        className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                     >
                         <option value="transactional">تراکنشی</option>
                         <option value="marketing">بازاریابی</option>
@@ -201,6 +206,121 @@ function SmsTemplateCard({
                 </div>
             </form>
         </TaskDisclosure>
+    );
+}
+
+function UnknownOutcomeResolutionForm({
+    workspaceId,
+    messageId,
+    providerMessageId,
+}: {
+    workspaceId: number;
+    messageId: number;
+    providerMessageId: string | null;
+}) {
+    const form = useForm({
+        resolution: 'failed' as 'sent' | 'delivered' | 'failed',
+        provider_message_id: providerMessageId ?? '',
+        reason: '',
+    });
+    const needsProviderId = form.data.resolution !== 'failed';
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.patch(
+            '/workspaces/' +
+                workspaceId +
+                '/sms/messages/' +
+                messageId +
+                '/outcome',
+            {
+                preserveScroll: true,
+            },
+        );
+    }
+
+    return (
+        <form onSubmit={submit} className="min-w-64 space-y-2">
+            <select
+                aria-label="نتیجه بررسی پیامک"
+                value={form.data.resolution}
+                onChange={(event) =>
+                    form.setData(
+                        'resolution',
+                        event.target.value as 'sent' | 'delivered' | 'failed',
+                    )
+                }
+                className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
+            >
+                <option value="failed">Provider پیام را نپذیرفته است</option>
+                <option value="sent">Provider ارسال را پذیرفته است</option>
+                <option value="delivered">
+                    تحویل در Provider تأیید شده است
+                </option>
+            </select>
+            {needsProviderId ? (
+                <div className="space-y-1">
+                    <Input
+                        aria-label="شناسه پیام در Provider"
+                        placeholder="شناسه پیام در Provider"
+                        value={form.data.provider_message_id}
+                        maxLength={120}
+                        onChange={(event) =>
+                            form.setData(
+                                'provider_message_id',
+                                event.target.value,
+                            )
+                        }
+                    />
+                    {form.errors.provider_message_id ? (
+                        <p className="text-xs text-destructive">
+                            {form.errors.provider_message_id}
+                        </p>
+                    ) : null}
+                </div>
+            ) : null}
+            <div className="space-y-1">
+                <Input
+                    aria-label="شرح بررسی نتیجه پیامک"
+                    placeholder="شرح بررسی (حداقل ۱۰ نویسه)"
+                    value={form.data.reason}
+                    maxLength={500}
+                    onChange={(event) =>
+                        form.setData('reason', event.target.value)
+                    }
+                />
+                {form.errors.reason ? (
+                    <p className="text-xs text-destructive">
+                        {form.errors.reason}
+                    </p>
+                ) : null}
+                {form.errors.resolution ? (
+                    <p className="text-xs text-destructive">
+                        {form.errors.resolution}
+                    </p>
+                ) : null}
+                {(form.errors as unknown as Record<string, string | undefined>)
+                    .message ? (
+                    <p className="text-xs text-destructive">
+                        {
+                            (
+                                form.errors as unknown as Record<
+                                    string,
+                                    string | undefined
+                                >
+                            ).message
+                        }
+                    </p>
+                ) : null}
+            </div>
+            <Button type="submit" size="sm" disabled={form.processing}>
+                {form.processing ? 'در حال ثبت…' : 'ثبت نتیجه بررسی‌شده'}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+                این کار فقط وضعیت و Audit را ثبت می‌کند و پیامک جدیدی ارسال
+                نمی‌کند.
+            </p>
+        </form>
     );
 }
 
@@ -317,12 +437,24 @@ export default function SmsIndex({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--sms mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header>
-                    <h1 className="text-2xl font-bold">پنل پیامک</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name}
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>پنل پیامک</>}
+                    description={<>{workspace.name}</>}
+                    actions={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    workspace.id +
+                                    '/integrations/health'
+                                }
+                                className="inline-flex items-center rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                            >
+                                سلامت یکپارچگی‌ها
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
                 {flash?.success ? (
                     <p
                         role="status"
@@ -340,7 +472,7 @@ export default function SmsIndex({
                         تکمیل Secretها غیرفعال است.
                     </p>
                 ) : null}
-                <section className="grid gap-3 sm:grid-cols-3">
+                <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <article className="rounded-xl border p-4">
                         <p className="text-sm text-muted-foreground">در صف</p>
                         <p className="mt-2 text-2xl font-semibold">
@@ -361,6 +493,18 @@ export default function SmsIndex({
                             {summary.failed}
                         </p>
                     </article>
+                    <article className="rounded-xl border border-amber-500/40 p-4">
+                        <p className="text-sm text-muted-foreground">
+                            نتیجه نامشخص
+                        </p>
+                        <p className="mt-2 text-2xl font-semibold tabular-nums">
+                            {summary.unknown}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            پیش از ارسال دوباره، وضعیت را در پنل Provider بررسی
+                            کنید.
+                        </p>
+                    </article>
                 </section>
                 <section className="space-y-3 rounded-xl border p-5">
                     <div>
@@ -371,7 +515,12 @@ export default function SmsIndex({
                         </p>
                     </div>
                     {analytics.deliveryByCategory.length > 0 ? (
-                        <div className="overflow-x-auto">
+                        <div
+                            role="region"
+                            aria-label="جدول تحویل پیامک بر اساس دسته؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto"
+                        >
                             <table className="w-full min-w-[560px] text-right text-sm">
                                 <thead className="bg-muted/50">
                                     <tr>
@@ -386,6 +535,9 @@ export default function SmsIndex({
                                         </th>
                                         <th className="px-3 py-2 font-medium">
                                             ناموفق
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            نتیجه نامشخص
                                         </th>
                                         <th className="px-3 py-2 font-medium">
                                             در انتظار
@@ -413,6 +565,11 @@ export default function SmsIndex({
                                             <td className="px-3 py-2 tabular-nums">
                                                 {Number(
                                                     row.failed,
+                                                ).toLocaleString('fa-IR')}
+                                            </td>
+                                            <td className="px-3 py-2 tabular-nums">
+                                                {Number(
+                                                    row.unknown,
                                                 ).toLocaleString('fa-IR')}
                                             </td>
                                             <td className="px-3 py-2 tabular-nums">
@@ -581,7 +738,7 @@ export default function SmsIndex({
                                             e.target.value,
                                         )
                                     }
-                                    className="h-10 w-full rounded-md border bg-background px-3"
+                                    className="h-11 w-full rounded-md border bg-background px-3"
                                 >
                                     <option value="transactional">
                                         تراکنشی
@@ -645,7 +802,7 @@ export default function SmsIndex({
                                 onChange={(e) =>
                                     sendForm.setData('party_id', e.target.value)
                                 }
-                                className="h-10 w-full rounded-md border bg-background px-3"
+                                className="h-11 w-full rounded-md border bg-background px-3"
                                 required
                             >
                                 <option value="">انتخاب مشتری</option>
@@ -666,7 +823,7 @@ export default function SmsIndex({
                                 onChange={(e) =>
                                     sendForm.setData('category', e.target.value)
                                 }
-                                className="h-10 w-full rounded-md border bg-background px-3"
+                                className="h-11 w-full rounded-md border bg-background px-3"
                             >
                                 <option value="transactional">تراکنشی</option>
                                 <option value="marketing">تبلیغاتی</option>
@@ -732,7 +889,7 @@ export default function SmsIndex({
                                 onChange={(e) =>
                                     bulkForm.setData('category', e.target.value)
                                 }
-                                className="h-10 w-full rounded-md border bg-background px-3"
+                                className="h-11 w-full rounded-md border bg-background px-3"
                             >
                                 <option value="marketing">تبلیغاتی</option>
                                 <option value="transactional">تراکنشی</option>
@@ -894,7 +1051,12 @@ export default function SmsIndex({
                             />
                         ))}
                     </div>
-                    <div className="overflow-x-auto border-t">
+                    <div
+                        role="region"
+                        aria-label="جدول تاریخچه پیامک‌ها؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto border-t"
+                    >
                         <table className="w-full min-w-[720px] text-right text-sm">
                             <thead className="bg-muted/50">
                                 <tr>
@@ -907,6 +1069,7 @@ export default function SmsIndex({
                                         'کد Provider',
                                         'خطا',
                                         'زمان',
+                                        'تعیین نتیجه',
                                     ].map((h) => (
                                         <th key={h} className="px-3 py-3">
                                             {h}
@@ -946,12 +1109,25 @@ export default function SmsIndex({
                                                 message.sent_at ??
                                                 message.created_at}
                                         </td>
+                                        <td className="px-3 py-3 align-top">
+                                            {message.status === 'unknown' ? (
+                                                <UnknownOutcomeResolutionForm
+                                                    workspaceId={workspace.id}
+                                                    messageId={message.id}
+                                                    providerMessageId={
+                                                        message.provider_message_id
+                                                    }
+                                                />
+                                            ) : (
+                                                '—'
+                                            )}
+                                        </td>
                                     </tr>
                                 ))}
                                 {!messages.length ? (
                                     <tr>
                                         <td
-                                            colSpan={8}
+                                            colSpan={9}
                                             className="p-8 text-center text-muted-foreground"
                                         >
                                             پیامی ثبت نشده است.

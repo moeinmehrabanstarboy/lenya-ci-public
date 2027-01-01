@@ -36,6 +36,15 @@ class WorkspaceAuthorization
             );
         }
 
+        $accountIsEnabled = DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $accountIsEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot access Workspace operations.');
+        }
+
         if ((int) $workspace->tenant_id !== (int) $tenant->id) {
             throw new AuthorizationException(
                 'Workspace does not belong to the active tenant.'
@@ -45,6 +54,7 @@ class WorkspaceAuthorization
         $tenantMembershipExists = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $user->getKey())
+            ->where('status', 'active')
             ->exists();
 
         if (! $tenantMembershipExists) {

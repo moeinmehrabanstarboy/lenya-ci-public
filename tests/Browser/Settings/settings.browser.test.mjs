@@ -221,6 +221,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
 
         await page.getByRole('heading', { name: 'اطلاعات پروفایل' }).waitFor();
         assert.equal(await page.locator('#name').getAttribute('dir'), 'rtl');
+        assert.equal(await page.locator('#last_name').getAttribute('dir'), 'rtl');
         assert.equal(await page.locator('#email').getAttribute('dir'), 'ltr');
         assert.equal(
             await page.locator('#current_password').getAttribute('dir'),
@@ -257,8 +258,33 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         );
         await assertNoSeriousAccessibilityViolations();
 
-        await dialog.getByRole('button', { name: 'انصراف' }).click();
+        const cancel = dialog.locator('[data-test="delete-account-cancel"]');
+        assert.equal(await cancel.count(), 1);
+        assert.equal(await cancel.getAttribute('type'), 'button');
+        await cancel.click();
         await dialog.waitFor({ state: 'hidden' });
+    });
+
+    void it('keeps security notifications mandatory while optional categories can be changed', async () => {
+        await openSettings('notifications');
+        const product = page.getByRole('checkbox', {
+            name: 'محصول و به‌روزرسانی‌ها',
+        });
+        const workspace = page.getByRole('checkbox', {
+            name: 'فعالیت فضای کاری',
+        });
+        const billing = page.getByRole('checkbox', { name: 'اشتراک و پرداخت' });
+        const security = page.getByRole('checkbox', { name: 'امنیت حساب' });
+        await product.waitFor({ state: 'visible' });
+        assert.equal(await product.isChecked(), true);
+        assert.equal(await workspace.isChecked(), true);
+        assert.equal(await billing.isChecked(), true);
+        assert.equal(await security.isChecked(), true);
+        assert.equal(await security.isDisabled(), true);
+        await product.click();
+        assert.equal(await product.isChecked(), false);
+        await assertNoHorizontalOverflow();
+        await assertNoSeriousAccessibilityViolations();
     });
 
     void it('switches Light, Dark and System appearance modes with an accessible pressed state', async () => {
@@ -524,6 +550,115 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         await dialog
             .getByRole('heading', { name: 'فعال‌کردن تأیید دومرحله‌ای' })
             .waitFor();
+    });
+
+    void it('keeps the live avatar preview responsive inside the constrained Settings column', async () => {
+        for (const viewport of [
+            { width: 375, height: 812 },
+            { width: 768, height: 1024 },
+            { width: 1440, height: 900 },
+        ]) {
+            await openSettings('avatar', { viewport });
+
+            const preview = page.locator('.lenya-avatar-preview');
+            await preview.waitFor({ state: 'visible' });
+            await page
+                .locator('.lenya-avatar-gallery__grid')
+                .waitFor({ state: 'visible' });
+            await page
+                .locator('.flame-assistant-visual__stage')
+                .waitFor({ state: 'visible' });
+
+            const metrics = await preview.evaluate((element) => {
+                const figure = element.querySelector(
+                    '.lenya-avatar-preview__figure',
+                );
+                const stage = element.querySelector(
+                    '.flame-assistant-visual__stage',
+                );
+                const gallery = element.querySelector(
+                    '.lenya-avatar-gallery__grid',
+                );
+                const firstOption = gallery?.children.item(0);
+                const secondOption = gallery?.children.item(1);
+                const figureBounds = figure?.getBoundingClientRect();
+                const stageBounds = stage?.getBoundingClientRect();
+                const firstBounds = firstOption?.getBoundingClientRect();
+                const secondBounds = secondOption?.getBoundingClientRect();
+
+                return {
+                    cardWidth: element.clientWidth,
+                    cardScrollWidth: element.scrollWidth,
+                    columnCount: getComputedStyle(element)
+                        .gridTemplateColumns.trim()
+                        .split(/\s+/).length,
+                    figureWidth: figure?.clientWidth ?? 0,
+                    figureScrollWidth: figure?.scrollWidth ?? 0,
+                    figureRight: figureBounds?.right ?? 0,
+                    stageRight: stageBounds?.right ?? 0,
+                    viewportWidth: document.documentElement.clientWidth,
+                    galleryColumns:
+                        firstBounds &&
+                        secondBounds &&
+                        Math.abs(firstBounds.left - secondBounds.left) > 1
+                            ? 2
+                            : 1,
+                };
+            });
+
+            assert.ok(
+                metrics.cardWidth > 0,
+                'The avatar preview card must have a measurable width.',
+            );
+            assert.ok(
+                metrics.cardScrollWidth <= metrics.cardWidth + 1,
+                'The avatar preview card must not overflow its own width.',
+            );
+            assert.equal(
+                metrics.columnCount,
+                1,
+                'The constrained Settings column must stack the preview on every viewport.',
+            );
+            assert.ok(
+                metrics.figureWidth > 0 &&
+                    metrics.figureScrollWidth <= metrics.figureWidth + 1,
+                'The live Visi stage must fit inside the avatar figure column.',
+            );
+            assert.ok(
+                metrics.stageRight <= metrics.figureRight + 1,
+                'The live Visi stage must stay inside its preview area.',
+            );
+            assert.ok(
+                metrics.figureRight <= metrics.viewportWidth + 1,
+                'The avatar illustration must stay inside the viewport.',
+            );
+
+            if (viewport.width <= 420) {
+                assert.equal(
+                    metrics.galleryColumns,
+                    1,
+                    'The avatar gallery must use a single column on narrow phones.',
+                );
+            }
+
+            await page.locator('.lenya-avatar-option').first().click();
+            await page.waitForFunction(
+                () =>
+                    document
+                        .querySelector('.lenya-avatar-preview__copy h2')
+                        ?.textContent?.trim() === 'نگهبان',
+            );
+
+            await assertNoHorizontalOverflow();
+            await assertNoSeriousAccessibilityViolations();
+            await captureSettingsScreenshot(
+                'avatar-responsive-' + viewport.width,
+            );
+
+            await context.close();
+            context = undefined;
+            page = undefined;
+        }
     });
 
     void it('passes serious WCAG A/AA checks on Profile, Appearance and Security', async () => {

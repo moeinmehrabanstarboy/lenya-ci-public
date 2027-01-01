@@ -13,10 +13,16 @@ return [
     */
     'platform_admin_ids' => array_values(array_unique(array_filter(
         array_map(
-            static fn (string $id): int => (int) trim($id),
+            static function (string $id): ?int {
+                $validated = filter_var(trim($id), FILTER_VALIDATE_INT, [
+                    'options' => ['min_range' => 1],
+                ]);
+
+                return $validated === false ? null : $validated;
+            },
             explode(',', (string) env('GROWTH_PLATFORM_ADMIN_IDS', '')),
         ),
-        static fn (int $id): bool => $id > 0,
+        static fn (?int $id): bool => $id !== null,
     ))),
 
     'tracking' => [

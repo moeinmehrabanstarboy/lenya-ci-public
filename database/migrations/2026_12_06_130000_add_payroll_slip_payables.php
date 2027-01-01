@@ -114,14 +114,16 @@ return new class extends Migration
 
         Schema::table('financial_payables', function (Blueprint $table): void {
             if (DB::getDriverName() === 'sqlite') {
-                $table->dropUnique('fin_payables_payroll_slip_unique');
+                // Remove the dependent foreign key before its supporting unique index.
                 $table->dropForeign(['tenant_id', 'workspace_id', 'payroll_slip_id']);
+                $table->dropUnique('fin_payables_payroll_slip_unique');
                 $table->dropForeign(['tenant_id', 'workspace_id', 'supplier_party_id']);
                 $table->dropForeign(['tenant_id', 'workspace_id', 'purchase_order_id']);
                 $table->dropForeign(['tenant_id', 'workspace_id', 'purchase_receipt_id']);
             } else {
-                $table->dropUnique('fin_payables_payroll_slip_unique');
+                // MySQL rejects dropping an index while a foreign key still depends on it.
                 $table->dropForeign('fin_payables_payroll_slip_fk');
+                $table->dropUnique('fin_payables_payroll_slip_unique');
                 $table->dropForeign('fin_payables_supplier_fk');
                 $table->dropForeign('fin_payables_order_fk');
                 $table->dropForeign('fin_payables_receipt_fk');

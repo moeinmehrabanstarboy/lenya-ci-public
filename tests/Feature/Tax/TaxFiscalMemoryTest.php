@@ -16,6 +16,7 @@ use App\Services\Tax\RegisterTaxCredential;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -68,10 +69,14 @@ class TaxFiscalMemoryTest extends TestCase
         ]);
     }
 
-    private function createMemory(User $owner, Workspace $workspace, string $identifier = 'FM-TEST-IDENTIFIER-1234'): int
-    {
+    private function createMemory(
+        User $owner,
+        Workspace $workspace,
+        string $identifier = 'FM-TEST-IDENTIFIER-1234',
+        ?int $profileId = null,
+    ): int {
         config(['tax.self_tsp.identifier_hmac_key' => str_repeat('k', 32)]);
-        $profileId = $this->createProfile(
+        $profileId ??= $this->createProfile(
             $owner,
             (int) $workspace->tenant_id,
             (int) $workspace->getKey(),
@@ -543,4 +548,58 @@ class TaxFiscalMemoryTest extends TestCase
             ->where('tax_fiscal_memory_id', $memoryId)
             ->update(['summary' => 'tampered']);
     }
+
+    public function test_disabled_main_account_cannot_create_a_tax_fiscal_memory(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $profileId = $this->createProfile($owner, (int) $tenant->getKey(), (int) $workspace->getKey());
+
+        DB::table('users')
+            ->where('id', $owner->getKey())
+            ->update(['disabled_at' => now()]);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(CreateTaxFiscalMemory::class)->execute(
+            $workspace,
+            $owner,
+            $profileId,
+            'نباید ایجاد شود',
+            'FM-DISABLED-ACCOUNT-001',
+        );
+    }
+
+    public function test_suspended_tenant_member_cannot_register_a_tax_credential_or_call_key_provider(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business();
+        $profileId = $this->createProfile($owner, (int) $tenant->getKey(), (int) $workspace->getKey());
+        $memoryId = $this->createMemory(
+            $owner,
+            $workspace,
+            'FM-SUSPENDED-TENANT-001',
+            $profileId,
+        );
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        $provider = \Mockery::mock(TaxCredentialKeyProvider::class);
+        $provider->shouldNotReceive('isAvailable');
+        $provider->shouldNotReceive('assertKeyMatchesCertificate');
+        $this->app->instance(TaxCredentialKeyProvider::class, $provider);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(RegisterTaxCredential::class)->execute(
+            $workspace,
+            $owner,
+            $memoryId,
+            'hsm-test://taxpayer/credential-001',
+            "-----BEGIN CERTIFICATE-----\n".str_repeat('A', 64)."\n-----END CERTIFICATE-----",
+        );
+    }
+
+
 }

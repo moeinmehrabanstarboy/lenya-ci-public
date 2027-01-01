@@ -3,11 +3,12 @@
 namespace App\Ai\Knowledge;
 
 use App\Ai\Contracts\AiContextProvider;
+use App\Ai\Contracts\IntentAwareAiContextProvider;
 use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 
-final class KnowledgeContextProvider implements AiContextProvider
+final class KnowledgeContextProvider implements AiContextProvider, IntentAwareAiContextProvider
 {
     public function __construct(
         private readonly CurrentTenant $tenantContext,
@@ -15,6 +16,15 @@ final class KnowledgeContextProvider implements AiContextProvider
         private readonly AiWorkspaceAccess $access,
         private readonly KnowledgeRetrievalService $retrieval,
     ) {}
+
+    public function supportsContext(string $userMessage, string $conversationScope): bool
+    {
+        return $conversationScope === 'workspace'
+            && preg_match(
+                '/knowledge|document|source|attachment|upload|file|pdf|docx|spreadsheet|search my (?:files|documents)|دانش|سند|مدرک|پیوست|فایل|بارگذاری|آپلود|محتوای فایل|محتوای سند|داخل فایل|در اسناد/iu',
+                $userMessage,
+            ) === 1;
+    }
 
     public function buildContext(array $trustedContext): array
     {

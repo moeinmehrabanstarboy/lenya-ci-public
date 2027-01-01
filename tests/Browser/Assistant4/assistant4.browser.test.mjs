@@ -166,7 +166,7 @@ async function installApiMocks(targetPage, options = {}) {
             );
 
             if (options.messageMode === 'stall') {
-                await new Promise((resolve) => setTimeout(resolve, 1800));
+                await new Promise((resolve) => setTimeout(resolve, 12000));
                 try {
                     await route.fulfill({
                         status: 200,
@@ -397,7 +397,15 @@ async function openFixture(options = {}) {
     await page
         .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
         .waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: 'متن', exact: true }).click();
+    const textModeButton = page.getByRole('button', {
+        name: 'متن',
+        exact: true,
+    });
+    await textModeButton.waitFor({ state: 'visible' });
+
+    if ((await textModeButton.getAttribute('aria-pressed')) !== 'true') {
+        await textModeButton.click();
+    }
     const pageChatPanel = page.locator('.lenya-ai-experience__chat-panel');
     const pageComposer = pageChatPanel.locator('#ai-message-composer');
 
@@ -579,7 +587,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
 
         const savedPosition = await page.evaluate(() => {
             const value = window.localStorage.getItem(
-                'lenya.ai.flame-launcher.position.v1',
+                'lenya.ai.flame-launcher.position.v2',
             );
             return value ? JSON.parse(value) : null;
         });
@@ -782,8 +790,18 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             name: 'جست‌وجوی عنوان گفتگوها',
         });
         await search.waitFor({ state: 'visible' });
+        const searchRequest = page.waitForRequest((request) => {
+            const url = new URL(request.url());
+
+            return (
+                request.method() === 'GET' &&
+                url.pathname === '/api/ai/v1/conversations' &&
+                url.searchParams.get('search') === 'گزارش فروش'
+            );
+        });
         await search.fill('گزارش فروش');
-        await page.waitForTimeout(350);
+        const request = await searchRequest;
+        await request.response();
 
         assert.ok(
             apiState.conversationSearches.includes('گزارش فروش'),
@@ -877,28 +895,61 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page.getByLabel('نام شعبه').fill('شعبه آزمون');
         await page.getByRole('button', { name: 'ذخیره پیش‌نویس' }).click();
         await page
-            .getByText('پیش‌نویس ذخیره شد؛ هنوز هیچ عملیاتی ثبت نشده است.')
+            .getByText(
+                /^(?:پیش‌نویس ذخیره شد؛ هنوز هیچ عملیاتی ثبت نشده است\.|تغییرات پیش‌نویس به‌صورت خودکار ذخیره شد\.)$/,
+            )
             .waitFor({ state: 'visible' });
-        assert.equal(apiState.draftUpdates, 1);
+        assert.ok(
+            apiState.draftUpdates >= 1,
+            'Manual save or autosave must persist the edited form draft.',
+        );
+        assert.equal(
+            apiState.executions,
+            1,
+            'Saving a draft must not execute another operation.',
+        );
 
         await page.getByRole('button', { name: 'بررسی و پیش‌نمایش' }).click();
         await page
             .getByText('پیش‌نمایش معتبر از سرور دریافت شد.')
             .waitFor({ state: 'visible' });
         assert.equal(apiState.draftPreviews, 1);
+        assert.equal(
+            apiState.executions,
+            1,
+            'Previewing a saved draft must not execute the pending operation.',
+        );
     });
 
     void it('stops an in-flight response when the user presses Stop', async () => {
         await openFixture({ messageMode: 'stall' });
 
         await page.getByLabel('نوشتن پیام برای فاکی').fill('پاسخ طولانی بده');
+        const messageRequest = page.waitForRequest((request) => {
+            const url = new URL(request.url());
+
+            return (
+                request.method() === 'POST' &&
+                url.pathname.startsWith('/api/ai/v1/conversations/') &&
+                url.pathname.endsWith('/messages')
+            );
+        });
         await page.getByRole('button', { name: 'ارسال پیام' }).click();
+        await messageRequest;
 
         const stopButton = page.getByRole('button', { name: 'توقف پاسخ' });
         await stopButton.waitFor({ state: 'visible' });
         await stopButton.click();
 
-        await page.getByText('پاسخ متوقف شد.').waitFor({ state: 'visible' });
+        const stoppedAlert = page
+            .getByRole('alert')
+            .filter({ hasText: 'پاسخ متوقف شد.' });
+        await stoppedAlert.waitFor({ state: 'visible' });
+        assert.equal(
+            await stoppedAlert.count(),
+            1,
+            'The stop state must be announced once.',
+        );
         assert.equal(
             apiState.messages,
             1,

@@ -238,13 +238,20 @@ void test('browser completes real workspace tool and form preview-approval-execu
         const previewButton = formCard.getByRole('button', {
             name: 'بررسی و پیش‌نمایش',
         });
+        const autoSavingNotice = formCard.getByText(
+            'در حال ذخیره خودکار پیش‌نویس…',
+        );
+        await autoSavingNotice.waitFor({
+            state: 'visible',
+            timeout: 5000,
+        });
         const visibleFormErrors = await formCard
             .getByRole('alert')
             .allTextContents();
         assert.equal(
             await previewButton.isEnabled(),
             true,
-            'Form preview is disabled. Visible errors: ' +
+            'Form preview must remain actionable during autosave. Visible errors: ' +
                 JSON.stringify(visibleFormErrors),
         );
 

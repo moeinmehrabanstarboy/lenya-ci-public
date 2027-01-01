@@ -6,7 +6,9 @@ use App\Ai\Knowledge\AiWorkspaceAccess;
 use App\Ai\Memory\Models\AiPrivateMemory;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class MemoryService
@@ -22,6 +24,7 @@ final class MemoryService
     /** @return array{scope: string, items: array<int, array<string, mixed>>} */
     public function list(User $user, string $scope): array
     {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
 
         if ($scope === 'private') {
@@ -45,11 +48,39 @@ final class MemoryService
         return ['scope' => $scope, 'items' => $items];
     }
 
+    public function find(User $user, int $memoryId, string $scope): array
+    {
+        $this->assertAccountEnabled($user);
+        $this->assertScope($scope);
+
+        if ($scope === 'private') {
+            $memory = AiPrivateMemory::query()
+                ->where('user_id', $user->getKey())
+                ->where('expires_at', '>', now())
+                ->findOrFail($memoryId);
+        } else {
+            $workspace = $this->access->assertCanView($user);
+            $query = AiWorkspaceMemory::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->where('expires_at', '>', now());
+
+            if (! $this->access->canManage($user)) {
+                $query->where('sensitivity', 'normal');
+            }
+
+            $memory = $query->findOrFail($memoryId);
+        }
+
+        return $this->present($memory, $scope);
+    }
+
     /** @param array<string, mixed> $data
      * @return array<string, mixed>
      */
     public function create(User $user, string $scope, array $data): array
     {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
         $this->assertConsent($data);
         $attributes = $this->sharedAttributes($data, $scope);
@@ -76,6 +107,7 @@ final class MemoryService
      */
     public function update(User $user, int $memoryId, string $scope, array $data): array
     {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
         $this->assertConsent($data);
 
@@ -110,8 +142,137 @@ final class MemoryService
         return $this->present($memory->fresh(), $scope);
     }
 
+    /**
+     * Atomically update a memory only when the owner, scope and content-bound revision still match.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function updateIfRevision(
+        User $user,
+        int $memoryId,
+        string $scope,
+        string $expectedUpdatedAt,
+        string $expectedRevision,
+        array $data,
+    ): array {
+        $this->assertAccountEnabled($user);
+        $this->assertScope($scope);
+        $this->assertConsent($data);
+
+        return DB::transaction(function () use (
+            $user,
+            $memoryId,
+            $scope,
+            $expectedUpdatedAt,
+            $expectedRevision,
+            $data,
+        ): array {
+            if ($scope === 'private') {
+                $memory = AiPrivateMemory::query()
+                    ->where('user_id', $user->getKey())
+                    ->where('expires_at', '>', now())
+                    ->lockForUpdate()
+                    ->findOrFail($memoryId);
+            } else {
+                $workspace = $this->access->assertCanManage($user);
+                $memory = AiWorkspaceMemory::query()
+                    ->where('tenant_id', $workspace->tenant_id)
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('expires_at', '>', now())
+                    ->lockForUpdate()
+                    ->findOrFail($memoryId);
+            }
+
+            $this->assertRevisionMatches($memory, $scope, $expectedUpdatedAt, $expectedRevision);
+
+            $updates = [];
+            foreach (['title', 'content', 'source_type', 'source_id', 'source_title', 'sensitivity'] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $updates[$field] = $data[$field];
+                }
+            }
+
+            if (array_key_exists('expires_in_days', $data)) {
+                $updates['expires_at'] = now()->addDays((int) $data['expires_in_days']);
+            }
+
+            if ($updates !== []) {
+                $updates['consent_granted_at'] = now();
+                $memory->fill($updates)->save();
+            }
+
+            return $this->present($memory->fresh(), $scope);
+        }, 3);
+    }
+
+    /**
+     * Atomically delete a memory only when the owner, scope and content-bound revision still match.
+     *
+     * @return array<string, mixed> The deleted record snapshot for a minimal audit/result response.
+     */
+    public function deleteIfRevision(
+        User $user,
+        int $memoryId,
+        string $scope,
+        string $expectedUpdatedAt,
+        string $expectedRevision,
+    ): array {
+        $this->assertAccountEnabled($user);
+        $this->assertScope($scope);
+
+        return DB::transaction(function () use (
+            $user,
+            $memoryId,
+            $scope,
+            $expectedUpdatedAt,
+            $expectedRevision,
+        ): array {
+            if ($scope === 'private') {
+                $memory = AiPrivateMemory::query()
+                    ->where('user_id', $user->getKey())
+                    ->where('expires_at', '>', now())
+                    ->lockForUpdate()
+                    ->findOrFail($memoryId);
+            } else {
+                $workspace = $this->access->assertCanManage($user);
+                $memory = AiWorkspaceMemory::query()
+                    ->where('tenant_id', $workspace->tenant_id)
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('expires_at', '>', now())
+                    ->lockForUpdate()
+                    ->findOrFail($memoryId);
+            }
+
+            $this->assertRevisionMatches($memory, $scope, $expectedUpdatedAt, $expectedRevision);
+            $snapshot = $this->present($memory, $scope);
+            $memory->delete();
+
+            return $snapshot;
+        }, 3);
+    }
+
+    private function assertRevisionMatches(
+        Model $memory,
+        string $scope,
+        string $expectedUpdatedAt,
+        string $expectedRevision,
+    ): void {
+        $actualUpdatedAt = $memory->updated_at?->toISOString() ?? '';
+        $actualRevision = $this->revisionFingerprint($memory, $scope);
+
+        if ($actualUpdatedAt === ''
+            || ! hash_equals($actualUpdatedAt, $expectedUpdatedAt)
+            || ! hash_equals($actualRevision, $expectedRevision)) {
+            throw ValidationException::withMessages([
+                'expected_revision' => 'The memory changed after it was read. Read it again and request a new preview.',
+            ]);
+        }
+    }
+
     public function delete(User $user, int $memoryId, string $scope): void
     {
+        $this->assertAccountEnabled($user);
         $this->assertScope($scope);
 
         if ($scope === 'private') {
@@ -127,6 +288,18 @@ final class MemoryService
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->getKey())
             ->findOrFail($memoryId)->delete();
+    }
+
+    private function assertAccountEnabled(User $user): void
+    {
+        $isEnabled = DB::table('users')
+            ->where('id', $user->getKey())
+            ->whereNull('disabled_at')
+            ->exists();
+
+        if (! $isEnabled) {
+            throw new AuthorizationException('Disabled accounts cannot access AI memory.');
+        }
     }
 
     private function assertScope(string $scope): void
@@ -191,6 +364,28 @@ final class MemoryService
         ];
     }
 
+    private function revisionFingerprint(Model $memory, string $scope): string
+    {
+        $revisionPayload = implode("\0", [
+            $scope,
+            (string) $memory->getKey(),
+            (string) ($memory->user_id ?? ''),
+            (string) ($memory->tenant_id ?? ''),
+            (string) ($memory->workspace_id ?? ''),
+            (string) $memory->title,
+            (string) $memory->content,
+            (string) ($memory->source_type ?? ''),
+            (string) ($memory->source_id ?? ''),
+            (string) ($memory->source_title ?? ''),
+            (string) ($memory->sensitivity ?? ''),
+            $memory->consent_granted_at?->toISOString() ?? '',
+            $memory->expires_at?->toISOString() ?? '',
+            $memory->updated_at?->toISOString() ?? '',
+        ]);
+
+        return hash_hmac('sha256', $revisionPayload, (string) config('app.key'));
+    }
+
     /** @return array<string, mixed> */
     private function present(Model $memory, string $scope): array
     {
@@ -208,6 +403,7 @@ final class MemoryService
             'consent_granted_at' => $memory->consent_granted_at?->toISOString(),
             'expires_at' => $memory->expires_at?->toISOString(),
             'updated_at' => $memory->updated_at?->toISOString(),
+            'revision' => $this->revisionFingerprint($memory, $scope),
         ];
     }
 }

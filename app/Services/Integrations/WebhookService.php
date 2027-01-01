@@ -68,10 +68,15 @@ final class WebhookService
             return [$tenant, $workspace];
         }
 
-        $tenantMember = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->exists();
+        $tenantMember = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
 
         $membership = $tenantMember
             ? DB::table('workspace_user')
@@ -165,6 +170,52 @@ final class WebhookService
                 ]),
             'events' => self::EVENTS,
             'allowedHostsConfigured' => (array) config('services.api_webhooks.allowed_hosts') !== [],
+        ];
+    }
+
+    /**
+     * Return aggregate delivery-health counts for the last 30 days.
+     * Endpoint URLs, events, secrets, payloads, response codes, errors and
+     * per-delivery identifiers are intentionally excluded.
+     *
+     * @return array<string, mixed>
+     */
+    public function assistantDeliveryStatusSummary(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $from = now()->subDays(30);
+
+        $rows = DB::table('api_webhook_deliveries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('created_at', '>=', $from)
+            ->select('status')
+            ->selectRaw('COUNT(*) AS delivery_count')
+            ->groupBy('status')
+            ->get()
+            ->keyBy('status');
+
+        $knownStatuses = ['queued', 'sending', 'retrying', 'delivered', 'failed'];
+        $byStatus = [];
+        foreach ($knownStatuses as $status) {
+            $byStatus[] = [
+                'status' => $status,
+                'count' => (int) ($rows->get($status)?->delivery_count ?? 0),
+            ];
+        }
+
+        $otherCount = $rows
+            ->reject(static fn (object $row, string $status): bool => in_array($status, $knownStatuses, true))
+            ->sum(static fn (object $row): int => (int) $row->delivery_count);
+        if ($otherCount > 0) {
+            $byStatus[] = ['status' => 'other', 'count' => $otherCount];
+        }
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'period_days' => 30,
+            'total_deliveries' => array_sum(array_column($byStatus, 'count')),
+            'by_status' => $byStatus,
         ];
     }
 
@@ -609,7 +660,7 @@ final class WebhookService
                 return;
             }
 
-            $retryable = $status >= 500 || $status === 429;
+            $retryable = in_array($status, [408, 425, 429], true) || $status >= 500;
             $this->recordFailure($delivery, $endpoint, $deliveryId, $attempt, $generation, $status, 'Remote endpoint returned HTTP '.$status, $retryable);
             if ($retryable && $attempt < (int) $endpoint->max_attempts) {
                 throw new \RuntimeException('Webhook target returned a retryable HTTP status.');
@@ -634,7 +685,14 @@ final class WebhookService
                 return;
             }
 
-            $retryable = $attempt < (int) $endpoint->max_attempts;
+            // URL policy and payload validation failures are deterministic;
+            // do not retry an unsafe or invalid destination on the Scheduler.
+            // Network/TLS/connection failures remain retryable until the
+            // configured endpoint attempt limit is exhausted.
+            $permanentValidationFailure = $exception instanceof ValidationException;
+            $retryable = ! $permanentValidationFailure
+                && $attempt < (int) $endpoint->max_attempts;
+
             $this->recordFailure(
                 $delivery,
                 $endpoint,
@@ -642,7 +700,9 @@ final class WebhookService
                 $attempt,
                 $generation,
                 null,
-                $exception instanceof ValidationException ? 'Webhook URL validation failed.' : 'Webhook delivery failed due to a network, TLS, or provider error.',
+                $permanentValidationFailure
+                    ? 'Webhook URL or payload validation failed.'
+                    : 'Webhook delivery failed due to a network, TLS, or provider error.',
                 $retryable,
             );
 
@@ -666,6 +726,7 @@ final class WebhookService
         $canRetry = $retryable && $attempt < $maxAttempts;
         $retryDelays = [60, 120, 240, 480, 900];
         $delay = $retryDelays[min(count($retryDelays) - 1, max(0, $attempt - 1))];
+        $nextAttemptAt = $canRetry ? now()->addSeconds($delay) : null;
 
         $updated = DB::table('api_webhook_deliveries')
             ->where('tenant_id', $delivery->tenant_id)
@@ -679,7 +740,7 @@ final class WebhookService
                 'response_status' => $status,
                 'sending_at' => null,
                 'last_error' => mb_substr($reason, 0, 500),
-                'next_attempt_at' => $canRetry ? now()->addSeconds($delay) : null,
+                'next_attempt_at' => $nextAttemptAt,
                 'updated_at' => now(),
             ]);
 
@@ -687,12 +748,22 @@ final class WebhookService
             return;
         }
 
-        if (! $canRetry) {
-            $this->audit((int) $delivery->tenant_id, (int) $delivery->workspace_id, null, 'webhook.delivery.failed', 'api_webhook_delivery', $deliveryId, [
+        $this->audit(
+            (int) $delivery->tenant_id,
+            (int) $delivery->workspace_id,
+            null,
+            $canRetry ? 'webhook.delivery.retry_scheduled' : 'webhook.delivery.failed',
+            'api_webhook_delivery',
+            $deliveryId,
+            [
                 'attempts' => $attempt,
                 'response_status' => $status,
-            ]);
-        }
+                'retryable' => $canRetry,
+                'provider_retryable' => $retryable,
+                'next_attempt_at' => $nextAttemptAt?->toIso8601String(),
+                'reason' => mb_substr($reason, 0, 250),
+            ],
+        );
     }
 
     public function markFailed(int $deliveryId, int $generation = 0): void

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { formatPersianDateTime } from '@/lib/persian-calendar';
 
 type Line = {
     code: string;
@@ -93,16 +94,7 @@ function formatWorkspaceDateTime(
         return '—';
     }
 
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-        return value;
-    }
-
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: timezone,
-    }).format(date);
+    return formatPersianDateTime(value, timezone);
 }
 
 function minutesLabel(minutes: number): string {
@@ -137,6 +129,7 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                     slip.id +
                                     '/calculation-snapshot'
                                 }
+                                download
                                 className="inline-flex min-h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
                             >
                                 <Download className="size-4" />
@@ -346,7 +339,12 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                 <h3 className="text-sm font-semibold">
                                     سوابق اصلاح مؤثر
                                 </h3>
-                                <div className="overflow-x-auto">
+                                <div
+                                    role="region"
+                                    aria-label="جدول سوابق اصلاح فیش؛ پیمایش افقی"
+                                    tabIndex={0}
+                                    className="overflow-x-auto"
+                                >
                                     <table className="w-full min-w-[40rem] text-xs">
                                         <thead className="border-b text-right">
                                             <tr>
@@ -414,7 +412,12 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                             </div>
                         </section>
                     ) : null}
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول جزئیات فیش حقوقی؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[500px] text-sm">
                             <thead className="border-b text-right">
                                 <tr>

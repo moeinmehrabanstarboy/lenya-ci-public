@@ -10,6 +10,7 @@ use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -25,7 +26,10 @@ class RecordFinancialTransaction
         private readonly FinancialAccountAuthorization $authorization,
         private readonly RecordAuditEvent $auditEvents,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly AssertBankAccountingPeriodOpen $bankPeriodGuard,
+        private readonly AssertFinancialAccountingPeriodOpen $accountingPeriodGuard,
         private readonly ChartOfAccounts $chart,
+        private readonly ResolveFinancialExchangeRate $exchangeRateResolver,
     ) {}
 
     public function execute(Workspace $workspace, User $actor, array $data): LedgerEntry
@@ -316,6 +320,26 @@ class RecordFinancialTransaction
                 }
             }
 
+            $this->accountingPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
+
+            $this->bankPeriodGuard->assertOpen(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $accounts
+                    ->filter(static fn (FinancialAccount $account): bool => $account->type === 'bank')
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->values()
+                    ->all(),
+                $occurredAt,
+                (string) $organization->timezone,
+            );
+
             $category = null;
 
             if ($type === 'income' || $type === 'expense') {
@@ -426,6 +450,24 @@ class RecordFinancialTransaction
                 }
             }
 
+            $baseCurrency = strtoupper((string) $organization->currency);
+            $exchangeRateDate = CarbonImmutable::parse($occurredAt, 'UTC')
+                ->setTimezone((string) ($organization->timezone ?: config('app.timezone', 'UTC')))
+                ->toDateString();
+            $exchangeRate = $this->exchangeRateResolver->execute(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                $baseCurrency,
+                $currency,
+                $exchangeRateDate,
+            );
+            $baseAmount = $this->currencyPolicy->toBase(
+                $amount,
+                $exchangeRate,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
             $timestamp = now();
             $entryId = (int) DB::table('ledger_entries')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
@@ -434,6 +476,9 @@ class RecordFinancialTransaction
                 'type' => $type,
                 'amount' => $amount,
                 'currency' => $currency,
+                'base_currency' => $baseCurrency,
+                'exchange_rate' => $exchangeRate,
+                'base_amount' => $baseAmount,
                 'description' => $description,
                 'occurred_at' => $occurredAt,
                 'idempotency_key' => $idempotencyKey,
@@ -524,6 +569,24 @@ class RecordFinancialTransaction
                 [
                     'type' => $type,
                     'currency' => $currency,
+                    'base_currency' => $baseCurrency,
+                    'exchange_rate' => $exchangeRate,
+                    'base_amount' => $baseAmount,
+                ],
+            );
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'feature.used',
+                userId: (int) $actor->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $lockedWorkspace->getKey(),
+                module: $gamingPayment
+                    ? 'gaming'
+                    : ($lockedWorkspace->isPersonal() ? 'personal-finance' : 'workspace'),
+                properties: [
+                    'feature_key' => $gamingPayment
+                        ? 'gaming.payment.receive'
+                        : 'financial.transaction.record',
                 ],
             );
 

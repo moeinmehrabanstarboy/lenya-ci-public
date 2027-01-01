@@ -1,4 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { ArrowRight, Plus, ReceiptText } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useRef, useState } from 'react';
@@ -11,6 +13,9 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 
 type EntryType = 'income' | 'expense' | 'transfer' | 'journal' | 'reversal';
@@ -74,6 +79,7 @@ type Props = {
     canManageWorkspaceWide: boolean;
     canViewReports: boolean;
     canViewTaxInvoices: boolean;
+    returnToPayroll: boolean;
     workspace: {
         id: number;
         name: string;
@@ -88,6 +94,7 @@ type Props = {
     filterBranches: Branch[];
     filterAccounts: { id: number; name: string; currency: string }[];
     filters: LedgerFilters;
+    locale?: string;
     entries: {
         data: Entry[];
         current_page: number;
@@ -118,6 +125,14 @@ const typeLabels: Record<EntryType, string> = {
     reversal: 'ثبت معکوس',
     journal: 'سند حسابداری',
 };
+
+function focusFirstInvalid(formId: string): void {
+    window.requestAnimationFrame(() => {
+        document
+            .querySelector<HTMLElement>(`#${formId} [aria-invalid="true"]`)
+            ?.focus();
+    });
+}
 
 function localDateTime(timeZone: string): string {
     const parts = new Intl.DateTimeFormat('en-CA', {
@@ -150,6 +165,7 @@ export default function WorkspaceLedger({
     canManageWorkspaceWide,
     canViewReports,
     canViewTaxInvoices,
+    returnToPayroll,
     workspace,
     accounts,
     categories,
@@ -159,7 +175,10 @@ export default function WorkspaceLedger({
     filterAccounts,
     filters,
     entries,
+    locale: localePreference,
 }: Props) {
+    const locale = normalizeLocale(localePreference);
+    const direction = localeDirection(locale);
     const [categoryType, setCategoryType] = useState<'income' | 'expense'>(
         'expense',
     );
@@ -333,6 +352,104 @@ export default function WorkspaceLedger({
         name: '',
     });
     const costCenter = useForm({ name: '', branch_id: '' });
+    const transactionValidation = useSmartFormValidation(
+        transaction.data,
+        {
+            type: {
+                label: translate(locale, 'ledger.field.type'),
+                required: true,
+            },
+            amount: {
+                label: translate(locale, 'ledger.field.amount'),
+                type: 'number',
+                required: true,
+                min: 0.0001,
+                maxIntegerDigits: 16,
+                decimalPlaces: 4,
+            },
+            currency: {
+                label: translate(locale, 'ledger.field.currency'),
+                required: true,
+                minLength: 3,
+                maxLength: 3,
+            },
+            financial_account_id: {
+                label: translate(locale, 'ledger.field.account'),
+                type: 'number',
+                integer: true,
+                min: 1,
+                required: true,
+            },
+            destination_account_id: {
+                label: translate(locale, 'ledger.field.destinationAccount'),
+                type: 'number',
+                integer: true,
+                min: 1,
+                required: transaction.data.type === 'transfer',
+            },
+            category_id: {
+                label: translate(locale, 'ledger.field.category'),
+                type: 'number',
+                integer: true,
+                min: 1,
+                required: transaction.data.type !== 'transfer',
+            },
+            branch_id: {
+                label: translate(locale, 'ledger.field.branch'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            cost_center_id: {
+                label: translate(locale, 'ledger.field.costCenter'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+            occurred_at: {
+                label: translate(locale, 'ledger.field.occurredAt'),
+                type: 'date',
+                required: true,
+            },
+            description: {
+                label: translate(locale, 'ledger.field.description'),
+                maxLength: 255,
+            },
+        },
+        locale,
+    );
+    const categoryValidation = useSmartFormValidation(
+        category.data,
+        {
+            type: {
+                label: translate(locale, 'ledger.field.type'),
+                required: true,
+            },
+            name: {
+                label: translate(locale, 'ledger.field.categoryName'),
+                required: true,
+                maxLength: 120,
+            },
+        },
+        locale,
+    );
+    const costCenterValidation = useSmartFormValidation(
+        costCenter.data,
+        {
+            name: {
+                label: translate(locale, 'ledger.field.costCenterName'),
+                required: true,
+                maxLength: 120,
+            },
+            branch_id: {
+                label: translate(locale, 'ledger.field.branch'),
+                type: 'number',
+                integer: true,
+                min: 1,
+            },
+        },
+        locale,
+    );
 
     const visibleCategories = categories.filter(
         (item) => item.is_active && item.type === transaction.data.type,
@@ -359,9 +476,22 @@ export default function WorkspaceLedger({
 
     function submitTransaction(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (transaction.processing) return;
+        if (!transactionValidation.validate()) {
+            setStatusFeedback({
+                type: 'alert',
+                message: translate(locale, 'ledger.validation.fixErrors'),
+            });
+            focusFirstInvalid('ledger-transaction-form');
+            return;
+        }
         transaction.post('/workspaces/' + workspace.id + '/ledger', {
             preserveScroll: true,
             onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.ledger.transaction.record',
+                );
                 transaction.reset(
                     'amount',
                     'financial_account_id',
@@ -371,138 +501,216 @@ export default function WorkspaceLedger({
                     'description',
                 );
                 transaction.setData('idempotency_key', crypto.randomUUID());
+                transactionValidation.clearErrors();
+                setStatusFeedback(null);
             },
+            onError: () =>
+                setStatusFeedback({
+                    type: 'alert',
+                    message: translate(locale, 'ledger.validation.fixErrors'),
+                }),
         });
     }
 
     function submitCategory(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (category.processing) return;
+        if (!categoryValidation.validate()) {
+            setStatusFeedback({
+                type: 'alert',
+                message: translate(locale, 'ledger.validation.fixErrors'),
+            });
+            focusFirstInvalid('ledger-category-form');
+            return;
+        }
         category.post('/workspaces/' + workspace.id + '/financial-categories', {
             preserveScroll: true,
-            onSuccess: () => category.reset('name'),
+            onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.financial-category.create',
+                );
+                category.reset('name');
+                categoryValidation.clearErrors();
+                setStatusFeedback(null);
+            },
+            onError: () =>
+                setStatusFeedback({
+                    type: 'alert',
+                    message: translate(locale, 'ledger.validation.fixErrors'),
+                }),
         });
     }
 
     function submitCostCenter(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        costCenter.post('/workspaces/' + workspace.id + '/cost-centers', {
+        if (costCenter.processing) return;
+        if (!costCenterValidation.validate()) {
+            setStatusFeedback({
+                type: 'alert',
+                message: translate(locale, 'ledger.validation.fixErrors'),
+            });
+            focusFirstInvalid('ledger-cost-center-form');
+            return;
+        }
+        const costCenterEndpoint =
+            '/workspaces/' +
+            workspace.id +
+            '/cost-centers' +
+            (returnToPayroll ? '?return=payroll' : '');
+
+        costCenter.post(costCenterEndpoint, {
             preserveScroll: true,
-            onSuccess: () => costCenter.reset(),
+            onSuccess: () => {
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.cost-center.create',
+                );
+                costCenter.reset();
+                costCenterValidation.clearErrors();
+                setStatusFeedback(null);
+            },
+            onError: () =>
+                setStatusFeedback({
+                    type: 'alert',
+                    message: translate(locale, 'ledger.validation.fixErrors'),
+                }),
         });
     }
-
-    const categoryLabels: Record<'income' | 'expense', string> = {
-        income: 'دسته درآمد',
-        expense: 'دسته هزینه',
-    };
 
     return (
         <>
             <Head title={'دفترکل ـ ' + workspace.name} />
             <div
-                dir="rtl"
+                dir={direction}
                 className="financial-command-page financial-command-page--ledger mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
-                <header>
-                    <Link
-                        href={
-                            '/workspaces/' +
-                            workspace.id +
-                            '/financial-accounts'
-                        }
-                        className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به حساب‌های مالی
-                    </Link>
-                    <h1 className="text-2xl font-bold">دفترکل و تراکنش‌ها</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال وجه
-                    </p>
-                    {canViewReports && workspace.type === 'business' && (
-                        <Link
-                            href={
-                                '/workspaces/' +
-                                workspace.id +
-                                '/financial-reports'
-                            }
-                            className="mt-3 inline-flex text-sm text-primary hover:underline"
-                        >
-                            مشاهده گزارش مالی
-                        </Link>
-                    )}
-                    {workspace.type === 'business' && (
-                        <nav
-                            aria-label="بخش‌های تکمیلی مالی"
-                            className="mt-4 flex flex-wrap gap-2 text-sm"
-                        >
-                            <Link
-                                className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/financial-payables'
-                                }
-                            >
-                                پرداختنی‌ها و تأمین‌کنندگان
-                            </Link>
-                            <Link
-                                className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/financial-receivables'
-                                }
-                            >
-                                دریافتنی‌ها
-                            </Link>
-                            <Link
-                                className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/bank-reconciliation'
-                                }
-                            >
-                                تطبیق بانکی
-                            </Link>
-                            {canViewTaxInvoices && (
+                <PageContextHeader
+                    title={<>دفترکل و تراکنش‌ها</>}
+                    description={
+                        <>
+                            {workspace.name} ـ ثبت دوطرفه درآمد، هزینه و انتقال
+                            وجه
+                        </>
+                    }
+                    backAction={
+                        <>
+                            {returnToPayroll ? (
                                 <Link
-                                    className="rounded-md border px-3 py-2 hover:bg-muted"
                                     href={
                                         '/workspaces/' +
                                         workspace.id +
-                                        '/tax-invoices'
+                                        '/payroll#payroll-section-people'
                                     }
+                                    className="mb-3 inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"
                                 >
-                                    صورتحساب الکترونیکی
+                                    <ArrowRight className="size-4" />
+                                    بازگشت به ثبت پرسنل
                                 </Link>
-                            )}
-                            <Link
-                                className="rounded-md border px-3 py-2 hover:bg-muted"
-                                href={
-                                    '/workspaces/' +
-                                    workspace.id +
-                                    '/financial-balances'
-                                }
-                            >
-                                دارایی‌ها و بدهی‌ها
-                            </Link>
-                            {canViewReports && (
+                            ) : (
                                 <Link
-                                    className="rounded-md border px-3 py-2 hover:bg-muted"
                                     href={
                                         '/workspaces/' +
                                         workspace.id +
-                                        '/financial-analytics'
+                                        '/financial-accounts'
                                     }
+                                    className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                                 >
-                                    تحلیل مالی
+                                    <ArrowRight className="size-4" />
+                                    بازگشت به حساب‌های مالی
                                 </Link>
                             )}
-                        </nav>
-                    )}
-                </header>
+                        </>
+                    }
+                    actions={
+                        <>
+                            {canViewReports &&
+                                workspace.type === 'business' && (
+                                    <Link
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-reports'
+                                        }
+                                        className="mt-3 inline-flex text-sm text-primary hover:underline"
+                                    >
+                                        مشاهده گزارش مالی
+                                    </Link>
+                                )}
+                            {workspace.type === 'business' && (
+                                <nav
+                                    aria-label="بخش‌های تکمیلی مالی"
+                                    className="mt-4 flex flex-wrap gap-2 text-sm"
+                                >
+                                    <Link
+                                        className="rounded-md border px-3 py-2 hover:bg-muted"
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-payables'
+                                        }
+                                    >
+                                        پرداختنی‌ها و تأمین‌کنندگان
+                                    </Link>
+                                    <Link
+                                        className="rounded-md border px-3 py-2 hover:bg-muted"
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-receivables'
+                                        }
+                                    >
+                                        دریافتنی‌ها
+                                    </Link>
+                                    <Link
+                                        className="rounded-md border px-3 py-2 hover:bg-muted"
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/bank-reconciliation'
+                                        }
+                                    >
+                                        تطبیق بانکی
+                                    </Link>
+                                    {canViewTaxInvoices && (
+                                        <Link
+                                            className="rounded-md border px-3 py-2 hover:bg-muted"
+                                            href={
+                                                '/workspaces/' +
+                                                workspace.id +
+                                                '/tax-invoices'
+                                            }
+                                        >
+                                            صورتحساب الکترونیکی
+                                        </Link>
+                                    )}
+                                    <Link
+                                        className="rounded-md border px-3 py-2 hover:bg-muted"
+                                        href={
+                                            '/workspaces/' +
+                                            workspace.id +
+                                            '/financial-balances'
+                                        }
+                                    >
+                                        دارایی‌ها و بدهی‌ها
+                                    </Link>
+                                    {canViewReports && (
+                                        <Link
+                                            className="rounded-md border px-3 py-2 hover:bg-muted"
+                                            href={
+                                                '/workspaces/' +
+                                                workspace.id +
+                                                '/financial-analytics'
+                                            }
+                                        >
+                                            تحلیل مالی
+                                        </Link>
+                                    )}
+                                </nav>
+                            )}
+                        </>
+                    }
+                />
                 {!canManage && (
                     <p className="finance-permission-notice" role="status">
                         دفترکل در حالت فقط‌خواندنی است. برای ثبت، برگشت یا مدیریت
@@ -556,15 +764,29 @@ export default function WorkspaceLedger({
                             description="نوع تراکنش، حساب، مبلغ و اطلاعات لازم را وارد کنید."
                         >
                             <form
+                                id="ledger-transaction-form"
+                                noValidate
                                 onSubmit={submitTransaction}
                                 className="grid gap-4 md:grid-cols-2"
                             >
                                 <div className="space-y-2">
-                                    <Label htmlFor="type">نوع تراکنش</Label>
+                                    <Label htmlFor="type">
+                                        {translate(locale, 'ledger.field.type')}
+                                    </Label>
                                     <select
                                         id="type"
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         value={transaction.data.type}
+                                        required
+                                        aria-invalid={Boolean(
+                                            transaction.errors.type ??
+                                            transactionValidation.errors.type,
+                                        )}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'type',
+                                            )
+                                        }
                                         onChange={(event) => {
                                             const type = event.target
                                                 .value as PostableEntryType;
@@ -575,6 +797,24 @@ export default function WorkspaceLedger({
                                                 destination_account_id: '',
                                                 cost_center_id: '',
                                             }));
+                                            transaction.clearErrors(
+                                                'type',
+                                                'category_id',
+                                                'destination_account_id',
+                                                'cost_center_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'type',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'category_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'destination_account_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'cost_center_id',
+                                            );
                                         }}
                                     >
                                         {(
@@ -585,71 +825,140 @@ export default function WorkspaceLedger({
                                             ] as const
                                         ).map((value) => (
                                             <option key={value} value={value}>
-                                                {typeLabels[value]}
+                                                {translate(
+                                                    locale,
+                                                    'ledger.type.' + value,
+                                                )}
                                             </option>
                                         ))}
                                     </select>
                                     <InputError
-                                        message={transaction.errors.type}
+                                        role="alert"
+                                        message={
+                                            transaction.errors.type ??
+                                            transactionValidation.errors.type
+                                        }
                                     />
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="amount">مبلغ</Label>
+                                    <Label htmlFor="amount">
+                                        {translate(
+                                            locale,
+                                            'ledger.field.amount',
+                                        )}
+                                    </Label>
                                     <Input
                                         id="amount"
+                                        dir="ltr"
                                         inputMode="decimal"
                                         value={transaction.data.amount}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
                                             transaction.setData(
                                                 'amount',
                                                 event.target.value,
+                                            );
+                                            transaction.clearErrors('amount');
+                                            transactionValidation.clearFieldError(
+                                                'amount',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'amount',
                                             )
                                         }
                                         placeholder="مثلاً 1250.00"
+                                        maxLength={21}
                                         required
+                                        aria-invalid={Boolean(
+                                            transaction.errors.amount ??
+                                            transactionValidation.errors.amount,
+                                        )}
                                     />
                                     <InputError
-                                        message={transaction.errors.amount}
+                                        role="alert"
+                                        message={
+                                            transaction.errors.amount ??
+                                            transactionValidation.errors.amount
+                                        }
                                     />
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label htmlFor="currency">
-                                        واحد پول (سه حرف انگلیسی)
+                                        {translate(
+                                            locale,
+                                            'ledger.field.currency',
+                                        )}
                                     </Label>
                                     <Input
                                         id="currency"
+                                        dir="ltr"
                                         value={transaction.data.currency}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
                                             transaction.setData(
                                                 'currency',
                                                 event.target.value
                                                     .toUpperCase()
                                                     .replace(/[^A-Z]/g, '')
                                                     .slice(0, 3),
+                                            );
+                                            transaction.clearErrors('currency');
+                                            transactionValidation.clearFieldError(
+                                                'currency',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'currency',
                                             )
                                         }
                                         maxLength={3}
                                         required
+                                        aria-invalid={Boolean(
+                                            transaction.errors.currency ??
+                                            transactionValidation.errors
+                                                .currency,
+                                        )}
                                     />
                                     <InputError
-                                        message={transaction.errors.currency}
+                                        role="alert"
+                                        message={
+                                            transaction.errors.currency ??
+                                            transactionValidation.errors
+                                                .currency
+                                        }
                                     />
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label htmlFor="financial_account_id">
-                                        {transaction.data.type === 'transfer'
-                                            ? 'حساب مبدأ'
-                                            : 'حساب مالی'}
+                                        {translate(
+                                            locale,
+                                            transaction.data.type === 'transfer'
+                                                ? 'ledger.field.sourceAccount'
+                                                : 'ledger.field.account',
+                                        )}
                                     </Label>
                                     <select
                                         id="financial_account_id"
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         value={
                                             transaction.data
                                                 .financial_account_id
+                                        }
+                                        required
+                                        aria-invalid={Boolean(
+                                            transaction.errors
+                                                .financial_account_id ??
+                                            transactionValidation.errors
+                                                .financial_account_id,
+                                        )}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'financial_account_id',
+                                            )
                                         }
                                         onChange={(event) => {
                                             const selected = accounts.find(
@@ -677,8 +986,25 @@ export default function WorkspaceLedger({
                                                             ),
                                                 destination_account_id: '',
                                             }));
+                                            transaction.clearErrors(
+                                                'financial_account_id',
+                                                'currency',
+                                                'branch_id',
+                                                'destination_account_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'financial_account_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'currency',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'branch_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'destination_account_id',
+                                            );
                                         }}
-                                        required
                                     >
                                         <option value="">انتخاب حساب</option>
                                         {accounts.map((account) => (
@@ -692,8 +1018,11 @@ export default function WorkspaceLedger({
                                         ))}
                                     </select>
                                     <InputError
+                                        role="alert"
                                         message={
                                             transaction.errors
+                                                .financial_account_id ??
+                                            transactionValidation.errors
                                                 .financial_account_id
                                         }
                                     />
@@ -702,22 +1031,42 @@ export default function WorkspaceLedger({
                                 {transaction.data.type === 'transfer' ? (
                                     <div className="space-y-2">
                                         <Label htmlFor="destination_account_id">
-                                            حساب مقصد
+                                            {translate(
+                                                locale,
+                                                'ledger.field.destinationAccount',
+                                            )}
                                         </Label>
                                         <select
                                             id="destination_account_id"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                             value={
                                                 transaction.data
                                                     .destination_account_id
                                             }
-                                            onChange={(event) =>
+                                            required
+                                            aria-invalid={Boolean(
+                                                transaction.errors
+                                                    .destination_account_id ??
+                                                transactionValidation.errors
+                                                    .destination_account_id,
+                                            )}
+                                            onBlur={() =>
+                                                transactionValidation.validateField(
+                                                    'destination_account_id',
+                                                )
+                                            }
+                                            onChange={(event) => {
                                                 transaction.setData(
                                                     'destination_account_id',
                                                     event.target.value,
-                                                )
-                                            }
-                                            required
+                                                );
+                                                transaction.clearErrors(
+                                                    'destination_account_id',
+                                                );
+                                                transactionValidation.clearFieldError(
+                                                    'destination_account_id',
+                                                );
+                                            }}
                                         >
                                             <option value="">
                                                 انتخاب حساب مقصد
@@ -733,8 +1082,11 @@ export default function WorkspaceLedger({
                                             ))}
                                         </select>
                                         <InputError
+                                            role="alert"
                                             message={
                                                 transaction.errors
+                                                    .destination_account_id ??
+                                                transactionValidation.errors
                                                     .destination_account_id
                                             }
                                         />
@@ -750,10 +1102,37 @@ export default function WorkspaceLedger({
                                                     : 'expense'
                                             }
                                             value={transaction.data.category_id}
-                                            onChange={(value) =>
+                                            onChange={(value) => {
                                                 transaction.setData(
                                                     'category_id',
                                                     value,
+                                                );
+                                                transaction.clearErrors(
+                                                    'category_id',
+                                                );
+                                                transactionValidation.clearFieldError(
+                                                    'category_id',
+                                                );
+                                            }}
+                                            id="ledger-category-picker"
+                                            ariaLabel={translate(
+                                                locale,
+                                                'ledger.field.category',
+                                            )}
+                                            label={translate(
+                                                locale,
+                                                'ledger.field.category',
+                                            )}
+                                            ariaInvalid={Boolean(
+                                                transaction.errors
+                                                    .category_id ??
+                                                transactionValidation.errors
+                                                    .category_id,
+                                            )}
+                                            ariaDescribedBy="ledger-category-error"
+                                            onBlur={() =>
+                                                transactionValidation.validateField(
+                                                    'category_id',
                                                 )
                                             }
                                             createUrl={
@@ -765,19 +1144,39 @@ export default function WorkspaceLedger({
                                             disabled={transaction.processing}
                                         />
                                         <InputError
+                                            id="ledger-category-error"
+                                            role="alert"
                                             message={
-                                                transaction.errors.category_id
+                                                transaction.errors
+                                                    .category_id ??
+                                                transactionValidation.errors
+                                                    .category_id
                                             }
                                         />
                                     </div>
                                 )}
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="branch_id">شعبه</Label>
+                                    <Label htmlFor="branch_id">
+                                        {translate(
+                                            locale,
+                                            'ledger.field.branch',
+                                        )}
+                                    </Label>
                                     <select
                                         id="branch_id"
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                         value={transaction.data.branch_id}
+                                        aria-invalid={Boolean(
+                                            transaction.errors.branch_id ??
+                                            transactionValidation.errors
+                                                .branch_id,
+                                        )}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'branch_id',
+                                            )
+                                        }
                                         onChange={(event) => {
                                             const nextBranchId =
                                                 event.target.value;
@@ -813,6 +1212,24 @@ export default function WorkspaceLedger({
                                                     ? { cost_center_id: '' }
                                                     : {}),
                                             }));
+                                            transaction.clearErrors(
+                                                'branch_id',
+                                                'financial_account_id',
+                                                'destination_account_id',
+                                                'cost_center_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'branch_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'financial_account_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'destination_account_id',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'cost_center_id',
+                                            );
                                         }}
                                     >
                                         <option value="">
@@ -828,27 +1245,52 @@ export default function WorkspaceLedger({
                                         ))}
                                     </select>
                                     <InputError
-                                        message={transaction.errors.branch_id}
+                                        role="alert"
+                                        message={
+                                            transaction.errors.branch_id ??
+                                            transactionValidation.errors
+                                                .branch_id
+                                        }
                                     />
                                 </div>
 
                                 {transaction.data.type !== 'transfer' && (
                                     <div className="space-y-2">
                                         <Label htmlFor="cost_center_id">
-                                            مرکز هزینه (اختیاری)
+                                            {translate(
+                                                locale,
+                                                'ledger.field.costCenter',
+                                            )}
                                         </Label>
                                         <select
                                             id="cost_center_id"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                             value={
                                                 transaction.data.cost_center_id
                                             }
-                                            onChange={(event) =>
+                                            aria-invalid={Boolean(
+                                                transaction.errors
+                                                    .cost_center_id ??
+                                                transactionValidation.errors
+                                                    .cost_center_id,
+                                            )}
+                                            onBlur={() =>
+                                                transactionValidation.validateField(
+                                                    'cost_center_id',
+                                                )
+                                            }
+                                            onChange={(event) => {
                                                 transaction.setData(
                                                     'cost_center_id',
                                                     event.target.value,
-                                                )
-                                            }
+                                                );
+                                                transaction.clearErrors(
+                                                    'cost_center_id',
+                                                );
+                                                transactionValidation.clearFieldError(
+                                                    'cost_center_id',
+                                                );
+                                            }}
                                         >
                                             <option value="">
                                                 بدون مرکز هزینه
@@ -880,8 +1322,11 @@ export default function WorkspaceLedger({
                                                 ))}
                                         </select>
                                         <InputError
+                                            role="alert"
                                             message={
                                                 transaction.errors
+                                                    .cost_center_id ??
+                                                transactionValidation.errors
                                                     .cost_center_id
                                             }
                                         />
@@ -890,45 +1335,106 @@ export default function WorkspaceLedger({
 
                                 <div className="space-y-2">
                                     <Label htmlFor="occurred_at">
-                                        تاریخ و ساعت تراکنش
+                                        {translate(
+                                            locale,
+                                            'ledger.field.occurredAt',
+                                        )}
                                     </Label>
                                     <PersianDateInput
                                         id="occurred_at"
                                         type="datetime-local"
                                         value={transaction.data.occurred_at}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
                                             transaction.setData(
                                                 'occurred_at',
                                                 event.target.value,
+                                            );
+                                            transaction.clearErrors(
+                                                'occurred_at',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'occurred_at',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'occurred_at',
                                             )
                                         }
                                         required
+                                        aria-invalid={Boolean(
+                                            transaction.errors.occurred_at ??
+                                            transactionValidation.errors
+                                                .occurred_at,
+                                        )}
                                     />
                                     <InputError
-                                        message={transaction.errors.occurred_at}
+                                        role="alert"
+                                        message={
+                                            transaction.errors.occurred_at ??
+                                            transactionValidation.errors
+                                                .occurred_at
+                                        }
                                     />
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label htmlFor="description">
-                                        شرح (اختیاری)
+                                        {translate(
+                                            locale,
+                                            'ledger.field.description',
+                                        )}
                                     </Label>
                                     <Input
                                         id="description"
                                         value={transaction.data.description}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
                                             transaction.setData(
                                                 'description',
                                                 event.target.value,
+                                            );
+                                            transaction.clearErrors(
+                                                'description',
+                                            );
+                                            transactionValidation.clearFieldError(
+                                                'description',
+                                            );
+                                        }}
+                                        onBlur={() =>
+                                            transactionValidation.validateField(
+                                                'description',
                                             )
                                         }
                                         maxLength={255}
+                                        aria-invalid={Boolean(
+                                            transaction.errors.description ??
+                                            transactionValidation.errors
+                                                .description,
+                                        )}
                                     />
                                     <InputError
-                                        message={transaction.errors.description}
+                                        role="alert"
+                                        message={
+                                            transaction.errors.description ??
+                                            transactionValidation.errors
+                                                .description
+                                        }
                                     />
                                 </div>
 
+                                {(Object.keys(transaction.errors).length > 0 ||
+                                    Object.keys(transactionValidation.errors)
+                                        .length > 0) && (
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-destructive md:col-span-2"
+                                    >
+                                        {translate(
+                                            locale,
+                                            'ledger.validation.fixErrors',
+                                        )}
+                                    </p>
+                                )}
                                 <div className="md:col-span-2">
                                     <Button
                                         type="submit"
@@ -952,17 +1458,32 @@ export default function WorkspaceLedger({
                             >
                                 {canManageWorkspaceWide && (
                                     <form
+                                        id="ledger-category-form"
+                                        noValidate
                                         onSubmit={submitCategory}
                                         className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                     >
                                         <div className="space-y-2">
                                             <Label htmlFor="category_type">
-                                                نوع
+                                                {translate(
+                                                    locale,
+                                                    'ledger.field.type',
+                                                )}
                                             </Label>
                                             <select
                                                 id="category_type"
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                                 value={categoryType}
+                                                aria-invalid={Boolean(
+                                                    category.errors.type ??
+                                                    categoryValidation.errors
+                                                        .type,
+                                                )}
+                                                onBlur={() =>
+                                                    categoryValidation.validateField(
+                                                        'type',
+                                                    )
+                                                }
                                                 onChange={(event) => {
                                                     const value = event.target
                                                         .value as
@@ -973,36 +1494,95 @@ export default function WorkspaceLedger({
                                                         'type',
                                                         value,
                                                     );
+                                                    category.clearErrors(
+                                                        'type',
+                                                    );
+                                                    categoryValidation.clearFieldError(
+                                                        'type',
+                                                    );
                                                 }}
                                             >
                                                 <option value="income">
-                                                    درآمد
+                                                    {translate(
+                                                        locale,
+                                                        'ledger.type.income',
+                                                    )}
                                                 </option>
                                                 <option value="expense">
-                                                    هزینه
+                                                    {translate(
+                                                        locale,
+                                                        'ledger.type.expense',
+                                                    )}
                                                 </option>
                                             </select>
+                                            <InputError
+                                                role="alert"
+                                                message={
+                                                    category.errors.type ??
+                                                    categoryValidation.errors
+                                                        .type
+                                                }
+                                            />
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="category_name">
-                                                {categoryLabels[categoryType]}
+                                                {translate(
+                                                    locale,
+                                                    'ledger.field.categoryName',
+                                                )}
                                             </Label>
                                             <Input
                                                 id="category_name"
                                                 value={category.data.name}
-                                                onChange={(event) =>
+                                                onChange={(event) => {
                                                     category.setData(
                                                         'name',
                                                         event.target.value,
+                                                    );
+                                                    category.clearErrors(
+                                                        'name',
+                                                    );
+                                                    categoryValidation.clearFieldError(
+                                                        'name',
+                                                    );
+                                                }}
+                                                onBlur={() =>
+                                                    categoryValidation.validateField(
+                                                        'name',
                                                     )
                                                 }
                                                 maxLength={120}
                                                 required
+                                                aria-invalid={Boolean(
+                                                    category.errors.name ??
+                                                    categoryValidation.errors
+                                                        .name,
+                                                )}
                                             />
                                             <InputError
-                                                message={category.errors.name}
+                                                role="alert"
+                                                message={
+                                                    category.errors.name ??
+                                                    categoryValidation.errors
+                                                        .name
+                                                }
                                             />
                                         </div>
+                                        {(Object.keys(category.errors).length >
+                                            0 ||
+                                            Object.keys(
+                                                categoryValidation.errors,
+                                            ).length > 0) && (
+                                            <p
+                                                role="alert"
+                                                className="text-sm text-destructive sm:col-span-3"
+                                            >
+                                                {translate(
+                                                    locale,
+                                                    'ledger.validation.fixErrors',
+                                                )}
+                                            </p>
+                                        )}
                                         <div className="flex items-end">
                                             <Button
                                                 type="submit"
@@ -1073,6 +1653,8 @@ export default function WorkspaceLedger({
                                 description="مرکز هزینه جدید ایجاد کنید؛ شناسه به‌صورت خودکار تولید می‌شود."
                             >
                                 <form
+                                    id="ledger-cost-center-form"
+                                    noValidate
                                     onSubmit={submitCostCenter}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
@@ -1082,38 +1664,78 @@ export default function WorkspaceLedger({
                                     </p>
                                     <div className="space-y-2">
                                         <Label htmlFor="cost_name">
-                                            نام مرکز هزینه
+                                            {translate(
+                                                locale,
+                                                'ledger.field.costCenterName',
+                                            )}
                                         </Label>
                                         <Input
                                             id="cost_name"
                                             value={costCenter.data.name}
-                                            onChange={(event) =>
+                                            onChange={(event) => {
                                                 costCenter.setData(
                                                     'name',
                                                     event.target.value,
+                                                );
+                                                costCenter.clearErrors('name');
+                                                costCenterValidation.clearFieldError(
+                                                    'name',
+                                                );
+                                            }}
+                                            onBlur={() =>
+                                                costCenterValidation.validateField(
+                                                    'name',
                                                 )
                                             }
                                             maxLength={120}
                                             required
+                                            aria-invalid={Boolean(
+                                                costCenter.errors.name ??
+                                                costCenterValidation.errors
+                                                    .name,
+                                            )}
                                         />
                                         <InputError
-                                            message={costCenter.errors.name}
+                                            role="alert"
+                                            message={
+                                                costCenter.errors.name ??
+                                                costCenterValidation.errors.name
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2 sm:col-span-2">
                                         <Label htmlFor="cost_branch">
-                                            شعبه (اختیاری)
+                                            {translate(
+                                                locale,
+                                                'ledger.field.branch',
+                                            )}
                                         </Label>
                                         <select
                                             id="cost_branch"
-                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                             value={costCenter.data.branch_id}
-                                            onChange={(event) =>
+                                            aria-invalid={Boolean(
+                                                costCenter.errors.branch_id ??
+                                                costCenterValidation.errors
+                                                    .branch_id,
+                                            )}
+                                            onBlur={() =>
+                                                costCenterValidation.validateField(
+                                                    'branch_id',
+                                                )
+                                            }
+                                            onChange={(event) => {
                                                 costCenter.setData(
                                                     'branch_id',
                                                     event.target.value,
-                                                )
-                                            }
+                                                );
+                                                costCenter.clearErrors(
+                                                    'branch_id',
+                                                );
+                                                costCenterValidation.clearFieldError(
+                                                    'branch_id',
+                                                );
+                                            }}
                                         >
                                             {canManageWorkspaceWide && (
                                                 <option value="">
@@ -1129,7 +1751,29 @@ export default function WorkspaceLedger({
                                                 </option>
                                             ))}
                                         </select>
+                                        <InputError
+                                            role="alert"
+                                            message={
+                                                costCenter.errors.branch_id ??
+                                                costCenterValidation.errors
+                                                    .branch_id
+                                            }
+                                        />
                                     </div>
+                                    {(Object.keys(costCenter.errors).length >
+                                        0 ||
+                                        Object.keys(costCenterValidation.errors)
+                                            .length > 0) && (
+                                        <p
+                                            role="alert"
+                                            className="text-sm text-destructive sm:col-span-2"
+                                        >
+                                            {translate(
+                                                locale,
+                                                'ledger.validation.fixErrors',
+                                            )}
+                                        </p>
+                                    )}
                                     <div className="sm:col-span-2">
                                         <Button
                                             type="submit"
@@ -1258,7 +1902,7 @@ export default function WorkspaceLedger({
                             <Label htmlFor="ledger-type">نوع تراکنش</Label>
                             <select
                                 id="ledger-type"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 value={ledgerFilters.type}
                                 onChange={(event) =>
                                     setLedgerFilters((current) => ({
@@ -1281,7 +1925,7 @@ export default function WorkspaceLedger({
                             <Label htmlFor="ledger-account">حساب مالی</Label>
                             <select
                                 id="ledger-account"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 value={ledgerFilters.account_id}
                                 onChange={(event) =>
                                     setLedgerFilters((current) => ({
@@ -1302,7 +1946,7 @@ export default function WorkspaceLedger({
                             <Label htmlFor="ledger-branch">شعبه</Label>
                             <select
                                 id="ledger-branch"
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 value={ledgerFilters.branch_id}
                                 onChange={(event) =>
                                     setLedgerFilters((current) => ({

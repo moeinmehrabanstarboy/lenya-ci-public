@@ -1,0 +1,112 @@
+# Industry Workflows — Shared Domain Specification
+
+Snapshot: 2026-12-20  
+Mission branch: `feature/lenya-industry-pack-platform`
+
+## Purpose
+
+This document specifies Lenya's reusable occupational workflow layer. The layer turns a Workspace profile into a data-only, versioned set of specialist forms and lifecycle states while reusing the existing Store, Operations, Inventory, Finance, Projects, Manufacturing and Rental modules.
+
+A workflow domain is **not** an executable plug-in and does not add arbitrary PHP, SQL, controller names, routes or client code. Every profile points to a server-owned key in `IndustryWorkflowCatalog`. The catalog owns record types, labels, fields, validation rules, initial states, status labels and permitted transitions.
+
+## Platform architecture
+
+| Layer | Implementation | Responsibility |
+|---|---|---|
+| Profile selection | `WorkspaceProfileCatalog` | Selectable business/industrial/contracting profiles and declared `workflow_domain`. The legacy compatibility profile remains unavailable to new Workspace creation. |
+| Workflow definitions | `IndustryWorkflowCatalog` | Server-owned domain schemas, field allowlists, validation rules, localized states and transition graphs. |
+| Manifest contribution | `IndustryPackContributionCatalog` | Workflow module navigation, registered routes and permissions. |
+| Entitlement gate | `WorkspaceProfileAccess` | Requires `industry_workflows` support and the profile's other required/licensed modules; the workflow layer is not charged twice as a replacement for Store/Finance/Inventory. |
+| Authorization | `WorkspacePermission`, service context | `industry_workflows.view` for reads and `industry_workflows.manage` for mutations; active tenant and Workspace membership; branch scope; branch viewer is read-only. |
+| Persistence | `IndustryWorkflowItem`, `IndustryWorkflowEvent` | Branch-owned records, revisions, idempotency hashes and append-only event history. |
+| Domain engine | `WorkspaceIndustryWorkflowService` | Validates server-owned record type and fields, re-checks authorization, locks scope/records, applies revision-safe transitions and appends events. |
+| HTTP boundary | `WorkspaceIndustryWorkflowController`, `routes/industry-workflows.php` | Workspace entry, branch list, create and transition endpoints. |
+| Workspace UI | `resources/js/pages/workspaces/industry-workflows/index.tsx` | RTL profile-specific work queue, dynamic field form, state actions, status counts and recent history. |
+
+## Storage and isolation
+
+`industry_workflow_items` stores tenant, Workspace, branch, domain, record type, reference, title, optional contact data, schedule/due date, generic quantity/unit/amount/currency fields, status, schema-approved detail JSON, revision, actor IDs and an idempotency key/payload hash.
+
+`industry_workflow_events` stores the same tenant/Workspace/branch scope, item ID, revision, event type, old/new status, actor, idempotency key/payload hash and bounded event payload.
+
+The database uses composite foreign keys to bind items/events to the owning tenant, Workspace and branch. All service reads and writes re-query the active tenant, Workspace, branch and item; supplied IDs alone are never trusted. A Workspace row lock serializes new workflow writes, item row locks serialize transitions, and optimistic revisions reject stale updates.
+
+Idempotency keys are bound to:
+- Create: tenant, Workspace, branch, domain, record type and normalized payload.
+- Transition: item, branch, requested target state, expected revision and reason.
+
+Reusing a key for another branch/item or a different payload is rejected; it does not return another record or duplicate an event. There are no general-purpose delete, arbitrary field-update or arbitrary-status endpoints. Status moves must be present in the server-owned transition graph.
+
+## Domain inventory
+
+The following domains are currently registered in `IndustryWorkflowCatalog`. Profile counts can exceed domain counts because multiple occupational profiles deliberately share one engine.
+
+| Domain key | Bound occupational profiles | V1 record types | Explicit scope boundary |
+|---|---|---|---|
+| `auto_service` | Auto service | Service order | Vehicle intake, estimate/approval references, service stages and handover. Full parts consumption, labor costing, workshop capacity and invoice posting remain future integrations. |
+| `sports_facility` | Sports facility | Membership; facility booking | Membership lifecycle, classes/facility bookings, scheduled attendance and capacity references. No betting, odds, wagers or prediction features. |
+| `medical_practice` | Medical practice | Appointment | Administrative scheduling and provider/attendance only. `privacy_mode=administrative_only`; contact name/phone are prohibited, and no diagnosis, prescription, clinical note or medical history is stored. |
+| `beauty_clinic` | Beauty clinic | Appointment; service package | Service scheduling and package/session references. Clinical/treatment records, sensitive photos, consent/legal forms and commission/payroll calculations require separate privacy and legal review. |
+| `bakery_grains` | Bakery and grain profiles | Production batch | Planned/actual quantities, waste, formula/lot and shelf-life references. Recipe costing, scale/barcode integration and inventory/ledger posting remain separate work. |
+| `food_retail` | Produce market, supermarket, confectionery, protein foods | Food lot | Supplier/product/lot, receive date, expiry, quantity, quality hold and withdrawal states; Store remains authoritative for sales and inventory balances. |
+| `recycling` | Recycling | Material lot | Non-hazardous paper, cardboard, glass, plastic and common metals only. Dangerous materials and handling workflows are not supported. |
+| `insurance_agency` | Insurance agency | Policy record | Lead, quote reference, documents, issue/active/renewal/expiry states; no insurer API, premium rating or automatic commission posting. |
+| `wood_mdf` | Wood/MDF | Production job | Board type/thickness/dimensions/sheet count/waste/order references. No saw/CNC commands, machine settings, toolpaths or cutting instructions. |
+| `distribution` | Distribution | Delivery run | Route and driver reference, stop count, order/slip/collection references, partial delivery and return states. No live GPS or route optimisation. |
+| `stone_processing` | Stone processing | Stone job | Stone type, dimensions/area, finish, quantity and quality states. No machine-control or cutting instructions. |
+| `currency_exchange` | Currency services | Exchange service case | Compliance/documentation/referral case only. Base amount, quantity, unit, currency, rate, cash account, execution and settlement fields are prohibited. No financial transaction is created. |
+| `retail_trade` | 28+ specialist store profiles | Item specification; special order; measured goods; auto part; valuable item; expiry lot | Product variants, units, measurements, serial/OEM/fitment, warranty and lot references; Store owns sales, stock and financial postings. |
+| `contracting_projects` | Independent, company and project-team contracting profiles | Contract record | Contract reference, milestones, progress, valuation and approval references. Project Accounting/Finance own amounts, costs, receivables and journal postings. |
+| `print_service` | Print/copy centre | Print job | Paper size, colour mode, page/copy count, finishing and file references; production cost and stock effects remain in existing systems. |
+| `hvac_service` | Heating/cooling service | Service order | Equipment reference, visit, estimate approval, technician and service status; no install or equipment-manipulation instructions. |
+| `catering_service` | Catering | Catering order | Event, guest count, menu, location, delivery and food-safety check references; Restaurant/Store/Inventory remain authoritative for sales and stock. |
+| `general_service` | Other service businesses | Service case | Safe configurable service intake/schedule/progress/complete fallback for a service type without a dedicated verified process. |
+| `general_manufacturing` | Factory, workshop, production unit, assembly unit, tannery and other manufacturing | Production job | Product, planned/actual quantity, waste and quality states. Detailed equipment, chemical, production recipe and regulated processes require separate review. |
+| `property_agency` | Real estate agency | Property listing | Listing, visit, negotiation, reserve and close states. Contract drafting, escrow, regulated brokerage and legal workflow are not automated. |
+| `hair_salon` | Hair salon | Appointment | Service/staff booking and appointment progression. Staff commissions, payroll and customer packages require further acceptance. |
+| `car_wash` | Car wash | Service order | Queue, bay, service, quality check and delivery lifecycle; capacity-conflict and invoicing integrations remain open. |
+| `after_sales` | After-sales service | Support case | Product/serial/warranty request, awaiting parts, service, ready and close states. Supplier RMA and external warranty APIs remain open. |
+
+## Common payload and workflow rules
+
+- Every new record includes an opaque idempotency key (20–100 characters) and a required title; optional contact/schedule/due/quantity/unit/amount/currency base fields are validated independently from domain-specific details.
+- Every domain-specific detail key must exist in the selected record schema. Unknown keys fail in the HTTP validator and again inside the domain service for non-HTTP callers.
+- The initial state is always taken from the server-owned record schema; the client cannot choose an initial state.
+- A state transition must exist in the server-owned `transitions` map; the client cannot invent a state or skip an approval stage.
+- Stale revisions are rejected. Successful creates/transitions append an event with actor and revision.
+- Generic workflow amounts do not automatically post a journal. Sales/inventory/receivable/payable/ledger effects remain in the existing authoritative module or a separately accepted domain service.
+- List display is capped at 100 items per branch; the total/status counts query the full scoped dataset.
+
+## Security and policy boundaries
+
+- **Medical:** administrative appointment management only, no clinical data and no direct patient contact fields. No medical-treatment or diagnosis feature is enabled.
+- **Sports:** class/membership administration only; no gambling or betting.
+- **Recycling and manufacturing:** non-hazardous/administrative data only. No dangerous chemical, hazardous-waste, machinery or process instructions.
+- **Currency:** no exchange rates, amounts, cash, execution or settlement. An actual regulated service requires licensed-provider, jurisdiction, compliance and legal review.
+- **Finance:** no duplicate or automatic journals from the generic workflow layer; existing finance and project-accounting services remain authoritative.
+- **Branch/tenant:** tenant, Workspace and branch are all enforced at service and database levels; branch viewer is read-only even when the member's Workspace role grants workflow management.
+
+## Known V1 limits
+
+The generic workflow layer is not yet a full substitute for a dedicated enterprise vertical application. It does not generally provide:
+- multi-line inventory consumption/reservation and costing on each occupational work order;
+- supplier/customer portal, external messaging, SMS, e-invoicing or real provider API integrations;
+- advanced planner/calendar conflict detection, live GPS or route optimisation;
+- configurable approval/quorum/threshold engine for every domain;
+- PDF/contract/signature/document management;
+- vendor-specific reports, hardware connectors or exact software-level kit parity;
+- domain-specific ledger postings without a separate accounting policy and service.
+
+These limits must remain visible in the official-source and acceptance matrices. Do not mark a domain “vendor parity complete” solely because its profile and baseline workflow exist.
+
+## Validation gates
+
+The workflow unit and feature test files cover schema/state graph consistency, profile binding, medical/currency/recycling safety restrictions, creation, idempotency, cross-branch/item replay rejection, revision transitions, invalid state rejection, member/branch viewer authorization and domain examples.
+
+Authored tests have not yet been executed against the latest branch head. Before this branch is marked merge-ready, obtain:
+1. exact-head full SQLite/PHPUnit and migration rollback/reapply;
+2. exact-head Pint/static quality and route/OpenAPI/frontend contracts;
+3. exact-head Vite production build;
+4. MySQL 8.4 migration/full-suite/rollback-reapply and high-contention idempotency tests;
+5. Composer/npm security audits;
+6. owner WAMP and browser RTL/responsive/keyboard/accessibility acceptance.

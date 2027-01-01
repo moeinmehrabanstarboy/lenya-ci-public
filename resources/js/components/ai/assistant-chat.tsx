@@ -25,10 +25,14 @@ import { aiClient } from '@/lib/ai/client';
 import { normalizeNavigationTargets } from '@/lib/ai/navigation';
 import type {
     AiExperienceMode,
+    AiFlameExpression,
     AiNavigationTarget,
     AiScope,
 } from '@/lib/ai/types';
-import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
+import {
+    inferFlameExpressionFromText,
+    type FlameAssistantStatus,
+} from '@/components/ai/flame-avatar-state';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -55,11 +59,26 @@ export default function AssistantChat({
     onAudioLevel,
     onAssistantTextChange,
     onAssistantStatusChange,
+    onAssistantExpressionChange,
     navigationSection = 'assistant',
     hideHeader = false,
+    lockPrivateScope = false,
+    promptRequest = null,
+    onPromptRequestComplete,
+    onBeforeSend,
+    onAfterSend,
+    initialConversationId = null,
+    lockConversation = false,
 }: {
     variant?: 'page' | 'panel';
     hideHeader?: boolean;
+    lockPrivateScope?: boolean;
+    promptRequest?: { id: string; content: string } | null;
+    onPromptRequestComplete?: (id: string) => void;
+    onBeforeSend?: () => Promise<boolean>;
+    onAfterSend?: () => void | Promise<void>;
+    initialConversationId?: string | null;
+    lockConversation?: boolean;
     experienceMode?: AiExperienceMode;
     navigationSection?:
         | 'assistant'
@@ -70,10 +89,104 @@ export default function AssistantChat({
     onAudioLevel?: (level: number) => void;
     onAssistantTextChange?: (text: string) => void;
     onAssistantStatusChange?: (status: FlameAssistantStatus) => void;
+    onAssistantExpressionChange?: (
+        expression: AiFlameExpression | null,
+    ) => void;
 }) {
-    const chat = useAiChat();
-    const { tenancy } = usePage<SharedProps>().props;
-    const currentWorkspace = tenancy?.currentWorkspace ?? null;
+    const page = usePage<SharedProps>();
+    const { tenancy } = page.props;
+    const currentWorkspace = lockPrivateScope
+        ? null
+        : (tenancy?.currentWorkspace ?? null);
+    const chat = useAiChat(currentWorkspace ? 'workspace' : 'private');
+    const handledPromptRequestRef = useRef<string | null>(null);
+    const handledInitialConversationRef = useRef<string | null>(null);
+    const handledFixedConversationRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (
+            variant !== 'page' ||
+            navigationSection !== 'assistant' ||
+            lockPrivateScope
+        ) {
+            return;
+        }
+
+        const conversationId =
+            new URL(page.url, window.location.origin).searchParams
+                .get('conversation')
+                ?.trim() ?? '';
+
+        if (
+            !/^[1-9][0-9]{0,14}$/.test(conversationId) ||
+            handledInitialConversationRef.current === conversationId
+        ) {
+            return;
+        }
+
+        handledInitialConversationRef.current = conversationId;
+        void chat.selectConversation(conversationId);
+    }, [
+        chat.selectConversation,
+        lockPrivateScope,
+        navigationSection,
+        page.url,
+        variant,
+    ]);
+
+    const handleSend = useCallback(
+        async (content: string, prefetchId?: string): Promise<boolean> => {
+            if (
+                (initialConversationId &&
+                    chat.activeConversationId !== initialConversationId) ||
+                (onBeforeSend && !(await onBeforeSend()))
+            ) {
+                return false;
+            }
+
+            const sent = await chat.sendMessage(content, prefetchId);
+            await onAfterSend?.();
+
+            return sent;
+        },
+        [
+            chat.activeConversationId,
+            chat.sendMessage,
+            initialConversationId,
+            onAfterSend,
+            onBeforeSend,
+        ],
+    );
+
+    const handleVoiceSend = useCallback(
+        async (
+            content: string,
+            onDelta?: (delta: string) => void,
+            onComplete?: (serverMessageId: string) => void,
+        ): Promise<string | null> => {
+            if (
+                initialConversationId &&
+                chat.activeConversationId !== initialConversationId
+            ) {
+                return null;
+            }
+
+            const answer = await chat.sendVoiceMessage(
+                content,
+                onDelta,
+                onComplete,
+            );
+            await onAfterSend?.();
+
+            return answer;
+        },
+        [
+            chat.activeConversationId,
+            chat.sendVoiceMessage,
+            initialConversationId,
+            onAfterSend,
+        ],
+    );
     const scrollRef = useRef<HTMLDivElement>(null);
     const scrollContentRef = useRef<HTMLDivElement>(null);
     const shouldFollowRef = useRef(true);
@@ -107,6 +220,21 @@ export default function AssistantChat({
     >('loading');
     const [composerStatus, setComposerStatus] =
         useState<FlameAssistantStatus>('ready');
+    const [outputAudioSpeaking, setOutputAudioSpeaking] = useState(false);
+    const activePlaybackMessageIdsRef = useRef(new Set<string>());
+    const handlePlaybackStatus = useCallback(
+        (messageId: string, speaking: boolean) => {
+            if (speaking) {
+                activePlaybackMessageIdsRef.current.add(messageId);
+            } else {
+                activePlaybackMessageIdsRef.current.delete(messageId);
+            }
+            setOutputAudioSpeaking(
+                activePlaybackMessageIdsRef.current.size > 0,
+            );
+        },
+        [],
+    );
     const [runtimeModel, setRuntimeModel] = useState('');
     const [runtimeDriver, setRuntimeDriver] = useState('');
     const [externalProcessingApproved, setExternalProcessingApproved] =
@@ -121,6 +249,60 @@ export default function AssistantChat({
         currentWorkspace?.id ?? null,
     );
     currentWorkspaceIdRef.current = currentWorkspace?.id ?? null;
+
+    useEffect(() => {
+        if (lockPrivateScope && chat.scope !== 'private') {
+            chat.newConversation();
+            chat.setScope('private');
+        }
+    }, [chat.newConversation, chat.scope, chat.setScope, lockPrivateScope]);
+
+    useEffect(() => {
+        if (
+            !initialConversationId ||
+            handledFixedConversationRef.current === initialConversationId
+        ) {
+            return;
+        }
+
+        handledFixedConversationRef.current = initialConversationId;
+        void chat.selectConversation(initialConversationId);
+    }, [chat.selectConversation, initialConversationId]);
+
+    useEffect(() => {
+        if (lockConversation) {
+            setHistoryOpen(false);
+        }
+    }, [lockConversation]);
+
+    useEffect(() => {
+        if (
+            !promptRequest ||
+            (lockPrivateScope && chat.scope !== 'private') ||
+            (initialConversationId &&
+                chat.activeConversationId !== initialConversationId)
+        ) {
+            return;
+        }
+
+        if (handledPromptRequestRef.current === promptRequest.id) {
+            return;
+        }
+
+        handledPromptRequestRef.current = promptRequest.id;
+        void handleSend(promptRequest.content).finally(() => {
+            onPromptRequestComplete?.(promptRequest.id);
+        });
+    }, [
+        chat.activeConversationId,
+        chat.scope,
+        handleSend,
+        initialConversationId,
+        lockPrivateScope,
+        onPromptRequestComplete,
+        promptRequest?.content,
+        promptRequest?.id,
+    ]);
 
     useLayoutEffect(() => {
         toolsRequestVersionRef.current += 1;
@@ -310,33 +492,85 @@ export default function AssistantChat({
         void refreshRuntimeStatus();
     }, [refreshRuntimeStatus]);
 
+    const latestAssistantMessage = [...chat.messages]
+        .reverse()
+        .find((message) => message.role === 'assistant');
+
     useEffect(() => {
-        const status: FlameAssistantStatus =
-            runtimeStatus === 'error' || runtimeStatus === 'unavailable'
-                ? 'error'
-                : runtimeStatus === 'loading' || chat.loading
-                  ? 'processing'
-                  : chat.sending
-                    ? 'responding'
-                    : composerStatus;
+        const responseExpression =
+            latestAssistantMessage?.flameExpression ??
+            (latestAssistantMessage?.status === 'complete'
+                ? inferFlameExpressionFromText(latestAssistantMessage.content)
+                : null);
+        onAssistantExpressionChange?.(responseExpression);
+    }, [
+        latestAssistantMessage?.flameExpression,
+        latestAssistantMessage?.content,
+        latestAssistantMessage?.status,
+        latestAssistantMessage?.id,
+        onAssistantExpressionChange,
+    ]);
+    const hasRunningTool = chat.messages.some((message) =>
+        message.timeline?.some((item) => item.status === 'running'),
+    );
+    const [replySucceeded, setReplySucceeded] = useState(false);
+    const wasSendingRef = useRef(false);
+
+    useEffect(() => {
+        if (chat.sending) {
+            wasSendingRef.current = true;
+            setReplySucceeded(false);
+            return;
+        }
+
+        if (!wasSendingRef.current) return;
+        wasSendingRef.current = false;
+        setReplySucceeded(latestAssistantMessage?.status === 'complete');
+    }, [chat.messages, chat.sending, latestAssistantMessage?.status]);
+
+    useEffect(() => {
+        if (!replySucceeded) return;
+        const timeout = window.setTimeout(() => setReplySucceeded(false), 2200);
+        return () => window.clearTimeout(timeout);
+    }, [replySucceeded]);
+
+    useEffect(() => {
+        const status: FlameAssistantStatus = (() => {
+            if (
+                runtimeStatus === 'error' ||
+                runtimeStatus === 'unavailable' ||
+                Boolean(chat.error) ||
+                latestAssistantMessage?.status === 'error'
+            ) {
+                return 'error';
+            }
+            if (outputAudioSpeaking) return 'speaking';
+            if (runtimeStatus === 'loading' || chat.loading) {
+                return 'processing';
+            }
+            if (hasRunningTool) return 'working';
+            if (chat.sending) return 'responding';
+            if (replySucceeded) return 'success';
+            return composerStatus;
+        })();
         onAssistantStatusChange?.(status);
     }, [
+        outputAudioSpeaking,
+        chat.error,
         chat.loading,
+        chat.messages,
         chat.sending,
         composerStatus,
+        hasRunningTool,
+        latestAssistantMessage?.status,
         onAssistantStatusChange,
+        replySucceeded,
         runtimeStatus,
     ]);
 
     useEffect(() => {
         let active = true;
         setNavigationTargets([]);
-
-        if (!currentWorkspace?.id) {
-            return () => {
-                active = false;
-            };
-        }
 
         void aiClient
             .listNavigationTargets<unknown>()
@@ -459,6 +693,7 @@ export default function AssistantChat({
                 className={shellClass}
                 dir="rtl"
                 aria-label="گفتگوی فاکی، دستیار هوشمند Lenya"
+                data-lenya-tour-target="assistant-chat"
                 data-chat-active="true"
                 data-experience-mode={experienceMode}
             >
@@ -540,22 +775,32 @@ export default function AssistantChat({
                                     ].join(' ')}
                                 />
                             </button>
-                            <select
-                                aria-label="محدوده گفتگو"
-                                value={chat.scope}
-                                onChange={(event) =>
-                                    changeScope(event.target.value as AiScope)
-                                }
-                                className="max-w-36 rounded-lg border bg-slate-950 px-2 py-2 text-xs text-slate-100"
-                            >
-                                <option value="private">گفتگوی خصوصی</option>
-                                <option
-                                    value="workspace"
-                                    disabled={!currentWorkspace}
+                            {lockPrivateScope ? (
+                                <span className="rounded-lg border border-slate-700/80 px-2 py-2 text-xs text-slate-200">
+                                    گفتگوی خصوصی
+                                </span>
+                            ) : (
+                                <select
+                                    aria-label="محدوده گفتگو"
+                                    value={chat.scope}
+                                    onChange={(event) =>
+                                        changeScope(
+                                            event.target.value as AiScope,
+                                        )
+                                    }
+                                    className="max-w-36 rounded-lg border bg-slate-950 px-2 py-2 text-xs text-slate-100"
                                 >
-                                    فضای کاری جاری
-                                </option>
-                            </select>
+                                    <option value="private">
+                                        گفتگوی خصوصی
+                                    </option>
+                                    <option
+                                        value="workspace"
+                                        disabled={!currentWorkspace}
+                                    >
+                                        فضای کاری جاری
+                                    </option>
+                                </select>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => {
@@ -591,38 +836,48 @@ export default function AssistantChat({
                                     className="size-4"
                                 />
                             </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setHistoryOpen((open) => !open);
-                                    setFormsOpen(false);
-                                    setContextOpen(false);
-                                }}
-                                aria-expanded={historyOpen}
-                                aria-label="نمایش گفتگوهای قبلی"
-                                title="گفتگوهای قبلی"
-                                className={`flex size-9 items-center justify-center rounded-lg border hover:bg-muted ${variant === 'page' ? 'xl:hidden' : ''}`}
-                            >
-                                <History
-                                    aria-hidden="true"
-                                    className="size-4"
-                                />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={chat.newConversation}
-                                className="inline-flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
-                                aria-label="گفتگوی جدید"
-                                title="گفتگوی جدید"
-                            >
-                                <Plus aria-hidden="true" className="size-4" />
-                            </button>
+                            {!lockConversation ? (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setHistoryOpen((open) => !open);
+                                        setFormsOpen(false);
+                                        setContextOpen(false);
+                                    }}
+                                    aria-expanded={historyOpen}
+                                    aria-label="نمایش گفتگوهای قبلی"
+                                    title="گفتگوهای قبلی"
+                                    className={`flex size-9 items-center justify-center rounded-lg border hover:bg-muted ${variant === 'page' ? 'xl:hidden' : ''}`}
+                                >
+                                    <History
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                </button>
+                            ) : null}
+                            {!lockConversation ? (
+                                <button
+                                    type="button"
+                                    onClick={chat.newConversation}
+                                    className="inline-flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
+                                    aria-label="گفتگوی جدید"
+                                    title="گفتگوی جدید"
+                                >
+                                    <Plus
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                </button>
+                            ) : null}
                         </div>
                     </header>
                 ) : null}
 
                 {hideHeader ? (
-                    <div className="flex shrink-0 items-start justify-between gap-2 border-b border-slate-800/80 bg-slate-950/75 px-3 py-2">
+                    <div
+                        className="assistant-floating-statusbar flex shrink-0 items-start justify-between gap-2 border-b border-slate-800/80 bg-slate-950/75 px-3 py-2"
+                        data-runtime-status={runtimeStatus}
+                    >
                         <div className="min-w-0 flex-1">
                             <p
                                 role="status"
@@ -657,36 +912,47 @@ export default function AssistantChat({
                                 </p>
                             ) : null}
                         </div>
-                        <select
-                            aria-label="محدوده گفتگو"
-                            value={chat.scope}
-                            onChange={(event) =>
-                                changeScope(event.target.value as AiScope)
-                            }
-                            className="max-w-36 shrink-0 rounded-lg border border-slate-700/80 bg-slate-950 px-2 py-2 text-[10px] text-slate-100"
-                        >
-                            <option value="private">گفتگوی خصوصی</option>
-                            <option
-                                value="workspace"
-                                disabled={!currentWorkspace}
+                        {lockPrivateScope ? (
+                            <span className="shrink-0 rounded-lg border border-slate-700/80 px-2 py-2 text-[10px] text-slate-200">
+                                گفتگوی خصوصی
+                            </span>
+                        ) : (
+                            <select
+                                aria-label="محدوده گفتگو"
+                                value={chat.scope}
+                                onChange={(event) =>
+                                    changeScope(event.target.value as AiScope)
+                                }
+                                className="max-w-36 shrink-0 rounded-lg border border-slate-700/80 bg-slate-950 px-2 py-2 text-[10px] text-slate-100"
                             >
-                                فضای کاری جاری
-                            </option>
-                        </select>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setHistoryOpen((open) => !open);
-                                setFormsOpen(false);
-                                setContextOpen(false);
-                            }}
-                            aria-expanded={historyOpen}
-                            aria-label="نمایش گفتگوهای قبلی"
-                            title="گفتگوهای قبلی"
-                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
-                        >
-                            <History aria-hidden="true" className="size-4" />
-                        </button>
+                                <option value="private">گفتگوی خصوصی</option>
+                                <option
+                                    value="workspace"
+                                    disabled={!currentWorkspace}
+                                >
+                                    فضای کاری جاری
+                                </option>
+                            </select>
+                        )}
+                        {!lockConversation ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setHistoryOpen((open) => !open);
+                                    setFormsOpen(false);
+                                    setContextOpen(false);
+                                }}
+                                aria-expanded={historyOpen}
+                                aria-label="نمایش گفتگوهای قبلی"
+                                title="گفتگوهای قبلی"
+                                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
+                            >
+                                <History
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            </button>
+                        ) : null}
                         <button
                             type="button"
                             onClick={() => {
@@ -704,15 +970,17 @@ export default function AssistantChat({
                         >
                             <FilePlus2 aria-hidden="true" className="size-4" />
                         </button>
-                        <button
-                            type="button"
-                            onClick={chat.newConversation}
-                            aria-label="گفتگوی جدید"
-                            title="گفتگوی جدید"
-                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
-                        >
-                            <Plus aria-hidden="true" className="size-4" />
-                        </button>
+                        {!lockConversation ? (
+                            <button
+                                type="button"
+                                onClick={chat.newConversation}
+                                aria-label="گفتگوی جدید"
+                                title="گفتگوی جدید"
+                                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
+                            >
+                                <Plus aria-hidden="true" className="size-4" />
+                            </button>
+                        ) : null}
                     </div>
                 ) : null}
 
@@ -1063,50 +1331,83 @@ export default function AssistantChat({
                             >
                                 {chat.messages.length === 0 ? (
                                     variant === 'panel' ? (
-                                        <div className="lenya-ai-experience__welcome">
-                                            <div className="lenya-ai-experience__welcome-avatar">
-                                                <Sparkles
-                                                    aria-hidden="true"
-                                                    className="size-5"
-                                                />
+                                        <>
+                                            <div className="lenya-ai-experience__welcome">
+                                                <div className="lenya-ai-experience__welcome-avatar">
+                                                    <Sparkles
+                                                        aria-hidden="true"
+                                                        className="size-5"
+                                                    />
+                                                </div>
+                                                <div className="lenya-ai-experience__welcome-bubble">
+                                                    {experienceMode ===
+                                                    'text' ? (
+                                                        <>
+                                                            <p className="font-bold">
+                                                                سلام، خوش اومدی
+                                                                به فاکی!
+                                                            </p>
+                                                            <p className="mt-2">
+                                                                من اینجا هستم تا
+                                                                کمکت کنم.
+                                                            </p>
+                                                        </>
+                                                    ) : experienceMode ===
+                                                      'voice-message' ? (
+                                                        <>
+                                                            <p className="font-bold">
+                                                                پیام صوتی آماده
+                                                                است.
+                                                            </p>
+                                                            <p className="mt-2">
+                                                                دکمه میکروفون را
+                                                                نگه دار و صحبت
+                                                                کن.
+                                                            </p>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <p className="font-bold">
+                                                                آماده‌ای با هم
+                                                                صحبت کنیم؟
+                                                            </p>
+                                                            <p className="mt-2">
+                                                                جلسه مکالمه زنده
+                                                                را شروع کن.
+                                                            </p>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </div>
-                                            <div className="lenya-ai-experience__welcome-bubble">
-                                                {experienceMode === 'text' ? (
-                                                    <>
-                                                        <p className="font-bold">
-                                                            سلام، خوش اومدی به
-                                                            فاکی!
-                                                        </p>
-                                                        <p className="mt-2">
-                                                            من اینجا هستم تا
-                                                            کمکت کنم.
-                                                        </p>
-                                                    </>
-                                                ) : experienceMode ===
-                                                  'voice-message' ? (
-                                                    <>
-                                                        <p className="font-bold">
-                                                            پیام صوتی آماده است.
-                                                        </p>
-                                                        <p className="mt-2">
-                                                            دکمه میکروفون را نگه
-                                                            دار و صحبت کن.
-                                                        </p>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <p className="font-bold">
-                                                            آماده‌ای با هم صحبت
-                                                            کنیم؟
-                                                        </p>
-                                                        <p className="mt-2">
-                                                            جلسه مکالمه زنده را
-                                                            شروع کن.
-                                                        </p>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
+                                            {experienceMode === 'text' ? (
+                                                <div
+                                                    className="assistant-floating-suggestions"
+                                                    aria-label="پیشنهادهای شروع گفتگو"
+                                                >
+                                                    {[
+                                                        'چه کارهایی می‌توانی انجام بدهی؟',
+                                                        'امکانات لنیا را معرفی کن',
+                                                        'برای شروع یک کار راهنمایی‌ام کن',
+                                                    ].map((suggestion) => (
+                                                        <button
+                                                            key={suggestion}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                void handleSend(
+                                                                    suggestion,
+                                                                )
+                                                            }
+                                                            disabled={
+                                                                chat.sending
+                                                            }
+                                                            className="assistant-floating-suggestion"
+                                                        >
+                                                            {suggestion}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            ) : null}
+                                        </>
                                     ) : (
                                         <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center py-8 text-center">
                                             <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -1132,7 +1433,7 @@ export default function AssistantChat({
                                                         key={suggestion}
                                                         type="button"
                                                         onClick={() =>
-                                                            void chat.sendMessage(
+                                                            void handleSend(
                                                                 suggestion,
                                                             )
                                                         }
@@ -1165,6 +1466,9 @@ export default function AssistantChat({
                                                 chat.activeConversationId
                                             }
                                             onAudioLevel={onAudioLevel}
+                                            onPlaybackChange={
+                                                handlePlaybackStatus
+                                            }
                                         />
                                     ))
                                 )}
@@ -1172,27 +1476,78 @@ export default function AssistantChat({
                         </div>
 
                         {chat.error ? (
-                            <div
-                                className="mx-3 mb-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive sm:mx-4"
-                                role="alert"
-                            >
-                                {chat.error}
-                                <button
-                                    type="button"
-                                    onClick={() => void chat.retry()}
-                                    disabled={chat.sending}
-                                    className="mr-2 font-semibold underline underline-offset-2 disabled:opacity-50"
+                            variant === 'panel' ? (
+                                <div
+                                    className="assistant-floating-error mx-3 mb-3 sm:mx-4"
+                                    role="alert"
+                                    data-ai-error-state="true"
                                 >
-                                    تلاش دوباره
-                                </button>
-                            </div>
+                                    <div className="assistant-floating-error__copy">
+                                        <span
+                                            className="assistant-floating-error__mark"
+                                            aria-hidden="true"
+                                        >
+                                            !
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="assistant-floating-error__title">
+                                                پاسخ کامل دریافت نشد
+                                            </p>
+                                            <p className="assistant-floating-error__message">
+                                                {chat.error}
+                                            </p>
+                                            <p className="assistant-floating-error__hint">
+                                                می‌توانید بدون بستن پنجره دوباره
+                                                تلاش کنید.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => void chat.retry()}
+                                        disabled={chat.sending}
+                                        className="assistant-floating-error__retry"
+                                    >
+                                        <RefreshCw
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                        تلاش دوباره
+                                    </button>
+                                </div>
+                            ) : (
+                                <div
+                                    className="mx-3 mb-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive sm:mx-4"
+                                    role="alert"
+                                >
+                                    {chat.error}
+                                    <button
+                                        type="button"
+                                        onClick={() => void chat.retry()}
+                                        disabled={chat.sending}
+                                        className="mr-2 font-semibold underline underline-offset-2 disabled:opacity-50"
+                                    >
+                                        تلاش دوباره
+                                    </button>
+                                </div>
+                            )
                         ) : null}
 
                         <AssistantComposer
                             sending={chat.sending}
-                            disabled={chat.loading}
-                            onSubmit={chat.sendMessage}
-                            onVoiceSubmit={chat.sendVoiceMessage}
+                            disabled={
+                                chat.loading ||
+                                Boolean(
+                                    initialConversationId &&
+                                    chat.activeConversationId !==
+                                        initialConversationId,
+                                )
+                            }
+                            onSubmit={handleSend}
+                            scope={chat.scope}
+                            conversationId={chat.activeConversationId}
+                            onVoiceSubmit={handleVoiceSend}
+                            onBeforeVoiceSubmit={onBeforeSend}
                             onVoiceAudioReady={saveVoiceReplyAudio}
                             onAudioLevel={onAudioLevel}
                             onLiveVoiceActiveChange={setLiveVoiceActive}

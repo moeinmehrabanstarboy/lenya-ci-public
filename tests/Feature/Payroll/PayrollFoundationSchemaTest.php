@@ -6,6 +6,7 @@ use App\Models\PayrollContract;
 use App\Models\PayrollEmployee;
 use App\Models\PayrollSlip;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -32,6 +33,28 @@ class PayrollFoundationSchemaTest extends TestCase
                 $table.' must carry Tenant and Workspace scope',
             );
         }
+    }
+
+    public function test_payroll_correction_cancellation_migration_can_be_reapplied_when_fields_already_exist(): void
+    {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('MySQL migration replay runs in the dedicated operations-mysql rollback/reapply job.');
+        }
+
+        $migration = require database_path(
+            'migrations/2026_12_05_304000_add_payroll_correction_draft_cancellation.php',
+        );
+
+        // Fresh migrations already created the fields and foreign key. Re-running
+        // this migration must only refresh its guards/triggers, not add duplicate columns.
+        $migration->up();
+        $migration->up();
+
+        $this->assertTrue(Schema::hasColumns('payroll_run_corrections', [
+            'cancelled_at',
+            'cancelled_by',
+            'cancel_reason',
+        ]));
     }
 
     public function test_payroll_component_catalogue_is_workspace_scoped_and_preserves_tax_flags(): void

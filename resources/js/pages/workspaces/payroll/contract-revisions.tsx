@@ -1,4 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -214,21 +216,29 @@ export default function PayrollContractRevisionsPage(props: Props) {
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--payroll mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
-                <header className="space-y-2">
-                    <Link
-                        href={'/workspaces/' + props.workspace.id + '/payroll'}
-                        className="text-sm text-muted-foreground hover:underline"
-                    >
-                        بازگشت به حقوق و دستمزد
-                    </Link>
-                    <h1 className="text-2xl font-bold md:text-3xl">
-                        اصلاح و تمدید قرارداد
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        {props.workspace.name} · ثبت نسخه جدید قرارداد بدون
-                        بازنویسی نسخه قبلی
-                    </p>
-                </header>
+                <PageContextHeader
+                    title={<>اصلاح و تمدید قرارداد</>}
+                    description={
+                        <>
+                            {props.workspace.name} · ثبت نسخه جدید قرارداد بدون
+                            بازنویسی نسخه قبلی
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href={
+                                    '/workspaces/' +
+                                    props.workspace.id +
+                                    '/payroll'
+                                }
+                                className="text-sm text-muted-foreground hover:underline"
+                            >
+                                بازگشت به حقوق و دستمزد
+                            </Link>
+                        </>
+                    }
+                ></PageContextHeader>
 
                 <section className="rounded-xl border p-4 text-sm leading-7">
                     <h2 className="font-semibold">قاعده ثبت اصلاحیه</h2>
@@ -270,7 +280,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                         );
                                         form.clearErrors();
                                     }}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     {props.contracts.map((contract) => (
                                         <option
@@ -371,7 +381,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         {employmentTypes.map(
                                             ([value, label]) => (
@@ -458,7 +468,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         {payFrequencies.map(
                                             ([value, label]) => (
@@ -553,7 +563,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                                 event.target.value,
                                             )
                                         }
-                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     >
                                         <option value="">
                                             استفاده از مرکز هزینه پرسنل
@@ -648,7 +658,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                         );
                                         terminationForm.clearErrors();
                                     }}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                 >
                                     {props.contracts.map((contract) => (
                                         <option
@@ -742,7 +752,12 @@ export default function PayrollContractRevisionsPage(props: Props) {
                             هنوز اصلاحیه‌ای ثبت نشده است.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border">
+                        <div
+                            role="region"
+                            aria-label="جدول سوابق قرارداد حقوقی؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto rounded-xl border"
+                        >
                             <table className="w-full min-w-[48rem] text-sm">
                                 <thead className="bg-muted/50 text-right">
                                     <tr>
@@ -804,7 +819,12 @@ export default function PayrollContractRevisionsPage(props: Props) {
                             هنوز خاتمه قراردادی ثبت نشده است.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border">
+                        <div
+                            role="region"
+                            aria-label="جدول سوابق قرارداد حقوقی 2؛ پیمایش افقی"
+                            tabIndex={0}
+                            className="overflow-x-auto rounded-xl border"
+                        >
                             <table className="w-full min-w-[42rem] text-sm">
                                 <thead className="bg-muted/50 text-right">
                                     <tr>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Growth;
 
+use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthIndustry;
 use App\Models\Growth\GrowthLandingPage;
 use App\Models\Growth\GrowthMediaAsset;
@@ -85,6 +86,59 @@ class GrowthMediaLibraryTest extends TestCase
             'action' => 'media.asset_deleted',
             'subject_id' => $asset->id,
         ]);
+    }
+
+    // Each uploaded asset is audited separately while the batch remains atomic.
+    public function test_growth_admin_can_upload_multiple_private_media_files_atomically(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/media', [
+                'files' => [
+                    UploadedFile::fake()->image('first.png'),
+                    UploadedFile::fake()->image('second.webp'),
+                ],
+                'alt_text' => 'تصویر مشترک',
+                'caption' => 'توضیح مشترک',
+                'retention_days' => 180,
+            ])
+            ->assertRedirect();
+
+        $assets = GrowthMediaAsset::query()->orderBy('id')->get();
+        $this->assertCount(2, $assets);
+        foreach ($assets as $asset) {
+            $this->assertSame('local', $asset->disk);
+            $this->assertStringStartsWith('growth/media/', $asset->path);
+            $this->assertSame('تصویر مشترک', $asset->alt_text);
+            $this->assertSame('توضیح مشترک', $asset->caption);
+            Storage::disk('local')->assertExists($asset->path);
+        }
+        $this->assertSame(2, GrowthAuditLog::query()->where('action', 'media.asset_uploaded')->count());
+    }
+
+    public function test_server_upload_quota_rejects_growth_media_before_writing_a_file(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config([
+            'growth.platform_admin_ids' => [$admin->id],
+            'upload.server_quota_bytes' => 1,
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/media', [
+                'file' => UploadedFile::fake()->image('quota-full.png'),
+                'alt_text' => 'آزمایش سهمیه',
+                'retention_days' => 365,
+            ])
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('growth_media_assets', 0);
+        $this->assertDatabaseCount('growth_audit_logs', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('growth/media'));
     }
 
     public function test_media_is_public_only_when_referenced_by_a_published_landing_page(): void
@@ -214,6 +268,131 @@ class GrowthMediaLibraryTest extends TestCase
             ->assertForbidden();
 
         $this->assertDatabaseCount('growth_media_assets', 0);
+    }
+
+    public function test_growth_media_paths_cannot_escape_private_directory_for_read_delete_or_retention_prune(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        Storage::disk('local')->put('exports/private-export.png', 'private export bytes');
+        $asset = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/../../exports/private-export.png',
+            'original_name' => 'private-export.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 20,
+            'sha256' => hash('sha256', 'private export bytes'),
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->id,
+        ]);
+
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'media-path-traversal-test',
+            'name' => 'Media path test',
+            'name_fa' => 'آزمون مسیر رسانه',
+            'status' => 'active',
+        ]);
+        $page = GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'media-path-traversal-test',
+            'title' => 'صفحه منتشرشده',
+            'sections' => [['media_asset_id' => $asset->id]],
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $this->assertFalse($asset->hasSafePrivateStoragePath());
+        $this->actingAs($admin)
+            ->get('/growth/media/'.$asset->id.'/published-preview')
+            ->assertNotFound();
+
+        $page->update(['status' => 'draft']);
+
+        $this->actingAs($admin)
+            ->get('/admin/growth/media/'.$asset->id.'/preview')
+            ->assertNotFound();
+        $this->actingAs($admin)
+            ->get('/admin/growth/media/'.$asset->id.'/download')
+            ->assertNotFound();
+        $this->actingAs($admin)
+            ->delete('/admin/growth/media/'.$asset->id)
+            ->assertNotFound();
+
+        $this->artisan('growth:media-prune --limit=100')
+            ->expectsOutput('Pruned 0 expired Growth media asset(s).')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertExists('exports/private-export.png');
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $asset->id]);
+    }
+
+    public function test_growth_media_prune_dry_run_counts_only_unreferenced_private_assets_without_mutating_data(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->id]]);
+
+        Storage::disk('local')->put('growth/media/dry-run-eligible.png', 'eligible');
+        Storage::disk('local')->put('growth/media/dry-run-published.png', 'published');
+
+        $eligible = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/dry-run-eligible.png',
+            'original_name' => 'dry-run-eligible.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 8,
+            'sha256' => hash('sha256', 'eligible'),
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->id,
+        ]);
+        $published = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => 'growth/media/dry-run-published.png',
+            'original_name' => 'dry-run-published.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 9,
+            'sha256' => hash('sha256', 'published'),
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->id,
+        ]);
+
+        $industry = GrowthIndustry::query()->create([
+            'slug' => 'media-dry-run-retention',
+            'name' => 'Media dry run',
+            'name_fa' => 'پیش‌نمایش نگهداری رسانه',
+            'status' => 'active',
+        ]);
+        GrowthLandingPage::query()->create([
+            'industry_id' => $industry->id,
+            'slug' => 'media-dry-run-retention',
+            'title' => 'صفحه منتشرشده',
+            'sections' => [['media_asset_id' => $published->id]],
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $this->artisan('growth:media-prune --dry-run --limit=100')
+            ->expectsOutput('Dry run: 1 of 2 selected expired Growth media asset(s) are eligible for pruning; no files or records were deleted.')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertExists($eligible->path);
+        Storage::disk('local')->assertExists($published->path);
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $eligible->id]);
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $published->id]);
+        $this->assertDatabaseMissing('growth_audit_logs', [
+            'action' => 'media.asset_pruned',
+            'subject_id' => $eligible->id,
+        ]);
+        $this->assertDatabaseHas('platform_retention_status', [
+            'job_key' => 'growth_media_assets',
+            'last_run_status' => 'succeeded',
+            'last_run_mode' => 'dry_run',
+            'last_run_selected_count' => 2,
+            'last_run_eligible_count' => 1,
+            'last_run_affected_count' => 0,
+        ]);
     }
 
     public function test_expired_private_media_is_pruned_and_audited_by_the_scheduled_command(): void

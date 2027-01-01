@@ -31,6 +31,30 @@ class GrowthMediaAsset extends Model
         ];
     }
 
+    /**
+     * Only accept normalized paths inside the private Growth media directory.
+     * The storage disk's path() method does not normalize traversal segments.
+     */
+    public function hasSafePrivateStoragePath(): bool
+    {
+        if ($this->disk !== 'local') {
+            return false;
+        }
+
+        $segments = explode('/', (string) $this->path);
+        if (count($segments) < 3 || $segments[0] !== 'growth' || $segments[1] !== 'media') {
+            return false;
+        }
+
+        foreach (array_slice($segments, 2) as $segment) {
+            if ($segment === '' || preg_match('/\\A[A-Za-z0-9][A-Za-z0-9._-]*\\z/', $segment) !== 1) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

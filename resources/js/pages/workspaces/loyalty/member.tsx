@@ -1,5 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 
+import { PageContextHeader } from '@/components/page-context-header';
 import { Button } from '@/components/ui/button';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
@@ -68,28 +69,46 @@ export default function LoyaltyMember({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--loyalty-member mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
-                <header className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <h1 className="text-2xl font-bold">
-                            پروفایل باشگاه مشتری
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>پروفایل باشگاه مشتری</>}
+                    description={
+                        <>
                             {member.name} · {member.member_number} ·{' '}
                             {workspace.name}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {member.phone ?? 'بدون تلفن'} ·{' '}
-                            {member.email ?? 'بدون ایمیل'}
-                        </p>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Button asChild type="button" variant="outline">
+                                <Link
+                                    href={
+                                        '/workspaces/' +
+                                        workspace.id +
+                                        '/loyalty'
+                                    }
+                                >
+                                    بازگشت به باشگاه
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                    dataTourTarget="loyalty-member-overview"
+                >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {member.phone ?? 'بدون تلفن'} ·{' '}
+                                {member.email ?? 'بدون ایمیل'}
+                            </p>
+                        </div>
                     </div>
-                    <a href={'/workspaces/' + workspace.id + '/loyalty'}>
-                        <Button type="button" variant="outline">
-                            بازگشت به باشگاه
-                        </Button>
-                    </a>
-                </header>
+                </PageContextHeader>
 
-                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    aria-label="خلاصه وضعیت عضو"
+                    data-lenya-tour-target="loyalty-member-metrics"
+                >
                     <article className="rounded-xl border p-4">
                         <p className="text-xs text-muted-foreground">
                             موجودی امتیاز
@@ -128,7 +147,11 @@ export default function LoyaltyMember({
                     </article>
                 </section>
 
-                <section className="overflow-hidden rounded-xl border">
+                <section
+                    className="overflow-hidden rounded-xl border"
+                    aria-label="دفتر گردش امتیاز"
+                    data-lenya-tour-target="loyalty-member-activity"
+                >
                     <div className="border-b p-4">
                         <h2 className="font-semibold">دفتر گردش امتیاز</h2>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -136,7 +159,12 @@ export default function LoyaltyMember({
                             نگهداری می‌شود.
                         </p>
                     </div>
-                    <div className="overflow-x-auto">
+                    <div
+                        role="region"
+                        aria-label="جدول گردش امتیاز عضو؛ پیمایش افقی"
+                        tabIndex={0}
+                        className="overflow-x-auto"
+                    >
                         <table className="w-full min-w-[820px] text-right text-sm">
                             <thead className="bg-muted/50">
                                 <tr>
@@ -219,7 +247,7 @@ export default function LoyaltyMember({
                     >
                         {ledger.links.map((link, index) =>
                             link.url ? (
-                                <a
+                                <Link
                                     key={index}
                                     href={link.url}
                                     aria-current={

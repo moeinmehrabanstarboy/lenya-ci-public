@@ -210,7 +210,16 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(experience.includes('aria-pressed={isActive}'));
     assert.ok(experience.includes('setNavigationSection(item.key)'));
     assert.ok(experience.includes('navigationSection={navigationSection}'));
-    assert.ok(experience.includes('<FlameAssistantVisual'));
+    assert.ok(experience.includes('<FlameLivingAvatar'));
+    const flameLivingAvatar = read(
+        '../../../resources/js/components/ai/flame-living-avatar.tsx',
+    );
+    assert.ok(
+        flameLivingAvatar.includes(
+            "import FlameAssistantVisual from './flame-assistant-visual'",
+        ),
+    );
+    assert.ok(flameLivingAvatar.includes('<FlameAssistantVisual'));
     assert.equal(
         experience.includes('lenya-ai-experience__character-art'),
         false,

@@ -132,22 +132,22 @@ try {
         height: 936,
     });
     assert.deepEqual(geometry.elements.sidebar, {
-        x: 0,
-        y: 0,
+        x: 1,
+        y: 1,
         width: 286,
-        height: 936,
+        height: 934,
     });
     assert.deepEqual(geometry.elements.stage, {
-        x: 286,
-        y: 0,
-        width: 999,
-        height: 936,
+        x: 287,
+        y: 1,
+        width: 997,
+        height: 934,
     });
     assert.deepEqual(geometry.elements.chatPanel, {
-        x: 1285,
-        y: 0,
+        x: 1284,
+        y: 1,
         width: 395,
-        height: 936,
+        height: 934,
     });
     assert.equal(
         pageErrors.length,

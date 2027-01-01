@@ -2,15 +2,41 @@
 
 use App\Http\Controllers\Workspaces\AdvancedFinancialController;
 use App\Http\Controllers\Workspaces\WorkspaceChequeController;
+use App\Http\Controllers\Workspaces\WorkspaceAccountingPeriodController;
+use App\Http\Controllers\Workspaces\WorkspaceExchangeRateController;
+use App\Http\Controllers\Workspaces\WorkspaceLegacyLedgerFxController;
+use App\Http\Controllers\Workspaces\WorkspaceFixedAssetController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxFiscalMemoryController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceLifecycleController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxRegistrationController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware($dashboardMiddleware)
+Route::middleware([...$dashboardMiddleware, 'workspace.module:finance'])
     ->prefix('/workspaces/{workspace}')
     ->group(function (): void {
+        Route::get('/fixed-assets', [WorkspaceFixedAssetController::class, 'index'])
+            ->middleware('workspace.module:finance')
+            ->name('workspaces.fixed-assets.index');
+        Route::post('/fixed-assets/scanner/resolve', [WorkspaceFixedAssetController::class, 'resolveScan'])
+            ->middleware(['workspace.module:finance', 'throttle:120,1'])
+            ->name('workspaces.fixed-assets.scanner.resolve');
+        Route::post('/fixed-assets', [WorkspaceFixedAssetController::class, 'store'])
+            ->middleware(['workspace.module:finance', 'throttle:20,1'])
+            ->name('workspaces.fixed-assets.store');
+        Route::patch('/fixed-assets/{asset}', [WorkspaceFixedAssetController::class, 'update'])
+            ->whereNumber('asset')
+            ->middleware(['workspace.module:finance', 'throttle:20,1'])
+            ->name('workspaces.fixed-assets.update');
+        Route::post('/fixed-assets/{asset}/transfer', [WorkspaceFixedAssetController::class, 'transfer'])
+            ->whereNumber('asset')
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.fixed-assets.transfer');
+        Route::post('/fixed-assets/{asset}/transition', [WorkspaceFixedAssetController::class, 'transition'])
+            ->whereNumber('asset')
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.fixed-assets.transition');
+
         Route::get('/cheques', [WorkspaceChequeController::class, 'index'])
             ->name('workspaces.cheques.index');
         Route::get('/cheques/{cheque}/print', [WorkspaceChequeController::class, 'print'])
@@ -169,18 +195,44 @@ Route::middleware($dashboardMiddleware)
         Route::post('/financial-payables/{payable}/payments', [AdvancedFinancialController::class, 'payPayable'])
             ->whereNumber('payable')->middleware('throttle:20,1')
             ->name('workspaces.financial-payables.payments.store');
+        Route::post('/financial-payables/{payable}/payments/{payment}/reverse', [AdvancedFinancialController::class, 'reversePayablePayment'])
+            ->whereNumber('payable')->whereNumber('payment')->middleware('throttle:5,1')
+            ->name('workspaces.financial-payables.payments.reverse');
+        Route::post('/financial-payables/{payable}/credit-notes/{creditNote}/reverse', [AdvancedFinancialController::class, 'reverseSupplierCreditNote'])
+            ->whereNumber('payable')->whereNumber('creditNote')->middleware('throttle:5,1')
+            ->name('workspaces.financial-payables.credit-notes.reverse');
+        Route::post('/purchasing/{purchaseOrder}/returns/{purchaseReturn}/cash-refund/reverse', [AdvancedFinancialController::class, 'reversePurchaseReturnCashRefund'])
+            ->whereNumber('purchaseOrder')->whereNumber('purchaseReturn')->middleware('throttle:5,1')
+            ->name('workspaces.operations.purchase-returns.cash-refund.reverse');
 
         Route::get('/financial-receivables', [AdvancedFinancialController::class, 'receivables'])
             ->name('workspaces.financial-receivables.index');
         Route::post('/financial-receivables/{receivable}/payments', [AdvancedFinancialController::class, 'receiveReceivable'])
             ->whereNumber('receivable')->middleware('throttle:20,1')
             ->name('workspaces.financial-receivables.payments.store');
+        Route::post('/financial-receivables/{receivable}/credit-notes/{creditNote}/apply', [AdvancedFinancialController::class, 'applyCustomerCreditNote'])
+            ->whereNumber('receivable')->whereNumber('creditNote')->middleware('throttle:10,1')
+            ->name('workspaces.financial-receivables.credit-notes.apply');
+        Route::post('/financial-receivables/{receivable}/credit-notes/{creditNote}/reverse', [AdvancedFinancialController::class, 'reverseCustomerCreditNote'])
+            ->name('workspaces.financial-receivables.credit-notes.reverse');
+        Route::post('/financial-receivables/{receivable}/credit-notes/{creditNote}/refund', [AdvancedFinancialController::class, 'refundCustomerCreditNote'])
+            ->whereNumber('receivable')->whereNumber('creditNote')->middleware('throttle:10,1')
+            ->name('workspaces.financial-receivables.credit-notes.refund');
+        Route::post('/financial-receivables/{receivable}/credit-notes/{creditNote}/refunds/{refund}/reverse', [AdvancedFinancialController::class, 'reverseCustomerCreditNoteRefund'])
+            ->whereNumber('receivable')->whereNumber('creditNote')->whereNumber('refund')->middleware('throttle:5,1')
+            ->name('workspaces.financial-receivables.credit-notes.refunds.reverse');
+        Route::post('/financial-receivables/{receivable}/payments/{payment}/reverse', [AdvancedFinancialController::class, 'reverseReceivablePayment'])
+            ->whereNumber('receivable')->whereNumber('payment')->middleware('throttle:5,1')
+            ->name('workspaces.financial-receivables.payments.reverse');
 
         Route::get('/bank-reconciliation', [AdvancedFinancialController::class, 'bankReconciliation'])
             ->name('workspaces.bank-reconciliation.index');
         Route::post('/bank-reconciliation/import', [AdvancedFinancialController::class, 'importBankTransactions'])
             ->middleware('throttle:5,1')
             ->name('workspaces.bank-reconciliation.import');
+        Route::post('/bank-reconciliation/runs', [AdvancedFinancialController::class, 'closeBankReconciliationRun'])
+            ->middleware('throttle:10,1')
+            ->name('workspaces.bank-reconciliation.runs.store');
         Route::post('/bank-reconciliation/{transaction}/match', [AdvancedFinancialController::class, 'matchBankTransaction'])
             ->whereNumber('transaction')->middleware('throttle:30,1')
             ->name('workspaces.bank-reconciliation.match');
@@ -206,6 +258,28 @@ Route::middleware($dashboardMiddleware)
         Route::get('/financial-analytics/cash-flow/export', [AdvancedFinancialController::class, 'exportCashFlowForecast'])
             ->middleware('throttle:10,1')
             ->name('workspaces.financial-analytics.cash-flow.export');
+
+        Route::get('/financial-periods', [WorkspaceAccountingPeriodController::class, 'index'])
+            ->middleware('workspace.module:finance')
+            ->name('workspaces.financial-periods.index');
+        Route::post('/financial-periods', [WorkspaceAccountingPeriodController::class, 'store'])
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.financial-periods.store');
+
+        Route::get('/financial-legacy-fx', [WorkspaceLegacyLedgerFxController::class, 'index'])
+            ->middleware('workspace.module:finance')
+            ->name('workspaces.financial-legacy-fx.index');
+        Route::post('/financial-legacy-fx/{entry}', [WorkspaceLegacyLedgerFxController::class, 'store'])
+            ->whereNumber('entry')
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.financial-legacy-fx.store');
+
+        Route::get('/exchange-rates', [WorkspaceExchangeRateController::class, 'index'])
+            ->middleware('workspace.module:finance')
+            ->name('workspaces.exchange-rates.index');
+        Route::post('/exchange-rates', [WorkspaceExchangeRateController::class, 'store'])
+            ->middleware(['workspace.module:finance', 'throttle:20,1'])
+            ->name('workspaces.exchange-rates.store');
 
         Route::get('/financial-analytics', [AdvancedFinancialController::class, 'analytics'])
             ->name('workspaces.financial-analytics.index');

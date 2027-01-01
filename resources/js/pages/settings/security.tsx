@@ -1,12 +1,19 @@
-import { Form, Head } from '@inertiajs/react';
-import { useRef } from 'react';
-import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import { useId, useRef } from 'react';
+import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
+import { PageContextHeader } from '@/components/page-context-header';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { formatPersianDateTime } from '@/lib/persian-calendar';
+import {
+    formatLocaleDateTime,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
 import { edit } from '@/routes/security';
 /* @chisel-passkeys */
 import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys';
@@ -33,125 +40,448 @@ type Props = {
 } /* @chisel-passkeys */ & ManagePasskeysProps /* @end-chisel-passkeys */ /* @chisel-2fa */ &
     ManageTwoFactorProps; /* @end-chisel-2fa */
 
+type CurrentPasswordConfirmationFormProps = {
+    action: string;
+    locale: string;
+    buttonLabel: string;
+    confirmMessage: string;
+    variant: 'outline' | 'destructive';
+    className?: string;
+    disabled?: boolean;
+};
+
+function CurrentPasswordConfirmationForm({
+    action,
+    locale,
+    buttonLabel,
+    confirmMessage,
+    variant,
+    className = 'space-y-2',
+    disabled = false,
+}: CurrentPasswordConfirmationFormProps) {
+    const id = useId();
+    const inputRef = useRef<HTMLInputElement>(null);
+    const form = useForm({ current_password: '' });
+    const validation = useSmartFormValidation(
+        form.data,
+        {
+            current_password: {
+                label: translate(locale, 'security.sessions.currentPassword'),
+                required: true,
+            },
+        },
+        locale,
+    );
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (form.processing || disabled) return;
+
+        if (!validation.validate()) {
+            window.requestAnimationFrame(() => inputRef.current?.focus());
+            return;
+        }
+
+        if (!window.confirm(confirmMessage)) return;
+
+        form.delete(action, {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                validation.clearErrors();
+            },
+            onError: () => {
+                form.reset();
+                validation.clearErrors();
+                window.requestAnimationFrame(() => inputRef.current?.focus());
+            },
+        });
+    }
+
+    return (
+        <form
+            action={action}
+            noValidate
+            onSubmit={submit}
+            className={className}
+        >
+            <Label htmlFor={id}>
+                {translate(locale, 'security.sessions.currentPassword')}
+            </Label>
+            <PasswordInput
+                id={id}
+                ref={inputRef}
+                className="h-10 min-h-10 w-full text-sm"
+                name="current_password"
+                value={form.data.current_password}
+                onChange={(event) => {
+                    form.setData('current_password', event.target.value);
+                    form.clearErrors('current_password');
+                    validation.clearFieldError('current_password');
+                }}
+                onBlur={() => validation.validateField('current_password')}
+                dir="ltr"
+                autoComplete="current-password"
+                required
+                showPasswordLabel={translate(locale, 'security.password.show')}
+                hidePasswordLabel={translate(locale, 'security.password.hide')}
+                aria-invalid={Boolean(
+                    form.errors.current_password ??
+                    validation.errors.current_password,
+                )}
+                aria-describedby={
+                    form.errors.current_password ||
+                    validation.errors.current_password
+                        ? id + '-error'
+                        : undefined
+                }
+            />
+            <InputError
+                id={id + '-error'}
+                role="alert"
+                message={
+                    form.errors.current_password ??
+                    validation.errors.current_password
+                }
+            />
+            {(form.errors.current_password ||
+                validation.errors.current_password) && (
+                <p role="alert" className="text-xs text-destructive">
+                    {translate(locale, 'forms.validation.summary')}
+                </p>
+            )}
+            <Button
+                type="submit"
+                variant={variant}
+                disabled={disabled || form.processing}
+            >
+                {buttonLabel}
+            </Button>
+        </form>
+    );
+}
+
 export default function Security(props: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const direction = localeDirection(locale);
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
+    const passwordConfirmationInput = useRef<HTMLInputElement>(null);
+    const passwordForm = useForm({
+        current_password: '',
+        password: '',
+        password_confirmation: '',
+    });
+    const passwordValidation = useSmartFormValidation(
+        passwordForm.data,
+        {
+            current_password: {
+                label: translate(locale, 'security.password.current'),
+                required: true,
+            },
+            password: {
+                label: translate(locale, 'security.password.new'),
+                required: true,
+            },
+            password_confirmation: {
+                label: translate(locale, 'security.password.confirm'),
+                required: true,
+                equals: 'password',
+            },
+        },
+        locale,
+    );
+
+    function updatePassword(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (passwordForm.processing) return;
+
+        if (!passwordValidation.validate()) {
+            window.requestAnimationFrame(() => {
+                document
+                    .querySelector<HTMLElement>(
+                        '#security-password-form [aria-invalid="true"]',
+                    )
+                    ?.focus();
+            });
+            return;
+        }
+
+        passwordForm.put('/settings/password', {
+            preserveScroll: true,
+            onSuccess: () => {
+                passwordForm.reset();
+                passwordValidation.clearErrors();
+            },
+            onError: (errors) => {
+                passwordForm.reset();
+                passwordValidation.clearErrors();
+                window.requestAnimationFrame(() => {
+                    if (errors.current_password) {
+                        currentPasswordInput.current?.focus();
+                    } else if (errors.password) {
+                        passwordInput.current?.focus();
+                    } else if (errors.password_confirmation) {
+                        passwordConfirmationInput.current?.focus();
+                    }
+                });
+            },
+        });
+    }
 
     return (
         <>
-            <Head title="تنظیمات امنیت" />
+            <Head title={translate(locale, 'security.page.title')} />
+            <PageContextHeader
+                eyebrow={translate(locale, 'settings.layout.title')}
+                title={translate(locale, 'security.page.title')}
+            />
 
-            <div dir="rtl" className="space-y-8">
-                <h1 className="sr-only">تنظیمات امنیت</h1>
-
+            <div dir={direction} className="mx-auto w-full max-w-2xl space-y-8">
                 <div className="space-y-6">
                     <Heading
                         variant="small"
-                        title="تغییر رمز عبور"
-                        description="برای محافظت از حساب، از رمز عبوری طولانی و غیرقابل حدس استفاده کنید."
+                        title={translate(locale, 'security.password.title')}
+                        description={translate(
+                            locale,
+                            'security.password.description',
+                        )}
                     />
 
-                    <Form
-                        {...SecurityController.update.form()}
-                        options={{
-                            preserveScroll: true,
-                        }}
-                        resetOnError={[
-                            'password',
-                            'password_confirmation',
-                            'current_password',
-                        ]}
-                        resetOnSuccess
-                        onError={(errors) => {
-                            if (errors.password) {
-                                passwordInput.current?.focus();
-                            }
-
-                            if (errors.current_password) {
-                                currentPasswordInput.current?.focus();
-                            }
-                        }}
-                        className="space-y-6"
+                    <form
+                        id="security-password-form"
+                        data-lenya-tour-target="account-security-password"
+                        noValidate
+                        onSubmit={updatePassword}
+                        className="mx-auto w-full max-w-md space-y-5"
                     >
-                        {({ errors, processing }) => (
-                            <>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="current_password">
-                                        رمز عبور فعلی
-                                    </Label>
+                        <div className="grid gap-2">
+                            <Label htmlFor="current_password">
+                                {translate(locale, 'security.password.current')}
+                            </Label>
+                            <PasswordInput
+                                id="current_password"
+                                ref={currentPasswordInput}
+                                name="current_password"
+                                value={passwordForm.data.current_password}
+                                onChange={(event) => {
+                                    passwordForm.setData(
+                                        'current_password',
+                                        event.target.value,
+                                    );
+                                    passwordForm.clearErrors(
+                                        'current_password',
+                                    );
+                                    passwordValidation.clearFieldError(
+                                        'current_password',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    passwordValidation.validateField(
+                                        'current_password',
+                                    )
+                                }
+                                className="mt-1 block h-10 min-h-10 w-full text-sm"
+                                dir="ltr"
+                                autoComplete="current-password"
+                                showPasswordLabel={translate(
+                                    locale,
+                                    'security.password.show',
+                                )}
+                                hidePasswordLabel={translate(
+                                    locale,
+                                    'security.password.hide',
+                                )}
+                                aria-invalid={Boolean(
+                                    passwordForm.errors.current_password ??
+                                    passwordValidation.errors.current_password,
+                                )}
+                                aria-describedby={
+                                    passwordForm.errors.current_password ||
+                                    passwordValidation.errors.current_password
+                                        ? 'security-current-password-error'
+                                        : undefined
+                                }
+                                placeholder={translate(
+                                    locale,
+                                    'security.password.currentPlaceholder',
+                                )}
+                            />
+                            <InputError
+                                id="security-current-password-error"
+                                role="alert"
+                                message={
+                                    passwordForm.errors.current_password ??
+                                    passwordValidation.errors.current_password
+                                }
+                            />
+                        </div>
 
-                                    <PasswordInput
-                                        id="current_password"
-                                        ref={currentPasswordInput}
-                                        name="current_password"
-                                        className="mt-1 block w-full"
-                                        dir="ltr"
-                                        autoComplete="current-password"
-                                        placeholder="رمز عبور فعلی"
-                                    />
+                        <div className="grid gap-2">
+                            <Label htmlFor="password">
+                                {translate(locale, 'security.password.new')}
+                            </Label>
+                            <PasswordInput
+                                id="password"
+                                ref={passwordInput}
+                                name="password"
+                                value={passwordForm.data.password}
+                                onChange={(event) => {
+                                    passwordForm.setData(
+                                        'password',
+                                        event.target.value,
+                                    );
+                                    passwordForm.clearErrors(
+                                        'password',
+                                        'password_confirmation',
+                                    );
+                                    passwordValidation.clearFieldError(
+                                        'password',
+                                    );
+                                    passwordValidation.clearFieldError(
+                                        'password_confirmation',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    passwordValidation.validateField('password')
+                                }
+                                className="mt-1 block h-10 min-h-10 w-full text-sm"
+                                dir="ltr"
+                                autoComplete="new-password"
+                                showPasswordLabel={translate(
+                                    locale,
+                                    'security.password.show',
+                                )}
+                                hidePasswordLabel={translate(
+                                    locale,
+                                    'security.password.hide',
+                                )}
+                                passwordrules={props.passwordRules}
+                                aria-invalid={Boolean(
+                                    passwordForm.errors.password ??
+                                    passwordValidation.errors.password,
+                                )}
+                                aria-describedby={
+                                    passwordForm.errors.password ||
+                                    passwordValidation.errors.password
+                                        ? 'security-password-error'
+                                        : undefined
+                                }
+                                placeholder={translate(
+                                    locale,
+                                    'security.password.newPlaceholder',
+                                )}
+                            />
+                            <InputError
+                                id="security-password-error"
+                                role="alert"
+                                message={
+                                    passwordForm.errors.password ??
+                                    passwordValidation.errors.password
+                                }
+                            />
+                        </div>
 
-                                    <InputError
-                                        message={errors.current_password}
-                                    />
-                                </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="password_confirmation">
+                                {translate(locale, 'security.password.confirm')}
+                            </Label>
+                            <PasswordInput
+                                id="password_confirmation"
+                                ref={passwordConfirmationInput}
+                                name="password_confirmation"
+                                value={passwordForm.data.password_confirmation}
+                                onChange={(event) => {
+                                    passwordForm.setData(
+                                        'password_confirmation',
+                                        event.target.value,
+                                    );
+                                    passwordForm.clearErrors(
+                                        'password_confirmation',
+                                    );
+                                    passwordValidation.clearFieldError(
+                                        'password_confirmation',
+                                    );
+                                }}
+                                onBlur={() =>
+                                    passwordValidation.validateField(
+                                        'password_confirmation',
+                                    )
+                                }
+                                className="mt-1 block h-10 min-h-10 w-full text-sm"
+                                dir="ltr"
+                                autoComplete="new-password"
+                                showPasswordLabel={translate(
+                                    locale,
+                                    'security.password.show',
+                                )}
+                                hidePasswordLabel={translate(
+                                    locale,
+                                    'security.password.hide',
+                                )}
+                                passwordrules={props.passwordRules}
+                                aria-invalid={Boolean(
+                                    passwordForm.errors.password_confirmation ??
+                                    passwordValidation.errors
+                                        .password_confirmation,
+                                )}
+                                aria-describedby={
+                                    passwordForm.errors.password_confirmation ||
+                                    passwordValidation.errors
+                                        .password_confirmation
+                                        ? 'security-password-confirmation-error'
+                                        : undefined
+                                }
+                                placeholder={translate(
+                                    locale,
+                                    'security.password.confirmPlaceholder',
+                                )}
+                            />
+                            <InputError
+                                id="security-password-confirmation-error"
+                                role="alert"
+                                message={
+                                    passwordForm.errors.password_confirmation ??
+                                    passwordValidation.errors
+                                        .password_confirmation
+                                }
+                            />
+                        </div>
 
-                                <div className="grid gap-2">
-                                    <Label htmlFor="password">
-                                        رمز عبور جدید
-                                    </Label>
-
-                                    <PasswordInput
-                                        id="password"
-                                        ref={passwordInput}
-                                        name="password"
-                                        className="mt-1 block w-full"
-                                        dir="ltr"
-                                        autoComplete="new-password"
-                                        placeholder="رمز عبور جدید"
-                                        passwordrules={props.passwordRules}
-                                    />
-
-                                    <InputError message={errors.password} />
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label htmlFor="password_confirmation">
-                                        تکرار رمز عبور
-                                    </Label>
-
-                                    <PasswordInput
-                                        id="password_confirmation"
-                                        name="password_confirmation"
-                                        className="mt-1 block w-full"
-                                        dir="ltr"
-                                        autoComplete="new-password"
-                                        placeholder="تکرار رمز عبور"
-                                        passwordrules={props.passwordRules}
-                                    />
-
-                                    <InputError
-                                        message={errors.password_confirmation}
-                                    />
-                                </div>
-
-                                <div className="flex items-center gap-4">
-                                    <Button
-                                        disabled={processing}
-                                        data-test="update-password-button"
-                                    >
-                                        ذخیره رمز عبور
-                                    </Button>
-                                </div>
-                            </>
+                        {(Object.keys(passwordForm.errors).length > 0 ||
+                            Object.keys(passwordValidation.errors).length >
+                                0) && (
+                            <p
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
+                                {translate(locale, 'forms.validation.summary')}
+                            </p>
                         )}
-                    </Form>
+
+                        <div className="flex items-center gap-4">
+                            <Button
+                                type="submit"
+                                disabled={passwordForm.processing}
+                                data-test="update-password-button"
+                            >
+                                {translate(locale, 'security.password.save')}
+                            </Button>
+                        </div>
+                    </form>
                 </div>
 
-                <section className="space-y-4">
+                <section
+                    className="space-y-4"
+                    data-lenya-tour-target="account-security-sessions"
+                >
                     <Heading
                         variant="small"
-                        title="نشست‌های فعال"
-                        description="دستگاه‌های واردشده به حساب را بررسی کنید و نشست‌های ناشناس را خاتمه دهید."
+                        title={translate(locale, 'security.sessions.title')}
+                        description={translate(
+                            locale,
+                            'security.sessions.description',
+                        )}
                     />
 
                     {props.sessionManagementAvailable ? (
@@ -167,25 +497,47 @@ export default function Security(props: Props) {
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <p className="font-medium">
                                                         {session.isCurrent
-                                                            ? 'این دستگاه'
-                                                            : 'دستگاه واردشده'}
+                                                            ? translate(
+                                                                  locale,
+                                                                  'security.sessions.currentDevice',
+                                                              )
+                                                            : translate(
+                                                                  locale,
+                                                                  'security.sessions.signedInDevice',
+                                                              )}
                                                     </p>
                                                     {session.isCurrent && (
                                                         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                                                            نشست فعلی
+                                                            {translate(
+                                                                locale,
+                                                                'security.sessions.current',
+                                                            )}
                                                         </span>
                                                     )}
                                                 </div>
                                                 <p className="text-sm break-words text-muted-foreground">
                                                     {session.userAgent ||
-                                                        'دستگاه ناشناس'}
+                                                        translate(
+                                                            locale,
+                                                            'security.sessions.unknownDevice',
+                                                        )}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
                                                     {session.ipAddress ||
-                                                        'نشانی IP نامشخص'}{' '}
+                                                        translate(
+                                                            locale,
+                                                            'security.sessions.unknownIp',
+                                                        )}{' '}
                                                     ·{' '}
-                                                    {formatPersianDateTime(
-                                                        session.lastActiveAt,
+                                                    {translate(
+                                                        locale,
+                                                        'security.sessions.lastActive',
+                                                        {
+                                                            date: formatLocaleDateTime(
+                                                                session.lastActiveAt,
+                                                                locale,
+                                                            ),
+                                                        },
                                                     )}
                                                 </p>
                                             </div>
@@ -193,51 +545,25 @@ export default function Security(props: Props) {
                                             {!session.isCurrent && (
                                                 <details className="text-sm">
                                                     <summary className="cursor-pointer font-medium text-destructive">
-                                                        خاتمه نشست
-                                                    </summary>
-                                                    <Form
-                                                        action={`/settings/sessions/${session.reference}`}
-                                                        method="delete"
-                                                        options={{
-                                                            preserveScroll: true,
-                                                        }}
-                                                        className="mt-3 space-y-2"
-                                                    >
-                                                        {({
-                                                            processing,
-                                                            errors,
-                                                        }) => (
-                                                            <>
-                                                                <Label
-                                                                    htmlFor={`session-password-${session.reference}`}
-                                                                >
-                                                                    رمز عبور
-                                                                    فعلی
-                                                                </Label>
-                                                                <PasswordInput
-                                                                    id={`session-password-${session.reference}`}
-                                                                    name="current_password"
-                                                                    dir="ltr"
-                                                                    autoComplete="current-password"
-                                                                />
-                                                                <InputError
-                                                                    message={
-                                                                        errors.current_password
-                                                                    }
-                                                                />
-                                                                <Button
-                                                                    type="submit"
-                                                                    variant="outline"
-                                                                    disabled={
-                                                                        processing
-                                                                    }
-                                                                >
-                                                                    تأیید خاتمه
-                                                                    نشست
-                                                                </Button>
-                                                            </>
+                                                        {translate(
+                                                            locale,
+                                                            'security.sessions.end',
                                                         )}
-                                                    </Form>
+                                                    </summary>
+                                                    <CurrentPasswordConfirmationForm
+                                                        action={`/settings/sessions/${session.reference}`}
+                                                        locale={locale}
+                                                        buttonLabel={translate(
+                                                            locale,
+                                                            'security.sessions.confirmEnd',
+                                                        )}
+                                                        confirmMessage={translate(
+                                                            locale,
+                                                            'security.sessions.confirmEndPrompt',
+                                                        )}
+                                                        variant="outline"
+                                                        className="mt-3 space-y-2"
+                                                    />
                                                 </details>
                                             )}
                                         </div>
@@ -245,78 +571,69 @@ export default function Security(props: Props) {
                                 </div>
                             ) : (
                                 <p className="text-sm text-muted-foreground">
-                                    نشست فعال مبتنی بر پایگاه داده‌ای پیدا نشد.
+                                    {translate(
+                                        locale,
+                                        'security.sessions.empty',
+                                    )}
                                 </p>
                             )}
 
                             <details className="space-y-3">
                                 <summary className="cursor-pointer text-sm font-medium text-destructive">
-                                    خروج از همه دستگاه‌ها
-                                </summary>
-                                <Form
-                                    action="/settings/sessions"
-                                    method="delete"
-                                    options={{ preserveScroll: true }}
-                                    className="space-y-2"
-                                >
-                                    {({ processing, errors }) => (
-                                        <>
-                                            <Label htmlFor="all-sessions-current-password">
-                                                رمز عبور فعلی
-                                            </Label>
-                                            <PasswordInput
-                                                id="all-sessions-current-password"
-                                                name="current_password"
-                                                dir="ltr"
-                                                autoComplete="current-password"
-                                            />
-                                            <InputError
-                                                message={
-                                                    errors.current_password
-                                                }
-                                            />
-                                            <Button
-                                                type="submit"
-                                                variant="destructive"
-                                                disabled={
-                                                    processing ||
-                                                    props.activeSessions
-                                                        .length === 0
-                                                }
-                                            >
-                                                تأیید خروج از همه دستگاه‌ها
-                                            </Button>
-                                        </>
+                                    {translate(
+                                        locale,
+                                        'security.sessions.logoutAll',
                                     )}
-                                </Form>
+                                </summary>
+                                <CurrentPasswordConfirmationForm
+                                    action="/settings/sessions"
+                                    locale={locale}
+                                    buttonLabel={translate(
+                                        locale,
+                                        'security.sessions.confirmLogoutAll',
+                                    )}
+                                    confirmMessage={translate(
+                                        locale,
+                                        'security.sessions.confirmLogoutAllPrompt',
+                                    )}
+                                    variant="destructive"
+                                    className="space-y-2"
+                                    disabled={props.activeSessions.length === 0}
+                                />
                                 <p className="text-xs text-muted-foreground">
-                                    این عملیات شما را از دستگاه فعلی نیز خارج
-                                    می‌کند. برای ادامه، رمز عبور فعلی لازم است.
+                                    {translate(
+                                        locale,
+                                        'security.sessions.logoutWarning',
+                                    )}
                                 </p>
                             </details>
                         </>
                     ) : (
                         <p className="text-sm text-muted-foreground">
-                            مدیریت نشست در این محیط در دسترس نیست؛ زیرا از
-                            درایور نشست پایگاه داده Laravel استفاده نمی‌شود.
+                            {translate(locale, 'security.sessions.unavailable')}
                         </p>
                     )}
                 </section>
 
-                {/* @chisel-2fa */}
-                <ManageTwoFactor
-                    canManageTwoFactor={props.canManageTwoFactor}
-                    requiresConfirmation={props.requiresConfirmation}
-                    twoFactorEnabled={props.twoFactorEnabled}
-                />
-                {/* @end-chisel-2fa */}
+                <section
+                    className="space-y-4"
+                    data-lenya-tour-target="account-security-methods"
+                >
+                    {/* @chisel-2fa */}
+                    <ManageTwoFactor
+                        canManageTwoFactor={props.canManageTwoFactor}
+                        requiresConfirmation={props.requiresConfirmation}
+                        twoFactorEnabled={props.twoFactorEnabled}
+                    />
+                    {/* @end-chisel-2fa */}
 
-                {/* @chisel-passkeys */}
-                <ManagePasskeys
-                    canManagePasskeys={props.canManagePasskeys}
-                    passkeys={props.passkeys}
-                />
-                {/* @end-chisel-passkeys */}
+                    {/* @chisel-passkeys */}
+                    <ManagePasskeys
+                        canManagePasskeys={props.canManagePasskeys}
+                        passkeys={props.passkeys}
+                    />
+                    {/* @end-chisel-passkeys */}
+                </section>
             </div>
         </>
     );
@@ -325,7 +642,7 @@ export default function Security(props: Props) {
 Security.layout = {
     breadcrumbs: [
         {
-            title: 'تنظیمات امنیت',
+            title: 'security.page.title',
             href: edit(),
         },
     ],

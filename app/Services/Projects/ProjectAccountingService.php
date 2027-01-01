@@ -10,6 +10,8 @@ use App\Services\Financial\ChartOfAccounts;
 use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
+use App\Services\Storage\ServerUploadQuota;
+use App\Services\Storage\TenantStorageQuotaService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Support\Financial\CurrencyPolicy;
@@ -18,6 +20,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +42,8 @@ final class ProjectAccountingService
         private readonly ReverseFinancialTransaction $reversals,
         private readonly ChartOfAccounts $chart,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
+        private readonly ServerUploadQuota $uploadQuota,
+        private readonly TenantStorageQuotaService $tenantStorageQuota,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = false, bool $finance = false): array
@@ -56,10 +61,15 @@ final class ProjectAccountingService
         abort_unless($workspace && $workspace->isBusiness() && ! $workspace->isArchived(), 404);
         $this->profileAccess->assertSupportsModule($workspace, 'projects');
 
-        $tenantMember = DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $actor->getKey())
-            ->exists();
+        $tenantMember = DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists()
+            && DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->exists();
         $membership = $tenantMember
             ? DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
@@ -226,6 +236,99 @@ final class ProjectAccountingService
         if (! $allowed) {
             throw new AuthorizationException('به پروژه مربوط به این شعبه دسترسی ندارید.');
         }
+    }
+
+    /**
+     * Return a bounded list of active project viewers inside the project's branch scope.
+     *
+     * @return array<int, array{id: int, name: string}>
+     */
+    private function stageAssigneeCandidates(int $tenantId, int $workspaceId, ?int $branchId): array
+    {
+        $roles = DB::table('workspace_user')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('status', 'active')
+            ->distinct()
+            ->pluck('role')
+            ->filter(fn (mixed $role): bool => is_string($role)
+                && $this->permissions->allows($role, 'projects.view', $workspaceId))
+            ->values()
+            ->all();
+
+        if ($roles === []) {
+            return [];
+        }
+
+        $query = DB::table('workspace_user as memberships')
+            ->join('tenant_user as tenant_members', function ($join): void {
+                $join->on('tenant_members.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('tenant_members.user_id', '=', 'memberships.user_id');
+            })
+            ->join('users as assignee', 'assignee.id', '=', 'memberships.user_id')
+            ->where('memberships.tenant_id', $tenantId)
+            ->where('memberships.workspace_id', $workspaceId)
+            ->whereIn('memberships.role', $roles)
+            ->where('memberships.status', 'active')
+            ->where('tenant_members.status', 'active')
+            ->whereNull('assignee.disabled_at');
+
+        if ($branchId !== null) {
+            $projectBranch = DB::table('branches')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', $branchId)
+                ->where('status', 'active')
+                ->first(['organization_id']);
+
+            if (! $projectBranch) {
+                return [];
+            }
+
+            $query->where(function ($scope) use ($tenantId, $workspaceId, $branchId, $projectBranch): void {
+                $scope->whereIn('memberships.role', ['owner', 'admin', 'manager'])
+                    ->orWhereExists(function ($branchMemberships) use ($tenantId, $workspaceId, $branchId, $projectBranch): void {
+                        $branchMemberships->selectRaw('1')
+                            ->from('branch_memberships as branch_members')
+                            ->join('branches as member_branches', function ($join): void {
+                                $join->on('member_branches.id', '=', 'branch_members.branch_id')
+                                    ->on('member_branches.tenant_id', '=', 'branch_members.tenant_id')
+                                    ->on('member_branches.workspace_id', '=', 'branch_members.workspace_id');
+                            })
+                            ->whereColumn('branch_members.user_id', 'memberships.user_id')
+                            ->where('branch_members.tenant_id', $tenantId)
+                            ->where('branch_members.workspace_id', $workspaceId)
+                            ->where('branch_members.status', 'active')
+                            ->where('member_branches.status', 'active')
+                            ->where(function ($branchRoles) use ($branchId, $projectBranch): void {
+                                $branchRoles->where(function ($direct) use ($branchId): void {
+                                    $direct->where('branch_members.branch_id', $branchId)
+                                        ->whereIn('branch_members.role', [
+                                            'branch_manager', 'supervisor', 'employee', 'viewer', 'operator',
+                                        ]);
+                                });
+
+                                if ($projectBranch->organization_id !== null) {
+                                    $branchRoles->orWhere(function ($organization) use ($projectBranch): void {
+                                        $organization->where('branch_members.role', 'organization_manager')
+                                            ->where('member_branches.organization_id', $projectBranch->organization_id);
+                                    });
+                                }
+                            });
+                    });
+            });
+        }
+
+        return $query
+            ->orderBy('assignee.name')
+            ->limit(100)
+            ->get(['assignee.id', 'assignee.name'])
+            ->map(static fn (object $member): array => [
+                'id' => (int) $member->id,
+                'name' => mb_substr((string) $member->name, 0, 120, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
     }
 
     private function key(mixed $value, string $field = 'idempotency_key'): string
@@ -420,6 +523,166 @@ final class ProjectAccountingService
         return $party;
     }
 
+    /**
+     * Return a permission-filtered index of projects and their documents for global search.
+     *
+     * @return array{projects: list<array{id: int, code: string, title: string, status: string}>, files: list<array{id: int, project_id: int, original_name: string, mime_type: string, project_title: string}>}
+     */
+    public function searchIndex(int $workspaceId, User $actor, string $search, int $limit = 5): array
+    {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $tenantId = (int) $tenant->getKey();
+        $workspaceKey = (int) $workspace->getKey();
+        $tokens = preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $limit = max(1, min(10, $limit));
+
+        if ($tokens === []) {
+            return ['projects' => [], 'files' => []];
+        }
+
+        $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
+        $branchIds = [];
+
+        if (! $canViewAllBranches) {
+            $branchMemberships = DB::table('branch_memberships as memberships')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'memberships.branch_id')
+                        ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                        ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+                })
+                ->where('memberships.tenant_id', $tenantId)
+                ->where('memberships.workspace_id', $workspaceKey)
+                ->where('memberships.user_id', $actor->getKey())
+                ->where('memberships.status', 'active')
+                ->where('branches.status', 'active')
+                ->get([
+                    'memberships.branch_id',
+                    'memberships.role',
+                    'branches.organization_id',
+                ]);
+
+            $directBranchIds = $branchMemberships
+                ->filter(static fn (object $item): bool => in_array(
+                    $item->role,
+                    ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'],
+                    true,
+                ))
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $organizationIds = $branchMemberships
+                ->where('role', 'organization_manager')
+                ->pluck('organization_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($directBranchIds !== [] || $organizationIds !== []) {
+                $branchIds = DB::table('branches')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceKey)
+                    ->where('status', 'active')
+                    ->where(static function ($query) use ($directBranchIds, $organizationIds): void {
+                        if ($directBranchIds !== []) {
+                            $query->whereIn('id', $directBranchIds);
+                        }
+                        if ($organizationIds !== []) {
+                            $query->orWhereIn('organization_id', $organizationIds);
+                        }
+                    })
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
+        }
+
+        $applyBranchScope = static function ($query) use ($canViewAllBranches, $branchIds): void {
+            if (! $canViewAllBranches) {
+                $query->where(static function ($scope) use ($branchIds): void {
+                    $scope->whereNull('projects.branch_id')
+                        ->orWhereIn('projects.branch_id', $branchIds);
+                });
+            }
+        };
+        $applyTokenFilter = static function ($query, array $columns) use ($tokens): void {
+            foreach ($tokens as $token) {
+                $query->where(static function ($term) use ($columns, $token): void {
+                    foreach ($columns as $column) {
+                        $term->orWhere($column, 'like', '%'.$token.'%');
+                    }
+                });
+            }
+        };
+
+        $projects = DB::table('project_accounting_projects as projects')
+            ->where('projects.tenant_id', $tenantId)
+            ->where('projects.workspace_id', $workspaceKey);
+        $applyBranchScope($projects);
+        $applyTokenFilter($projects, ['projects.title', 'projects.code']);
+        $projectResults = $projects
+            ->orderBy('projects.title')
+            ->orderByDesc('projects.id')
+            ->limit($limit)
+            ->get([
+                'projects.id',
+                'projects.code',
+                'projects.title',
+                'projects.status',
+            ])
+            ->map(static fn (object $project): array => [
+                'id' => (int) $project->id,
+                'code' => mb_substr((string) $project->code, 0, 64, 'UTF-8'),
+                'title' => mb_substr((string) $project->title, 0, 180, 'UTF-8'),
+                'status' => mb_substr((string) $project->status, 0, 20, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        $files = DB::table('project_accounting_documents as documents')
+            ->join('project_accounting_projects as projects', function ($join): void {
+                $join->on('projects.id', '=', 'documents.project_id')
+                    ->on('projects.tenant_id', '=', 'documents.tenant_id')
+                    ->on('projects.workspace_id', '=', 'documents.workspace_id');
+            })
+            ->where('documents.tenant_id', $tenantId)
+            ->where('documents.workspace_id', $workspaceKey);
+        $applyBranchScope($files);
+        $applyTokenFilter($files, [
+            'documents.original_name',
+            'projects.title',
+            'projects.code',
+        ]);
+        $fileResults = $files
+            ->orderByDesc('documents.created_at')
+            ->orderByDesc('documents.id')
+            ->limit($limit)
+            ->get([
+                'documents.id',
+                'documents.project_id',
+                'documents.original_name',
+                'documents.mime_type',
+                'projects.title as project_title',
+            ])
+            ->map(static fn (object $file): array => [
+                'id' => (int) $file->id,
+                'project_id' => (int) $file->project_id,
+                'original_name' => mb_substr((string) $file->original_name, 0, 255, 'UTF-8'),
+                'mime_type' => mb_substr((string) $file->mime_type, 0, 120, 'UTF-8'),
+                'project_title' => mb_substr((string) $file->project_title, 0, 180, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'projects' => $projectResults,
+            'files' => $fileResults,
+        ];
+    }
+
     public function pageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
@@ -588,6 +851,393 @@ final class ProjectAccountingService
             'parties' => $parties,
             'branches' => $branches,
             'costCenters' => $costCenters,
+        ];
+    }
+
+    /**
+     * Return only explicitly selected projects the actor can read in this workspace.
+     * Financial columns are removed at query time unless the actor has finance.view.
+     *
+     * @param  array<int, int>  $ids
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    public function exportSelectedProjects(int $workspaceId, User $actor, array $ids): \Illuminate\Support\Collection
+    {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $projectIds = array_values(array_unique(array_map(
+            static fn ($id): int => (int) $id,
+            $ids,
+        )));
+
+        abort_if($projectIds === [] || count($projectIds) > 50, 422);
+
+        $tenantId = (int) $tenant->getKey();
+        $workspaceKey = (int) $workspace->getKey();
+        $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', $workspaceKey);
+
+        $projects = DB::table('project_accounting_projects as projects')
+            ->leftJoin('operations_parties as clients', function ($join): void {
+                $join->on('clients.id', '=', 'projects.client_party_id')
+                    ->on('clients.tenant_id', '=', 'projects.tenant_id')
+                    ->on('clients.workspace_id', '=', 'projects.workspace_id');
+            })
+            ->leftJoin('operations_parties as contractors', function ($join): void {
+                $join->on('contractors.id', '=', 'projects.contractor_party_id')
+                    ->on('contractors.tenant_id', '=', 'projects.tenant_id')
+                    ->on('contractors.workspace_id', '=', 'projects.workspace_id');
+            })
+            ->where('projects.tenant_id', $tenantId)
+            ->where('projects.workspace_id', $workspaceKey)
+            ->whereIn('projects.id', $projectIds)
+            ->orderBy('projects.code')
+            ->get([
+                'projects.id',
+                'projects.branch_id',
+                'projects.code',
+                'projects.title',
+                'projects.location',
+                'projects.starts_on',
+                'projects.ends_on',
+                DB::raw($canViewFinance ? 'projects.budget_amount' : 'NULL as budget_amount'),
+                DB::raw($canViewFinance ? 'projects.currency' : 'NULL as currency'),
+                'projects.status',
+                'clients.name as client_name',
+                'contractors.name as contractor_name',
+            ]);
+
+        // Never return a partial export: unknown, cross-workspace and cross-tenant IDs fail closed.
+        abort_unless($projects->count() === count($projectIds), 404);
+
+        foreach ($projects as $project) {
+            $this->assertBranch(
+                $tenantId,
+                $workspaceKey,
+                (int) $actor->getKey(),
+                $membership->role,
+                $project->branch_id !== null ? (int) $project->branch_id : null,
+            );
+        }
+
+        return $projects;
+    }
+
+    /**
+     * Build a branch-scoped portfolio summary for Project dashboard readers.
+     * Financial values deliberately remain on separate finance-authorized tools.
+     *
+     * @return array<string, mixed>
+     */
+    public function dashboardSummary(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $tenantId = (int) $tenant->getKey();
+        $workspaceKey = (int) $workspace->getKey();
+        $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
+        $branchIds = [];
+
+        if (! $canViewAllBranches) {
+            $memberships = DB::table('branch_memberships as memberships')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'memberships.branch_id')
+                        ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                        ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+                })
+                ->where('memberships.tenant_id', $tenantId)
+                ->where('memberships.workspace_id', $workspaceKey)
+                ->where('memberships.user_id', $actor->getKey())
+                ->where('memberships.status', 'active')
+                ->where('branches.status', 'active')
+                ->get([
+                    'memberships.branch_id',
+                    'memberships.role',
+                    'branches.organization_id',
+                ]);
+
+            $directBranchIds = $memberships
+                ->filter(static fn (object $item): bool => in_array(
+                    $item->role,
+                    ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'],
+                    true,
+                ))
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $organizationIds = $memberships
+                ->where('role', 'organization_manager')
+                ->pluck('organization_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($directBranchIds !== [] || $organizationIds !== []) {
+                $branchIds = DB::table('branches')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceKey)
+                    ->where('status', 'active')
+                    ->where(static function ($query) use ($directBranchIds, $organizationIds): void {
+                        if ($directBranchIds !== []) {
+                            $query->whereIn('id', $directBranchIds);
+                        }
+                        if ($organizationIds !== []) {
+                            $query->orWhereIn('organization_id', $organizationIds);
+                        }
+                    })
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
+        }
+
+        $applyBranchScope = static function ($query) use ($canViewAllBranches, $branchIds): void {
+            if (! $canViewAllBranches) {
+                $query->where(static function ($scope) use ($branchIds): void {
+                    $scope->whereNull('projects.branch_id')
+                        ->orWhereIn('projects.branch_id', $branchIds);
+                });
+            }
+        };
+
+        $projects = DB::table('project_accounting_projects as projects')
+            ->where('projects.tenant_id', $tenantId)
+            ->where('projects.workspace_id', $workspaceKey);
+        $applyBranchScope($projects);
+
+        $totalProjects = (clone $projects)->count();
+        $statusCounts = (clone $projects)
+            ->select('projects.status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('projects.status')
+            ->orderBy('projects.status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 20, 'UTF-8'),
+                'total' => (int) $row->total,
+            ])
+            ->take(12)
+            ->values()
+            ->all();
+
+        $today = today()->toDateString();
+        $endingSoon = today()->addDays(30)->toDateString();
+        $overdueProjects = (clone $projects)
+            ->whereNotNull('projects.ends_on')
+            ->where('projects.ends_on', '<', $today)
+            ->whereNotIn('projects.status', ['completed', 'cancelled'])
+            ->count();
+        $endingSoonProjects = (clone $projects)
+            ->whereBetween('projects.ends_on', [$today, $endingSoon])
+            ->whereNotIn('projects.status', ['completed', 'cancelled'])
+            ->count();
+
+        $recentProjects = (clone $projects)
+            ->orderByDesc('projects.updated_at')
+            ->orderByDesc('projects.id')
+            ->limit(6)
+            ->get([
+                'projects.code',
+                'projects.title',
+                'projects.status',
+                'projects.starts_on',
+                'projects.ends_on',
+            ])
+            ->take(5)
+            ->map(static fn (object $project): array => [
+                'code' => mb_substr((string) $project->code, 0, 64, 'UTF-8'),
+                'title' => mb_substr((string) $project->title, 0, 180, 'UTF-8'),
+                'status' => mb_substr((string) $project->status, 0, 20, 'UTF-8'),
+                'starts_on' => (string) ($project->starts_on ?? ''),
+                'ends_on' => (string) ($project->ends_on ?? ''),
+            ])
+            ->values()
+            ->all();
+
+        $contracts = DB::table('project_accounting_contracts as contracts')
+            ->join('project_accounting_projects as projects', function ($join): void {
+                $join->on('projects.id', '=', 'contracts.project_id')
+                    ->on('projects.tenant_id', '=', 'contracts.tenant_id')
+                    ->on('projects.workspace_id', '=', 'contracts.workspace_id');
+            })
+            ->where('contracts.tenant_id', $tenantId)
+            ->where('contracts.workspace_id', $workspaceKey);
+        $applyBranchScope($contracts);
+        $contractStatusCounts = (clone $contracts)
+            ->select('contracts.status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('contracts.status')
+            ->orderBy('contracts.status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 20, 'UTF-8'),
+                'total' => (int) $row->total,
+            ])
+            ->take(12)
+            ->values()
+            ->all();
+        $totalContracts = (clone $contracts)->count();
+
+        $progressReports = DB::table('project_accounting_progress_reports as reports')
+            ->join('project_accounting_projects as projects', function ($join): void {
+                $join->on('projects.id', '=', 'reports.project_id')
+                    ->on('projects.tenant_id', '=', 'reports.tenant_id')
+                    ->on('projects.workspace_id', '=', 'reports.workspace_id');
+            })
+            ->where('reports.tenant_id', $tenantId)
+            ->where('reports.workspace_id', $workspaceKey);
+        $applyBranchScope($progressReports);
+        $progressStatusCounts = (clone $progressReports)
+            ->select('reports.status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('reports.status')
+            ->orderBy('reports.status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 20, 'UTF-8'),
+                'total' => (int) $row->total,
+            ])
+            ->take(8)
+            ->values()
+            ->all();
+        $totalProgressReports = (clone $progressReports)->count();
+
+        $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', $workspaceKey);
+        $financialSummaryByCurrency = [];
+        $financialSummaryTruncated = false;
+
+        if ($canViewFinance) {
+            $financial = [];
+
+            $budgetProjects = clone $projects;
+            $budgetProjects
+                ->select(['projects.id', 'projects.currency', 'projects.budget_amount'])
+                ->orderBy('projects.id')
+                ->chunk(500, static function ($rows) use (&$financial): void {
+                    foreach ($rows as $row) {
+                        $currency = strtoupper((string) $row->currency);
+                        if (preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+                            continue;
+                        }
+
+                        $financial[$currency] ??= [
+                            'currency' => $currency,
+                            'project_count' => 0,
+                            'budget_total' => '0.0000',
+                            'income_total' => '0.0000',
+                            'expense_total' => '0.0000',
+                            'profit_total' => '0.0000',
+                        ];
+                        $financial[$currency]['project_count']++;
+                        $financial[$currency]['budget_total'] = Decimal::add(
+                            $financial[$currency]['budget_total'],
+                            (string) ($row->budget_amount ?? '0.0000'),
+                        );
+                    }
+                });
+
+            $allocations = DB::table('project_accounting_ledger_allocations as allocations')
+                ->join('project_accounting_projects as projects', function ($join): void {
+                    $join->on('projects.id', '=', 'allocations.project_id')
+                        ->on('projects.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('projects.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->leftJoin('project_accounting_ledger_allocations as reversed', function ($join): void {
+                    $join->on('reversed.id', '=', 'allocations.reverses_allocation_id')
+                        ->on('reversed.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('reversed.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->join('ledger_entries as entries', function ($join): void {
+                    $join->on('entries.id', '=', 'allocations.ledger_entry_id')
+                        ->on('entries.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('entries.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->where('allocations.tenant_id', $tenantId)
+                ->where('allocations.workspace_id', $workspaceKey)
+                ->select([
+                    'allocations.id',
+                    'allocations.allocation_type',
+                    'allocations.allocated_amount',
+                    'projects.currency',
+                    'reversed.allocation_type as reversed_type',
+                ]);
+            $applyBranchScope($allocations);
+
+            $allocations
+                ->orderBy('allocations.id')
+                ->chunk(500, static function ($rows) use (&$financial): void {
+                    foreach ($rows as $row) {
+                        $currency = strtoupper((string) $row->currency);
+                        if (preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+                            continue;
+                        }
+
+                        $type = (string) $row->allocation_type;
+                        if ($type === 'income') {
+                            $field = 'income_total';
+                            $amount = (string) $row->allocated_amount;
+                        } elseif ($type === 'expense') {
+                            $field = 'expense_total';
+                            $amount = (string) $row->allocated_amount;
+                        } elseif ($type === 'reversal' && $row->reversed_type === 'income') {
+                            $field = 'income_total';
+                            $amount = Decimal::multiply((string) $row->allocated_amount, '-1.0000');
+                        } elseif ($type === 'reversal' && $row->reversed_type === 'expense') {
+                            $field = 'expense_total';
+                            $amount = Decimal::multiply((string) $row->allocated_amount, '-1.0000');
+                        } else {
+                            continue;
+                        }
+
+                        $financial[$currency] ??= [
+                            'currency' => $currency,
+                            'project_count' => 0,
+                            'budget_total' => '0.0000',
+                            'income_total' => '0.0000',
+                            'expense_total' => '0.0000',
+                            'profit_total' => '0.0000',
+                        ];
+                        $financial[$currency][$field] = Decimal::add(
+                            $financial[$currency][$field],
+                            $amount,
+                        );
+                    }
+                });
+
+            foreach ($financial as &$totals) {
+                $negativeExpenses = Decimal::multiply($totals['expense_total'], '-1.0000');
+                $totals['profit_total'] = Decimal::add($totals['income_total'], $negativeExpenses);
+            }
+            unset($totals);
+
+            ksort($financial, SORT_STRING);
+            $financialSummaryTruncated = count($financial) > 20;
+            $financialSummaryByCurrency = array_slice(array_values($financial), 0, 20);
+        }
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'currency' => strtoupper((string) DB::table('organizations')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceKey)
+                ->value('currency')),
+            'scope_note' => 'پروژه‌های دارای شعبه فقط در صورت دسترسی به همان شعبه شمرده می‌شوند؛ پروژه‌های بدون شعبه برای اعضای مجاز فضای کاری قابل مشاهده‌اند.',
+            'can_view_finance' => $canViewFinance,
+            'financial_summary_by_currency' => $financialSummaryByCurrency,
+            'financial_summary_truncated' => $financialSummaryTruncated,
+            'metrics' => [
+                'total_projects' => $totalProjects,
+                'overdue_projects' => (int) $overdueProjects,
+                'ending_soon_projects' => (int) $endingSoonProjects,
+                'total_contracts' => $totalContracts,
+                'total_progress_reports' => $totalProgressReports,
+            ],
+            'status_counts' => $statusCounts,
+            'contract_status_counts' => $contractStatusCounts,
+            'progress_report_status_counts' => $progressStatusCounts,
+            'recent_projects' => $recentProjects,
+            'recent_projects_truncated' => $totalProjects > count($recentProjects),
         ];
     }
 
@@ -1754,6 +2404,28 @@ final class ProjectAccountingService
                     ]);
 
                     $stageMap[(int) $source->id] = $cloneId;
+
+                    $sourceAssignment = DB::table('project_accounting_stage_assignments')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('project_id', $projectId)
+                        ->where('stage_id', $source->id)
+                        ->first(['assignee_user_id', 'assigned_by', 'assigned_at']);
+
+                    if ($sourceAssignment) {
+                        DB::table('project_accounting_stage_assignments')->insert([
+                            'tenant_id' => $tenant->getKey(),
+                            'workspace_id' => $workspace->getKey(),
+                            'project_id' => $projectId,
+                            'stage_id' => $cloneId,
+                            'assignee_user_id' => $sourceAssignment->assignee_user_id,
+                            'assigned_by' => $sourceAssignment->assigned_by,
+                            'assigned_at' => $sourceAssignment->assigned_at,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
+
                     $clonedStages++;
                 }
 
@@ -2010,6 +2682,145 @@ final class ProjectAccountingService
         });
     }
 
+    public function assignStage(
+        int $workspaceId,
+        int $projectId,
+        int $stageId,
+        User $actor,
+        ?int $assigneeUserId,
+    ): void {
+        DB::transaction(function () use ($workspaceId, $projectId, $stageId, $actor, $assigneeUserId): void {
+            [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
+            $project = $this->project(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $projectId,
+                true,
+                $actor,
+                (string) $membership->role,
+                true,
+            );
+
+            $stage = DB::table('project_accounting_stages')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('id', $stageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $stage || ! in_array((string) $stage->status, ['draft', 'approved'], true)) {
+                abort(404);
+            }
+
+            $revision = DB::table('project_accounting_wbs_revisions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('id', $stage->wbs_revision_id)
+                ->lockForUpdate()
+                ->first();
+
+            $validDraft = $stage->status === 'draft' && $revision?->status === 'draft';
+            $validApproved = $stage->status === 'approved' && $revision?->status === 'approved';
+            if (! $validDraft && ! $validApproved) {
+                abort(404);
+            }
+
+            $assignment = DB::table('project_accounting_stage_assignments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->where('stage_id', $stageId)
+                ->lockForUpdate()
+                ->first();
+
+            $previousAssigneeId = $assignment === null ? null : (int) $assignment->assignee_user_id;
+            if ($previousAssigneeId === $assigneeUserId) {
+                return;
+            }
+
+            if ($assigneeUserId !== null) {
+                $assigneeMembership = DB::table('workspace_user as memberships')
+                    ->join('tenant_user as tenant_members', function ($join): void {
+                        $join->on('tenant_members.tenant_id', '=', 'memberships.tenant_id')
+                            ->on('tenant_members.user_id', '=', 'memberships.user_id');
+                    })
+                    ->join('users as assignee', 'assignee.id', '=', 'memberships.user_id')
+                    ->where('memberships.tenant_id', $tenant->getKey())
+                    ->where('memberships.workspace_id', $workspace->getKey())
+                    ->where('memberships.user_id', $assigneeUserId)
+                    ->where('memberships.status', 'active')
+                    ->where('tenant_members.status', 'active')
+                    ->whereNull('assignee.disabled_at')
+                    ->first(['memberships.role']);
+
+                if (! $assigneeMembership || ! $this->permissions->allows(
+                    (string) $assigneeMembership->role,
+                    'projects.view',
+                    (int) $workspace->getKey(),
+                )) {
+                    throw ValidationException::withMessages([
+                        'assignee_user_id' => 'مسئول باید عضو فعال همین فضای کاری و دارای مجوز مشاهده پروژه باشد.',
+                    ]);
+                }
+
+                try {
+                    $this->assertBranch(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $assigneeUserId,
+                        (string) $assigneeMembership->role,
+                        $project->branch_id !== null ? (int) $project->branch_id : null,
+                    );
+                } catch (AuthorizationException) {
+                    throw ValidationException::withMessages([
+                        'assignee_user_id' => 'مسئول باید دسترسی فعال به شعبه همین پروژه داشته باشد.',
+                    ]);
+                }
+            }
+
+            if ($assigneeUserId === null) {
+                DB::table('project_accounting_stage_assignments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('project_id', $projectId)
+                    ->where('stage_id', $stageId)
+                    ->delete();
+            } else {
+                $values = [
+                    'assignee_user_id' => $assigneeUserId,
+                    'assigned_by' => $actor->getKey(),
+                    'assigned_at' => now(),
+                    'updated_at' => now(),
+                ];
+
+                if ($assignment === null) {
+                    DB::table('project_accounting_stage_assignments')->insert([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'project_id' => $projectId,
+                        'stage_id' => $stageId,
+                        ...$values,
+                        'created_at' => now(),
+                    ]);
+                } else {
+                    DB::table('project_accounting_stage_assignments')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('project_id', $projectId)
+                        ->where('stage_id', $stageId)
+                        ->update($values);
+                }
+            }
+
+            $this->audit($tenant, $workspace, $actor, 'projects.stage.assignment_changed', $stageId, [
+                'from_user_id' => $previousAssigneeId,
+                'to_user_id' => $assigneeUserId,
+            ]);
+        });
+    }
+
     public function updateStage(int $workspaceId, int $projectId, int $stageId, User $actor, array $data): void
     {
         DB::transaction(function () use ($workspaceId, $projectId, $stageId, $actor, $data): void {
@@ -2042,14 +2853,16 @@ final class ProjectAccountingService
             }
 
             $code = (string) $stage->code;
-            $title = trim((string) ($data['title'] ?? ''));
+            $title = array_key_exists('title', $data)
+                ? trim((string) $data['title'])
+                : (string) $stage->title;
             if ($title === '' || mb_strlen($title) > 180) {
                 throw ValidationException::withMessages(['title' => 'عنوان مرحله پروژه معتبر الزامی است.']);
             }
 
-            $parentId = isset($data['parent_stage_id']) && $data['parent_stage_id'] !== ''
-                ? (int) $data['parent_stage_id']
-                : null;
+            $parentId = array_key_exists('parent_stage_id', $data)
+                ? (isset($data['parent_stage_id']) && $data['parent_stage_id'] !== '' ? (int) $data['parent_stage_id'] : null)
+                : ($stage->parent_stage_id === null ? null : (int) $stage->parent_stage_id);
             if ($parentId === $stageId) {
                 throw ValidationException::withMessages(['parent_stage_id' => 'مرحله نمی‌تواند والد خودش باشد.']);
             }
@@ -2088,13 +2901,19 @@ final class ProjectAccountingService
                 }
             }
 
-            $weight = $this->percent($data['weight_percent'] ?? null, 'weight_percent');
+            $weight = array_key_exists('weight_percent', $data)
+                ? $this->percent($data['weight_percent'], 'weight_percent')
+                : (string) $stage->weight_percent;
             $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
-            $budget = $canManageFinance
-                ? $this->decimal($data['budget_amount'] ?? '0', 'budget_amount')
+            $budget = array_key_exists('budget_amount', $data) && $canManageFinance
+                ? $this->decimal($data['budget_amount'], 'budget_amount')
                 : (string) $stage->budget_amount;
-            $startsOn = $this->strictDate($data['planned_start_on'] ?? null, 'planned_start_on', true);
-            $finishOn = $this->strictDate($data['planned_finish_on'] ?? null, 'planned_finish_on', true);
+            $startsOn = array_key_exists('planned_start_on', $data)
+                ? $this->strictDate($data['planned_start_on'], 'planned_start_on', true)
+                : $stage->planned_start_on;
+            $finishOn = array_key_exists('planned_finish_on', $data)
+                ? $this->strictDate($data['planned_finish_on'], 'planned_finish_on', true)
+                : $stage->planned_finish_on;
             if ($startsOn !== null && $finishOn !== null && $finishOn < $startsOn) {
                 throw ValidationException::withMessages(['planned_finish_on' => 'پایان مرحله قبل از شروع آن است.']);
             }
@@ -2117,7 +2936,7 @@ final class ProjectAccountingService
                 'budget_amount' => $budget,
                 'planned_start_on' => $startsOn,
                 'planned_finish_on' => $finishOn,
-                'sort_order' => (int) ($data['sort_order'] ?? $stage->sort_order),
+                'sort_order' => array_key_exists('sort_order', $data) ? (int) $data['sort_order'] : (int) $stage->sort_order,
             ];
             if (DB::table('project_accounting_stages')
                 ->where('tenant_id', $tenant->getKey())
@@ -4168,9 +4987,10 @@ final class ProjectAccountingService
     public function attachDocument(int $workspaceId, int $projectId, User $actor, UploadedFile $file, string $idempotencyKey, ?int $progressReportId = null): int
     {
         $storedPath = null;
+        $reservationId = null;
 
         try {
-            return DB::transaction(function () use ($workspaceId, $projectId, $actor, $file, $idempotencyKey, $progressReportId, &$storedPath): int {
+            return DB::transaction(function () use ($workspaceId, $projectId, $actor, $file, $idempotencyKey, $progressReportId, &$storedPath, &$reservationId): int {
                 [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, true);
                 $this->project((int) $tenant->getKey(), (int) $workspace->getKey(), $projectId, true, $actor, (string) $membership->role, true);
 
@@ -4240,10 +5060,20 @@ final class ProjectAccountingService
                     throw ValidationException::withMessages(['progress_report_id' => 'گزارش پیشرفت متعلق به همین پروژه نیست.']);
                 }
 
+                $this->uploadQuota->assertCanStore($fileSize);
+
                 $directory = 'tenants/'.$tenant->getKey().'/workspaces/'.$workspace->getKey().'/projects/'.$projectId;
                 $extension = strtolower((string) ($file->guessExtension() ?: 'bin'));
                 $filename = Str::uuid()->toString().'.'.$extension;
                 $storedPath = $directory.'/'.$filename;
+                $reservationId = $this->tenantStorageQuota->reserve(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $actor->getKey(),
+                    'local',
+                    $storedPath,
+                    $fileSize,
+                );
                 $writtenPath = Storage::disk('local')->putFileAs($directory, $file, $filename);
 
                 if (! is_string($writtenPath) || $writtenPath !== $storedPath) {
@@ -4286,6 +5116,13 @@ final class ProjectAccountingService
                     'updated_at' => now(),
                 ]);
 
+                $this->tenantStorageQuota->commitReservation(
+                    $reservationId,
+                    'project_accounting_document',
+                    $id,
+                    $storedSize,
+                );
+
                 $this->audit($tenant, $workspace, $actor, 'projects.document.uploaded', $id, [
                     'mime_type' => $mime,
                     'size_bytes' => $storedSize,
@@ -4294,6 +5131,10 @@ final class ProjectAccountingService
                 return $id;
             });
         } catch (\Throwable $exception) {
+            if ($reservationId !== null) {
+                $this->tenantStorageQuota->releaseReservation($reservationId);
+            }
+
             if (is_string($storedPath) && $storedPath !== '') {
                 try {
                     Storage::disk('local')->delete($storedPath);
@@ -4858,6 +5699,35 @@ final class ProjectAccountingService
                 ])
             : collect();
 
+        $stageAssignees = $this->stageAssigneeCandidates(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $project->branch_id !== null ? (int) $project->branch_id : null,
+        );
+        $stageIds = $wbsStages->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $assigneesById = collect($stageAssignees)->keyBy('id');
+        $assignmentsByStage = collect();
+
+        if ($stageIds !== [] && $assigneesById->isNotEmpty()) {
+            $assignmentsByStage = DB::table('project_accounting_stage_assignments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('project_id', $projectId)
+                ->whereIn('stage_id', $stageIds)
+                ->whereIn('assignee_user_id', $assigneesById->keys()->all())
+                ->get(['stage_id', 'assignee_user_id'])
+                ->keyBy('stage_id');
+        }
+
+        foreach ($wbsStages as $stage) {
+            $assignment = $assignmentsByStage->get((int) $stage->id);
+            $assignee = $assignment === null
+                ? null
+                : $assigneesById->get((int) $assignment->assignee_user_id);
+            $stage->assignee_user_id = $assignee['id'] ?? null;
+            $stage->assignee_name = $assignee['name'] ?? null;
+        }
+
         $progressTrend = DB::table('project_accounting_progress_reports')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -5081,6 +5951,7 @@ final class ProjectAccountingService
             'valuationPayments' => $valuationPayments,
             'wbsRevisions' => $wbsRevisions,
             'wbsStages' => $wbsStages,
+            'stageAssignees' => $stageAssignees,
             'wbsStageChanges' => $wbsStageChanges,
             'stages' => $approvedWbsRevision
                 ? DB::table('project_accounting_stages')
@@ -5098,6 +5969,135 @@ final class ProjectAccountingService
                 : collect(),
             'progressReports' => $progressReports,
         ];
+    }
+
+    /**
+     * Return a bounded, privacy-safe stage breakdown for one authorized progress report.
+     *
+     * @return array<string, mixed>
+     */
+    public function assistantProgressReportDetails(
+        int $workspaceId,
+        int $projectId,
+        int $reportId,
+        User $actor,
+        int $limit = 50,
+    ): array {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $project = $this->project(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $projectId,
+            false,
+            $actor,
+            (string) $membership->role,
+        );
+
+        if ($reportId < 1 || $limit < 1 || $limit > 50) {
+            throw ValidationException::withMessages([
+                'report_id' => 'شناسه گزارش یا محدودیت رکورد معتبر نیست.',
+            ]);
+        }
+
+        $report = DB::table('project_accounting_progress_reports as reports')
+            ->leftJoin('project_accounting_progress_reports as originals', function ($join): void {
+                $join->on('originals.id', '=', 'reports.correction_of_id')
+                    ->on('originals.tenant_id', '=', 'reports.tenant_id')
+                    ->on('originals.workspace_id', '=', 'reports.workspace_id')
+                    ->on('originals.project_id', '=', 'reports.project_id');
+            })
+            ->where('reports.tenant_id', $tenant->getKey())
+            ->where('reports.workspace_id', $workspace->getKey())
+            ->where('reports.project_id', $projectId)
+            ->where('reports.id', $reportId)
+            ->first([
+                'reports.id',
+                'reports.report_number',
+                'reports.period_start',
+                'reports.period_end',
+                'reports.status',
+                'reports.summary',
+                'reports.weighted_physical_progress',
+                'reports.weighted_financial_progress',
+                'originals.report_number as correction_of_report_number',
+                'reports.wbs_revision_id',
+            ]);
+
+        if ($report === null) {
+            throw (new ModelNotFoundException)->setModel('Project progress report', [$reportId]);
+        }
+
+        $canViewFinance = $this->permissions->allows(
+            $membership->role,
+            'finance.view',
+            (int) $workspace->getKey(),
+        );
+
+        $itemsQuery = DB::table('project_accounting_progress_items as items')
+            ->join('project_accounting_stages as stages', function ($join): void {
+                $join->on('stages.id', '=', 'items.stage_id')
+                    ->on('stages.tenant_id', '=', 'items.tenant_id')
+                    ->on('stages.workspace_id', '=', 'items.workspace_id')
+                    ->on('stages.project_id', '=', 'items.project_id')
+                    ->on('stages.wbs_revision_id', '=', 'items.wbs_revision_id');
+            })
+            ->where('items.tenant_id', $tenant->getKey())
+            ->where('items.workspace_id', $workspace->getKey())
+            ->where('items.project_id', $projectId)
+            ->where('items.progress_report_id', $reportId)
+            ->where('items.wbs_revision_id', $report->wbs_revision_id);
+
+        $itemsTotal = (clone $itemsQuery)->count();
+        $items = $itemsQuery
+            ->orderBy('stages.sort_order')
+            ->orderBy('stages.id')
+            ->limit($limit)
+            ->get([
+                'stages.code as stage_code',
+                'stages.title as stage_title',
+                'items.physical_progress_percent',
+                'items.financial_progress_percent',
+                'items.notes',
+            ])
+            ->map(static function (object $item) use ($canViewFinance): array {
+                $row = [
+                    'stage_code' => mb_substr((string) ($item->stage_code ?? ''), 0, 64, 'UTF-8'),
+                    'stage_title' => mb_substr((string) ($item->stage_title ?? ''), 0, 180, 'UTF-8'),
+                    'physical_progress_percent' => Decimal::add('0.0000', (string) ($item->physical_progress_percent ?? '0')),
+                    'notes' => mb_substr((string) ($item->notes ?? ''), 0, 1000, 'UTF-8'),
+                ];
+
+                if ($canViewFinance && $item->financial_progress_percent !== null) {
+                    $row['financial_progress_percent'] = Decimal::add('0.0000', (string) $item->financial_progress_percent);
+                }
+
+                return $row;
+            })
+            ->values()
+            ->all();
+
+        $result = [
+            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+            'report_id' => (int) $report->id,
+            'report_number' => mb_substr((string) $report->report_number, 0, 64, 'UTF-8'),
+            'period_start' => mb_substr((string) $report->period_start, 0, 10, 'UTF-8'),
+            'period_end' => mb_substr((string) $report->period_end, 0, 10, 'UTF-8'),
+            'status' => mb_substr((string) $report->status, 0, 24, 'UTF-8'),
+            'summary' => mb_substr((string) $report->summary, 0, 1200, 'UTF-8'),
+            'physical_progress_percent' => Decimal::add('0.0000', (string) ($report->weighted_physical_progress ?? '0')),
+            'items_total' => $itemsTotal,
+            'items_truncated' => $itemsTotal > count($items),
+            'items' => $items,
+        ];
+
+        if ($canViewFinance && $report->weighted_financial_progress !== null) {
+            $result['financial_progress_percent'] = Decimal::add('0.0000', (string) $report->weighted_financial_progress);
+        }
+        if ($report->correction_of_report_number !== null) {
+            $result['correction_of_report_number'] = mb_substr((string) $report->correction_of_report_number, 0, 64, 'UTF-8');
+        }
+
+        return $result;
     }
 
     public function periodReport(int $workspaceId, User $actor, string $startsOn, string $endsOn): array

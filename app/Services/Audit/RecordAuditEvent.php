@@ -5,9 +5,12 @@ namespace App\Services\Audit;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\UserActivity\RecordUserActivityEvent;
 use App\Support\Operations\Decimal;
+use App\Support\Workspaces\WorkspacePermissionCatalog;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use JsonException;
 
@@ -15,12 +18,19 @@ class RecordAuditEvent
 {
     private const SUBJECT_TYPES = [
         'tenant.switched' => 'tenant',
+        'tenant.member.status_changed' => 'user',
         'workspace.updated' => 'workspace',
         'workspace.archived' => 'workspace',
         'workspace.restored' => 'workspace',
         'workspace.organization.updated' => 'organization',
+        'workspace.brand.updated' => 'workspace_brand',
+        'workspace.brand.logo_uploaded' => 'workspace_brand_asset',
         'workspace.role.created' => 'workspace_role',
+        'workspace.role.updated' => 'workspace_role',
+        'workspace.role.copied' => 'workspace_role',
         'workspace.role.deleted' => 'workspace_role',
+        'workspace.permission.created' => 'workspace_permission',
+        'workspace.permission.deleted' => 'workspace_permission',
         'workspace.member.added' => 'user',
         'workspace.member.updated' => 'user',
         'workspace.member.reactivated' => 'user',
@@ -54,6 +64,9 @@ class RecordAuditEvent
         'branch.operation_transfer.cancelled' => 'branch_operation_transfer',
         'financial.transaction.recorded' => 'ledger_entry',
         'financial.transaction.reversed' => 'ledger_entry',
+        'financial.exchange_rate.recorded' => 'financial_exchange_rate',
+        'financial.accounting_period.closed' => 'financial_accounting_period_closure',
+        'financial.legacy_fx_snapshot.recorded' => 'financial_legacy_ledger_fx_snapshot',
         'payroll.employee.created' => 'payroll_employee',
         'payroll.employee.terminated' => 'payroll_employee',
         'payroll.employee.reactivated' => 'payroll_employee',
@@ -89,9 +102,12 @@ class RecordAuditEvent
         'financial.category.status_changed' => 'financial_category',
         'financial.cost_center.created' => 'cost_center',
         'financial.cost_center.status_changed' => 'cost_center',
+        'financial.cost_center.renamed' => 'cost_center',
         'financial.budget.created' => 'financial_budget',
+        'financial.budget.updated' => 'financial_budget',
         'financial.budget.status_changed' => 'financial_budget',
         'financial.saving_goal.created' => 'personal_saving_goal',
+        'financial.saving_goal.updated' => 'personal_saving_goal',
         'financial.saving_goal.status_changed' => 'personal_saving_goal',
         'subscription.plan_changed' => 'subscription',
         'subscription.cancellation_scheduled' => 'subscription',
@@ -168,6 +184,7 @@ class RecordAuditEvent
         'projects.contract.revision.cancelled' => 'project_accounting_contract_revision',
         'projects.stage.created' => 'project_accounting_stage',
         'projects.stage.updated' => 'project_accounting_stage',
+        'projects.stage.assignment_changed' => 'project_accounting_stage',
         'projects.stage.approved' => 'project_accounting_stage',
         'projects.wbs.revision.created' => 'project_accounting_wbs_revision',
         'projects.wbs.revision.approved' => 'project_accounting_wbs_revision',
@@ -191,12 +208,19 @@ class RecordAuditEvent
 
     private const METADATA_KEYS = [
         'tenant.switched' => [],
+        'tenant.member.status_changed' => ['status_before', 'status_after'],
         'workspace.updated' => ['changed_fields'],
         'workspace.archived' => [],
         'workspace.restored' => [],
         'workspace.organization.updated' => ['changed_fields'],
+        'workspace.brand.updated' => ['changed_fields'],
+        'workspace.brand.logo_uploaded' => ['variant', 'mime_type', 'size_bytes'],
         'workspace.role.created' => ['name', 'permission_count'],
+        'workspace.role.updated' => ['name_before', 'name_after', 'permissions_before', 'permissions_after', 'role_id_before', 'role_id_after', 'role_key_before', 'role_key_after'],
+        'workspace.role.copied' => ['source_role_id', 'name', 'permission_count'],
         'workspace.role.deleted' => ['name'],
+        'workspace.permission.created' => ['name', 'permission_key'],
+        'workspace.permission.deleted' => ['name', 'permission_key'],
         'workspace.member.added' => ['role', 'status'],
         'workspace.member.updated' => ['before', 'after'],
         'workspace.member.reactivated' => ['before', 'after'],
@@ -228,8 +252,11 @@ class RecordAuditEvent
         'branch.operation_transfer.received' => ['item_count'],
         'branch.operation_transfer.completed' => [],
         'branch.operation_transfer.cancelled' => ['has_reason'],
-        'financial.transaction.recorded' => ['type', 'currency'],
-        'financial.transaction.reversed' => ['currency', 'reversal_of_id'],
+        'financial.transaction.recorded' => ['type', 'currency', 'base_currency', 'exchange_rate', 'base_amount'],
+        'financial.transaction.reversed' => ['currency', 'base_currency', 'exchange_rate', 'base_amount', 'reversal_of_id'],
+        'financial.exchange_rate.recorded' => ['base_currency', 'quote_currency', 'rate', 'effective_on', 'revision', 'source', 'has_source_reference'],
+        'financial.accounting_period.closed' => ['period_start', 'period_end', 'entry_count', 'line_count', 'currency_count', 'snapshot_hash'],
+        'financial.legacy_fx_snapshot.recorded' => ['ledger_entry_id', 'source_rate_id', 'base_currency', 'quote_currency', 'rate', 'base_amount', 'effective_on', 'revision', 'source', 'reason_length'],
         'payroll.employee.created' => ['employee_code', 'branch_id', 'cost_center_id', 'has_national_id'],
         'payroll.employee.terminated' => ['employee_code', 'last_working_day', 'termination_id'],
         'payroll.employee.reactivated' => ['employee_code', 'contract_id', 'starts_on'],
@@ -265,9 +292,12 @@ class RecordAuditEvent
         'financial.category.status_changed' => ['before', 'after'],
         'financial.cost_center.created' => ['branch_scoped'],
         'financial.cost_center.status_changed' => ['before', 'after'],
+        'financial.cost_center.renamed' => ['name_before', 'name_after'],
         'financial.budget.created' => ['currency', 'starts_on', 'ends_on', 'branch_scoped'],
+        'financial.budget.updated' => ['changed_fields'],
         'financial.budget.status_changed' => ['before', 'after'],
         'financial.saving_goal.created' => ['currency', 'has_target_date'],
+        'financial.saving_goal.updated' => ['changed_fields'],
         'financial.saving_goal.status_changed' => ['before', 'after'],
         'subscription.plan_changed' => [
             'from_plan',
@@ -354,6 +384,7 @@ class RecordAuditEvent
         'projects.contract.revision.cancelled' => ['contract_id', 'revision_number', 'change_summary', 'role'],
         'projects.stage.created' => ['wbs_revision_id', 'parent_stage_id', 'weight_percent', 'role'],
         'projects.stage.updated' => ['revision_id', 'before', 'after', 'role'],
+        'projects.stage.assignment_changed' => ['from_user_id', 'to_user_id', 'role'],
         'projects.stage.approved' => ['revision_id', 'weight_percent', 'role'],
         'projects.wbs.revision.created' => ['revision_number', 'based_on_revision_id', 'cloned_stage_count', 'has_reason', 'role'],
         'projects.wbs.revision.approved' => ['revision_number', 'based_on_revision_id', 'leaf_count', 'total_weight_percent', 'role'],
@@ -441,7 +472,22 @@ class RecordAuditEvent
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
+            'workspace_permission' => DB::table('workspace_permission_definitions')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
             'organization' => DB::table('organizations')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'workspace_brand' => DB::table('workspace_brands')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'workspace_brand_asset' => DB::table('workspace_brand_assets')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -466,6 +512,11 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'ledger_entry' => DB::table('ledger_entries')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_accounting_period_closure' => DB::table('financial_accounting_period_closures')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -506,6 +557,16 @@ class RecordAuditEvent
                 ->where('workspace_id', $workspace->getKey())
                 ->exists(),
             'payroll_rule_set' => DB::table('payroll_rule_sets')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_exchange_rate' => DB::table('financial_exchange_rates')
+                ->where('id', $subjectId)
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->exists(),
+            'financial_legacy_ledger_fx_snapshot' => DB::table('financial_legacy_ledger_fx_snapshots')
                 ->where('id', $subjectId)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -890,24 +951,49 @@ class RecordAuditEvent
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         );
 
-        if (strlen($encodedMetadata) > 2048) {
+        $maximumMetadataBytes = $eventKey === 'workspace.role.updated' ? 4096 : 2048;
+
+        if (strlen($encodedMetadata) > $maximumMetadataBytes) {
             throw new InvalidArgumentException('Audit metadata is too large.');
         }
 
         $timestamp = now();
 
-        DB::table('audit_events')->insert([
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspace->getKey(),
-            'actor_user_id' => $actor?->getKey(),
-            'event_key' => $eventKey,
-            'subject_type' => $subjectType,
-            'subject_id' => $subjectId,
-            'metadata' => $encodedMetadata,
-            'occurred_at' => $timestamp,
-            'created_at' => $timestamp,
-            'updated_at' => $timestamp,
-        ]);
+        DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $actor,
+            $eventKey,
+            $subjectType,
+            $subjectId,
+            $encodedMetadata,
+            $timestamp,
+        ): void {
+            $auditEventId = (int) DB::table('audit_events')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'actor_user_id' => $actor?->getKey(),
+                'event_key' => $eventKey,
+                'subject_type' => $subjectType,
+                'subject_id' => $subjectId,
+                'metadata' => $encodedMetadata,
+                'occurred_at' => $timestamp,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ]);
+
+            if ($actor !== null) {
+                app(RecordUserActivityEvent::class)->execute(
+                    $actor,
+                    (int) $tenant->getKey(),
+                    $auditEventId,
+                    $eventKey,
+                    $subjectType,
+                    $subjectId,
+                    $timestamp,
+                );
+            }
+        });
     }
 
     /**
@@ -922,6 +1008,37 @@ class RecordAuditEvent
     ): array {
         if (in_array($eventKey, ['tenant.switched', 'workspace.archived', 'workspace.restored'], true)) {
             return [];
+        }
+
+        if ($eventKey === 'tenant.member.status_changed') {
+            $before = $metadata['status_before'] ?? null;
+            $after = $metadata['status_after'] ?? null;
+
+            if (! in_array($before, ['active', 'inactive'], true)
+                || ! in_array($after, ['active', 'inactive'], true)) {
+                throw new InvalidArgumentException('Invalid Tenant membership status audit metadata.');
+            }
+
+            return [
+                'status_before' => $before,
+                'status_after' => $after,
+            ];
+        }
+
+        if (in_array($eventKey, ['workspace.permission.created', 'workspace.permission.deleted'], true)) {
+            $name = $metadata['name'] ?? null;
+            $permissionKey = $metadata['permission_key'] ?? null;
+
+            if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100
+                || ! is_string($permissionKey)
+                || ! preg_match('/\\Aworkspace\\.custom\\.[a-z][a-z0-9_]{2,39}\\z/D', $permissionKey)) {
+                throw new InvalidArgumentException('Invalid Workspace permission definition audit metadata.');
+            }
+
+            return [
+                'name' => trim($name),
+                'permission_key' => $permissionKey,
+            ];
         }
 
         if (in_array($eventKey, ['workspace.role.created', 'workspace.role.deleted'], true)) {
@@ -944,6 +1061,55 @@ class RecordAuditEvent
             return $normalized;
         }
 
+        if ($eventKey === 'workspace.role.updated') {
+            $beforeName = $metadata['name_before'] ?? null;
+            $afterName = $metadata['name_after'] ?? null;
+            $beforePermissions = $metadata['permissions_before'] ?? null;
+            $afterPermissions = $metadata['permissions_after'] ?? null;
+
+            foreach ([$beforeName, $afterName] as $name) {
+                if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                    throw new InvalidArgumentException('Invalid Workspace role update audit name.');
+                }
+            }
+
+            $roleIdBefore = $this->positiveIdentifier($metadata['role_id_before'] ?? null);
+            $roleIdAfter = $this->positiveIdentifier($metadata['role_id_after'] ?? null);
+            $roleKeyBefore = $metadata['role_key_before'] ?? null;
+            $roleKeyAfter = $metadata['role_key_after'] ?? null;
+
+            foreach ([$roleKeyBefore, $roleKeyAfter] as $roleKey) {
+                if (! is_string($roleKey) || ! Str::isUuid($roleKey)) {
+                    throw new InvalidArgumentException('Invalid Workspace role update audit identity.');
+                }
+            }
+
+            return [
+                'name_before' => trim($beforeName),
+                'name_after' => trim($afterName),
+                'permissions_before' => $this->workspaceRolePermissions($beforePermissions, $tenant, $workspace),
+                'permissions_after' => $this->workspaceRolePermissions($afterPermissions, $tenant, $workspace),
+                'role_id_before' => $roleIdBefore,
+                'role_id_after' => $roleIdAfter,
+                'role_key_before' => $roleKeyBefore,
+                'role_key_after' => $roleKeyAfter,
+            ];
+        }
+
+        if ($eventKey === 'workspace.role.copied') {
+            $name = $metadata['name'] ?? null;
+
+            if (! is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 100) {
+                throw new InvalidArgumentException('Invalid copied Workspace role audit name.');
+            }
+
+            return [
+                'source_role_id' => $this->positiveIdentifier($metadata['source_role_id'] ?? null),
+                'name' => trim($name),
+                'permission_count' => $this->boundedCount($metadata['permission_count'] ?? null, 1, 100),
+            ];
+        }
+
         if ($eventKey === 'workspace.updated') {
             return [
                 'changed_fields' => $this->workspaceChangedFields($metadata['changed_fields'] ?? null),
@@ -953,6 +1119,28 @@ class RecordAuditEvent
         if ($eventKey === 'workspace.organization.updated') {
             return [
                 'changed_fields' => $this->organizationChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.brand.updated') {
+            return [
+                'changed_fields' => $this->workspaceBrandChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'workspace.brand.logo_uploaded') {
+            $variant = $metadata['variant'] ?? null;
+            $mimeType = $metadata['mime_type'] ?? null;
+
+            if (! is_string($variant) || ! in_array($variant, ['primary', 'light', 'dark', 'symbol'], true)
+                || ! is_string($mimeType) || ! in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                throw new InvalidArgumentException('Invalid Workspace brand asset audit metadata.');
+            }
+
+            return [
+                'variant' => $variant,
+                'mime_type' => $mimeType,
+                'size_bytes' => $this->boundedCount($metadata['size_bytes'] ?? null, 1, 5_242_880),
             ];
         }
 
@@ -1432,10 +1620,91 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'financial.accounting_period.closed') {
+            return [
+                'period_start' => $this->date($metadata['period_start'] ?? null),
+                'period_end' => $this->date($metadata['period_end'] ?? null),
+                'entry_count' => $this->boundedCount($metadata['entry_count'] ?? null, 0, 100000000),
+                'line_count' => $this->boundedCount($metadata['line_count'] ?? null, 0, 100000000),
+                'currency_count' => $this->boundedCount($metadata['currency_count'] ?? null, 0, 100),
+                'snapshot_hash' => $this->snapshotHash($metadata['snapshot_hash'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.exchange_rate.recorded') {
+            $baseCurrency = $this->currency($metadata['base_currency'] ?? null);
+            $quoteCurrency = $this->currency($metadata['quote_currency'] ?? null);
+            $rate = $this->auditDecimal($metadata['rate'] ?? null, 16);
+            $source = $metadata['source'] ?? null;
+
+            if ($baseCurrency === $quoteCurrency
+                || $rate === null
+                || Decimal::compare($rate, '0') <= 0
+                || ! is_string($source)
+                || ! in_array($source, ['manual', 'central_bank_reference', 'licensed_provider_reference', 'contractual_reference'], true)) {
+                throw new InvalidArgumentException('Invalid financial exchange-rate audit metadata.');
+            }
+
+            return [
+                'base_currency' => $baseCurrency,
+                'quote_currency' => $quoteCurrency,
+                'rate' => $rate,
+                'effective_on' => $this->date($metadata['effective_on'] ?? null),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 1000000),
+                'source' => $source,
+                'has_source_reference' => $this->boolean($metadata['has_source_reference'] ?? null),
+            ];
+        }
+
+        if ($eventKey === 'financial.legacy_fx_snapshot.recorded') {
+            $baseCurrency = $this->currency($metadata['base_currency'] ?? null);
+            $quoteCurrency = $this->currency($metadata['quote_currency'] ?? null);
+            $rate = $this->auditDecimal($metadata['rate'] ?? null, 16);
+            $baseAmount = $this->auditDecimal($metadata['base_amount'] ?? null, 16);
+            $source = $metadata['source'] ?? null;
+
+            if ($baseCurrency === $quoteCurrency
+                || $rate === null
+                || Decimal::compare($rate, '0') <= 0
+                || $baseAmount === null
+                || Decimal::compare($baseAmount, '0') < 0
+                || ! is_string($source)
+                || ! in_array($source, ['manual', 'central_bank_reference', 'licensed_provider_reference', 'contractual_reference'], true)) {
+                throw new InvalidArgumentException('Invalid legacy financial FX snapshot audit metadata.');
+            }
+
+            return [
+                'ledger_entry_id' => $this->positiveIdentifier($metadata['ledger_entry_id'] ?? null),
+                'source_rate_id' => $this->positiveIdentifier($metadata['source_rate_id'] ?? null),
+                'base_currency' => $baseCurrency,
+                'quote_currency' => $quoteCurrency,
+                'rate' => $rate,
+                'base_amount' => $baseAmount,
+                'effective_on' => $this->date($metadata['effective_on'] ?? null),
+                'revision' => $this->boundedCount($metadata['revision'] ?? null, 1, 1000000),
+                'source' => $source,
+                'reason_length' => $this->boundedCount($metadata['reason_length'] ?? null, 1, 255),
+            ];
+        }
+
         if ($eventKey === 'financial.transaction.recorded') {
+            $baseCurrency = $this->currency($metadata['base_currency'] ?? null);
+            $exchangeRate = $this->auditDecimal($metadata['exchange_rate'] ?? null, 16);
+            $baseAmount = $this->auditDecimal($metadata['base_amount'] ?? null, 16);
+
+            if ($exchangeRate === null
+                || Decimal::compare($exchangeRate, '0') <= 0
+                || $baseAmount === null
+                || Decimal::compare($baseAmount, '0') < 0) {
+                throw new InvalidArgumentException('Invalid financial transaction FX snapshot audit metadata.');
+            }
+
             return [
                 'type' => $this->financialTransactionType($metadata['type'] ?? null),
                 'currency' => $this->currency($metadata['currency'] ?? null),
+                'base_currency' => $baseCurrency,
+                'exchange_rate' => $exchangeRate,
+                'base_amount' => $baseAmount,
             ];
         }
 
@@ -1468,6 +1737,21 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'financial.cost_center.renamed') {
+            $nameBefore = $metadata['name_before'] ?? null;
+            $nameAfter = $metadata['name_after'] ?? null;
+
+            if (! is_string($nameBefore) || trim($nameBefore) === '' || mb_strlen(trim($nameBefore), 'UTF-8') > 120
+                || ! is_string($nameAfter) || trim($nameAfter) === '' || mb_strlen(trim($nameAfter), 'UTF-8') > 120) {
+                throw new InvalidArgumentException('Invalid cost-center rename audit metadata.');
+            }
+
+            return [
+                'name_before' => trim($nameBefore),
+                'name_after' => trim($nameAfter),
+            ];
+        }
+
         if ($eventKey === 'financial.account.created') {
             return [
                 'type' => $this->financialAccountType($metadata['type'] ?? null),
@@ -1482,6 +1766,15 @@ class RecordAuditEvent
                 'before' => $this->financialAccountState($metadata['before'] ?? null),
                 'after' => $this->financialAccountState($metadata['after'] ?? null),
                 'changed_fields' => $this->financialAccountChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
+            'financial.budget.updated',
+            'financial.saving_goal.updated',
+        ], true)) {
+            return [
+                'changed_fields' => $this->financialPlanningChangedFields($metadata['changed_fields'] ?? null),
             ];
         }
 
@@ -1529,13 +1822,14 @@ class RecordAuditEvent
         ], true)) {
             $expectedStatus = $eventKey === 'subscription.canceled' ? 'canceled' : 'expired';
 
-            if (($metadata['from_status'] ?? null) !== 'active'
+            $fromStatus = $metadata['from_status'] ?? null;
+            if (! in_array($fromStatus, ['active', 'past_due'], true)
                 || ($metadata['to_status'] ?? null) !== $expectedStatus) {
                 throw new InvalidArgumentException('Invalid subscription lifecycle audit metadata.');
             }
 
             return [
-                'from_status' => 'active',
+                'from_status' => $fromStatus,
                 'to_status' => $expectedStatus,
                 'effective_at' => $this->isoTimestamp($metadata['effective_at'] ?? null),
             ];
@@ -2268,6 +2562,21 @@ class RecordAuditEvent
             ];
         }
 
+        if ($eventKey === 'projects.stage.assignment_changed') {
+            $fromUserId = $metadata['from_user_id'] ?? null;
+            $toUserId = $metadata['to_user_id'] ?? null;
+
+            if ($fromUserId === null && $toUserId === null) {
+                throw new InvalidArgumentException('A stage assignment audit event must identify a previous or new assignee.');
+            }
+
+            return [
+                'from_user_id' => $fromUserId === null ? null : $this->positiveIdentifier($fromUserId),
+                'to_user_id' => $toUserId === null ? null : $this->positiveIdentifier($toUserId),
+                'role' => $this->workspaceMembershipRole($metadata['role'] ?? null, $tenant, $workspace),
+            ];
+        }
+
         if ($eventKey === 'projects.contract.revision.cancelled') {
             $changeSummary = $metadata['change_summary'] ?? null;
             if ($changeSummary !== null
@@ -2573,6 +2882,15 @@ class RecordAuditEvent
         }
     }
 
+    private function snapshotHash(mixed $value): string
+    {
+        if (! is_string($value) || preg_match('/^[a-f0-9]{64}$/D', $value) !== 1) {
+            throw new InvalidArgumentException('Invalid financial accounting period snapshot hash.');
+        }
+
+        return $value;
+    }
+
     private function auditDecimal(mixed $value, int $maximumIntegerDigits = 16): ?string
     {
         if ((! is_string($value) && ! is_int($value) && ! is_float($value))
@@ -2843,6 +3161,18 @@ class RecordAuditEvent
     /**
      * @return list<string>
      */
+    private function workspaceBrandChangedFields(mixed $fields): array
+    {
+        if (! is_array($fields) || ! array_is_list($fields)) {
+            return [];
+        }
+
+        return array_values(array_intersect(
+            array_unique(array_filter($fields, 'is_string')),
+            ['display_name', 'slogan', 'description'],
+        ));
+    }
+
     private function workspaceChangedFields(mixed $fields): array
     {
         $allowed = ['name', 'slug'];
@@ -2932,6 +3262,7 @@ class RecordAuditEvent
             'branch_id',
             'institution_name',
             'reference_hint',
+            'shared_account_id',
         ];
 
         if (! is_array($fields) || count($fields) > count($allowed)) {
@@ -2941,6 +3272,26 @@ class RecordAuditEvent
         foreach ($fields as $field) {
             if (! is_string($field) || ! in_array($field, $allowed, true)) {
                 throw new InvalidArgumentException('Invalid financial account changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function financialPlanningChangedFields(mixed $fields): array
+    {
+        $allowed = ['name', 'target_amount'];
+
+        if (! is_array($fields) || count($fields) < 1 || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid personal financial planning changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid personal financial planning changed-fields metadata.');
             }
         }
 
@@ -3029,6 +3380,39 @@ class RecordAuditEvent
         }
 
         return $version;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function workspaceRolePermissions(
+        mixed $permissions,
+        Tenant $tenant,
+        Workspace $workspace,
+    ): array {
+        if (! is_array($permissions) || count($permissions) < 1 || count($permissions) > 63) {
+            throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+        }
+
+        $allowed = app(WorkspacePermissionCatalog::class)
+            ->assignableKeysForWorkspace((int) $tenant->getKey(), (int) $workspace->getKey());
+        $normalized = [];
+
+        foreach ($permissions as $permission) {
+            if (! is_string($permission) || ! in_array($permission, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid Workspace role permission audit metadata.');
+            }
+
+            $normalized[] = $permission;
+        }
+
+        if (count(array_unique($normalized)) !== count($normalized)) {
+            throw new InvalidArgumentException('Duplicate Workspace role permission audit metadata.');
+        }
+
+        sort($normalized, SORT_STRING);
+
+        return $normalized;
     }
 
     private function workspaceMembershipRole(mixed $role, Tenant $tenant, Workspace $workspace): string

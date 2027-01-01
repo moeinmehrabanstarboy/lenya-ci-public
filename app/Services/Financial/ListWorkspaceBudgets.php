@@ -61,25 +61,23 @@ class ListWorkspaceBudgets
                             ->on('entries.workspace_id', '=', 'lines.workspace_id')
                             ->on('entries.id', '=', 'lines.ledger_entry_id');
                     })
+                    ->leftJoin('financial_chart_accounts as chart_accounts', function ($join): void {
+                        $join->on('chart_accounts.tenant_id', '=', 'lines.tenant_id')
+                            ->on('chart_accounts.workspace_id', '=', 'lines.workspace_id')
+                            ->on('chart_accounts.id', '=', 'lines.chart_account_id');
+                    })
                     ->join('financial_categories as categories', function ($join): void {
                         $join->on('categories.tenant_id', '=', 'lines.tenant_id')
                             ->on('categories.workspace_id', '=', 'lines.workspace_id')
-                            ->on('categories.id', '=', 'lines.category_id');
-                    })
-                    ->leftJoin('ledger_entries as original', function ($join): void {
-                        $join->on('original.tenant_id', '=', 'entries.tenant_id')
-                            ->on('original.workspace_id', '=', 'entries.workspace_id')
-                            ->on('original.id', '=', 'entries.reversal_of_id');
+                            ->whereRaw('categories.id = COALESCE(lines.category_id, chart_accounts.financial_category_id)');
                     })
                     ->selectRaw('? as budget_id', [(int) $budget->getKey()])
                     ->selectRaw("
                         COALESCE(
                             SUM(
                                 CASE
-                                    WHEN entries.type = 'expense' AND lines.side = 'debit' THEN lines.amount
-                                    WHEN entries.type = 'reversal'
-                                        AND original.type = 'expense'
-                                        AND lines.side = 'credit' THEN -lines.amount
+                                    WHEN categories.type = 'expense' AND lines.side = 'debit' THEN lines.amount
+                                    WHEN categories.type = 'expense' AND lines.side = 'credit' THEN -lines.amount
                                     ELSE 0
                                 END
                             ),
@@ -93,7 +91,7 @@ class ListWorkspaceBudgets
                     ->where('entries.occurred_at', '>=', $startsAtUtc)
                     ->where('entries.occurred_at', '<', $endsAtUtc)
                     ->where('categories.type', 'expense')
-                    ->whereIn('entries.type', ['expense', 'reversal']);
+                    ->whereIn('entries.type', ['expense', 'journal', 'reversal']);
 
                 if ($budget->branch_id !== null) {
                     $actualQuery->where('entries.branch_id', $budget->branch_id);

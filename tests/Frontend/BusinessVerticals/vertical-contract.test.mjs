@@ -1482,7 +1482,7 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     assert.match(financeKit, /return\s*\(\s*<Card/);
     assert.match(
         organizationSection,
-        /<Card\s+forceCollapsible/,
+        /<Card\s+data-lenya-tour-target=\{tourTarget\}\s+forceCollapsible/,
         'Organization cards must remain collapsible when their form is owned by a parent.',
     );
     assert.match(card, /forceCollapsible=\{forceCollapsible\}/);
@@ -1636,8 +1636,8 @@ void test('workspace task cards collapse all major form-bearing configuration se
         );
         assert.match(
             page,
-            /<form\b/,
-            'Expected at least one native form in ' + path,
+            /<(?:form|Form)\b/,
+            'Expected at least one form in ' + path,
         );
     }
 
@@ -1706,7 +1706,8 @@ void test('payables payment form remains inside the shared disclosure-aware Card
     const page = readRaw(
         'resources/js/pages/workspaces/financial-payables/index.tsx',
     );
-    const cardStart = page.indexOf('<Card key={item.id}>');
+    const cardOpening = page.match(/<Card\s+key=\{item\.id\}[^>]*>/);
+    const cardStart = cardOpening?.index ?? -1;
     const formStart = page.indexOf('<form', cardStart);
     const cardEnd = page.indexOf('</Card>', formStart);
     assert.ok(cardStart >= 0 && formStart > cardStart && cardEnd > formStart);

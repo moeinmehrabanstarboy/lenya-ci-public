@@ -1,4 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import {
     ArrowLeft,
     ArrowRight,
@@ -288,7 +290,7 @@ function PersianDateRangeCalendar({
                     {calendarAvailabilityStatus === 'error' && (
                         <p
                             role="status"
-                            className="mt-2 text-xs text-amber-600"
+                            className="mt-2 text-xs text-amber-800 dark:text-amber-300"
                         >
                             وضعیت ظرفیت تقویم دریافت نشد؛ ظرفیت بازه در مرحله
                             بعد دوباره بررسی می‌شود.
@@ -446,7 +448,7 @@ function PersianDateRangeCalendar({
                                                 }
                                                 onClick={() => onSelect(date)}
                                                 className={[
-                                                    'relative flex aspect-square min-h-10 items-center justify-center rounded-xl text-sm tabular-nums transition duration-150 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-11',
+                                                    'relative flex aspect-square min-h-11 items-center justify-center rounded-xl text-sm tabular-nums transition duration-150 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-11',
                                                     selected
                                                         ? 'z-[1] bg-primary font-bold text-primary-foreground shadow-sm'
                                                         : isNightBlocked
@@ -917,7 +919,7 @@ export default function HospitalityReservationWizard() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Link
                         href={base + '/reservations'}
-                        className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
                         <ArrowRight className="size-4" />
                         بازگشت به رزروها
@@ -928,32 +930,38 @@ export default function HospitalityReservationWizard() {
                     </span>
                 </div>
 
-                <header className="overflow-hidden rounded-[1.8rem] border border-primary/10 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7">
-                    <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                        <div className="max-w-2xl">
-                            <p className="mb-2 text-xs font-bold tracking-wide text-primary">
-                                LENYA · HOSPITALITY
-                            </p>
-                            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-                                رزرو اقامتگاه، ساده و مرحله‌به‌مرحله
-                            </h1>
-                            <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                                تاریخ‌ها را انتخاب کنید، ظرفیت واقعی را ببینید و
-                                پیش از ثبت نهایی، تمام جزئیات اقامت را مرور
-                                کنید.
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-border/70 bg-background/80 px-4 py-3 text-sm">
-                            <p className="text-xs text-muted-foreground">
-                                شعبه فعال
-                            </p>
-                            <p className="mt-1 font-semibold">{branch.name}</p>
+                <PageContextHeader
+                    title={<>رزرو اقامتگاه، ساده و مرحله‌به‌مرحله</>}
+
+                    description={
+                        <>
+                            تاریخ‌ها را انتخاب کنید، ظرفیت واقعی را ببینید و پیش
+                            از ثبت نهایی، تمام جزئیات اقامت را مرور کنید.
+                        </>
+                    }
+
+                    eyebrow={<>LENYA · HOSPITALITY</>}
+
+                    dataTourTarget="hospitality-reservation-wizard-overview"
+                >
+                    <div className="overflow-hidden rounded-[1.8rem] border border-primary/10 bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-7">
+                        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                            <div className="rounded-2xl border border-border/70 bg-background/80 px-4 py-3 text-sm">
+                                <p className="text-xs text-muted-foreground">
+                                    شعبه فعال
+                                </p>
+
+                                <p className="mt-1 font-semibold">
+                                    {branch.name}
+                                </p>
+                            </div>
                         </div>
                     </div>
-                </header>
+                </PageContextHeader>
 
                 <nav
                     aria-label="مراحل ثبت رزرو"
+                    data-lenya-tour-target="hospitality-reservation-wizard-steps"
                     className="rounded-2xl border border-border/70 bg-card p-3 shadow-sm sm:p-4"
                 >
                     <div className="mb-3 hidden h-1.5 overflow-hidden rounded-full bg-muted sm:block">
@@ -1048,6 +1056,7 @@ export default function HospitalityReservationWizard() {
                         ref={stepRegionRef}
                         tabIndex={-1}
                         aria-label="ثبت رزرو با موفقیت انجام شد"
+                        data-lenya-tour-target="hospitality-reservation-wizard-current-step"
                         className="hospitality-reservation-step mx-auto max-w-2xl rounded-[1.8rem] border border-emerald-500/20 bg-card p-6 text-center shadow-sm sm:p-10"
                     >
                         <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
@@ -1070,9 +1079,7 @@ export default function HospitalityReservationWizard() {
                             <Button
                                 variant="outline"
                                 onClick={() =>
-                                    window.location.assign(
-                                        base + '/reservations/new',
-                                    )
+                                    router.visit(base + '/reservations/new')
                                 }
                             >
                                 ثبت رزرو دیگر
@@ -1086,6 +1093,7 @@ export default function HospitalityReservationWizard() {
                             ref={stepRegionRef}
                             tabIndex={-1}
                             aria-label={'مرحله ' + stages[activeStep]?.title}
+                            data-lenya-tour-target="hospitality-reservation-wizard-current-step"
                             className="hospitality-reservation-step min-w-0 space-y-5"
                         >
                             {step === 0 && (
@@ -1858,7 +1866,7 @@ export default function HospitalityReservationWizard() {
                                                                         .value,
                                                                 )
                                                             }
-                                                            className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm font-normal"
+                                                            className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm font-normal"
                                                             required
                                                         >
                                                             <option value="">
@@ -1911,7 +1919,7 @@ export default function HospitalityReservationWizard() {
                                     variant="outline"
                                     onClick={() =>
                                         step === 0
-                                            ? window.location.assign(
+                                            ? router.visit(
                                                   base + '/reservations',
                                               )
                                             : setStep(step - 1)

@@ -2,10 +2,12 @@
 
 namespace App\Services\Financial;
 
+use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Integrations\SmsService;
 use App\Services\Integrations\WebhookService;
+use App\Services\Procurement\ReconcileProcurementBudgetCommitment;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Financial\FinancialAccountAuthorization;
@@ -13,9 +15,11 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\LazyCollection;
 use Illuminate\Validation\ValidationException;
 
 class FinancialDocumentService
@@ -28,6 +32,9 @@ class FinancialDocumentService
         private readonly ChartOfAccounts $chart,
         private readonly PostFinancialJournalEntry $journals,
         private readonly CurrencyPolicy $currencyPolicy,
+        private readonly ResolveFinancialExchangeRate $exchangeRateResolver,
+        private readonly ReconcileProcurementBudgetCommitment $budgetCommitmentReconciliation,
+        private readonly ReverseFinancialTransaction $financialReversals,
     ) {}
 
     /**
@@ -256,12 +263,45 @@ class FinancialDocumentService
         return [$tenant, $workspace];
     }
 
+    /**
+     * Normalize an optional AP/AR payment date into Workspace-local and UTC
+     * representations. The UTC instant is the idempotency contract; the local
+     * representation is passed to the journal service with the same timezone.
+     *
+     * @return array{local:string,utc:string,provided:bool}
+     */
+    private function normalizePaymentEffectiveAt(
+        mixed $value,
+        string $timezone,
+        string $field,
+    ): array {
+        try {
+            if ($value === null || $value === '') {
+                $occurredAt = CarbonImmutable::now($timezone);
+            } elseif (! is_string($value) || trim($value) === '' || mb_strlen($value) > 100) {
+                throw new \InvalidArgumentException('Payment effective date is invalid.');
+            } else {
+                $occurredAt = CarbonImmutable::parse(trim($value), $timezone);
+            }
+
+            return [
+                'local' => $occurredAt->setTimezone($timezone)->toDateTimeString(),
+                'utc' => $occurredAt->utc()->toDateTimeString(),
+                'provided' => $value !== null && $value !== '',
+            ];
+        } catch (\Throwable) {
+            throw ValidationException::withMessages([
+                $field => 'تاریخ مؤثر پرداخت باید یک تاریخ و زمان معتبر باشد.',
+            ]);
+        }
+    }
+
     private function organization(int $tenantId, int $workspaceId): object
     {
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->first(['currency', 'timezone', 'currency_precision', 'rounding_mode']);
+            ->first(['tenant_id', 'workspace_id', 'currency', 'timezone', 'currency_precision', 'rounding_mode']);
 
         abort_unless($organization, 404);
 
@@ -291,41 +331,144 @@ class FinancialDocumentService
         ]);
     }
 
-    private function normalizeAmount(string|int $amount, string $currency, object $organization): string
-    {
+    private function normalizeAmount(
+        string|int $amount,
+        string $currency,
+        object $organization,
+        bool $rejectPrecisionLoss = true,
+    ): string {
         $isBaseCurrency = strtoupper($currency) === strtoupper((string) $organization->currency);
 
-        return $this->currencyPolicy->normalize(
+        $normalized = $this->currencyPolicy->normalize(
             (string) $amount,
             $isBaseCurrency
                 ? (int) $organization->currency_precision
                 : $this->currencyPolicy->precision($currency),
             $isBaseCurrency ? (string) $organization->rounding_mode : 'half_up',
         );
-    }
 
-    private function fxRate(object $organization, string $currency, mixed $rate): string
-    {
-        $baseCurrency = strtoupper((string) $organization->currency);
-
-        if ($currency === $baseCurrency) {
-            return '1.0000';
-        }
-
-        if (! is_string($rate) && ! is_int($rate)) {
+        if ($rejectPrecisionLoss && Decimal::compare($normalized, (string) $amount) !== 0) {
             throw ValidationException::withMessages([
-                'exchange_rate' => 'برای ارز متفاوت از ارز مبنای سازمان، نرخ تبدیل الزامی است.',
-            ]);
-        }
-
-        $normalized = $this->currencyPolicy->normalize((string) $rate, 4);
-        if (Decimal::compare($normalized, '0') <= 0) {
-            throw ValidationException::withMessages([
-                'exchange_rate' => 'نرخ تبدیل باید بزرگ‌تر از صفر باشد.',
+                'amount' => 'مبلغ با دقت مجاز ارز سازگار نیست؛ سیستم اجازه گردکردن پنهانی مبلغ مالی را نمی‌دهد.',
             ]);
         }
 
         return $normalized;
+    }
+
+    private function fxRate(
+        object $organization,
+        string $currency,
+        mixed $rate,
+        ?string $effectiveOn = null,
+        string $field = 'exchange_rate',
+    ): string {
+        $baseCurrency = strtoupper((string) $organization->currency);
+        $date = $effectiveOn
+            ?? CarbonImmutable::now((string) $organization->timezone)->toDateString();
+        $normalizedOverride = null;
+
+        if ($rate !== null && $rate !== '') {
+            if ((! is_string($rate) && ! is_int($rate) && ! is_float($rate))
+                || (is_float($rate) && ! is_finite($rate))) {
+                throw ValidationException::withMessages([
+                    $field => 'نرخ تبدیل ارسالی معتبر نیست؛ مبلغ باید عدد متناهی باشد.',
+                ]);
+            }
+
+            $normalizedOverride = $this->currencyPolicy->normalize((string) $rate, 4);
+            if (Decimal::compare($normalizedOverride, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    $field => 'نرخ تبدیل باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+        }
+
+        if ($currency === $baseCurrency) {
+            if ($normalizedOverride !== null && Decimal::compare($normalizedOverride, '1.0000') !== 0) {
+                throw ValidationException::withMessages([
+                    $field => 'نرخ ارز مبنای سازمان همیشه ۱ است و قابل override نیست.',
+                ]);
+            }
+
+            return '1.0000';
+        }
+
+        // Every non-base-currency posting uses the dated, Workspace-owned
+        // immutable rate register. A request value is only a consistency
+        // assertion; it can never bypass the effective-date resolver.
+        $registeredRate = $this->exchangeRateResolver->execute(
+            (int) $organization->tenant_id,
+            (int) $organization->workspace_id,
+            $baseCurrency,
+            $currency,
+            $date,
+        );
+
+        if ($normalizedOverride !== null
+            && Decimal::compare($normalizedOverride, $registeredRate) !== 0) {
+            throw ValidationException::withMessages([
+                $field => 'نرخ ارسالی با آخرین نرخ معتبر ثبت‌شده برای تاریخ مؤثر سند یکسان نیست؛ ابتدا revision نرخ Workspace را ثبت کنید.',
+            ]);
+        }
+
+        return $registeredRate;
+    }
+
+    /**
+     * Resolve the actual cash/bank amount independently from the document amount.
+     *
+     * @return array{currency:string, amount:string, exchange_rate:string, base_amount:string}
+     */
+    private function resolvePaymentAccountAmounts(
+        object $account,
+        object $organization,
+        string $documentCurrency,
+        string $documentAmount,
+        string $documentRate,
+        array $data,
+        ?string $effectiveOn = null,
+    ): array {
+        $documentCurrency = $this->currencyPolicy->assertCurrency($documentCurrency);
+        $accountCurrency = $this->currencyPolicy->assertCurrency((string) $account->currency);
+        $baseCurrency = $this->currencyPolicy->assertCurrency((string) $organization->currency);
+
+        if ($accountCurrency === $documentCurrency) {
+            $accountAmount = $documentAmount;
+            $accountRate = $documentRate;
+        } elseif ($accountCurrency === $baseCurrency) {
+            $accountAmount = $this->baseAmount($documentAmount, $documentRate, $organization);
+            $accountRate = '1.0000';
+        } else {
+            $rawAccountAmount = $data['account_amount'] ?? null;
+            if (! is_string($rawAccountAmount) && ! is_int($rawAccountAmount)) {
+                throw ValidationException::withMessages([
+                    'account_amount' => 'مبلغ واقعی تراکنش به ارز حساب الزامی است.',
+                ]);
+            }
+
+            $accountAmount = $this->normalizeAmount((string) $rawAccountAmount, $accountCurrency, $organization);
+            if (Decimal::compare($accountAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'account_amount' => 'مبلغ تراکنش به ارز حساب باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $accountRate = $this->fxRate(
+                $organization,
+                $accountCurrency,
+                $data['account_exchange_rate'] ?? null,
+                $effectiveOn,
+                'account_exchange_rate',
+            );
+        }
+
+        return [
+            'currency' => $accountCurrency,
+            'amount' => $accountAmount,
+            'exchange_rate' => $accountRate,
+            'base_amount' => $this->baseAmount($accountAmount, $accountRate, $organization),
+        ];
     }
 
     private function baseAmount(string $amount, string $rate, object $organization): string
@@ -505,6 +648,1341 @@ class FinancialDocumentService
      * draft payable only; receiving stock never silently posts a financial
      * liability on behalf of an operator who may not have finance.manage.
      */
+    /**
+     * Record an actual cash/bank refund received from a supplier for a
+     * stock-tracked purchase return. Inventory is credited at the immutable
+     * weighted-average cost recorded by the return stock movements; the
+     * difference from the supplier's refund is posted to purchase-price
+     * variance, never to sales revenue.
+     *
+     * Non-stock lines are rejected until their original expense/AP receipt
+     * allocation can be identified without guessing across multiple receipts.
+     */
+    public function postPurchaseReturnCashRefund(
+        int $workspaceId,
+        int $purchaseOrderId,
+        int $purchaseReturnId,
+        int $financialAccountId,
+        string $refundAmountInput,
+        User $actor,
+    ): int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $purchaseOrderId,
+            $purchaseReturnId,
+            $financialAccountId,
+            $refundAmountInput,
+            $actor,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+
+            $tenantId = (int) $tenant->getKey();
+            $lockedWorkspaceId = (int) $lockedWorkspace->getKey();
+            $branchScope = $this->financialBranchScope($tenantId, $lockedWorkspaceId, $actor);
+            $organization = $this->organization($tenantId, $lockedWorkspaceId);
+            $baseCurrency = $this->currencyPolicy->assertCurrency((string) $organization->currency);
+
+            $order = DB::table('operations_purchase_orders')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $purchaseOrderId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($order, 404);
+
+            $return = DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', $purchaseReturnId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($return, 404);
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $order->warehouse_id)
+                ->lockForUpdate()
+                ->first(['branch_id']);
+
+            abort_unless($warehouse, 404);
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            if (strtoupper((string) $order->currency) !== $baseCurrency) {
+                throw ValidationException::withMessages([
+                    'currency' => 'برگشت نقدی خرید فقط زمانی قابل ثبت است که ارز سفارش با ارز مبنای سازمان یکسان باشد.',
+                ]);
+            }
+
+            $cashAccount = DB::table('financial_accounts')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $financialAccountId)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first(['id', 'type', 'currency', 'branch_id']);
+
+            if (! $cashAccount || ! in_array((string) $cashAccount->type, ['cash', 'bank'], true)) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'برای دریافت بازپرداخت، حساب فعال نقدی یا بانکی انتخاب کنید.',
+                ]);
+            }
+
+            if (strtoupper((string) $cashAccount->currency) !== $baseCurrency) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'ارز حساب دریافت‌کننده باید با ارز مبنای سازمان یکسان باشد.',
+                ]);
+            }
+
+            $cashAccountBranchId = $cashAccount->branch_id === null ? null : (int) $cashAccount->branch_id;
+            $this->assertFinancialBranchAccess($cashAccountBranchId, $branchScope);
+            if ($cashAccountBranchId !== null && $cashAccountBranchId !== $branchId) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب دریافت‌کننده باید به همان شعبه انبار مرجوعی متصل باشد.',
+                ]);
+            }
+
+            $this->chart->ensure($lockedWorkspace, $actor);
+            $cashChartAccountId = $this->chart->idForFinancialAccount(
+                $tenantId,
+                $lockedWorkspaceId,
+                $financialAccountId,
+            );
+            if ($cashChartAccountId < 1) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب دریافت‌کننده در کدینگ دفترکل فعال نیست.',
+                ]);
+            }
+
+            $returnItems = DB::table('operations_purchase_return_items as return_items')
+                ->join('operations_purchase_order_items as order_items', function ($join): void {
+                    $join->on('order_items.id', '=', 'return_items.purchase_order_item_id')
+                        ->on('order_items.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('order_items.workspace_id', '=', 'return_items.workspace_id');
+                })
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.id', '=', 'order_items.product_id')
+                        ->on('products.tenant_id', '=', 'order_items.tenant_id')
+                        ->on('products.workspace_id', '=', 'order_items.workspace_id');
+                })
+                ->where('return_items.tenant_id', $tenantId)
+                ->where('return_items.workspace_id', $lockedWorkspaceId)
+                ->where('return_items.purchase_return_id', $purchaseReturnId)
+                ->orderBy('return_items.id')
+                ->lockForUpdate()
+                ->get([
+                    'return_items.purchase_order_item_id',
+                    'return_items.quantity',
+                    'order_items.product_id',
+                    'order_items.unit_price',
+                    'products.track_inventory',
+                ]);
+
+            if ($returnItems->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => 'برای این مرجوعی قلم قابل ثبت مالی وجود ندارد.',
+                ]);
+            }
+
+            if ($returnItems->contains(static fn (object $item): bool => ! (bool) $item->track_inventory)) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'بازپرداخت نقدی اقلام غیرانبارگردانی تا زمان اتصال به سند هزینه و رسید پرداختنی پشتیبانی نمی‌شود؛ برای این اقلام از مسیر اعتبار تأمین‌کننده و تطبیق پرداختنی استفاده کنید.',
+                ]);
+            }
+
+            $returnTotal = '0.0000';
+            $expectedMovementKeys = [];
+            foreach ($returnItems as $item) {
+                $lineAmount = $this->normalizeAmount(
+                    Decimal::multiply((string) $item->quantity, (string) $item->unit_price),
+                    $baseCurrency,
+                    $organization,
+                    false,
+                );
+                $returnTotal = Decimal::add($returnTotal, $lineAmount);
+                $expectedMovementKeys[] = hash(
+                    'sha256',
+                    (string) $return->idempotency_key.':'.(int) $item->purchase_order_item_id,
+                );
+            }
+
+            $refundAmount = $this->currencyPolicy->normalize(
+                $refundAmountInput,
+                (int) $organization->currency_precision,
+                (string) $organization->rounding_mode,
+            );
+
+            if (Decimal::compare($refundAmount, '0') <= 0
+                || Decimal::compare($refundAmount, $returnTotal) !== 0
+                || Decimal::compare($refundAmountInput, $refundAmount) !== 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'مبلغ بازپرداخت باید مثبت، دقیق و برابر ارزش تاریخی اقلام مرجوعی باشد.',
+                ]);
+            }
+
+            $journalIdempotencyKey = 'purchase-return-cash-refund:'.$purchaseReturnId;
+            $storedJournalKey = hash('sha256', $journalIdempotencyKey);
+
+            if ($return->ledger_entry_id !== null) {
+                $existingEntry = DB::table('ledger_entries')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $lockedWorkspaceId)
+                    ->where('id', $return->ledger_entry_id)
+                    ->where('idempotency_key', $storedJournalKey)
+                    ->first(['id']);
+
+                $existingRefund = DB::table('financial_purchase_return_refunds')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $lockedWorkspaceId)
+                    ->where('purchase_return_id', $purchaseReturnId)
+                    ->where('journal_entry_id', $return->ledger_entry_id)
+                    ->first();
+
+                if ($existingEntry
+                    && $existingRefund
+                    && (int) $existingRefund->financial_account_id === $financialAccountId
+                    && Decimal::compare((string) $existingRefund->amount, $refundAmount) === 0
+                    && strtoupper((string) $existingRefund->currency) === $baseCurrency
+                    && strtoupper((string) $existingRefund->account_currency) === strtoupper((string) $cashAccount->currency)
+                    && hash_equals((string) $existingRefund->reason, (string) ($return->reason ?? ''))) {
+                    return (int) $existingEntry->id;
+                }
+
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'برای این مرجوعی سند مالی دیگری ثبت شده یا سابقه بازپرداخت کامل نیست؛ تطبیق دستی لازم است.',
+                ]);
+            }
+
+            $movements = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('type', 'purchase_return')
+                ->where('reference_type', 'purchase_return')
+                ->where('reference_id', $purchaseReturnId)
+                ->whereIn('idempotency_key', $expectedMovementKeys)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get([
+                    'idempotency_key',
+                    'quantity',
+                    'total_cost',
+                    'unit_cost',
+                    'valuation_currency',
+                ])
+                ->keyBy('idempotency_key');
+
+            if ($movements->count() !== count($expectedMovementKeys)) {
+                throw ValidationException::withMessages([
+                    'inventory_cost' => 'Snapshot بهای میانگین موزون برای تمام اقلام مرجوعی موجود نیست؛ ثبت بازپرداخت متوقف شد.',
+                ]);
+            }
+
+            $inventoryCost = '0.0000';
+            foreach ($returnItems as $item) {
+                $movementKey = hash(
+                    'sha256',
+                    (string) $return->idempotency_key.':'.(int) $item->purchase_order_item_id,
+                );
+                $movement = $movements->get($movementKey);
+
+                if ($movement === null
+                    || Decimal::compare((string) $movement->quantity, '-'.(string) $item->quantity) !== 0
+                    || $movement->total_cost === null
+                    || $movement->unit_cost === null
+                    || strtoupper((string) $movement->valuation_currency) !== $baseCurrency
+                    || Decimal::compare((string) $movement->total_cost, '0') <= 0
+                    || Decimal::compare((string) $movement->unit_cost, '0') <= 0) {
+                    throw ValidationException::withMessages([
+                        'inventory_cost' => 'Snapshot بهای خروج مرجوعی ناقص یا با مقدار برگشتی ناسازگار است.',
+                    ]);
+                }
+
+                $normalizedMovementCost = $this->normalizeAmount(
+                    (string) $movement->total_cost,
+                    $baseCurrency,
+                    $organization,
+                    false,
+                );
+
+                // The immutable stock movement retains its full four-decimal valuation.
+                // The journal uses the Workspace currency precision and the difference
+                // is captured in purchase-price variance, never discarded or guessed.
+                $inventoryCost = Decimal::add($inventoryCost, $normalizedMovementCost);
+            }
+
+            if (Decimal::compare($inventoryCost, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'inventory_cost' => 'بهای میانگین موزون مرجوعی باید مثبت باشد.',
+                ]);
+            }
+
+            $inventoryChartAccountId = $this->inventoryChartAccountId($tenantId, $lockedWorkspaceId);
+            $purchasePriceVarianceAccountId = $this->accountId($tenantId, $lockedWorkspaceId, '5200');
+            $priceVariance = Decimal::subtractSigned($refundAmount, $inventoryCost);
+
+            $journalLines = [
+                [
+                    'chart_account_id' => $cashChartAccountId,
+                    'side' => 'debit',
+                    'amount' => $refundAmount,
+                ],
+                [
+                    'chart_account_id' => $inventoryChartAccountId,
+                    'side' => 'credit',
+                    'amount' => $inventoryCost,
+                ],
+            ];
+
+            if (Decimal::compare($priceVariance, '0') > 0) {
+                $journalLines[] = [
+                    'chart_account_id' => $purchasePriceVarianceAccountId,
+                    'side' => 'credit',
+                    'amount' => $priceVariance,
+                ];
+            } elseif (Decimal::compare($priceVariance, '0') < 0) {
+                $journalLines[] = [
+                    'chart_account_id' => $purchasePriceVarianceAccountId,
+                    'side' => 'debit',
+                    'amount' => Decimal::subtract('0.0000', $priceVariance),
+                ];
+            }
+
+            $occurredAt = CarbonImmutable::parse((string) $return->created_at, 'UTC')
+                ->setTimezone((string) $organization->timezone)
+                ->toDateTimeString();
+
+            $journalEntryId = $this->journals->execute($lockedWorkspace, $actor, [
+                'currency' => $baseCurrency,
+                'occurred_at' => $occurredAt,
+                'description' => 'بازپرداخت نقدی مرجوعی خرید '.$order->number,
+                'source_type' => 'purchase_return_cash_refund',
+                'source_id' => $purchaseReturnId,
+                'idempotency_key' => $journalIdempotencyKey,
+                'branch_id' => $branchId,
+                'lines' => $journalLines,
+            ]);
+
+            $refundPayloadHash = hash('sha256', json_encode([
+                'purchase_return_id' => $purchaseReturnId,
+                'financial_account_id' => $financialAccountId,
+                'amount' => $refundAmount,
+                'currency' => $baseCurrency,
+                'inventory_cost' => $inventoryCost,
+                'purchase_price_variance' => $priceVariance,
+                'reason' => (string) ($return->reason ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            DB::table('financial_purchase_return_refunds')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $lockedWorkspaceId,
+                'branch_id' => $branchId,
+                'purchase_return_id' => $purchaseReturnId,
+                'financial_account_id' => $financialAccountId,
+                'journal_entry_id' => $journalEntryId,
+                'currency' => $baseCurrency,
+                'account_currency' => strtoupper((string) $cashAccount->currency),
+                'amount' => $refundAmount,
+                'base_amount' => $refundAmount,
+                'inventory_cost' => $inventoryCost,
+                'purchase_price_variance' => $priceVariance,
+                'reason' => mb_substr((string) ($return->reason ?? ''), 0, 180, 'UTF-8'),
+                'idempotency_key' => $journalIdempotencyKey,
+                'payload_hash' => $refundPayloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $purchaseReturnId)
+                ->update([
+                    'ledger_entry_id' => $journalEntryId,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                $tenantId,
+                $lockedWorkspaceId,
+                (int) $actor->getKey(),
+                'financial.purchase_return.cash_refunded',
+                'operations_purchase_return',
+                $purchaseReturnId,
+                [
+                    'purchase_order_id' => $purchaseOrderId,
+                    'cash_account_id' => $financialAccountId,
+                    'refund_amount' => $refundAmount,
+                    'inventory_cost' => $inventoryCost,
+                    'purchase_price_variance' => $priceVariance,
+                    'currency' => $baseCurrency,
+                    'movement_count' => $movements->count(),
+                    'journal_entry_id' => $journalEntryId,
+                ],
+            );
+
+            return $journalEntryId;
+        });
+    }
+
+    /**
+     * Apply a supplier credit note to the single posted payable associated with
+     * the purchase order. This path is intentionally unavailable when receipts
+     * created multiple payables: return-to-receipt allocation must be explicit
+     * before a credit can reduce one of several liabilities.
+     */
+    public function postPurchaseReturnSupplierCreditNote(
+        int $workspaceId,
+        int $purchaseOrderId,
+        int $purchaseReturnId,
+        int $payableId,
+        string $reason,
+        User $actor,
+    ): int {
+        $reason = trim($reason);
+
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل اعتبار تأمین‌کننده باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $purchaseOrderId,
+            $purchaseReturnId,
+            $payableId,
+            $reason,
+            $actor,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+
+            $tenantId = (int) $tenant->getKey();
+            $lockedWorkspaceId = (int) $lockedWorkspace->getKey();
+            $branchScope = $this->financialBranchScope($tenantId, $lockedWorkspaceId, $actor);
+            $organization = $this->organization($tenantId, $lockedWorkspaceId);
+            $baseCurrency = $this->currencyPolicy->assertCurrency((string) $organization->currency);
+
+            $order = DB::table('operations_purchase_orders')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $purchaseOrderId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($order, 404);
+
+            $return = DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', $purchaseReturnId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($return, 404);
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $order->warehouse_id)
+                ->first(['branch_id']);
+
+            abort_unless($warehouse, 404);
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            $existingCredit = DB::table('financial_payable_credit_notes')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('purchase_return_id', $purchaseReturnId)
+                ->first();
+
+            if ($existingCredit) {
+                if ((int) $existingCredit->payable_id === $payableId
+                    && (int) $existingCredit->created_by === (int) $actor->getKey()
+                    && hash_equals((string) $existingCredit->reason, $reason)) {
+                    return (int) $existingCredit->journal_entry_id;
+                }
+
+                throw ValidationException::withMessages([
+                    'purchase_return' => 'برای این مرجوعی قبلاً اعتبار تأمین‌کننده با مشخصات دیگری صادر شده است.',
+                ]);
+            }
+
+            if ($return->ledger_entry_id !== null) {
+                throw ValidationException::withMessages([
+                    'purchase_return' => 'برای این مرجوعی قبلاً سند مالی ثبت شده است؛ اعتبار تأمین‌کننده و بازپرداخت نقدی قابل ثبت هم‌زمان نیستند.',
+                ]);
+            }
+
+            $payable = DB::table('financial_payables')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', $payableId)
+                ->whereNull('payroll_slip_id')
+                ->whereNotNull('journal_entry_id')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $payable || $payable->purchase_receipt_id === null) {
+                throw ValidationException::withMessages([
+                    'payable_id' => 'پرداختنی انتخاب‌شده برای این سفارش و یک رسید مشخص معتبر نیست.',
+                ]);
+            }
+
+            $purchaseReceipt = DB::table('operations_purchase_receipts')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', (int) $payable->purchase_receipt_id)
+                ->first(['id']);
+
+            if (! $purchaseReceipt) {
+                throw ValidationException::withMessages([
+                    'payable_id' => 'رسید پرداختنی انتخاب‌شده به سفارش خرید تعلق ندارد.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess(
+                $payable->branch_id === null ? null : (int) $payable->branch_id,
+                $branchScope,
+            );
+
+            if ($order->party_id === null
+                || (int) $payable->supplier_party_id !== (int) $order->party_id
+                || ($payable->branch_id === null ? null : (int) $payable->branch_id) !== $branchId
+                || $payable->purchase_order_id === null
+                || (int) $payable->purchase_order_id !== $purchaseOrderId
+                || $payable->journal_entry_id === null
+                || ! in_array((string) $payable->status, ['open', 'partially_paid'], true)
+                || strtoupper((string) $payable->currency) !== strtoupper((string) $order->currency)
+                || $payable->exchange_rate === null
+                || Decimal::compare((string) $payable->exchange_rate, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'payable_id' => 'سند پرداختنی باید ثبت‌شده، باز و هم‌ارز ارز سفارش باشد.',
+                ]);
+            }
+
+            $returnItems = DB::table('operations_purchase_return_items as return_items')
+                ->join('operations_purchase_order_items as order_items', function ($join): void {
+                    $join->on('order_items.id', '=', 'return_items.purchase_order_item_id')
+                        ->on('order_items.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('order_items.workspace_id', '=', 'return_items.workspace_id');
+                })
+                ->join('operations_products as products', function ($join): void {
+                    $join->on('products.id', '=', 'order_items.product_id')
+                        ->on('products.tenant_id', '=', 'order_items.tenant_id')
+                        ->on('products.workspace_id', '=', 'order_items.workspace_id');
+                })
+                ->join('operations_purchase_receipt_items as receipt_items', function ($join) use ($payable): void {
+                    $join->on('receipt_items.id', '=', 'return_items.purchase_receipt_item_id')
+                        ->on('receipt_items.tenant_id', '=', 'return_items.tenant_id')
+                        ->on('receipt_items.workspace_id', '=', 'return_items.workspace_id')
+                        ->where('receipt_items.receipt_id', (int) $payable->purchase_receipt_id);
+                })
+                ->join('financial_payable_items as payable_items', function ($join) use ($payableId): void {
+                    $join->on('payable_items.purchase_receipt_item_id', '=', 'receipt_items.id')
+                        ->on('payable_items.tenant_id', '=', 'receipt_items.tenant_id')
+                        ->on('payable_items.workspace_id', '=', 'receipt_items.workspace_id')
+                        ->where('payable_items.payable_id', $payableId);
+                })
+                ->where('return_items.tenant_id', $tenantId)
+                ->where('return_items.workspace_id', $lockedWorkspaceId)
+                ->where('return_items.purchase_return_id', $purchaseReturnId)
+                ->orderBy('return_items.id')
+                ->lockForUpdate()
+                ->get([
+                    'return_items.purchase_order_item_id',
+                    'return_items.purchase_receipt_item_id',
+                    'return_items.quantity',
+                    'receipt_items.quantity as receipt_item_quantity',
+                    'products.track_inventory',
+                    'payable_items.quantity as receipted_quantity',
+                    'payable_items.unit_price as supplier_unit_price',
+                    'payable_items.is_inventory',
+                ]);
+
+            $returnItemCount = DB::table('operations_purchase_return_items')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('purchase_return_id', $purchaseReturnId)
+                ->count();
+
+            if ($returnItems->isEmpty() || $returnItems->count() !== $returnItemCount) {
+                throw ValidationException::withMessages([
+                    'purchase_return' => 'همه اقلام مرجوعی به رسید پرداختنی انتخاب‌شده قابل تخصیص نیستند.',
+                ]);
+            }
+
+            if ($returnItems->contains(static fn (object $item): bool => ! (bool) $item->track_inventory
+                || ! (bool) $item->is_inventory)) {
+                throw ValidationException::withMessages([
+                    'purchase_return' => 'اعتبار خودکار فقط برای اقلام انبارگردانی‌شده پشتیبانی می‌شود؛ اقلام هزینه‌ای نیازمند تخصیص به سند هزینه اصلی هستند.',
+                ]);
+            }
+
+            $currency = $this->currencyPolicy->assertCurrency((string) $payable->currency);
+            $creditAmount = '0.0000';
+            $expectedMovementKeys = [];
+
+            foreach ($returnItems as $item) {
+                $allocatedReturnQuantities = DB::table('operations_purchase_return_items')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $lockedWorkspaceId)
+                    ->where('purchase_receipt_item_id', (int) $item->purchase_receipt_item_id)
+                    ->orderBy('id')
+                    ->pluck('quantity');
+                $allocatedReturnAmount = '0.0000';
+                foreach ($allocatedReturnQuantities as $allocatedReturnQuantity) {
+                    $allocatedReturnAmount = Decimal::add(
+                        $allocatedReturnAmount,
+                        (string) $allocatedReturnQuantity,
+                    );
+                }
+
+                if ($item->purchase_receipt_item_id === null
+                    || Decimal::compare((string) $item->receipt_item_quantity, (string) $item->receipted_quantity) !== 0
+                    || Decimal::compare($allocatedReturnAmount, (string) $item->receipt_item_quantity) > 0) {
+                    throw ValidationException::withMessages([
+                        'purchase_return' => 'تخصیص مرجوعی به رسید یا مقدار باقی‌مانده ریزقلم پرداختنی معتبر نیست.',
+                    ]);
+                }
+
+                $lineAmount = $this->normalizeAmount(
+                    Decimal::multiply((string) $item->quantity, (string) $item->supplier_unit_price),
+                    $currency,
+                    $organization,
+                    false,
+                );
+                $creditAmount = Decimal::add($creditAmount, $lineAmount);
+                $expectedMovementKeys[] = hash(
+                    'sha256',
+                    (string) $return->idempotency_key.':'.(int) $item->purchase_order_item_id,
+                );
+            }
+
+            if (Decimal::compare($creditAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ اعتبار تأمین‌کننده باید مثبت باشد.',
+                ]);
+            }
+
+            $payableBalanceBefore = Decimal::subtract(
+                (string) $payable->total_amount,
+                (string) $payable->paid_amount,
+            );
+
+            if (Decimal::compare($creditAmount, $payableBalanceBefore) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ اعتبار از مانده پرداختنی بیشتر است؛ مازاد باید به‌صورت بازپرداخت نقدی و جداگانه ثبت شود.',
+                ]);
+            }
+
+            $rate = (string) $payable->exchange_rate;
+            $baseCreditAmount = $this->baseAmount($creditAmount, $rate, $organization);
+            $newPayableTotal = Decimal::subtract((string) $payable->total_amount, $creditAmount);
+            $newPayableBalanceAfter = Decimal::subtract($newPayableTotal, (string) $payable->paid_amount);
+            $newPayableBaseTotal = Decimal::subtract((string) $payable->base_total, $baseCreditAmount);
+
+            if (Decimal::compare($newPayableBalanceAfter, '0') < 0
+                || Decimal::compare($newPayableBaseTotal, '0') < 0
+                || Decimal::compare($baseCreditAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'اعتبار با مانده ثبت‌شده یا دقت ارز مبنا سازگار نیست.',
+                ]);
+            }
+
+            $movements = DB::table('operations_inventory_movements')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('type', 'purchase_return')
+                ->where('reference_type', 'purchase_return')
+                ->where('reference_id', $purchaseReturnId)
+                ->whereIn('idempotency_key', $expectedMovementKeys)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get([
+                    'idempotency_key',
+                    'quantity',
+                    'total_cost',
+                    'unit_cost',
+                    'valuation_currency',
+                ])
+                ->keyBy('idempotency_key');
+
+            if ($movements->count() !== count($expectedMovementKeys)) {
+                throw ValidationException::withMessages([
+                    'inventory_cost' => 'Snapshot بهای میانگین موزون برای تمام اقلام مرجوعی موجود نیست.',
+                ]);
+            }
+
+            $inventoryCost = '0.0000';
+            foreach ($returnItems as $item) {
+                $movementKey = hash(
+                    'sha256',
+                    (string) $return->idempotency_key.':'.(int) $item->purchase_order_item_id,
+                );
+                $movement = $movements->get($movementKey);
+
+                if ($movement === null
+                    || Decimal::compare((string) $movement->quantity, '-'.(string) $item->quantity) !== 0
+                    || $movement->total_cost === null
+                    || strtoupper((string) $movement->valuation_currency) !== $baseCurrency) {
+                    throw ValidationException::withMessages([
+                        'inventory_cost' => 'Snapshot بهای انبار مرجوعی ناقص یا ناسازگار است.',
+                    ]);
+                }
+
+                $inventoryCost = Decimal::add(
+                    $inventoryCost,
+                    $this->normalizeAmount((string) $movement->total_cost, $baseCurrency, $organization, false),
+                );
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'purchase_order_id' => $purchaseOrderId,
+                'purchase_return_id' => $purchaseReturnId,
+                'payable_id' => $payableId,
+                'credit_amount' => $creditAmount,
+                'base_credit_amount' => $baseCreditAmount,
+                'inventory_cost' => $inventoryCost,
+                'exchange_rate' => $rate,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingByKey = DB::table('financial_payable_credit_notes')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('idempotency_key', 'purchase-return-credit-note:'.$purchaseReturnId)
+                ->first();
+
+            if ($existingByKey) {
+                if (hash_equals((string) $existingByKey->payload_hash, $payloadHash)) {
+                    return (int) $existingByKey->journal_entry_id;
+                }
+
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این کلید اعتبار تأمین‌کننده قبلاً با اطلاعات دیگری ثبت شده است.',
+                ]);
+            }
+
+            if ($return->ledger_entry_id !== null) {
+                throw ValidationException::withMessages([
+                    'purchase_return' => 'مرجوعی قبلاً در دفترکل ثبت شده است؛ اعتبار تأمین‌کننده تکراری مجاز نیست.',
+                ]);
+            }
+
+            $this->chart->ensure($lockedWorkspace, $actor);
+            $payableControlAccountId = $this->accountId($tenantId, $lockedWorkspaceId, '2000');
+            $inventoryChartAccountId = $this->inventoryChartAccountId($tenantId, $lockedWorkspaceId);
+            $purchasePriceVarianceAccountId = $this->accountId($tenantId, $lockedWorkspaceId, '5200');
+            $priceVariance = Decimal::subtractSigned($baseCreditAmount, $inventoryCost);
+
+            $journalLines = [
+                [
+                    'chart_account_id' => $payableControlAccountId,
+                    'side' => 'debit',
+                    'amount' => $baseCreditAmount,
+                ],
+                [
+                    'chart_account_id' => $inventoryChartAccountId,
+                    'side' => 'credit',
+                    'amount' => $inventoryCost,
+                ],
+            ];
+
+            if (Decimal::compare($priceVariance, '0') > 0) {
+                $journalLines[] = [
+                    'chart_account_id' => $purchasePriceVarianceAccountId,
+                    'side' => 'credit',
+                    'amount' => $priceVariance,
+                ];
+            } elseif (Decimal::compare($priceVariance, '0') < 0) {
+                $journalLines[] = [
+                    'chart_account_id' => $purchasePriceVarianceAccountId,
+                    'side' => 'debit',
+                    'amount' => Decimal::subtract('0.0000', $priceVariance),
+                ];
+            }
+
+            $idempotencyKey = 'purchase-return-credit-note:'.$purchaseReturnId;
+            $journalEntryId = $this->journals->execute($lockedWorkspace, $actor, [
+                'currency' => $baseCurrency,
+                'occurred_at' => CarbonImmutable::parse((string) $return->created_at, 'UTC')
+                    ->setTimezone((string) $organization->timezone)
+                    ->toDateTimeString(),
+                'description' => 'اعتبار تأمین‌کننده '.$payable->document_number.' بابت مرجوعی خرید',
+                'source_type' => 'purchase_return_supplier_credit_note',
+                'source_id' => $purchaseReturnId,
+                'idempotency_key' => $idempotencyKey,
+                'branch_id' => $branchId,
+                'lines' => $journalLines,
+            ]);
+
+            $documentNumber = 'AP-CN-'.$payableId.'-'.$purchaseReturnId;
+            $creditNoteId = (int) DB::table('financial_payable_credit_notes')->insertGetId([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $lockedWorkspaceId,
+                'branch_id' => $branchId,
+                'payable_id' => $payableId,
+                'purchase_return_id' => $purchaseReturnId,
+                'journal_entry_id' => $journalEntryId,
+                'document_number' => $documentNumber,
+                'currency' => $currency,
+                'amount' => $creditAmount,
+                'base_amount' => $baseCreditAmount,
+                'inventory_cost' => $inventoryCost,
+                'purchase_price_variance' => $priceVariance,
+                'exchange_rate' => $rate,
+                'payable_balance_before' => $payableBalanceBefore,
+                'payable_balance_after' => $newPayableBalanceAfter,
+                'reason' => $reason,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $newStatus = Decimal::compare($newPayableTotal, (string) $payable->paid_amount) === 0
+                ? 'paid'
+                : (Decimal::compare((string) $payable->paid_amount, '0') > 0 ? 'partially_paid' : 'open');
+
+            DB::table('financial_payables')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $payableId)
+                ->update([
+                    'total_amount' => $newPayableTotal,
+                    'base_total' => $newPayableBaseTotal,
+                    'status' => $newStatus,
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $purchaseReturnId)
+                ->update([
+                    'ledger_entry_id' => $journalEntryId,
+                    'updated_at' => now(),
+                ]);
+
+            $this->audit(
+                $tenantId,
+                $lockedWorkspaceId,
+                (int) $actor->getKey(),
+                'financial.payable.credit_note.issued',
+                'financial_payable_credit_notes',
+                $creditNoteId,
+                [
+                    'payable_id' => $payableId,
+                    'purchase_return_id' => $purchaseReturnId,
+                    'document_number' => $documentNumber,
+                    'amount' => $creditAmount,
+                    'base_amount' => $baseCreditAmount,
+                    'inventory_cost' => $inventoryCost,
+                    'purchase_price_variance' => $priceVariance,
+                    'payable_balance_before' => $payableBalanceBefore,
+                    'payable_balance_after' => $newPayableBalanceAfter,
+                    'journal_entry_id' => $journalEntryId,
+                ],
+            );
+
+            return $journalEntryId;
+        });
+    }
+
+    /**
+     * Reverse a supplier credit note without mutating its immutable source
+     * evidence. The payable balance is restored by the original credit amount.
+     */
+    public function reversePurchaseReturnCashRefund(
+        int $workspaceId,
+        int $purchaseOrderId,
+        int $purchaseReturnId,
+        User $actor,
+        array $data,
+    ): int {
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت بازپرداخت خرید باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای برگشت بازپرداخت خرید معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $purchaseOrderId,
+            $purchaseReturnId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+            $branchScope,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $order = DB::table('operations_purchase_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $purchaseOrderId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($order !== null, 404);
+
+            $purchaseReturn = DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('purchase_order_id', $purchaseOrderId)
+                ->where('id', $purchaseReturnId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($purchaseReturn !== null, 404);
+
+            $refund = DB::table('financial_purchase_return_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('purchase_return_id', $purchaseReturnId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($refund !== null, 404);
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->first(['branch_id']);
+            abort_unless($warehouse !== null, 404);
+
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+            if (($refund->branch_id === null ? null : (int) $refund->branch_id) !== $branchId
+                || (int) $purchaseReturn->ledger_entry_id !== (int) $refund->journal_entry_id
+                || strtoupper((string) $order->currency) !== strtoupper((string) $refund->currency)
+                || Decimal::compare((string) $refund->amount, '0') <= 0
+                || Decimal::compare((string) $refund->base_amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'purchase_return_id' => 'بازپرداخت نقدی با سفارش، مرجوعی، شعبه یا سند دفترکل سازگار نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            $cashAccount = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $refund->financial_account_id)
+                ->first(['id', 'type', 'currency', 'branch_id']);
+            $cashAccountBranchId = $cashAccount?->branch_id === null
+                ? null
+                : (int) $cashAccount->branch_id;
+            if ($cashAccount === null
+                || ! in_array((string) $cashAccount->type, ['cash', 'bank'], true)
+                || strtoupper((string) $cashAccount->currency) !== strtoupper((string) $refund->account_currency)
+                || ($cashAccountBranchId !== null && $cashAccountBranchId !== $branchId)) {
+                throw ValidationException::withMessages([
+                    'purchase_return_id' => 'حساب نقدی/بانکی ثبت‌شده برای بازپرداخت با شعبه یا ارز آن سازگار نیست.',
+                ]);
+            }
+
+            $payloadHash = hash('sha256', json_encode([
+                'purchase_order_id' => $purchaseOrderId,
+                'purchase_return_id' => $purchaseReturnId,
+                'refund_id' => (int) $refund->id,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingReversal = DB::table('financial_purchase_return_refund_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where(function ($query) use ($refund, $idempotencyKey): void {
+                    $query->where('refund_id', $refund->id)
+                        ->orWhere('idempotency_key', $idempotencyKey);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingReversal !== null) {
+                $originalJournalEntryId = (int) $refund->journal_entry_id;
+                $reversalJournalEntryId = (int) $existingReversal->reversal_journal_entry_id;
+                $reversalJournalIsValid = $originalJournalEntryId > 0
+                    && $reversalJournalEntryId > 0
+                    && (int) $existingReversal->original_journal_entry_id === $originalJournalEntryId
+                    && (int) ($existingReversal->branch_id ?? 0) === (int) ($branchId ?? 0)
+                    && (int) $existingReversal->created_by === (int) $actor->getKey()
+                    && (string) $existingReversal->reason === $reason
+                    && DB::table('ledger_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->where('id', $reversalJournalEntryId)
+                        ->where('type', 'reversal')
+                        ->where('reversal_of_id', $originalJournalEntryId)
+                        ->exists();
+
+                $payloadMatches = hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && hash_equals((string) $existingReversal->idempotency_key, $idempotencyKey)
+                    && (int) $existingReversal->refund_id === (int) $refund->id;
+
+                if ($payloadMatches && $reversalJournalIsValid) {
+                    return $reversalJournalEntryId;
+                }
+
+                if (! $payloadMatches) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این بازپرداخت قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                    ]);
+                }
+
+                throw ValidationException::withMessages([
+                    'purchase_return_id' => 'شواهد برگشت بازپرداخت با سند اصلی و سند برگشت دفترکل سازگار نیست.',
+                ]);
+            }
+
+            $originalEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey((int) $refund->journal_entry_id)
+                ->firstOrFail();
+
+            if ((int) ($originalEntry->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+                throw ValidationException::withMessages([
+                    'purchase_return_id' => 'شعبه سند دفترکل بازپرداخت با شعبه سفارش یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $lockedWorkspace,
+                $originalEntry,
+                $actor,
+                $reason,
+                allowPurchaseReturnCashRefundReversal: true,
+            );
+            $reversalId = (int) $reversal->getKey();
+
+            $evidenceId = (int) DB::table('financial_purchase_return_refund_reversals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $branchId,
+                'refund_id' => $refund->id,
+                'original_journal_entry_id' => $originalEntry->getKey(),
+                'reversal_journal_entry_id' => $reversalId,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.purchase_return.cash_refund_reversed',
+                'financial_purchase_return_refund_reversal',
+                $evidenceId,
+                [
+                    'purchase_order_id' => $purchaseOrderId,
+                    'purchase_return_id' => $purchaseReturnId,
+                    'refund_id' => (int) $refund->id,
+                    'original_journal_entry_id' => (int) $originalEntry->getKey(),
+                    'reversal_journal_entry_id' => $reversalId,
+                    'amount' => (string) $refund->amount,
+                    'currency' => (string) $refund->currency,
+                ],
+            );
+
+            return $reversalId;
+        });
+    }
+
+    public function reverseSupplierCreditNote(
+        int $workspaceId,
+        int $payableId,
+        int $creditNoteId,
+        User $actor,
+        array $data,
+    ): int {
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت اعتبار تأمین‌کننده باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای برگشت اعتبار تأمین‌کننده معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $payableId,
+            $creditNoteId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+            $branchScope,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $payable = DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $payableId)
+                ->whereNull('payroll_slip_id')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($payable !== null, 404);
+
+            $creditNote = DB::table('financial_payable_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('payable_id', $payableId)
+                ->where('id', $creditNoteId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($creditNote !== null, 404);
+
+            $purchaseReturn = DB::table('operations_purchase_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $creditNote->purchase_return_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($purchaseReturn !== null, 404);
+
+            $order = DB::table('operations_purchase_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $purchaseReturn->purchase_order_id)
+                ->first();
+
+            abort_unless($order !== null, 404);
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->first(['branch_id']);
+
+            abort_unless($warehouse !== null, 404);
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+
+            if ((int) $purchaseReturn->purchase_order_id !== (int) $payable->purchase_order_id
+                || (int) $order->party_id !== (int) $payable->supplier_party_id
+                || ($payable->branch_id === null ? null : (int) $payable->branch_id) !== $branchId
+                || ($creditNote->branch_id === null ? null : (int) $creditNote->branch_id) !== $branchId
+                || (int) $purchaseReturn->ledger_entry_id !== (int) $creditNote->journal_entry_id
+                || strtoupper((string) $payable->currency) !== strtoupper((string) $creditNote->currency)
+                || Decimal::compare((string) $payable->exchange_rate, (string) $creditNote->exchange_rate) !== 0
+                || Decimal::compare((string) $creditNote->amount, '0') <= 0
+                || Decimal::compare((string) $creditNote->base_amount, '0') <= 0
+                || ! in_array((string) $payable->status, ['open', 'partially_paid', 'paid'], true)) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'اعتبار تأمین‌کننده با سفارش، شعبه، پرداختنی یا وضعیت فعلی آن سازگار نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            $payloadHash = hash('sha256', json_encode([
+                'payable_id' => $payableId,
+                'credit_note_id' => $creditNoteId,
+                'purchase_return_id' => (int) $creditNote->purchase_return_id,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingReversal = DB::table('financial_payable_credit_note_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where(function ($query) use ($creditNoteId, $idempotencyKey): void {
+                    $query->where('credit_note_id', $creditNoteId)
+                        ->orWhere('idempotency_key', $idempotencyKey);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingReversal !== null) {
+                $originalJournalEntryId = (int) $creditNote->journal_entry_id;
+                $reversalJournalEntryId = (int) $existingReversal->reversal_journal_entry_id;
+                $reversalJournalIsValid = $originalJournalEntryId > 0
+                    && $reversalJournalEntryId > 0
+                    && (int) $existingReversal->original_journal_entry_id === $originalJournalEntryId
+                    && (int) ($existingReversal->branch_id ?? 0) === (int) ($branchId ?? 0)
+                    && (int) $existingReversal->created_by === (int) $actor->getKey()
+                    && (string) $existingReversal->reason === $reason
+                    && DB::table('ledger_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->where('id', $reversalJournalEntryId)
+                        ->where('type', 'reversal')
+                        ->where('reversal_of_id', $originalJournalEntryId)
+                        ->exists();
+
+                $payloadMatches = hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && hash_equals((string) $existingReversal->idempotency_key, $idempotencyKey)
+                    && (int) $existingReversal->credit_note_id === $creditNoteId;
+
+                if ($payloadMatches && $reversalJournalIsValid) {
+                    return $reversalJournalEntryId;
+                }
+
+                if (! $payloadMatches) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این اعتبار تأمین‌کننده قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                    ]);
+                }
+
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'شواهد برگشت اعتبار تأمین‌کننده با سند اصلی و سند برگشت دفترکل سازگار نیست.',
+                ]);
+            }
+
+            $originalEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey((int) $creditNote->journal_entry_id)
+                ->firstOrFail();
+
+            if ((int) ($originalEntry->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'شعبه سند دفترکل اعتبار با شعبه سفارش یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $lockedWorkspace,
+                $originalEntry,
+                $actor,
+                $reason,
+                allowSupplierCreditNoteReversal: true,
+            );
+            $reversalId = (int) $reversal->getKey();
+
+            $newPayableTotal = Decimal::add((string) $payable->total_amount, (string) $creditNote->amount);
+            $newPayableBaseTotal = Decimal::add((string) $payable->base_total, (string) $creditNote->base_amount);
+            if (Decimal::compare($newPayableTotal, (string) $payable->paid_amount) < 0
+                || Decimal::compare($newPayableBaseTotal, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'برگشت اعتبار با مانده پرداختنی فعلی سازگار نیست.',
+                ]);
+            }
+
+            $newStatus = Decimal::compare($newPayableTotal, (string) $payable->paid_amount) === 0
+                ? 'paid'
+                : (Decimal::compare((string) $payable->paid_amount, '0') > 0 ? 'partially_paid' : 'open');
+
+            DB::table('financial_payables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $payableId)
+                ->update([
+                    'total_amount' => $newPayableTotal,
+                    'base_total' => $newPayableBaseTotal,
+                    'status' => $newStatus,
+                    'updated_at' => now(),
+                ]);
+
+            $reversalEvidenceId = (int) DB::table('financial_payable_credit_note_reversals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $branchId,
+                'credit_note_id' => $creditNoteId,
+                'original_journal_entry_id' => $originalEntry->getKey(),
+                'reversal_journal_entry_id' => $reversalId,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.payable.credit_note.reversed',
+                'financial_payable_credit_note_reversal',
+                $reversalEvidenceId,
+                [
+                    'payable_id' => $payableId,
+                    'credit_note_id' => $creditNoteId,
+                    'purchase_return_id' => (int) $creditNote->purchase_return_id,
+                    'original_journal_entry_id' => (int) $originalEntry->getKey(),
+                    'reversal_journal_entry_id' => $reversalId,
+                    'payable_total_before_reversal' => (string) $payable->total_amount,
+                    'payable_total_after_reversal' => $newPayableTotal,
+                ],
+            );
+
+            return $reversalId;
+        });
+    }
+
     public function createDraftPayableForReceipt(
         int $workspaceId,
         User $actor,
@@ -645,6 +2123,7 @@ class FinancialDocumentService
                     Decimal::multiply((string) $item->quantity, (string) $item->unit_cost_snapshot),
                     $currency,
                     $organization,
+                    false,
                 );
                 $lineTotals[(int) $item->receipt_item_id] = $lineTotal;
                 $total = Decimal::add($total, $lineTotal);
@@ -727,6 +2206,286 @@ class FinancialDocumentService
         });
     }
 
+    /**
+     * Return a bounded, privacy-minimized view of supplier payables or customer
+     * receivables. Payroll-linked payables and all payment details are excluded.
+     *
+     * @param  'payables'|'receivables'  $kind
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function assistantFinancialDocumentsRead(
+        int $workspaceId,
+        User $actor,
+        string $kind,
+        array $filters = [],
+    ): array {
+        if (! in_array($kind, ['payables', 'receivables'], true)) {
+            throw ValidationException::withMessages(['kind' => 'نوع سند مالی معتبر نیست.']);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        $search = isset($filters['search']) ? trim((string) $filters['search']) : '';
+        if (mb_strlen($search) > 64) {
+            throw ValidationException::withMessages(['search' => 'عبارت جست‌وجوی شماره سند حداکثر ۶۴ نویسه است.']);
+        }
+
+        $status = isset($filters['status']) ? trim((string) $filters['status']) : '';
+        if (mb_strlen($status) > 20) {
+            throw ValidationException::withMessages(['status' => 'وضعیت سند معتبر نیست.']);
+        }
+
+        $limit = isset($filters['limit']) ? max(1, min(30, (int) $filters['limit'])) : 30;
+        $table = $kind === 'payables' ? 'financial_payables' : 'financial_receivables';
+        $settledColumn = $kind === 'payables' ? 'paid_amount' : 'received_amount';
+
+        $query = DB::table($table.' as documents')
+            ->where('documents.tenant_id', $tenant->getKey())
+            ->where('documents.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('documents.branch_id', $branchScope))
+            ->when($kind === 'payables', fn ($builder) => $builder->whereNull('documents.payroll_slip_id'))
+            ->when($status !== '', fn ($builder) => $builder->where('documents.status', $status))
+            ->when($search !== '', fn ($builder) => $builder->where('documents.document_number', 'like', '%'.$search.'%'));
+
+        $total = (clone $query)->count();
+        $documents = $query
+            ->orderByRaw("CASE WHEN documents.status IN ('draft', 'open', 'partially_paid') THEN 0 ELSE 1 END")
+            ->orderBy('documents.due_date')
+            ->orderByDesc('documents.id')
+            ->limit($limit)
+            ->get(array_merge([
+                'documents.document_number',
+                'documents.issue_date',
+                'documents.due_date',
+                'documents.currency',
+                'documents.total_amount',
+                'documents.'.$settledColumn.' as settled_amount',
+                'documents.status',
+            ], $kind === 'receivables' ? ['documents.credited_amount'] : []))
+            ->map(static function (object $document): array {
+                $credited = Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'));
+
+                return [
+                    'number' => mb_substr((string) $document->document_number, 0, 64, 'UTF-8'),
+                    'issue_date' => (string) $document->issue_date,
+                    'due_date' => (string) $document->due_date,
+                    'currency' => strtoupper((string) $document->currency),
+                    'total_amount' => Decimal::add('0.0000', (string) $document->total_amount),
+                    'settled_amount' => Decimal::add('0.0000', (string) $document->settled_amount),
+                    'credited_amount' => $credited,
+                    'remaining_amount' => Decimal::subtract(
+                        Decimal::subtract((string) $document->total_amount, (string) $document->settled_amount),
+                        $credited,
+                    ),
+                    'status' => mb_substr((string) $document->status, 0, 20, 'UTF-8'),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'kind' => $kind,
+            'total' => $total,
+            'returned' => count($documents),
+            'truncated' => $total > count($documents),
+            'documents' => $documents,
+        ];
+    }
+
+    /**
+     * Build a full-scope receivable/payable aging summary without loading every
+     * document into memory. Outstanding base balances are revalued at each
+     * document's immutable original exchange-rate snapshot. Settlement FX
+     * differences are not incorrectly treated as reductions of the document's
+     * carrying amount.
+     *
+     * @param  'financial_payables'|'financial_receivables'  $documentTable
+     * @param  'paid_amount'|'received_amount'  $settledColumn
+     * @return array<string, mixed>
+     */
+    private function outstandingDocumentAgingSummary(
+        int $tenantId,
+        int $workspaceId,
+        string $documentTable,
+        string $settledColumn,
+        ?array $branchScope,
+        ?array $payrollBranchScope,
+        bool $payrollDocuments,
+        object $organization,
+        string $asOfDate,
+    ): array {
+        $baseCurrency = strtoupper((string) $organization->currency);
+        $cutoff30 = CarbonImmutable::parse($asOfDate)->subDays(30)->toDateString();
+        $cutoff60 = CarbonImmutable::parse($asOfDate)->subDays(60)->toDateString();
+        $cutoff90 = CarbonImmutable::parse($asOfDate)->subDays(90)->toDateString();
+        $bucketKeys = ['notDue', 'days1To30', 'days31To60', 'days61To90', 'over90'];
+        $byCurrency = [];
+        $missingBaseCount = 0;
+
+        $hasCreditColumn = $documentTable === 'financial_receivables';
+        $query = DB::table($documentTable.' as documents')
+            ->where('documents.tenant_id', $tenantId)
+            ->where('documents.workspace_id', $workspaceId)
+            ->whereIn('documents.status', ['open', 'partially_paid'])
+            ->whereRaw($hasCreditColumn
+                ? '(documents.total_amount - documents.'.$settledColumn.' - COALESCE(documents.credited_amount, 0)) > 0'
+                : '(documents.total_amount - documents.'.$settledColumn.') > 0');
+
+        if ($branchScope !== null) {
+            $query->whereIn('documents.branch_id', $branchScope);
+        }
+
+        if ($payrollDocuments) {
+            $query->where(function ($nested) use ($payrollBranchScope): void {
+                $nested->whereNull('documents.payroll_slip_id');
+
+                if ($payrollBranchScope === null) {
+                    $nested->orWhereNotNull('documents.payroll_slip_id');
+                } elseif ($payrollBranchScope !== []) {
+                    $nested->orWhere(function ($payroll) use ($payrollBranchScope): void {
+                        $payroll->whereNotNull('documents.payroll_slip_id')
+                            ->whereIn('documents.branch_id', $payrollBranchScope);
+                    });
+                }
+            });
+        }
+
+        $query->select(array_merge([
+            'documents.id',
+            'documents.currency',
+            'documents.exchange_rate',
+            'documents.base_total',
+            'documents.total_amount',
+            'documents.'.$settledColumn,
+            'documents.due_date',
+        ], $hasCreditColumn ? ['documents.credited_amount'] : []));
+
+        $query->chunkById(500, function ($documents) use (
+            &$byCurrency,
+            &$missingBaseCount,
+            $bucketKeys,
+            $baseCurrency,
+            $organization,
+            $asOfDate,
+            $cutoff30,
+            $cutoff60,
+            $cutoff90,
+            $settledColumn,
+            $hasCreditColumn,
+        ): void {
+            foreach ($documents as $document) {
+                $currency = strtoupper((string) $document->currency);
+                $remaining = Decimal::subtract(
+                    Decimal::subtract(
+                        (string) $document->total_amount,
+                        (string) $document->{$settledColumn},
+                    ),
+                    $hasCreditColumn ? (string) ($document->credited_amount ?? '0.0000') : '0.0000',
+                );
+
+                if (Decimal::compare($remaining, '0') <= 0) {
+                    continue;
+                }
+
+                if (! isset($byCurrency[$currency])) {
+                    $byCurrency[$currency] = [
+                        'local' => array_fill_keys($bucketKeys, '0.0000'),
+                        'base' => array_fill_keys($bucketKeys, '0.0000'),
+                        'missingBaseCount' => 0,
+                    ];
+                }
+
+                $dueDate = (string) $document->due_date;
+                $bucket = match (true) {
+                    $dueDate >= $asOfDate => 'notDue',
+                    $dueDate >= $cutoff30 => 'days1To30',
+                    $dueDate >= $cutoff60 => 'days31To60',
+                    $dueDate >= $cutoff90 => 'days61To90',
+                    default => 'over90',
+                };
+
+                $byCurrency[$currency]['local'][$bucket] = Decimal::add(
+                    $byCurrency[$currency]['local'][$bucket],
+                    $remaining,
+                );
+
+                if ($currency === $baseCurrency) {
+                    $baseRemaining = $remaining;
+                } elseif (Decimal::compare((string) $document->base_total, '0') > 0
+                    && Decimal::compare((string) $document->exchange_rate, '0') > 0) {
+                    // Carry the unpaid document amount at the original rate.
+                    // Payment base_amount is the cash/bank settlement value and
+                    // includes realized FX differences, so it is not the
+                    // appropriate amount to subtract from the document balance.
+                    $baseRemaining = $this->baseAmount(
+                        $remaining,
+                        (string) $document->exchange_rate,
+                        $organization,
+                    );
+                } else {
+                    $baseRemaining = '0.0000';
+                    $byCurrency[$currency]['missingBaseCount']++;
+                    $missingBaseCount++;
+                }
+
+                $byCurrency[$currency]['base'][$bucket] = Decimal::add(
+                    $byCurrency[$currency]['base'][$bucket],
+                    $baseRemaining,
+                );
+            }
+        }, 'documents.id', 'id');
+
+        ksort($byCurrency);
+
+        $baseTotals = array_fill_keys($bucketKeys, '0.0000');
+        $baseTotals['outstanding'] = '0.0000';
+        $rows = [];
+
+        $sumBuckets = static function (array $values) use ($bucketKeys): string {
+            $total = '0.0000';
+
+            foreach ($bucketKeys as $key) {
+                $total = Decimal::add($total, (string) ($values[$key] ?? '0.0000'));
+            }
+
+            return $total;
+        };
+
+        foreach ($byCurrency as $currency => $amounts) {
+            $local = $amounts['local'];
+            $base = $amounts['base'];
+            $local['outstanding'] = $sumBuckets($local);
+            $base['outstanding'] = $sumBuckets($base);
+
+            foreach ($bucketKeys as $key) {
+                $baseTotals[$key] = Decimal::add($baseTotals[$key], $base[$key]);
+            }
+
+            $rows[] = [
+                'currency' => $currency,
+                'local' => $local,
+                'base' => $base,
+                'missingBaseCount' => $amounts['missingBaseCount'],
+            ];
+        }
+
+        $baseTotals['outstanding'] = $sumBuckets($baseTotals);
+
+        return [
+            'asOf' => $asOfDate,
+            'baseCurrency' => $baseCurrency,
+            'totalsBase' => $baseTotals,
+            'missingBaseCount' => $missingBaseCount,
+            'byCurrency' => $rows,
+        ];
+    }
+
     public function payablePageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
@@ -741,6 +2500,7 @@ class FinancialDocumentService
             $actor,
         );
         $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+        $asOfDate = CarbonImmutable::now($organization->timezone)->toDateString();
         $this->chart->ensure($workspace, $actor);
 
         $payables = DB::table('financial_payables as payables')
@@ -816,6 +2576,60 @@ class FinancialDocumentService
             ->get()
             ->groupBy('payable_id');
 
+        $supplierCreditNotes = DB::table('financial_payable_credit_notes as credit_notes')
+            ->leftJoin('financial_payable_credit_note_reversals as reversals', function ($join): void {
+                $join->on('reversals.credit_note_id', '=', 'credit_notes.id')
+                    ->on('reversals.tenant_id', '=', 'credit_notes.tenant_id')
+                    ->on('reversals.workspace_id', '=', 'credit_notes.workspace_id');
+            })
+            ->where('credit_notes.tenant_id', $tenant->getKey())
+            ->where('credit_notes.workspace_id', $workspace->getKey())
+            ->whereIn('credit_notes.payable_id', $payables->pluck('id'))
+            ->orderByDesc('credit_notes.created_at')
+            ->orderByDesc('credit_notes.id')
+            ->get([
+                'credit_notes.*',
+                'reversals.reversal_journal_entry_id',
+                'reversals.reason as reversal_reason',
+                'reversals.created_at as reversed_at',
+            ])
+            ->groupBy('payable_id');
+
+        $visiblePayablePaymentIds = $payments->flatten(1)->pluck('id')->map(static fn ($id): int => (int) $id);
+        $chequeLinkedPayablePaymentIds = $visiblePayablePaymentIds->isEmpty()
+            ? collect()
+            : DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('payment_id', $visiblePayablePaymentIds)
+                ->pluck('payment_id')
+                ->merge(
+                    DB::table('financial_cheque_events')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('event_key', 'settled')
+                        ->whereIn('note', $visiblePayablePaymentIds->map(
+                            static fn (int $id): string => 'payment_id:'.$id,
+                        ))
+                        ->pluck('note')
+                        ->map(static fn (string $note): int => (int) substr($note, strlen('payment_id:'))),
+                )
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+
+        $agingSummary = $this->outstandingDocumentAgingSummary(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            'financial_payables',
+            'paid_amount',
+            $branchScope,
+            $payrollBranchScope,
+            true,
+            $organization,
+            $asOfDate,
+        );
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
@@ -825,6 +2639,7 @@ class FinancialDocumentService
                 'currencyPrecision' => (int) $organization->currency_precision,
                 'roundingMode' => $organization->rounding_mode,
             ],
+            'agingSummary' => $agingSummary,
             'payables' => $payables->map(fn ($payable): array => [
                 'id' => (int) $payable->id,
                 'number' => $payable->document_number,
@@ -844,8 +2659,36 @@ class FinancialDocumentService
                 'remaining' => Decimal::subtract((string) $payable->total_amount, (string) $payable->paid_amount),
                 'status' => $payable->status,
                 'journalEntryId' => $payable->journal_entry_id === null ? null : (int) $payable->journal_entry_id,
+                'creditNotes' => $supplierCreditNotes->get($payable->id, collect())->map(fn ($creditNote): array => [
+                    'id' => (int) $creditNote->id,
+                    'number' => (string) $creditNote->document_number,
+                    'purchaseReturnId' => (int) $creditNote->purchase_return_id,
+                    'amount' => Decimal::add('0.0000', (string) $creditNote->amount),
+                    'baseAmount' => Decimal::add('0.0000', (string) $creditNote->base_amount),
+                    'inventoryCost' => Decimal::add('0.0000', (string) $creditNote->inventory_cost),
+                    'purchasePriceVariance' => Decimal::add('0.0000', (string) $creditNote->purchase_price_variance),
+                    'currency' => strtoupper((string) $creditNote->currency),
+                    'exchangeRate' => Decimal::add('0.0000', (string) $creditNote->exchange_rate),
+                    'payableBalanceBefore' => Decimal::add('0.0000', (string) $creditNote->payable_balance_before),
+                    'payableBalanceAfter' => Decimal::add('0.0000', (string) $creditNote->payable_balance_after),
+                    'reason' => (string) $creditNote->reason,
+                    'createdAt' => CarbonImmutable::parse($creditNote->created_at, 'UTC')
+                        ->setTimezone($organization->timezone)
+                        ->format('Y-m-d H:i'),
+                    'journalEntryId' => (int) $creditNote->journal_entry_id,
+                    'reversalJournalEntryId' => $creditNote->reversal_journal_entry_id === null
+                        ? null
+                        : (int) $creditNote->reversal_journal_entry_id,
+                    'reversalReason' => $creditNote->reversal_reason,
+                    'reversedAt' => $creditNote->reversed_at === null
+                        ? null
+                        : CarbonImmutable::parse($creditNote->reversed_at, 'UTC')
+                            ->setTimezone($organization->timezone)
+                            ->format('Y-m-d H:i'),
+                ])->values(),
                 'payments' => $payments->get($payable->id, collect())->map(fn ($payment): array => [
                     'id' => (int) $payment->id,
+                    'chequeLinked' => $chequeLinkedPayablePaymentIds->contains((int) $payment->id),
                     'amount' => (string) $payment->amount,
                     'currency' => $payment->currency,
                     'paidAt' => CarbonImmutable::parse($payment->paid_at, 'UTC')->setTimezone($organization->timezone)->format('Y-m-d H:i'),
@@ -859,6 +2702,10 @@ class FinancialDocumentService
                     'reversalJournalEntryId' => $payment->reversal_journal_entry_id === null
                         ? null
                         : (int) $payment->reversal_journal_entry_id,
+                    'reversedBy' => $payment->reversed_by === null ? null : (int) $payment->reversed_by,
+                    'reversalReason' => $payment->reversal_reason,
+                    'accountAmount' => $payment->account_amount === null ? null : (string) $payment->account_amount,
+                    'accountExchangeRate' => $payment->account_exchange_rate === null ? null : (string) $payment->account_exchange_rate,
                 ])->values(),
             ])->values(),
             'accounts' => DB::table('financial_accounts')
@@ -885,19 +2732,51 @@ class FinancialDocumentService
             $actor,
         );
 
-        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope): int {
+        $purchaseOrderId = DB::table('financial_payables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $payableId)
+            ->value('purchase_order_id');
+
+        return DB::transaction(function () use ($tenant, $workspace, $payableId, $purchaseOrderId, $actor, $data, $branchScope, $payrollBranchScope): int {
+            // Receipt creation locks Workspace before the purchase order via
+            // SharedOperationsService::context(). Match that order here to avoid
+            // lock inversion when a receipt and its payable are processed at once.
             Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $payable = DB::table('financial_payables')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('id', $payableId)
-                ->lockForUpdate()
-                ->first();
+            if ($purchaseOrderId !== null) {
+                $purchaseOrder = DB::table('operations_purchase_orders')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', (int) $purchaseOrderId)
+                    ->lockForUpdate()
+                    ->first(['id']);
+
+                abort_unless($purchaseOrder, 404);
+            }
+
+            if ($purchaseOrderId !== null) {
+                $purchasePayables = DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('purchase_order_id', (int) $purchaseOrderId)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                $payable = $purchasePayables->firstWhere('id', (int) $payableId);
+            } else {
+                $payable = DB::table('financial_payables')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $payableId)
+                    ->lockForUpdate()
+                    ->first();
+            }
 
             abort_unless($payable, 404);
             $this->assertFinancialBranchAccess(
@@ -910,6 +2789,14 @@ class FinancialDocumentService
             }
 
             if ($payable->journal_entry_id !== null) {
+                if ($payable->purchase_order_id !== null) {
+                    $this->budgetCommitmentReconciliation->execute(
+                        $workspace,
+                        $actor,
+                        (int) $payable->purchase_order_id,
+                    );
+                }
+
                 return (int) $payable->journal_entry_id;
             }
             if ($payable->status !== 'draft') {
@@ -918,7 +2805,7 @@ class FinancialDocumentService
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = $this->currencyPolicy->assertCurrency((string) $payable->currency);
-            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
+            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null, (string) $payable->issue_date);
             $baseTotal = $this->baseAmount((string) $payable->total_amount, $rate, $organization);
 
             $items = DB::table('financial_payable_items')
@@ -979,12 +2866,25 @@ class FinancialDocumentService
                 'base_total' => $baseTotal,
             ]);
 
+            if ($payable->purchase_order_id !== null) {
+                $this->budgetCommitmentReconciliation->execute(
+                    $workspace,
+                    $actor,
+                    (int) $payable->purchase_order_id,
+                );
+            }
+
             return $entryId;
         });
     }
 
-    public function payPayable(int $workspaceId, int $payableId, User $actor, array $data): int
-    {
+    public function payPayable(
+        int $workspaceId,
+        int $payableId,
+        User $actor,
+        array $data,
+        ?string $trustedFxEffectiveOn = null,
+    ): int {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
         $branchScope = $this->financialBranchScope(
             (int) $tenant->getKey(),
@@ -997,7 +2897,15 @@ class FinancialDocumentService
             $actor,
         );
 
-        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope): int {
+        return DB::transaction(function () use ($tenant, $workspace, $payableId, $actor, $data, $branchScope, $payrollBranchScope, $trustedFxEffectiveOn): int {
+            // Keep the global lock order consistent with period close, cash-shift
+            // close and journal posting: Workspace before payable/account rows.
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $payable = DB::table('financial_payables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1018,10 +2926,68 @@ class FinancialDocumentService
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $payable->currency;
             $amount = $this->normalizeAmount((string) $data['amount'], $currency, $organization);
+            $accountId = (int) $data['financial_account_id'];
+            $paymentOccurredAt = $this->normalizePaymentEffectiveAt(
+                $data['paid_at'] ?? null,
+                (string) $organization->timezone,
+                'paid_at',
+            );
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای پرداخت معتبر نیست.']);
+            }
+            $existingPayment = DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            // Resolve exact retries from persisted evidence before consulting
+            // mutable account state. A later account deactivation must not turn
+            // a previously committed payment into a failed retry.
+            $exchangeRateOverride = $data['exchange_rate'] ?? null;
+            $rate = $existingPayment !== null && $exchangeRateOverride === null
+                ? $this->currencyPolicy->normalize((string) $existingPayment->exchange_rate, 4)
+                : $this->fxRate(
+                    $organization,
+                    $currency,
+                    $exchangeRateOverride,
+                    $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
+                );
+
+            $legacyPayloadHash = $existingPayment === null
+                ? null
+                : hash('sha256', json_encode([
+                    'payable_id' => $payableId,
+                    'amount' => $amount,
+                    'financial_account_id' => $accountId,
+                    'rate' => $rate,
+                    'note' => (string) ($data['note'] ?? ''),
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $payloadHash = hash('sha256', json_encode([
+                'payable_id' => $payableId,
+                'amount' => $amount,
+                'financial_account_id' => $accountId,
+                'rate' => $rate,
+                'paid_at_utc' => $paymentOccurredAt['provided'] ? $paymentOccurredAt['utc'] : null,
+                'note' => (string) ($data['note'] ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            if ($existingPayment) {
+                $legacyReplay = ! $paymentOccurredAt['provided']
+                    && hash_equals((string) $existingPayment->payload_hash, $legacyPayloadHash);
+                if ((int) $existingPayment->payable_id !== $payableId
+                    || (int) $existingPayment->financial_account_id !== $accountId
+                    || (! hash_equals((string) $existingPayment->payload_hash, $payloadHash) && ! $legacyReplay)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای پرداخت متفاوتی استفاده شده است.']);
+                }
+
+                return (int) $existingPayment->id;
+            }
+
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('id', (int) $data['financial_account_id'])
+                ->where('id', $accountId)
                 ->where('is_active', true)
                 ->lockForUpdate()
                 ->first();
@@ -1039,36 +3005,15 @@ class FinancialDocumentService
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب انتخاب‌شده به شعبه دیگری تعلق دارد.']);
             }
 
-            $baseCurrency = strtoupper((string) $organization->currency);
-            if (strtoupper((string) $account->currency) !== $currency && strtoupper((string) $account->currency) !== $baseCurrency) {
-                throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب پرداخت باید با ارز سند یا ارز مبنای سازمان یکسان باشد.']);
-            }
-
-            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
-
-            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
-            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
-                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای پرداخت معتبر نیست.']);
-            }
-            $payloadHash = hash('sha256', json_encode([
-                'payable_id' => $payableId,
-                'amount' => $amount,
-                'financial_account_id' => (int) $account->id,
-                'rate' => $rate,
-                'note' => (string) ($data['note'] ?? ''),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-            $existingPayment = DB::table('financial_payable_payments')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
-            if ($existingPayment) {
-                if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash)) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای پرداخت متفاوتی استفاده شده است.']);
-                }
-
-                return (int) $existingPayment->id;
-            }
+            $accountAmounts = $this->resolvePaymentAccountAmounts(
+                $account,
+                $organization,
+                $currency,
+                $amount,
+                $rate,
+                $data,
+                $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
+            );
 
             if (! in_array($payable->status, ['open', 'partially_paid'], true)) {
                 throw ValidationException::withMessages(['payable' => 'این سند پرداخت‌پذیر نیست.']);
@@ -1079,7 +3024,7 @@ class FinancialDocumentService
             }
 
             $documentBaseAmount = $this->baseAmount($amount, (string) $payable->exchange_rate, $organization);
-            $cashBaseAmount = $this->baseAmount($amount, $rate, $organization);
+            $cashBaseAmount = $accountAmounts['base_amount'];
             $difference = Decimal::compare($cashBaseAmount, $documentBaseAmount);
             $this->chart->ensure($workspace, $actor);
             $cashChartId = $this->chart->idForFinancialAccount((int) $tenant->getKey(), (int) $workspace->getKey(), (int) $account->id);
@@ -1101,7 +3046,7 @@ class FinancialDocumentService
 
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
-                'occurred_at' => $data['paid_at'] ?? now($organization->timezone)->toDateTimeString(),
+                'occurred_at' => $paymentOccurredAt['local'],
                 'description' => $payable->payroll_slip_id !== null
                     ? 'پرداخت حقوق پرسنل '.$payable->document_number
                     : 'پرداخت بدهی تأمین‌کننده '.$payable->document_number,
@@ -1123,11 +3068,13 @@ class FinancialDocumentService
                 'currency' => $currency,
                 'exchange_rate' => $rate,
                 'account_currency' => $account->currency,
+                'account_amount' => $accountAmounts['amount'],
+                'account_exchange_rate' => $accountAmounts['exchange_rate'],
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
                 'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
                 'created_by' => $actor->getKey(),
-                'paid_at' => now(),
+                'paid_at' => $paymentOccurredAt['utc'],
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -1146,6 +3093,8 @@ class FinancialDocumentService
                 'journal_entry_id' => $entryId,
                 'amount' => $amount,
                 'currency' => $currency,
+                'account_currency' => $accountAmounts['currency'],
+                'account_amount' => $accountAmounts['amount'],
             ]);
 
             if ($payable->supplier_party_id !== null) {
@@ -1248,7 +3197,8 @@ class FinancialDocumentService
 
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = $this->currencyPolicy->assertCurrency((string) $order->currency);
-            $rate = $this->fxRate($organization, $currency, $exchangeRate);
+            $saleOccurredAt = now((string) $organization->timezone)->toDateTimeString();
+            $rate = $this->fxRate($organization, $currency, $exchangeRate, substr($saleOccurredAt, 0, 10));
             $total = $this->normalizeAmount((string) $order->total_amount, $currency, $organization);
             $paid = $cashAmount === null ? '0.0000' : $this->normalizeAmount($cashAmount, $currency, $organization);
 
@@ -1313,7 +3263,6 @@ class FinancialDocumentService
 
             $lines[] = ['chart_account_id' => $this->accountId((int) $tenant->getKey(), (int) $workspace->getKey(), '4000'), 'side' => 'credit', 'amount' => $baseTotal];
 
-            $saleOccurredAt = now($organization->timezone)->toDateTimeString();
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
                 'occurred_at' => $saleOccurredAt,
@@ -1397,6 +3346,7 @@ class FinancialDocumentService
                 'total_amount' => $total,
                 'base_total' => $baseTotal,
                 'received_amount' => $paid,
+                'credited_amount' => '0.0000',
                 'status' => $status,
                 'idempotency_key' => 'sale-order:'.$saleOrderId,
                 'payload_hash' => hash('sha256', $saleOrderId.'|'.$total.'|'.$paid.'|'.$rate),
@@ -1436,6 +3386,473 @@ class FinancialDocumentService
             ]);
 
             return $receivableId;
+        });
+    }
+
+    /**
+     * Post a revenue credit note for a sales return and settle it against the
+     * outstanding receivable first. Any excess remains a customer credit
+     * liability unless explicitly refunded to a cash/bank account.
+     *
+     * @return int|null The credit-note journal entry, or null for a legacy sale
+     *                  that predates receivable-ledger integration.
+     */
+    public function recordSaleReturnCreditNote(
+        int $workspaceId,
+        int $saleOrderId,
+        int $saleReturnId,
+        User $actor,
+        string $returnAmount,
+        ?string $refundAmount,
+        ?int $cashAccountId,
+        string $reason,
+    ): ?int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $saleOrderId,
+            $saleReturnId,
+            $actor,
+            $returnAmount,
+            $refundAmount,
+            $cashAccountId,
+            $reason,
+            $branchScope,
+        ): ?int {
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $order = DB::table('operations_sales_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $saleOrderId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($order && $order->status === 'posted', 404);
+
+            $saleReturn = DB::table('operations_sales_returns')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->where('id', $saleReturnId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($saleReturn, 404);
+
+            $invoice = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_order_id', $saleOrderId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $invoice) {
+                if ($refundAmount !== null && Decimal::compare($refundAmount, '0') > 0) {
+                    throw ValidationException::withMessages([
+                        'receivable' => 'برای فروش قدیمی بدون سند دریافتنی، بازپرداخت خودکار ممکن نیست؛ ابتدا سابقه مالی را تطبیق دهید.',
+                    ]);
+                }
+
+                return null;
+            }
+
+            $warehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $order->warehouse_id)
+                ->first();
+
+            abort_unless($warehouse, 404);
+            $branchId = $warehouse->branch_id === null ? null : (int) $warehouse->branch_id;
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            if ((int) $invoice->branch_id !== (int) ($branchId ?? 0)
+                || strtoupper((string) $invoice->currency) !== strtoupper((string) $order->currency)) {
+                throw ValidationException::withMessages([
+                    'receivable' => 'شعبه یا ارز سند دریافتنی با سفارش فروش یکسان نیست.',
+                ]);
+            }
+
+            $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+            $currency = $this->currencyPolicy->assertCurrency((string) $invoice->currency);
+            $amount = $this->normalizeAmount($returnAmount, $currency, $organization);
+            $refund = $refundAmount === null || $refundAmount === ''
+                ? '0.0000'
+                : $this->normalizeAmount($refundAmount, $currency, $organization);
+
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'ارزش خالص اقلام مرجوعی باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            if (Decimal::compare($refund, '0') < 0 || Decimal::compare($refund, $amount) > 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'مبلغ بازپرداخت باید بین صفر و ارزش مرجوعی باشد.',
+                ]);
+            }
+
+            $documentRate = (string) $invoice->exchange_rate;
+            if (Decimal::compare($documentRate, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'Snapshot نرخ ارز سند فروش معتبر نیست؛ پیش از مرجوعی باید مغایرت مالی بررسی شود.',
+                ]);
+            }
+
+            $alreadyCreditedTotal = '0.0000';
+            $priorCreditAmounts = DB::table('financial_receivable_credit_notes as credit_notes')
+                ->where('credit_notes.tenant_id', $tenant->getKey())
+                ->where('credit_notes.workspace_id', $workspace->getKey())
+                ->where('credit_notes.receivable_id', $invoice->id)
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_receivable_credit_note_reversals as reversals')
+                        ->whereColumn('reversals.tenant_id', 'credit_notes.tenant_id')
+                        ->whereColumn('reversals.workspace_id', 'credit_notes.workspace_id')
+                        ->whereColumn('reversals.credit_note_id', 'credit_notes.id');
+                })
+                ->orderBy('credit_notes.id')
+                ->get(['credit_notes.amount as amount']);
+
+            foreach ($priorCreditAmounts as $priorCreditAmount) {
+                $alreadyCreditedTotal = Decimal::add(
+                    $alreadyCreditedTotal,
+                    (string) $priorCreditAmount->amount,
+                );
+            }
+            $uncreditedDocumentTotal = Decimal::subtract(
+                (string) $invoice->total_amount,
+                $alreadyCreditedTotal,
+            );
+
+            if (Decimal::compare($amount, $uncreditedDocumentTotal) > 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'ارزش مرجوعی از مانده قابل بستانکاری فاکتور بیشتر است.',
+                ]);
+            }
+
+            $receivableBalanceBefore = Decimal::subtract(
+                Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount),
+                (string) ($invoice->credited_amount ?? '0.0000'),
+            );
+            if (Decimal::compare($receivableBalanceBefore, '0') < 0) {
+                throw ValidationException::withMessages([
+                    'receivable' => 'مانده سند دریافتنی منفی است؛ ابتدا مغایرت تاریخی را رفع کنید.',
+                ]);
+            }
+
+            $appliedAmount = Decimal::compare($amount, $receivableBalanceBefore) >= 0
+                ? $receivableBalanceBefore
+                : $amount;
+            $excessCreditAmount = Decimal::subtract($amount, $appliedAmount);
+
+            if (Decimal::compare($refund, $excessCreditAmount) > 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'بازپرداخت نقدی فقط از بخش مازاد بر مانده دریافتنی قابل پرداخت است.',
+                ]);
+            }
+
+            if (Decimal::compare($refund, '0') === 0 && $cashAccountId !== null) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'برای انتخاب حساب پرداخت، مبلغ بازپرداخت را نیز وارد کنید.',
+                ]);
+            }
+
+            $refundRate = Decimal::compare($refund, '0') > 0
+                ? $this->fxRate($organization, $currency, null)
+                : $documentRate;
+            $baseAmount = $this->baseAmount($amount, $documentRate, $organization);
+            $appliedBaseAmount = $this->baseAmount($appliedAmount, $documentRate, $organization);
+            $excessCreditBaseAmount = Decimal::subtract($baseAmount, $appliedBaseAmount);
+            $refundBookBaseAmount = $this->baseAmount($refund, $documentRate, $organization);
+            $customerCreditAmount = Decimal::subtract($excessCreditAmount, $refund);
+            $customerCreditBaseAmount = Decimal::subtract(
+                $excessCreditBaseAmount,
+                $refundBookBaseAmount,
+            );
+
+            if (Decimal::compare($customerCreditAmount, '0') > 0
+                && $invoice->customer_party_id === null) {
+                throw ValidationException::withMessages([
+                    'customer_id' => 'اعتبار مازاد مرجوعی باید به حساب یک مشتری مشخص متصل باشد.',
+                ]);
+            }
+
+            if (Decimal::compare($customerCreditBaseAmount, '0') < 0) {
+                throw ValidationException::withMessages([
+                    'refund_amount' => 'مبلغ بازپرداخت پس از تبدیل ارز از ارزش دفتری اعتبار مشتری بیشتر است.',
+                ]);
+            }
+
+            $refundBaseAmount = Decimal::compare($refund, '0') > 0
+                ? $this->baseAmount($refund, $refundRate, $organization)
+                : '0.0000';
+
+            if ((Decimal::compare($appliedAmount, '0') > 0 && Decimal::compare($appliedBaseAmount, '0') <= 0)
+                || (Decimal::compare($refund, '0') > 0 && Decimal::compare($refundBaseAmount, '0') <= 0)
+                || (Decimal::compare($customerCreditAmount, '0') > 0 && Decimal::compare($customerCreditBaseAmount, '0') <= 0)) {
+                throw ValidationException::withMessages([
+                    'amount' => 'ارزش دفتری یکی از اجزای مرجوعی پس از گرد کردن صفر شده است؛ مبلغ یا نرخ ارز را اصلاح کنید.',
+                ]);
+            }
+
+            $this->chart->ensure($workspace, $actor);
+
+            $cashAccount = null;
+            $cashChartId = null;
+            if (Decimal::compare($refund, '0') > 0) {
+                if (! $cashAccountId) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'برای بازپرداخت نقدی، حساب پرداخت لازم است.',
+                    ]);
+                }
+
+                $cashAccount = DB::table('financial_accounts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $cashAccountId)
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->first();
+
+                $baseCurrency = strtoupper((string) $organization->currency);
+                if (! $cashAccount
+                    || ! in_array((string) $cashAccount->type, ['cash', 'bank'], true)
+                    || ! in_array(strtoupper((string) $cashAccount->currency), [$currency, $baseCurrency], true)) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'حساب پرداخت باید فعال، از نوع صندوق یا بانک و به ارز فاکتور یا ارز مبنای سازمان باشد.',
+                    ]);
+                }
+
+                $this->assertFinancialBranchAccess(
+                    $cashAccount->branch_id === null ? null : (int) $cashAccount->branch_id,
+                    $branchScope,
+                );
+
+                if ($cashAccount->branch_id !== null
+                    && (int) $cashAccount->branch_id !== (int) ($branchId ?? 0)) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'حساب پرداخت به شعبه دیگری تعلق دارد.',
+                    ]);
+                }
+
+                $cashChartId = $this->chart->idForFinancialAccount(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $cashAccount->id,
+                );
+
+                if ($cashChartId < 1) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'حساب پرداخت در کدینگ مالی آماده نشده است.',
+                    ]);
+                }
+            }
+
+            $revenueAccountId = $this->accountId(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                '4000',
+            );
+            $receivableAccountId = $this->accountId(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                '1100',
+            );
+            $customerCreditAccountId = $this->accountId(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                '2200',
+            );
+
+            $lines = [[
+                'chart_account_id' => $revenueAccountId,
+                'side' => 'debit',
+                'amount' => $baseAmount,
+            ]];
+
+            if (Decimal::compare($appliedBaseAmount, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $receivableAccountId,
+                    'side' => 'credit',
+                    'amount' => $appliedBaseAmount,
+                ];
+            }
+
+            if (Decimal::compare($customerCreditBaseAmount, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $customerCreditAccountId,
+                    'side' => 'credit',
+                    'amount' => $customerCreditBaseAmount,
+                ];
+            }
+
+            if (Decimal::compare($refundBaseAmount, '0') > 0 && $cashChartId !== null) {
+                $lines[] = [
+                    'chart_account_id' => $cashChartId,
+                    'side' => 'credit',
+                    'amount' => $refundBaseAmount,
+                ];
+            }
+
+            $fxDifference = Decimal::subtract($refundBaseAmount, $refundBookBaseAmount);
+            if (Decimal::compare($fxDifference, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7100',
+                    ),
+                    'side' => 'debit',
+                    'amount' => $fxDifference,
+                ];
+            } elseif (Decimal::compare($fxDifference, '0') < 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7000',
+                    ),
+                    'side' => 'credit',
+                    'amount' => Decimal::subtract('0.0000', $fxDifference),
+                ];
+            }
+
+            $occurredAt = now((string) $organization->timezone)->toDateTimeString();
+            $idempotencyKey = 'financial.sale.return.credit-note:'.$saleReturnId;
+            $payloadHash = hash('sha256', json_encode([
+                'sale_order_id' => $saleOrderId,
+                'sale_return_id' => $saleReturnId,
+                'receivable_id' => (int) $invoice->id,
+                'amount' => $amount,
+                'refund_amount' => $refund,
+                'cash_account_id' => $cashAccountId,
+                'reason' => trim($reason),
+                'document_exchange_rate' => $documentRate,
+                'refund_exchange_rate' => $refundRate,
+                'applied_amount' => $appliedAmount,
+                'customer_credit_amount' => $customerCreditAmount,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingCreditNote = DB::table('financial_receivable_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('sale_return_id', $saleReturnId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingCreditNote) {
+                if (! hash_equals((string) $existingCreditNote->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'برای این مرجوعی سند بستانکاری متفاوتی ثبت شده است.',
+                    ]);
+                }
+
+                return (int) $existingCreditNote->journal_entry_id;
+            }
+
+            $entryId = $this->journals->execute($workspace, $actor, [
+                'currency' => $organization->currency,
+                'occurred_at' => $occurredAt,
+                'description' => 'سند بستانکاری مرجوعی فروش '.$order->number,
+                'source_type' => 'sale_return_credit_note',
+                'source_id' => $saleReturnId,
+                'idempotency_key' => $idempotencyKey,
+                'branch_id' => $branchId,
+                'lines' => $lines,
+            ]);
+
+            $receivableBalanceAfter = Decimal::subtract(
+                $receivableBalanceBefore,
+                $appliedAmount,
+            );
+            $newCreditedAmount = Decimal::add(
+                (string) ($invoice->credited_amount ?? '0.0000'),
+                $appliedAmount,
+            );
+            $settledAfterCredit = Decimal::add(
+                (string) $invoice->received_amount,
+                $newCreditedAmount,
+            );
+            $newStatus = Decimal::compare($settledAfterCredit, (string) $invoice->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAfterCredit, '0') > 0 ? 'partially_paid' : 'open');
+
+            DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $invoice->id)
+                ->update([
+                    'credited_amount' => $newCreditedAmount,
+                    'status' => $newStatus,
+                    'updated_at' => now(),
+                ]);
+
+            DB::table('financial_receivable_credit_notes')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branchId,
+                'receivable_id' => $invoice->id,
+                'sale_return_id' => $saleReturnId,
+                'journal_entry_id' => $entryId,
+                'financial_account_id' => $cashAccountId,
+                'refund_account_currency' => $cashAccount === null
+                    ? null
+                    : strtoupper((string) $cashAccount->currency),
+                'document_number' => 'CR-AR-'.$saleReturnId,
+                'currency' => $currency,
+                'amount' => $amount,
+                'base_amount' => $baseAmount,
+                'applied_amount' => $appliedAmount,
+                'applied_base_amount' => $appliedBaseAmount,
+                'refund_amount' => $refund,
+                'refund_base_amount' => $refundBaseAmount,
+                'customer_credit_amount' => $customerCreditAmount,
+                'customer_credit_base_amount' => $customerCreditBaseAmount,
+                'exchange_rate' => $documentRate,
+                'refund_exchange_rate' => Decimal::compare($refund, '0') > 0 ? $refundRate : null,
+                'receivable_balance_before' => $receivableBalanceBefore,
+                'receivable_balance_after' => $receivableBalanceAfter,
+                'reason' => mb_substr(trim($reason), 0, 500, 'UTF-8'),
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.receivable.credit_note.issued',
+                'financial_receivable_credit_note',
+                $saleReturnId,
+                [
+                    'sale_order_id' => $saleOrderId,
+                    'receivable_id' => (int) $invoice->id,
+                    'journal_entry_id' => $entryId,
+                    'amount' => $amount,
+                    'applied_amount' => $appliedAmount,
+                    'refund_amount' => $refund,
+                    'customer_credit_amount' => $customerCreditAmount,
+                    'currency' => $currency,
+                ],
+            );
+
+            return $entryId;
         });
     }
 
@@ -1577,12 +3994,18 @@ class FinancialDocumentService
                 ]);
             }
 
-            $priorReturnedCost = (string) DB::table('operations_inventory_cost_journal_links')
+            $priorReturnedCost = '0.0000';
+            $priorReturnedCostRows = DB::table('operations_inventory_cost_journal_links')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('sale_order_id', $saleOrderId)
                 ->where('source_type', 'sale_return_cogs')
-                ->sum('amount');
+                ->orderBy('id')
+                ->pluck('amount');
+
+            foreach ($priorReturnedCostRows as $priorReturnedCostRow) {
+                $priorReturnedCost = Decimal::add($priorReturnedCost, (string) $priorReturnedCostRow);
+            }
 
             $remainingOriginalCost = Decimal::subtract(
                 (string) $originalCostLink->amount,
@@ -1688,6 +4111,7 @@ class FinancialDocumentService
             $actor,
         );
         $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+        $asOfDate = CarbonImmutable::now($organization->timezone)->toDateString();
         $this->chart->ensure($workspace, $actor);
 
         $receivables = DB::table('financial_receivables as receivables')
@@ -1707,6 +4131,7 @@ class FinancialDocumentService
                 'receivables.id',
                 'receivables.document_number',
                 'receivables.sale_order_id',
+                'receivables.customer_party_id',
                 'receivables.issue_date',
                 'receivables.due_date',
                 'receivables.currency',
@@ -1714,6 +4139,7 @@ class FinancialDocumentService
                 'receivables.total_amount',
                 'receivables.base_total',
                 'receivables.received_amount',
+                'receivables.credited_amount',
                 'receivables.status',
                 'receivables.journal_entry_id',
                 'customers.name as customer_name',
@@ -1727,6 +4153,227 @@ class FinancialDocumentService
             ->get()
             ->groupBy('receivable_id');
 
+        $visibleReceivablePaymentIds = $payments->flatten(1)->pluck('id')->map(static fn ($id): int => (int) $id);
+        $chequeLinkedReceivablePaymentIds = $visibleReceivablePaymentIds->isEmpty()
+            ? collect()
+            : DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('payment_id', $visibleReceivablePaymentIds)
+                ->pluck('payment_id')
+                ->merge(
+                    DB::table('financial_cheque_events')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('event_key', 'settled')
+                        ->whereIn('note', $visibleReceivablePaymentIds->map(
+                            static fn (int $id): string => 'payment_id:'.$id,
+                        ))
+                        ->pluck('note')
+                        ->map(static fn (string $note): int => (int) substr($note, strlen('payment_id:'))),
+                )
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+
+        $creditNotes = DB::table('financial_receivable_credit_notes as notes')
+            ->leftJoin('financial_receivable_credit_note_reversals as reversals', function ($join): void {
+                $join->on('reversals.credit_note_id', '=', 'notes.id')
+                    ->on('reversals.tenant_id', '=', 'notes.tenant_id')
+                    ->on('reversals.workspace_id', '=', 'notes.workspace_id');
+            })
+            ->where('notes.tenant_id', $tenant->getKey())
+            ->where('notes.workspace_id', $workspace->getKey())
+            ->whereIn('notes.receivable_id', $receivables->pluck('id'))
+            ->orderByDesc('notes.created_at')
+            ->get([
+                'notes.*',
+                'reversals.reversal_journal_entry_id',
+                'reversals.reason as reversal_reason',
+                'reversals.created_at as reversed_at',
+            ])
+            ->groupBy('receivable_id');
+
+        $visibleCreditNoteIds = $creditNotes->flatten(1)->pluck('id');
+        $creditNoteApplicationsForHistory = $visibleCreditNoteIds->isEmpty()
+            ? collect()
+            : DB::table('financial_receivable_credit_note_applications as applications')
+                ->join('financial_receivables as applied_to', function ($join): void {
+                    $join->on('applied_to.id', '=', 'applications.receivable_id')
+                        ->on('applied_to.tenant_id', '=', 'applications.tenant_id')
+                        ->on('applied_to.workspace_id', '=', 'applications.workspace_id');
+                })
+                ->where('applications.tenant_id', $tenant->getKey())
+                ->where('applications.workspace_id', $workspace->getKey())
+                ->whereIn('applications.credit_note_id', $visibleCreditNoteIds)
+                ->orderBy('applications.id')
+                ->limit(1500)
+                ->get([
+                    'applications.id',
+                    'applications.credit_note_id',
+                    'applications.receivable_id',
+                    'applications.amount',
+                    'applications.source_base_amount',
+                    'applications.receivable_base_amount',
+                    'applications.fx_difference',
+                    'applications.currency',
+                    'applications.reason',
+                    'applications.journal_entry_id',
+                    'applications.created_at',
+                    'applied_to.document_number as target_receivable_number',
+                ])
+                ->groupBy('credit_note_id');
+
+        $creditNoteRefundsForHistory = $visibleCreditNoteIds->isEmpty()
+            ? collect()
+            : DB::table('financial_receivable_credit_note_refunds as refunds')
+                ->join('financial_accounts as accounts', function ($join): void {
+                    $join->on('accounts.id', '=', 'refunds.financial_account_id')
+                        ->on('accounts.tenant_id', '=', 'refunds.tenant_id')
+                        ->on('accounts.workspace_id', '=', 'refunds.workspace_id');
+                })
+                ->leftJoin('financial_receivable_credit_note_refund_reversals as reversals', function ($join): void {
+                    $join->on('reversals.refund_id', '=', 'refunds.id')
+                        ->on('reversals.tenant_id', '=', 'refunds.tenant_id')
+                        ->on('reversals.workspace_id', '=', 'refunds.workspace_id');
+                })
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $workspace->getKey())
+                ->whereIn('refunds.credit_note_id', $visibleCreditNoteIds)
+                ->orderBy('refunds.id')
+                ->limit(1500)
+                ->get([
+                    'refunds.id',
+                    'refunds.credit_note_id',
+                    'refunds.amount',
+                    'refunds.source_base_amount',
+                    'refunds.refund_base_amount',
+                    'refunds.fx_difference',
+                    'refunds.refund_exchange_rate',
+                    'refunds.currency',
+                    'refunds.reason',
+                    'refunds.journal_entry_id',
+                    'refunds.created_at',
+                    'accounts.name as financial_account_name',
+                    'reversals.reversal_journal_entry_id',
+                    'reversals.reason as reversal_reason',
+                    'reversals.created_at as reversed_at',
+                ])
+                ->groupBy('credit_note_id');
+
+        $sourceCreditNotes = DB::table('financial_receivable_credit_notes as notes')
+            ->join('financial_receivables as source_receivables', function ($join): void {
+                $join->on('source_receivables.id', '=', 'notes.receivable_id')
+                    ->on('source_receivables.tenant_id', '=', 'notes.tenant_id')
+                    ->on('source_receivables.workspace_id', '=', 'notes.workspace_id');
+            })
+            ->where('notes.tenant_id', $tenant->getKey())
+            ->where('notes.workspace_id', $workspace->getKey())
+            ->whereNotNull('source_receivables.customer_party_id')
+            ->where('notes.customer_credit_amount', '>', '0')
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('financial_receivable_credit_note_reversals as reversals')
+                    ->whereColumn('reversals.tenant_id', 'notes.tenant_id')
+                    ->whereColumn('reversals.workspace_id', 'notes.workspace_id')
+                    ->whereColumn('reversals.credit_note_id', 'notes.id');
+            })
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('notes.branch_id', $branchScope))
+            ->orderByDesc('notes.id')
+            ->limit(500)
+            ->get([
+                'notes.id',
+                'notes.receivable_id',
+                'notes.document_number',
+                'notes.currency',
+                'notes.customer_credit_amount',
+                'notes.customer_credit_base_amount',
+                'notes.reason',
+                'notes.created_at',
+                'notes.branch_id',
+                'source_receivables.customer_party_id',
+                'source_receivables.document_number as source_receivable_number',
+            ]);
+
+        $creditNoteApplications = $sourceCreditNotes->isEmpty()
+            ? collect()
+            : DB::table('financial_receivable_credit_note_applications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('credit_note_id', $sourceCreditNotes->pluck('id'))
+                ->orderBy('id')
+                ->get(['credit_note_id', 'amount', 'source_base_amount'])
+                ->groupBy('credit_note_id');
+
+        $creditNoteRefunds = $sourceCreditNotes->isEmpty()
+            ? collect()
+            : DB::table('financial_receivable_credit_note_refunds as refunds')
+                ->leftJoin('financial_receivable_credit_note_refund_reversals as reversals', function ($join): void {
+                    $join->on('reversals.refund_id', '=', 'refunds.id')
+                        ->on('reversals.tenant_id', '=', 'refunds.tenant_id')
+                        ->on('reversals.workspace_id', '=', 'refunds.workspace_id');
+                })
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $workspace->getKey())
+                ->whereIn('refunds.credit_note_id', $sourceCreditNotes->pluck('id'))
+                ->whereNull('reversals.id')
+                ->orderBy('refunds.id')
+                ->get(['refunds.credit_note_id', 'refunds.amount', 'refunds.source_base_amount'])
+                ->groupBy('credit_note_id');
+
+        $availableCredits = $sourceCreditNotes->map(function ($note) use ($creditNoteApplications, $creditNoteRefunds, $organization): array {
+            $appliedAmount = '0.0000';
+            $appliedBaseAmount = '0.0000';
+            $refundedAmount = '0.0000';
+            $refundedBaseAmount = '0.0000';
+
+            foreach ($creditNoteApplications->get($note->id, collect()) as $application) {
+                $appliedAmount = Decimal::add($appliedAmount, (string) $application->amount);
+                $appliedBaseAmount = Decimal::add($appliedBaseAmount, (string) $application->source_base_amount);
+            }
+
+            foreach ($creditNoteRefunds->get($note->id, collect()) as $refund) {
+                $refundedAmount = Decimal::add($refundedAmount, (string) $refund->amount);
+                $refundedBaseAmount = Decimal::add($refundedBaseAmount, (string) $refund->source_base_amount);
+            }
+
+            return [
+                'id' => (int) $note->id,
+                'sourceReceivableId' => (int) $note->receivable_id,
+                'sourceReceivableNumber' => (string) $note->source_receivable_number,
+                'number' => (string) $note->document_number,
+                'customerPartyId' => (int) $note->customer_party_id,
+                'currency' => strtoupper((string) $note->currency),
+                'availableAmount' => Decimal::subtract(
+                    Decimal::subtract((string) $note->customer_credit_amount, $appliedAmount),
+                    $refundedAmount,
+                ),
+                'availableBaseAmount' => Decimal::subtract(
+                    Decimal::subtract((string) $note->customer_credit_base_amount, $appliedBaseAmount),
+                    $refundedBaseAmount,
+                ),
+                'reason' => (string) $note->reason,
+                'createdAt' => CarbonImmutable::parse($note->created_at, 'UTC')
+                    ->setTimezone($organization->timezone)
+                    ->format('Y-m-d H:i'),
+                'branchId' => $note->branch_id === null ? null : (int) $note->branch_id,
+            ];
+        })->filter(fn (array $credit): bool => Decimal::compare($credit['availableAmount'], '0') > 0
+            && Decimal::compare($credit['availableBaseAmount'], '0') > 0)
+            ->values();
+
+        $agingSummary = $this->outstandingDocumentAgingSummary(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            'financial_receivables',
+            'received_amount',
+            $branchScope,
+            null,
+            false,
+            $organization,
+            $asOfDate,
+        );
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
@@ -1736,6 +4383,7 @@ class FinancialDocumentService
                 'currencyPrecision' => (int) $organization->currency_precision,
                 'roundingMode' => $organization->rounding_mode,
             ],
+            'agingSummary' => $agingSummary,
             'receivables' => $receivables->map(fn ($invoice): array => [
                 'id' => (int) $invoice->id,
                 'number' => $invoice->document_number,
@@ -1748,17 +4396,154 @@ class FinancialDocumentService
                 'total' => (string) $invoice->total_amount,
                 'baseTotal' => (string) $invoice->base_total,
                 'received' => (string) $invoice->received_amount,
-                'remaining' => Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount),
+                'credited' => (string) $invoice->credited_amount,
+                'remaining' => Decimal::subtract(
+                    Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount),
+                    (string) $invoice->credited_amount,
+                ),
                 'status' => $invoice->status,
                 'journalEntryId' => $invoice->journal_entry_id === null ? null : (int) $invoice->journal_entry_id,
+                'availableCredits' => in_array((string) $invoice->status, ['open', 'partially_paid'], true)
+                    && $invoice->journal_entry_id !== null
+                    && $invoice->customer_party_id !== null
+                    ? $availableCredits
+                        ->filter(fn (array $credit): bool => $credit['customerPartyId'] === (int) $invoice->customer_party_id
+                            && $credit['sourceReceivableId'] !== (int) $invoice->id
+                            && $credit['currency'] === strtoupper((string) $invoice->currency))
+                        ->map(function (array $credit) use ($invoice): array {
+                            $remaining = Decimal::subtract(
+                                Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount),
+                                (string) $invoice->credited_amount,
+                            );
+                            $credit['maxApplyAmount'] = Decimal::compare($credit['availableAmount'], $remaining) <= 0
+                                ? $credit['availableAmount']
+                                : $remaining;
+
+                            return $credit;
+                        })
+                        ->filter(fn (array $credit): bool => Decimal::compare($credit['maxApplyAmount'], '0') > 0)
+                        ->values()
+                    : collect(),
                 'payments' => $payments->get($invoice->id, collect())->map(fn ($payment): array => [
                     'id' => (int) $payment->id,
+                    'chequeLinked' => $chequeLinkedReceivablePaymentIds->contains((int) $payment->id),
                     'amount' => (string) $payment->amount,
                     'currency' => $payment->currency,
                     'receivedAt' => CarbonImmutable::parse($payment->received_at, 'UTC')->setTimezone($organization->timezone)->format('Y-m-d H:i'),
                     'note' => $payment->note,
                     'journalEntryId' => (int) $payment->journal_entry_id,
+                    'reversedAt' => $payment->reversed_at === null
+                        ? null
+                        : CarbonImmutable::parse($payment->reversed_at, 'UTC')
+                            ->setTimezone($organization->timezone)
+                            ->format('Y-m-d H:i'),
+                    'reversalJournalEntryId' => $payment->reversal_journal_entry_id === null
+                        ? null
+                        : (int) $payment->reversal_journal_entry_id,
+                    'reversedBy' => $payment->reversed_by === null ? null : (int) $payment->reversed_by,
+                    'reversalReason' => $payment->reversal_reason,
+                    'accountAmount' => $payment->account_amount === null ? null : (string) $payment->account_amount,
+                    'accountExchangeRate' => $payment->account_exchange_rate === null ? null : (string) $payment->account_exchange_rate,
                 ])->values(),
+                'creditNotes' => $creditNotes->get($invoice->id, collect())->map(function ($creditNote) use ($creditNoteApplicationsForHistory, $creditNoteRefundsForHistory, $organization): array {
+                    $applications = $creditNoteApplicationsForHistory->get($creditNote->id, collect());
+                    $refunds = $creditNoteRefundsForHistory->get($creditNote->id, collect());
+                    $appliedToFutureInvoices = '0.0000';
+                    $paidOutToCustomer = '0.0000';
+
+                    foreach ($applications as $application) {
+                        $appliedToFutureInvoices = Decimal::add(
+                            $appliedToFutureInvoices,
+                            (string) $application->amount,
+                        );
+                    }
+
+                    foreach ($refunds as $refund) {
+                        if ($refund->reversed_at === null) {
+                            $paidOutToCustomer = Decimal::add($paidOutToCustomer, (string) $refund->amount);
+                        }
+                    }
+
+                    return [
+                        'id' => (int) $creditNote->id,
+                        'number' => (string) $creditNote->document_number,
+                        'amount' => (string) $creditNote->amount,
+                        'appliedAmount' => (string) $creditNote->applied_amount,
+                        'refundAmount' => (string) $creditNote->refund_amount,
+                        'refundAccountCurrency' => $creditNote->refund_account_currency === null
+                            ? null
+                            : strtoupper((string) $creditNote->refund_account_currency),
+                        'refundAccountAmount' => $creditNote->refund_account_currency === null
+                            ? null
+                            : Decimal::add(
+                                '0.0000',
+                                strtoupper((string) $creditNote->currency) === strtoupper((string) $creditNote->refund_account_currency)
+                                    ? (string) $creditNote->refund_amount
+                                    : (string) $creditNote->refund_base_amount,
+                            ),
+                        'customerCreditAmount' => (string) $creditNote->customer_credit_amount,
+                        'availableCustomerCreditAmount' => $creditNote->reversed_at !== null
+                            ? '0.0000'
+                            : Decimal::subtract(
+                                Decimal::subtract((string) $creditNote->customer_credit_amount, $appliedToFutureInvoices),
+                                $paidOutToCustomer,
+                            ),
+                        'reversalJournalEntryId' => $creditNote->reversal_journal_entry_id === null
+                            ? null
+                            : (int) $creditNote->reversal_journal_entry_id,
+                        'reversalReason' => $creditNote->reversal_reason,
+                        'reversedAt' => $creditNote->reversed_at === null
+                            ? null
+                            : CarbonImmutable::parse($creditNote->reversed_at, 'UTC')
+                                ->setTimezone($organization->timezone)
+                                ->format('Y-m-d H:i'),
+                        'currency' => (string) $creditNote->currency,
+                        'reason' => (string) $creditNote->reason,
+                        'createdAt' => CarbonImmutable::parse($creditNote->created_at, 'UTC')
+                            ->setTimezone($organization->timezone)
+                            ->format('Y-m-d H:i'),
+                        'journalEntryId' => (int) $creditNote->journal_entry_id,
+                        'applications' => $applications->map(fn ($application): array => [
+                            'id' => (int) $application->id,
+                            'targetReceivableNumber' => (string) $application->target_receivable_number,
+                            'amount' => (string) $application->amount,
+                            'sourceBaseAmount' => (string) $application->source_base_amount,
+                            'receivableBaseAmount' => (string) $application->receivable_base_amount,
+                            'fxDifference' => (string) $application->fx_difference,
+                            'currency' => (string) $application->currency,
+                            'reason' => (string) $application->reason,
+                            'journalEntryId' => (int) $application->journal_entry_id,
+                            'createdAt' => CarbonImmutable::parse($application->created_at, 'UTC')
+                                ->setTimezone($organization->timezone)
+                                ->format('Y-m-d H:i'),
+                        ])->values(),
+                        'refundedAmount' => $paidOutToCustomer,
+                        'refunds' => $refunds->map(fn ($refund): array => [
+                            'id' => (int) $refund->id,
+                            'amount' => (string) $refund->amount,
+                            'sourceBaseAmount' => (string) $refund->source_base_amount,
+                            'refundBaseAmount' => (string) $refund->refund_base_amount,
+                            'fxDifference' => (string) $refund->fx_difference,
+                            'exchangeRate' => (string) $refund->refund_exchange_rate,
+                            'currency' => (string) $refund->currency,
+                            'reason' => (string) $refund->reason,
+                            'financialAccountName' => (string) $refund->financial_account_name,
+                            'journalEntryId' => (int) $refund->journal_entry_id,
+                            'reversalJournalEntryId' => $refund->reversal_journal_entry_id === null
+                                ? null
+                                : (int) $refund->reversal_journal_entry_id,
+                            'reversalReason' => $refund->reversal_reason,
+                            'reversedAt' => $refund->reversed_at === null
+                                ? null
+                                : CarbonImmutable::parse($refund->reversed_at, 'UTC')
+                                    ->setTimezone($organization->timezone)
+                                    ->format('Y-m-d H:i'),
+                            'createdAt' => CarbonImmutable::parse($refund->created_at, 'UTC')
+                                ->setTimezone($organization->timezone)
+                                ->format('Y-m-d H:i'),
+                        ])->values(),
+                    ];
+                })->values(),
             ])->values(),
             'accounts' => DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
@@ -1770,8 +4555,19 @@ class FinancialDocumentService
         ];
     }
 
-    public function receiveReceivable(int $workspaceId, int $receivableId, User $actor, array $data): int
-    {
+    /**
+     * Apply unused customer credit from a sales-return credit note to another
+     * posted receivable for the same customer and currency.
+     *
+     * @return int The immutable credit-application evidence ID.
+     */
+    public function applyCustomerCreditNote(
+        int $workspaceId,
+        int $creditNoteId,
+        int $receivableId,
+        User $actor,
+        array $data,
+    ): int {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
         $branchScope = $this->financialBranchScope(
             (int) $tenant->getKey(),
@@ -1779,7 +4575,1180 @@ class FinancialDocumentService
             $actor,
         );
 
-        return DB::transaction(function () use ($tenant, $workspace, $receivableId, $actor, $data, $branchScope): int {
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $creditNoteId,
+            $receivableId,
+            $actor,
+            $data,
+            $branchScope,
+        ): int {
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $creditNote = DB::table('financial_receivable_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $creditNoteId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($creditNote, 404);
+
+            if ((int) $creditNote->receivable_id === $receivableId) {
+                throw ValidationException::withMessages([
+                    'receivable_id' => 'اعتبار مازاد باید برای فاکتور دیگری از همان مشتری استفاده شود.',
+                ]);
+            }
+
+            // Lock both receivable documents in a stable ID order to keep
+            // concurrent applications from reserving the same credit twice.
+            $receivables = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', [(int) $creditNote->receivable_id, $receivableId])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $sourceReceivable = $receivables->get((int) $creditNote->receivable_id);
+            $targetReceivable = $receivables->get($receivableId);
+
+            abort_unless($sourceReceivable && $targetReceivable, 404);
+
+            $creditNoteBranchId = $creditNote->branch_id === null ? null : (int) $creditNote->branch_id;
+            $sourceReceivableBranchId = $sourceReceivable->branch_id === null ? null : (int) $sourceReceivable->branch_id;
+            if ($creditNoteBranchId !== $sourceReceivableBranchId || $sourceReceivable->journal_entry_id === null) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'سند اعتبار با شعبه یا دفترکل فاکتور مبدأ سازگار نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess(
+                $sourceReceivable->branch_id === null ? null : (int) $sourceReceivable->branch_id,
+                $branchScope,
+            );
+            $this->assertFinancialBranchAccess(
+                $targetReceivable->branch_id === null ? null : (int) $targetReceivable->branch_id,
+                $branchScope,
+            );
+
+            if ($sourceReceivable->customer_party_id === null
+                || (int) $sourceReceivable->customer_party_id !== (int) $targetReceivable->customer_party_id) {
+                throw ValidationException::withMessages([
+                    'receivable_id' => 'فاکتور مقصد باید متعلق به همان مشتریِ صاحب اعتبار باشد.',
+                ]);
+            }
+
+            $currency = strtoupper((string) $creditNote->currency);
+            if ($currency !== strtoupper((string) $sourceReceivable->currency)
+                || $currency !== strtoupper((string) $targetReceivable->currency)) {
+                throw ValidationException::withMessages([
+                    'receivable_id' => 'برای تهاتر اعتبار مشتری، ارز فاکتور مقصد باید با ارز سند اعتبار یکسان باشد.',
+                ]);
+            }
+
+            $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+            $currency = $this->currencyPolicy->assertCurrency($currency);
+            $amount = $this->normalizeAmount((string) ($data['amount'] ?? ''), $currency, $organization);
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ استفاده از اعتبار باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای استفاده از اعتبار معتبر نیست.',
+                ]);
+            }
+
+            $sourceRate = Decimal::add('0.0000', (string) $creditNote->exchange_rate);
+            $targetRate = Decimal::add('0.0000', (string) $targetReceivable->exchange_rate);
+            if (Decimal::compare($sourceRate, '0') <= 0 || Decimal::compare($targetRate, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'Snapshot نرخ ارز سند اعتبار یا فاکتور مقصد معتبر نیست.',
+                ]);
+            }
+
+            $reasonInput = trim((string) ($data['reason'] ?? ''));
+            $reason = mb_substr(
+                $reasonInput !== '' ? $reasonInput : 'تهاتر اعتبار مشتری با فاکتور',
+                0,
+                500,
+                'UTF-8',
+            );
+            $payloadHash = hash('sha256', json_encode([
+                'credit_note_id' => $creditNoteId,
+                'receivable_id' => $receivableId,
+                'amount' => $amount,
+                'source_exchange_rate' => $sourceRate,
+                'receivable_exchange_rate' => $targetRate,
+                'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingApplication = DB::table('financial_receivable_credit_note_applications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingApplication) {
+                if (! hash_equals((string) $existingApplication->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای استفاده از اعتبار متفاوتی ثبت شده است.',
+                    ]);
+                }
+
+                return (int) $existingApplication->id;
+            }
+
+            if (DB::table('financial_receivable_credit_note_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'این سند اعتبار برگشت داده شده و دیگر قابل استفاده نیست.',
+                ]);
+            }
+
+            if (! in_array((string) $targetReceivable->status, ['open', 'partially_paid'], true)
+                || $targetReceivable->journal_entry_id === null) {
+                throw ValidationException::withMessages([
+                    'receivable_id' => 'فاکتور مقصد مانده قابل تسویه ندارد یا هنوز در دفترکل ثبت نشده است.',
+                ]);
+            }
+
+            $availableAmount = Decimal::add('0.0000', (string) $creditNote->customer_credit_amount);
+            $availableBaseAmount = Decimal::add('0.0000', (string) $creditNote->customer_credit_base_amount);
+            $priorApplications = DB::table('financial_receivable_credit_note_applications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->orderBy('id')
+                ->get(['amount', 'source_base_amount']);
+
+            foreach ($priorApplications as $priorApplication) {
+                $availableAmount = Decimal::subtract($availableAmount, (string) $priorApplication->amount);
+                $availableBaseAmount = Decimal::subtract($availableBaseAmount, (string) $priorApplication->source_base_amount);
+            }
+
+            $priorRefunds = DB::table('financial_receivable_credit_note_refunds as refunds')
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $workspace->getKey())
+                ->where('refunds.credit_note_id', $creditNoteId)
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_receivable_credit_note_refund_reversals as reversals')
+                        ->whereColumn('reversals.tenant_id', 'refunds.tenant_id')
+                        ->whereColumn('reversals.workspace_id', 'refunds.workspace_id')
+                        ->whereColumn('reversals.refund_id', 'refunds.id');
+                })
+                ->orderBy('refunds.id')
+                ->get(['refunds.amount', 'refunds.source_base_amount']);
+
+            foreach ($priorRefunds as $priorRefund) {
+                $availableAmount = Decimal::subtract($availableAmount, (string) $priorRefund->amount);
+                $availableBaseAmount = Decimal::subtract($availableBaseAmount, (string) $priorRefund->source_base_amount);
+            }
+
+            $receivableRemaining = Decimal::subtract(
+                Decimal::subtract(
+                    (string) $targetReceivable->total_amount,
+                    (string) $targetReceivable->received_amount,
+                ),
+                (string) ($targetReceivable->credited_amount ?? '0.0000'),
+            );
+
+            if (Decimal::compare($availableAmount, '0') <= 0
+                || Decimal::compare($availableBaseAmount, '0') < 0
+                || Decimal::compare($receivableRemaining, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'اعتبار قابل استفاده یا مانده فاکتور مقصد وجود ندارد.',
+                ]);
+            }
+
+            if (Decimal::compare($amount, $availableAmount) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ از اعتبار باقی‌مانده مشتری بیشتر است.',
+                ]);
+            }
+
+            if (Decimal::compare($amount, $receivableRemaining) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ از مانده فاکتور مقصد بیشتر است.',
+                ]);
+            }
+
+            $sourceBaseAmount = Decimal::compare($amount, $availableAmount) === 0
+                ? $availableBaseAmount
+                : Decimal::multiplyDivide($amount, $availableBaseAmount, $availableAmount);
+            $receivableBaseAmount = $this->baseAmount($amount, $targetRate, $organization);
+
+            if (Decimal::compare($sourceBaseAmount, '0') <= 0
+                || Decimal::compare($receivableBaseAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ اعتبار پس از تبدیل به ارز مبنا کمتر از حداقل دقت حسابداری است.',
+                ]);
+            }
+
+            $fxDifference = Decimal::subtract($receivableBaseAmount, $sourceBaseAmount);
+            $this->chart->ensure($workspace, $actor);
+
+            $customerCreditAccountId = $this->accountId(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                '2200',
+            );
+            $receivableAccountId = $this->accountId(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                '1100',
+            );
+
+            $lines = [[
+                'chart_account_id' => $customerCreditAccountId,
+                'side' => 'debit',
+                'amount' => $sourceBaseAmount,
+            ], [
+                'chart_account_id' => $receivableAccountId,
+                'side' => 'credit',
+                'amount' => $receivableBaseAmount,
+            ]];
+
+            if (Decimal::compare($fxDifference, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7100',
+                    ),
+                    'side' => 'debit',
+                    'amount' => $fxDifference,
+                ];
+            } elseif (Decimal::compare($fxDifference, '0') < 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7000',
+                    ),
+                    'side' => 'credit',
+                    'amount' => Decimal::subtract('0.0000', $fxDifference),
+                ];
+            }
+
+            $occurredAt = now((string) $organization->timezone)->toDateTimeString();
+            $journalIdempotencyKey = 'financial.customer-credit.apply:'.substr(hash('sha256', $idempotencyKey), 0, 40);
+            $journalEntryId = $this->journals->execute($workspace, $actor, [
+                'currency' => $organization->currency,
+                'occurred_at' => $occurredAt,
+                'description' => 'تهاتر اعتبار مشتری '.$creditNote->document_number.' با دریافتنی '.$targetReceivable->document_number,
+                'source_type' => 'customer_credit_application',
+                'source_id' => $creditNoteId,
+                'idempotency_key' => $journalIdempotencyKey,
+                'branch_id' => $targetReceivable->branch_id,
+                'lines' => $lines,
+            ]);
+
+            $newCreditedAmount = Decimal::add(
+                (string) ($targetReceivable->credited_amount ?? '0.0000'),
+                $amount,
+            );
+            $settledAmount = Decimal::add((string) $targetReceivable->received_amount, $newCreditedAmount);
+            $newStatus = Decimal::compare($settledAmount, (string) $targetReceivable->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAmount, '0') > 0 ? 'partially_paid' : 'open');
+
+            DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $receivableId)
+                ->update([
+                    'credited_amount' => $newCreditedAmount,
+                    'status' => $newStatus,
+                    'updated_at' => now(),
+                ]);
+
+            $applicationId = (int) DB::table('financial_receivable_credit_note_applications')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $targetReceivable->branch_id,
+                'credit_note_id' => $creditNoteId,
+                'receivable_id' => $receivableId,
+                'journal_entry_id' => $journalEntryId,
+                'currency' => $currency,
+                'amount' => $amount,
+                'source_base_amount' => $sourceBaseAmount,
+                'receivable_base_amount' => $receivableBaseAmount,
+                'fx_difference' => $fxDifference,
+                'source_exchange_rate' => $sourceRate,
+                'receivable_exchange_rate' => $targetRate,
+                'reason' => $reason,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.receivable.credit_note.applied',
+                'financial_receivable_credit_note_application',
+                $applicationId,
+                [
+                    'credit_note_id' => $creditNoteId,
+                    'receivable_id' => $receivableId,
+                    'journal_entry_id' => $journalEntryId,
+                    'amount' => $amount,
+                    'currency' => $currency,
+                    'source_base_amount' => $sourceBaseAmount,
+                    'receivable_base_amount' => $receivableBaseAmount,
+                    'fx_difference' => $fxDifference,
+                ],
+            );
+
+            return $applicationId;
+        });
+    }
+
+    /**
+     * Pay out unused customer credit created by a sales-return credit note.
+     * The credit liability is reduced only by the original booked base value;
+     * settlement FX is recorded separately in the journal and immutable log.
+     */
+    public function refundCustomerCreditNote(
+        int $workspaceId,
+        int $sourceReceivableId,
+        int $creditNoteId,
+        User $actor,
+        array $data,
+    ): int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $sourceReceivableId,
+            $creditNoteId,
+            $actor,
+            $data,
+            $branchScope,
+        ): int {
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $creditNote = DB::table('financial_receivable_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $creditNoteId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($creditNote, 404);
+            abort_unless((int) $creditNote->receivable_id === $sourceReceivableId, 404);
+
+            $sourceReceivable = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $creditNote->receivable_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($sourceReceivable, 404);
+
+            $creditBranchId = $creditNote->branch_id === null ? null : (int) $creditNote->branch_id;
+            $sourceBranchId = $sourceReceivable->branch_id === null ? null : (int) $sourceReceivable->branch_id;
+            if ($creditBranchId !== $sourceBranchId
+                || $sourceReceivable->journal_entry_id === null
+                || $sourceReceivable->customer_party_id === null) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'سند اعتبار به فاکتور معتبر مشتری و شعبه منطبق متصل نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess($sourceBranchId, $branchScope);
+
+            $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+            $currency = $this->currencyPolicy->assertCurrency((string) $creditNote->currency);
+            if ($currency !== strtoupper((string) $sourceReceivable->currency)) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'ارز سند اعتبار با فاکتور مبدأ یکسان نیست.',
+                ]);
+            }
+
+            $amount = $this->normalizeAmount((string) ($data['amount'] ?? ''), $currency, $organization);
+            if (Decimal::compare($amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ بازپرداخت اعتبار باید بزرگ‌تر از صفر باشد.',
+                ]);
+            }
+
+            $financialAccountId = (int) ($data['financial_account_id'] ?? 0);
+            if ($financialAccountId < 1) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب صندوق یا بانک برای بازپرداخت لازم است.',
+                ]);
+            }
+
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'شناسه یکتای بازپرداخت اعتبار معتبر نیست.',
+                ]);
+            }
+
+            $reasonInput = trim((string) ($data['reason'] ?? ''));
+            $reason = mb_substr(
+                $reasonInput !== '' ? $reasonInput : 'بازپرداخت اعتبار مشتری',
+                0,
+                500,
+                'UTF-8',
+            );
+            $payloadHash = hash('sha256', json_encode([
+                'credit_note_id' => $creditNoteId,
+                'financial_account_id' => $financialAccountId,
+                'amount' => $amount,
+                'reason' => $reason,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingRefund = DB::table('financial_receivable_credit_note_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingRefund) {
+                if (! hash_equals((string) $existingRefund->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این شناسه برای بازپرداخت اعتبار متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existingRefund->id;
+            }
+
+            if (DB::table('financial_receivable_credit_note_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'این سند اعتبار برگشت داده شده و دیگر قابل بازپرداخت نیست.',
+                ]);
+            }
+
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $financialAccountId)
+                ->where('is_active', true)
+                ->whereIn('type', ['cash', 'bank'])
+                ->lockForUpdate()
+                ->first();
+
+            $baseCurrency = strtoupper((string) $organization->currency);
+            if (! $account
+                || ! in_array(strtoupper((string) $account->currency), [$currency, $baseCurrency], true)) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب بازپرداخت باید فعال، صندوق یا بانک و به ارز سند یا ارز مبنای سازمان باشد.',
+                ]);
+            }
+
+            $accountBranchId = $account->branch_id === null ? null : (int) $account->branch_id;
+            $this->assertFinancialBranchAccess($accountBranchId, $branchScope);
+            if ($accountBranchId !== null && $accountBranchId !== $sourceBranchId) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب بازپرداخت به شعبه دیگری تعلق دارد.',
+                ]);
+            }
+
+            $sourceRate = Decimal::add('0.0000', (string) $creditNote->exchange_rate);
+            if (Decimal::compare($sourceRate, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'Snapshot نرخ ارز سند اعتبار معتبر نیست.',
+                ]);
+            }
+
+            $availableAmount = Decimal::add('0.0000', (string) $creditNote->customer_credit_amount);
+            $availableBaseAmount = Decimal::add('0.0000', (string) $creditNote->customer_credit_base_amount);
+
+            $priorApplications = DB::table('financial_receivable_credit_note_applications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->orderBy('id')
+                ->get(['amount', 'source_base_amount']);
+
+            foreach ($priorApplications as $application) {
+                $availableAmount = Decimal::subtract($availableAmount, (string) $application->amount);
+                $availableBaseAmount = Decimal::subtract($availableBaseAmount, (string) $application->source_base_amount);
+            }
+
+            $priorRefunds = DB::table('financial_receivable_credit_note_refunds as refunds')
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $workspace->getKey())
+                ->where('refunds.credit_note_id', $creditNoteId)
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_receivable_credit_note_refund_reversals as reversals')
+                        ->whereColumn('reversals.tenant_id', 'refunds.tenant_id')
+                        ->whereColumn('reversals.workspace_id', 'refunds.workspace_id')
+                        ->whereColumn('reversals.refund_id', 'refunds.id');
+                })
+                ->orderBy('refunds.id')
+                ->get(['refunds.amount', 'refunds.source_base_amount']);
+
+            foreach ($priorRefunds as $priorRefund) {
+                $availableAmount = Decimal::subtract($availableAmount, (string) $priorRefund->amount);
+                $availableBaseAmount = Decimal::subtract($availableBaseAmount, (string) $priorRefund->source_base_amount);
+            }
+
+            if (Decimal::compare($availableAmount, '0') <= 0
+                || Decimal::compare($availableBaseAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'اعتبار قابل بازپرداخت باقی نمانده است.',
+                ]);
+            }
+
+            if (Decimal::compare($amount, $availableAmount) > 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'مبلغ بازپرداخت از اعتبار نقدنشده و تهاتر‌نشده بیشتر است.',
+                ]);
+            }
+
+            $sourceBaseAmount = Decimal::compare($amount, $availableAmount) === 0
+                ? $availableBaseAmount
+                : Decimal::multiplyDivide($amount, $availableBaseAmount, $availableAmount);
+
+            $refundRate = $this->fxRate($organization, $currency, null);
+            if (Decimal::compare($refundRate, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'exchange_rate' => 'نرخ ارز بازپرداخت معتبر نیست.',
+                ]);
+            }
+
+            $refundBaseAmount = $this->baseAmount($amount, $refundRate, $organization);
+            if (Decimal::compare($sourceBaseAmount, '0') <= 0 || Decimal::compare($refundBaseAmount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'amount' => 'ارزش دفتری بازپرداخت پس از تبدیل کمتر از حداقل دقت حسابداری است.',
+                ]);
+            }
+
+            $fxDifference = Decimal::subtract($refundBaseAmount, $sourceBaseAmount);
+            $this->chart->ensure($workspace, $actor);
+
+            $cashChartId = $this->chart->idForFinancialAccount(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $financialAccountId,
+            );
+            if ($cashChartId < 1) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب صندوق یا بانک در کدینگ دفترکل آماده نشده است.',
+                ]);
+            }
+
+            $customerCreditAccountId = $this->accountId(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                '2200',
+            );
+
+            $lines = [[
+                'chart_account_id' => $customerCreditAccountId,
+                'side' => 'debit',
+                'amount' => $sourceBaseAmount,
+            ], [
+                'chart_account_id' => $cashChartId,
+                'side' => 'credit',
+                'amount' => $refundBaseAmount,
+            ]];
+
+            if (Decimal::compare($fxDifference, '0') > 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7100',
+                    ),
+                    'side' => 'debit',
+                    'amount' => $fxDifference,
+                ];
+            } elseif (Decimal::compare($fxDifference, '0') < 0) {
+                $lines[] = [
+                    'chart_account_id' => $this->accountId(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        '7000',
+                    ),
+                    'side' => 'credit',
+                    'amount' => Decimal::subtract('0.0000', $fxDifference),
+                ];
+            }
+
+            $occurredAt = now((string) $organization->timezone)->toDateTimeString();
+            $journalIdempotencyKey = 'financial.customer-credit.refund:'.substr(hash('sha256', $idempotencyKey), 0, 40);
+            $journalEntryId = $this->journals->execute($workspace, $actor, [
+                'currency' => $organization->currency,
+                'occurred_at' => $occurredAt,
+                'description' => 'بازپرداخت اعتبار مشتری '.$creditNote->document_number,
+                'source_type' => 'customer_credit_refund',
+                'source_id' => $creditNoteId,
+                'idempotency_key' => $journalIdempotencyKey,
+                'branch_id' => $sourceBranchId,
+                'lines' => $lines,
+            ]);
+
+            $refundId = (int) DB::table('financial_receivable_credit_note_refunds')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $sourceBranchId,
+                'credit_note_id' => $creditNoteId,
+                'financial_account_id' => $financialAccountId,
+                'journal_entry_id' => $journalEntryId,
+                'currency' => $currency,
+                'account_currency' => strtoupper((string) $account->currency),
+                'amount' => $amount,
+                'source_base_amount' => $sourceBaseAmount,
+                'refund_base_amount' => $refundBaseAmount,
+                'fx_difference' => $fxDifference,
+                'source_exchange_rate' => $sourceRate,
+                'refund_exchange_rate' => $refundRate,
+                'reason' => $reason,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.receivable.credit_note.refunded',
+                'financial_receivable_credit_note_refund',
+                $refundId,
+                [
+                    'credit_note_id' => $creditNoteId,
+                    'financial_account_id' => $financialAccountId,
+                    'journal_entry_id' => $journalEntryId,
+                    'amount' => $amount,
+                    'currency' => $currency,
+                    'source_base_amount' => $sourceBaseAmount,
+                    'refund_base_amount' => $refundBaseAmount,
+                    'fx_difference' => $fxDifference,
+                ],
+            );
+
+            return $refundId;
+        });
+    }
+
+    /**
+     * Reverse a customer credit note only after all downstream applications and
+     * cash refunds have been compensated. Original note and evidence stay immutable.
+     */
+    public function reverseCustomerCreditNote(
+        int $workspaceId,
+        int $sourceReceivableId,
+        int $creditNoteId,
+        User $actor,
+        array $data,
+    ): int {
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت اعتبار مشتری باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای برگشت اعتبار مشتری معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $sourceReceivableId,
+            $creditNoteId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+            $branchScope,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $creditNote = DB::table('financial_receivable_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('receivable_id', $sourceReceivableId)
+                ->where('id', $creditNoteId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($creditNote !== null, 404);
+
+            $sourceReceivable = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $sourceReceivableId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($sourceReceivable !== null, 404);
+
+            $branchId = $sourceReceivable->branch_id === null ? null : (int) $sourceReceivable->branch_id;
+            if (($creditNote->branch_id === null ? null : (int) $creditNote->branch_id) !== $branchId
+                || Decimal::compare((string) $creditNote->amount, '0') <= 0
+                || Decimal::compare((string) $creditNote->base_amount, '0') <= 0
+                || Decimal::compare((string) $creditNote->applied_amount, '0') < 0
+                || Decimal::compare((string) $creditNote->applied_amount, (string) $creditNote->amount) > 0) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'اعتبار مشتری با سند دریافتنی یا مقادیر مالی آن سازگار نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            $payloadHash = hash('sha256', json_encode([
+                'source_receivable_id' => $sourceReceivableId,
+                'credit_note_id' => $creditNoteId,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingReversal = DB::table('financial_receivable_credit_note_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where(function ($query) use ($creditNoteId, $idempotencyKey): void {
+                    $query->where('credit_note_id', $creditNoteId)
+                        ->orWhere('idempotency_key', $idempotencyKey);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingReversal !== null) {
+                $originalJournalEntryId = (int) $creditNote->journal_entry_id;
+                $reversalJournalEntryId = (int) $existingReversal->reversal_journal_entry_id;
+                $reversalJournalIsValid = $originalJournalEntryId > 0
+                    && $reversalJournalEntryId > 0
+                    && (int) $existingReversal->original_journal_entry_id === $originalJournalEntryId
+                    && (int) ($existingReversal->branch_id ?? 0) === (int) ($branchId ?? 0)
+                    && (int) $existingReversal->created_by === (int) $actor->getKey()
+                    && (string) $existingReversal->reason === $reason
+                    && DB::table('ledger_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->where('id', $reversalJournalEntryId)
+                        ->where('type', 'reversal')
+                        ->where('reversal_of_id', $originalJournalEntryId)
+                        ->exists();
+
+                $payloadMatches = hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && hash_equals((string) $existingReversal->idempotency_key, $idempotencyKey)
+                    && (int) $existingReversal->credit_note_id === $creditNoteId;
+
+                if ($payloadMatches && $reversalJournalIsValid) {
+                    return $reversalJournalEntryId;
+                }
+
+                if (! $payloadMatches) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این اعتبار مشتری قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                    ]);
+                }
+
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'شواهد برگشت اعتبار مشتری با سند اصلی و سند برگشت دفترکل سازگار نیست.',
+                ]);
+            }
+
+            $hasApplications = DB::table('financial_receivable_credit_note_applications')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->exists();
+
+            if ($hasApplications) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'این اعتبار قبلاً با فاکتور دیگری تهاتر شده است؛ ابتدا باید تهاتر آن از مسیر اختصاصی برگشت داده شود.',
+                ]);
+            }
+
+            $hasUnreversedRefunds = DB::table('financial_receivable_credit_note_refunds as refunds')
+                ->where('refunds.tenant_id', $tenant->getKey())
+                ->where('refunds.workspace_id', $lockedWorkspace->getKey())
+                ->where('refunds.credit_note_id', $creditNoteId)
+                ->whereNotExists(function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('financial_receivable_credit_note_refund_reversals as reversals')
+                        ->whereColumn('reversals.tenant_id', 'refunds.tenant_id')
+                        ->whereColumn('reversals.workspace_id', 'refunds.workspace_id')
+                        ->whereColumn('reversals.refund_id', 'refunds.id');
+                })
+                ->exists();
+
+            if ($hasUnreversedRefunds) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'ابتدا تمام بازپرداخت‌های نقدی این اعتبار را از مسیر برگشت بازپرداخت معکوس کنید.',
+                ]);
+            }
+
+            $newCreditedAmount = Decimal::subtract(
+                (string) ($sourceReceivable->credited_amount ?? '0.0000'),
+                (string) $creditNote->applied_amount,
+            );
+
+            if (Decimal::compare($newCreditedAmount, '0') < 0) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'مانده اعتبار ثبت‌شده در دریافتنی با مبلغ اعمال‌شده این سند سازگار نیست.',
+                ]);
+            }
+
+            $originalEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey((int) $creditNote->journal_entry_id)
+                ->firstOrFail();
+
+            if (($originalEntry->branch_id === null ? null : (int) $originalEntry->branch_id) !== $branchId) {
+                throw ValidationException::withMessages([
+                    'credit_note_id' => 'شعبه سند دفترکل اعتبار با شعبه دریافتنی یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $lockedWorkspace,
+                $originalEntry,
+                $actor,
+                $reason,
+                allowCustomerCreditNoteReversal: true,
+            );
+            $reversalId = (int) $reversal->getKey();
+
+            $settledAfterReversal = Decimal::add(
+                (string) $sourceReceivable->received_amount,
+                $newCreditedAmount,
+            );
+            $newStatus = Decimal::compare($settledAfterReversal, (string) $sourceReceivable->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAfterReversal, '0') > 0 ? 'partially_paid' : 'open');
+
+            DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $sourceReceivableId)
+                ->update([
+                    'credited_amount' => $newCreditedAmount,
+                    'status' => $newStatus,
+                    'updated_at' => now(),
+                ]);
+
+            $evidenceId = (int) DB::table('financial_receivable_credit_note_reversals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $branchId,
+                'credit_note_id' => $creditNoteId,
+                'original_journal_entry_id' => $originalEntry->getKey(),
+                'reversal_journal_entry_id' => $reversalId,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.receivable.credit_note.reversed',
+                'financial_receivable_credit_note_reversal',
+                $evidenceId,
+                [
+                    'receivable_id' => $sourceReceivableId,
+                    'credit_note_id' => $creditNoteId,
+                    'original_journal_entry_id' => (int) $originalEntry->getKey(),
+                    'reversal_journal_entry_id' => $reversalId,
+                    'credited_amount_before' => (string) $sourceReceivable->credited_amount,
+                    'credited_amount_after' => $newCreditedAmount,
+                    'received_amount_preserved' => (string) $sourceReceivable->received_amount,
+                ],
+            );
+
+            return $reversalId;
+        });
+    }
+
+    /**
+     * Reverse a customer-credit payout through its dedicated immutable
+     * compensation record. The original refund row and journal remain intact.
+     */
+    public function reverseCustomerCreditNoteRefund(
+        int $workspaceId,
+        int $sourceReceivableId,
+        int $creditNoteId,
+        int $refundId,
+        User $actor,
+        array $data,
+    ): int {
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت بازپرداخت باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای برگشت بازپرداخت معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $sourceReceivableId,
+            $creditNoteId,
+            $refundId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+            $branchScope,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $creditNote = DB::table('financial_receivable_credit_notes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $creditNoteId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($creditNote !== null && (int) $creditNote->receivable_id === $sourceReceivableId, 404);
+
+            $sourceReceivable = DB::table('financial_receivables')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('id', $sourceReceivableId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($sourceReceivable !== null, 404);
+
+            $refund = DB::table('financial_receivable_credit_note_refunds')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('credit_note_id', $creditNoteId)
+                ->where('id', $refundId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($refund !== null, 404);
+
+            $branchId = $sourceReceivable->branch_id === null ? null : (int) $sourceReceivable->branch_id;
+            if (($creditNote->branch_id === null ? null : (int) $creditNote->branch_id) !== $branchId
+                || ($refund->branch_id === null ? null : (int) $refund->branch_id) !== $branchId
+                || (int) $refund->journal_entry_id < 1) {
+                throw ValidationException::withMessages([
+                    'refund_id' => 'بازپرداخت با شعبه یا دفترکل سند اعتبار سازگار نیست.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess($branchId, $branchScope);
+
+            $payloadHash = hash('sha256', json_encode([
+                'source_receivable_id' => $sourceReceivableId,
+                'credit_note_id' => $creditNoteId,
+                'refund_id' => $refundId,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existingReversal = DB::table('financial_receivable_credit_note_refund_reversals')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where(function ($query) use ($refundId, $idempotencyKey): void {
+                    $query->where('refund_id', $refundId)
+                        ->orWhere('idempotency_key', $idempotencyKey);
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingReversal !== null) {
+                $originalJournalEntryId = (int) $refund->journal_entry_id;
+                $reversalJournalEntryId = (int) $existingReversal->reversal_journal_entry_id;
+                $reversalJournalIsValid = $originalJournalEntryId > 0
+                    && $reversalJournalEntryId > 0
+                    && (int) $existingReversal->original_journal_entry_id === $originalJournalEntryId
+                    && (int) ($existingReversal->branch_id ?? 0) === (int) ($branchId ?? 0)
+                    && (int) $existingReversal->created_by === (int) $actor->getKey()
+                    && (string) $existingReversal->reason === $reason
+                    && DB::table('ledger_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $lockedWorkspace->getKey())
+                        ->where('id', $reversalJournalEntryId)
+                        ->where('type', 'reversal')
+                        ->where('reversal_of_id', $originalJournalEntryId)
+                        ->exists();
+
+                $payloadMatches = hash_equals((string) $existingReversal->payload_hash, $payloadHash)
+                    && hash_equals((string) $existingReversal->idempotency_key, $idempotencyKey)
+                    && (int) $existingReversal->refund_id === $refundId;
+
+                if ($payloadMatches && $reversalJournalIsValid) {
+                    return $reversalJournalEntryId;
+                }
+
+                if (! $payloadMatches) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این بازپرداخت قبلاً با درخواست برگشت دیگری ثبت شده است.',
+                    ]);
+                }
+
+                throw ValidationException::withMessages([
+                    'refund_id' => 'شواهد برگشت بازپرداخت مشتری با سند اصلی و سند برگشت دفترکل سازگار نیست.',
+                ]);
+            }
+
+            $originalEntry = LedgerEntry::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->whereKey((int) $refund->journal_entry_id)
+                ->firstOrFail();
+
+            if ((int) ($originalEntry->branch_id ?? 0) !== (int) ($branchId ?? 0)) {
+                throw ValidationException::withMessages([
+                    'refund_id' => 'شعبه سند دفترکل بازپرداخت با شعبه اعتبار مشتری یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $lockedWorkspace,
+                $originalEntry,
+                $actor,
+                $reason,
+                allowCustomerCreditRefundReversal: true,
+            );
+
+            $reversalId = (int) $reversal->getKey();
+            $reversalEvidenceId = (int) DB::table('financial_receivable_credit_note_refund_reversals')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $lockedWorkspace->getKey(),
+                'branch_id' => $branchId,
+                'refund_id' => $refundId,
+                'original_journal_entry_id' => $originalEntry->getKey(),
+                'reversal_journal_entry_id' => $reversalId,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'reason' => $reason,
+                'created_by' => $actor->getKey(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $lockedWorkspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.receivable.credit_note.refund_reversed',
+                'financial_receivable_credit_note_refund_reversal',
+                $reversalEvidenceId,
+                [
+                    'credit_note_id' => $creditNoteId,
+                    'refund_id' => $refundId,
+                    'original_journal_entry_id' => (int) $originalEntry->getKey(),
+                    'reversal_journal_entry_id' => $reversalId,
+                ],
+            );
+
+            return $reversalId;
+        });
+    }
+
+    /**
+     * Backward-compatible entry point for callers that use the payment-record
+     * terminology. The same authorization and transaction path is retained.
+     */
+    public function recordReceivablePayment(
+        int $workspaceId,
+        int $receivableId,
+        User $actor,
+        array $data,
+    ): int {
+        return $this->receiveReceivable($workspaceId, $receivableId, $actor, $data);
+    }
+
+    public function receiveReceivable(
+        int $workspaceId,
+        int $receivableId,
+        User $actor,
+        array $data,
+        ?string $trustedFxEffectiveOn = null,
+    ): int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        return DB::transaction(function () use ($tenant, $workspace, $receivableId, $actor, $data, $branchScope, $trustedFxEffectiveOn): int {
+            // Keep the global lock order consistent with period close, cash-shift
+            // close and journal posting: Workspace before receivable/account rows.
+            Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $invoice = DB::table('financial_receivables')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -1796,10 +5765,68 @@ class FinancialDocumentService
             $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
             $currency = (string) $invoice->currency;
             $amount = $this->normalizeAmount((string) $data['amount'], $currency, $organization);
+            $accountId = (int) $data['financial_account_id'];
+            $paymentOccurredAt = $this->normalizePaymentEffectiveAt(
+                $data['received_at'] ?? null,
+                (string) $organization->timezone,
+                'received_at',
+            );
+            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
+            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای دریافت معتبر نیست.']);
+            }
+            $existingPayment = DB::table('financial_receivable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            // Resolve exact retries from persisted evidence before consulting
+            // mutable account state. A later account deactivation must not turn
+            // a previously committed receipt into a failed retry.
+            $exchangeRateOverride = $data['exchange_rate'] ?? null;
+            $rate = $existingPayment !== null && $exchangeRateOverride === null
+                ? $this->currencyPolicy->normalize((string) $existingPayment->exchange_rate, 4)
+                : $this->fxRate(
+                    $organization,
+                    $currency,
+                    $exchangeRateOverride,
+                    $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
+                );
+
+            $legacyPayloadHash = $existingPayment === null
+                ? null
+                : hash('sha256', json_encode([
+                    'receivable_id' => $receivableId,
+                    'amount' => $amount,
+                    'financial_account_id' => $accountId,
+                    'rate' => $rate,
+                    'note' => (string) ($data['note'] ?? ''),
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $payloadHash = hash('sha256', json_encode([
+                'receivable_id' => $receivableId,
+                'amount' => $amount,
+                'financial_account_id' => $accountId,
+                'rate' => $rate,
+                'received_at_utc' => $paymentOccurredAt['provided'] ? $paymentOccurredAt['utc'] : null,
+                'note' => (string) ($data['note'] ?? ''),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            if ($existingPayment) {
+                $legacyReplay = ! $paymentOccurredAt['provided']
+                    && hash_equals((string) $existingPayment->payload_hash, $legacyPayloadHash);
+                if ((int) $existingPayment->receivable_id !== $receivableId
+                    || (int) $existingPayment->financial_account_id !== $accountId
+                    || (! hash_equals((string) $existingPayment->payload_hash, $payloadHash) && ! $legacyReplay)) {
+                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای دریافت متفاوتی استفاده شده است.']);
+                }
+
+                return (int) $existingPayment->id;
+            }
+
             $account = DB::table('financial_accounts')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('id', (int) $data['financial_account_id'])
+                ->where('id', $accountId)
                 ->where('is_active', true)
                 ->lockForUpdate()
                 ->first();
@@ -1817,47 +5844,29 @@ class FinancialDocumentService
                 throw ValidationException::withMessages(['financial_account_id' => 'حساب انتخاب‌شده به شعبه دیگری تعلق دارد.']);
             }
 
-            $baseCurrency = strtoupper((string) $organization->currency);
-            if (strtoupper((string) $account->currency) !== $currency && strtoupper((string) $account->currency) !== $baseCurrency) {
-                throw ValidationException::withMessages(['financial_account_id' => 'ارز حساب باید با ارز فاکتور یا ارز مبنای سازمان یکسان باشد.']);
-            }
-
-            $rate = $this->fxRate($organization, $currency, $data['exchange_rate'] ?? null);
-
-            $idempotencyKey = trim((string) ($data['idempotency_key'] ?? ''));
-            if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
-                throw ValidationException::withMessages(['idempotency_key' => 'شناسه یکتای دریافت معتبر نیست.']);
-            }
-            $payloadHash = hash('sha256', json_encode([
-                'receivable_id' => $receivableId,
-                'amount' => $amount,
-                'financial_account_id' => (int) $account->id,
-                'rate' => $rate,
-                'note' => (string) ($data['note'] ?? ''),
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
-            $existingPayment = DB::table('financial_receivable_payments')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
-            if ($existingPayment) {
-                if (! hash_equals((string) $existingPayment->payload_hash, $payloadHash)) {
-                    throw ValidationException::withMessages(['idempotency_key' => 'این شناسه برای دریافت متفاوتی استفاده شده است.']);
-                }
-
-                return (int) $existingPayment->id;
-            }
+            $accountAmounts = $this->resolvePaymentAccountAmounts(
+                $account,
+                $organization,
+                $currency,
+                $amount,
+                $rate,
+                $data,
+                $trustedFxEffectiveOn ?? substr($paymentOccurredAt['local'], 0, 10),
+            );
 
             if (! in_array($invoice->status, ['open', 'partially_paid'], true)) {
                 throw ValidationException::withMessages(['receivable' => 'این فاکتور مانده قابل دریافت ندارد.']);
             }
-            $remaining = Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount);
+            $remaining = Decimal::subtract(
+                Decimal::subtract((string) $invoice->total_amount, (string) $invoice->received_amount),
+                (string) ($invoice->credited_amount ?? '0.0000'),
+            );
             if (Decimal::compare($amount, '0') <= 0 || Decimal::compare($amount, $remaining) > 0) {
                 throw ValidationException::withMessages(['amount' => 'مبلغ دریافتی باید مثبت و حداکثر برابر مانده فاکتور باشد.']);
             }
 
             $documentBaseAmount = $this->baseAmount($amount, (string) $invoice->exchange_rate, $organization);
-            $cashBaseAmount = $this->baseAmount($amount, $rate, $organization);
+            $cashBaseAmount = $accountAmounts['base_amount'];
             $difference = Decimal::compare($cashBaseAmount, $documentBaseAmount);
 
             $this->chart->ensure($workspace, $actor);
@@ -1880,7 +5889,7 @@ class FinancialDocumentService
 
             $entryId = $this->journals->execute($workspace, $actor, [
                 'currency' => $organization->currency,
-                'occurred_at' => $data['received_at'] ?? now($organization->timezone)->toDateTimeString(),
+                'occurred_at' => $paymentOccurredAt['local'],
                 'description' => 'دریافت از مشتری '.$invoice->document_number,
                 'source_type' => 'receivable_payment',
                 'source_id' => $receivableId,
@@ -1900,17 +5909,23 @@ class FinancialDocumentService
                 'currency' => $currency,
                 'exchange_rate' => $rate,
                 'account_currency' => $account->currency,
+                'account_amount' => $accountAmounts['amount'],
+                'account_exchange_rate' => $accountAmounts['exchange_rate'],
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
                 'note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
                 'created_by' => $actor->getKey(),
-                'received_at' => now(),
+                'received_at' => $paymentOccurredAt['utc'],
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
 
             $receivedAmount = Decimal::add((string) $invoice->received_amount, $amount);
-            $status = Decimal::compare($receivedAmount, (string) $invoice->total_amount) === 0
+            $settledAmount = Decimal::add(
+                $receivedAmount,
+                (string) ($invoice->credited_amount ?? '0.0000'),
+            );
+            $status = Decimal::compare($settledAmount, (string) $invoice->total_amount) >= 0
                 ? 'paid'
                 : 'partially_paid';
 
@@ -1923,6 +5938,8 @@ class FinancialDocumentService
                 'journal_entry_id' => $entryId,
                 'amount' => $amount,
                 'currency' => $currency,
+                'account_currency' => $accountAmounts['currency'],
+                'account_amount' => $accountAmounts['amount'],
             ]);
 
             if ($invoice->customer_party_id !== null) {
@@ -1931,7 +5948,10 @@ class FinancialDocumentService
                     'payment_id' => $paymentId,
                     'amount' => $amount,
                     'received_amount' => $receivedAmount,
-                    'remaining_amount' => Decimal::subtract((string) $invoice->total_amount, $receivedAmount),
+                    'remaining_amount' => Decimal::subtract(
+                        Decimal::subtract((string) $invoice->total_amount, $receivedAmount),
+                        (string) ($invoice->credited_amount ?? '0.0000'),
+                    ),
                     'currency' => $currency,
                     'due_date' => (string) $invoice->due_date,
                     'status' => $status,
@@ -1959,7 +5979,10 @@ class FinancialDocumentService
                     'customer_id' => $invoice->customer_party_id === null ? null : (int) $invoice->customer_party_id,
                     'amount' => $amount,
                     'received_amount' => $receivedAmount,
-                    'remaining_amount' => Decimal::subtract((string) $invoice->total_amount, $receivedAmount),
+                    'remaining_amount' => Decimal::subtract(
+                        Decimal::subtract((string) $invoice->total_amount, $receivedAmount),
+                        (string) ($invoice->credited_amount ?? '0.0000'),
+                    ),
                     'currency' => $currency,
                     'status' => $status,
                 ],
@@ -1967,6 +5990,345 @@ class FinancialDocumentService
             );
 
             return $paymentId;
+        });
+    }
+
+    public function reversePayablePayment(
+        int $workspaceId,
+        int $payableId,
+        int $paymentId,
+        User $actor,
+        string $reason,
+        string $idempotencyKey,
+    ): int {
+        return $this->reverseDocumentPayment(
+            $workspaceId,
+            'payable',
+            $payableId,
+            $paymentId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+        );
+    }
+
+    public function reverseReceivablePayment(
+        int $workspaceId,
+        int $receivableId,
+        int $paymentId,
+        User $actor,
+        string $reason,
+        string $idempotencyKey,
+    ): int {
+        return $this->reverseDocumentPayment(
+            $workspaceId,
+            'receivable',
+            $receivableId,
+            $paymentId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+        );
+    }
+
+    private function reverseDocumentPayment(
+        int $workspaceId,
+        string $documentType,
+        int $documentId,
+        int $paymentId,
+        User $actor,
+        string $reason,
+        string $idempotencyKey,
+    ): int {
+        $reason = trim($reason);
+
+        if (mb_strlen($reason) < 5 || mb_strlen($reason) > 500) {
+            throw ValidationException::withMessages([
+                'reason' => 'دلیل برگشت پرداخت باید بین ۵ تا ۵۰۰ نویسه باشد.',
+            ]);
+        }
+
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/', $idempotencyKey) !== 1) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'شناسه یکتای برگشت پرداخت معتبر نیست.',
+            ]);
+        }
+
+        if (! in_array($documentType, ['payable', 'receivable'], true)) {
+            throw ValidationException::withMessages([
+                'document' => 'نوع سند مالی برای برگشت معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $tenantId = (int) $tenant->getKey();
+        $lockedWorkspaceId = (int) $workspace->getKey();
+        $branchScope = $this->financialBranchScope($tenantId, $lockedWorkspaceId, $actor);
+        $payrollBranchScope = $documentType === 'payable'
+            ? $this->payrollCompensationBranchScope($tenantId, $lockedWorkspaceId, $actor)
+            : null;
+
+        $documentTable = $documentType === 'payable'
+            ? 'financial_payables'
+            : 'financial_receivables';
+        $paymentTable = $documentType === 'payable'
+            ? 'financial_payable_payments'
+            : 'financial_receivable_payments';
+        $otherPaymentTable = $documentType === 'payable'
+            ? 'financial_receivable_payments'
+            : 'financial_payable_payments';
+        $documentForeignKey = $documentType === 'payable' ? 'payable_id' : 'receivable_id';
+        $balanceColumn = $documentType === 'payable' ? 'paid_amount' : 'received_amount';
+
+        return DB::transaction(function () use (
+            $tenant,
+            $tenantId,
+            $lockedWorkspaceId,
+            $branchScope,
+            $payrollBranchScope,
+            $documentType,
+            $documentId,
+            $paymentId,
+            $actor,
+            $reason,
+            $idempotencyKey,
+            $documentTable,
+            $paymentTable,
+            $otherPaymentTable,
+            $documentForeignKey,
+            $balanceColumn,
+        ): int {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenantId)
+                ->whereKey($lockedWorkspaceId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage($lockedWorkspace, $tenant, $actor, true);
+
+            // The payment's immutable document reference is read first so we
+            // can preserve the document-before-payment lock order used by
+            // payment creation and avoid cross-operation deadlocks.
+            $paymentReference = DB::table($paymentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $paymentId)
+                ->first([$documentForeignKey]);
+
+            abort_unless($paymentReference, 404);
+
+            if ((int) $paymentReference->{$documentForeignKey} !== $documentId) {
+                abort(404);
+            }
+
+            $document = DB::table($documentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $documentId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($document, 404);
+
+            $this->assertFinancialBranchAccess(
+                $document->branch_id === null ? null : (int) $document->branch_id,
+                $branchScope,
+            );
+
+            if ($documentType === 'payable' && $document->payroll_slip_id !== null) {
+                $this->assertPayrollPayableAccess($document, $payrollBranchScope);
+            }
+
+            $payment = DB::table($paymentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $paymentId)
+                ->where($documentForeignKey, $documentId)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($payment, 404);
+
+            $payloadHash = hash('sha256', json_encode([
+                'document_type' => $documentType,
+                'document_id' => $documentId,
+                'payment_id' => $paymentId,
+                'reason' => $reason,
+                'actor_id' => (int) $actor->getKey(),
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            if ($payment->reversed_at !== null || $payment->reversal_journal_entry_id !== null) {
+                $sameRequest = is_string($payment->reversal_idempotency_key)
+                    && hash_equals((string) $payment->reversal_idempotency_key, $idempotencyKey);
+
+                if ($sameRequest) {
+                    if (! hash_equals((string) $payment->reversal_payload_hash, $payloadHash)) {
+                        throw ValidationException::withMessages([
+                            'idempotency_key' => 'شناسه یکتای برگشت برای درخواست دیگری استفاده شده است.',
+                        ]);
+                    }
+
+                    $reversalJournalId = (int) ($payment->reversal_journal_entry_id ?? 0);
+                    $reversalExists = $reversalJournalId > 0 && LedgerEntry::query()
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $lockedWorkspaceId)
+                        ->whereKey($reversalJournalId)
+                        ->where('reversal_of_id', (int) $payment->journal_entry_id)
+                        ->where('type', 'reversal')
+                        ->exists();
+
+                    if ($payment->reversed_at !== null && $reversalExists) {
+                        return $reversalJournalId;
+                    }
+
+                    throw ValidationException::withMessages([
+                        'payment' => 'وضعیت ممیزی برگشت پرداخت ناسازگار است؛ عملیات متوقف شد.',
+                    ]);
+                }
+
+                throw ValidationException::withMessages([
+                    'payment' => 'این پرداخت قبلاً برگشت داده شده است.',
+                ]);
+            }
+
+            if ($payment->reversal_idempotency_key !== null || $payment->reversal_payload_hash !== null) {
+                throw ValidationException::withMessages([
+                    'payment' => 'وضعیت ممیزی برگشت پرداخت ناسازگار است؛ عملیات متوقف شد.',
+                ]);
+            }
+
+            if (! in_array((string) $document->status, ['open', 'partially_paid', 'paid'], true)) {
+                throw ValidationException::withMessages([
+                    'document' => 'وضعیت فعلی سند اجازه برگشت پرداخت را نمی‌دهد.',
+                ]);
+            }
+
+            $keyAlreadyUsed = DB::table($paymentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('reversal_idempotency_key', $idempotencyKey)
+                ->where('id', '<>', $paymentId)
+                ->exists()
+                || DB::table($otherPaymentTable)
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $lockedWorkspaceId)
+                    ->where('reversal_idempotency_key', $idempotencyKey)
+                    ->exists();
+
+            if ($keyAlreadyUsed) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'این شناسه قبلاً برای برگشت پرداخت دیگری استفاده شده است.',
+                ]);
+            }
+
+            // Cheque-settled payments must be reversed through the cheque
+            // workflow so the instrument state and bank reconciliation stay
+            // aligned with the payment and its journal entry.
+            $linkedToSingleCheque = DB::table('financial_cheque_events')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('event_key', 'settled')
+                ->where('note', 'payment_id:'.$paymentId)
+                ->exists();
+            $linkedToAllocatedCheque = DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('payment_id', $paymentId)
+                ->exists();
+
+            if ($linkedToSingleCheque || $linkedToAllocatedCheque) {
+                throw ValidationException::withMessages([
+                    'payment' => 'پرداخت مرتبط با چک باید از مسیر برگشت تسویه همان چک انجام شود.',
+                ]);
+            }
+
+            $newBalance = Decimal::subtract(
+                (string) $document->{$balanceColumn},
+                (string) $payment->amount,
+            );
+
+            if (Decimal::compare($newBalance, '0') < 0
+                || Decimal::compare((string) $payment->amount, '0') <= 0) {
+                throw ValidationException::withMessages([
+                    'document' => 'مانده سند با مبلغ پرداخت قابل برگشت سازگار نیست.',
+                ]);
+            }
+
+            $entry = LedgerEntry::query()
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->whereKey((int) $payment->journal_entry_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) ($entry->branch_id ?? 0) !== (int) ($document->branch_id ?? 0)) {
+                throw ValidationException::withMessages([
+                    'journal_entry_id' => 'شعبه سند دفترکل با شعبه سند مالی یکسان نیست.',
+                ]);
+            }
+
+            $reversal = $this->financialReversals->execute(
+                $lockedWorkspace,
+                $entry,
+                $actor,
+                $reason,
+                allowFinancialDocumentPayment: true,
+            );
+
+            $timestamp = now();
+            DB::table($paymentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $paymentId)
+                ->update([
+                    'reversed_at' => $timestamp,
+                    'reversal_journal_entry_id' => $reversal->getKey(),
+                    'reversed_by' => $actor->getKey(),
+                    'reversal_reason' => $reason,
+                    'reversal_idempotency_key' => $idempotencyKey,
+                    'reversal_payload_hash' => $payloadHash,
+                    'updated_at' => $timestamp,
+                ]);
+
+            $creditedBalance = $documentType === 'receivable'
+                ? Decimal::add('0.0000', (string) ($document->credited_amount ?? '0.0000'))
+                : '0.0000';
+            $settledAfterReversal = Decimal::add($newBalance, $creditedBalance);
+            $newDocumentStatus = Decimal::compare($settledAfterReversal, (string) $document->total_amount) >= 0
+                ? 'paid'
+                : (Decimal::compare($settledAfterReversal, '0') > 0 ? 'partially_paid' : 'open');
+
+            DB::table($documentTable)
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $lockedWorkspaceId)
+                ->where('id', $documentId)
+                ->update([
+                    $balanceColumn => $newBalance,
+                    'status' => $newDocumentStatus,
+                    'updated_at' => $timestamp,
+                ]);
+
+            $this->audit(
+                $tenantId,
+                $lockedWorkspaceId,
+                (int) $actor->getKey(),
+                $documentType === 'payable'
+                    ? 'financial.payable.payment_reversed'
+                    : 'financial.receivable.payment_reversed',
+                $paymentTable,
+                $paymentId,
+                [
+                    'document_id' => $documentId,
+                    'original_journal_entry_id' => (int) $payment->journal_entry_id,
+                    'reversal_journal_entry_id' => (int) $reversal->getKey(),
+                    'amount' => (string) $payment->amount,
+                    'currency' => (string) $payment->currency,
+                    'reason_length' => mb_strlen($reason),
+                    'idempotency_key_hash' => hash('sha256', $idempotencyKey),
+                ],
+            );
+
+            return (int) $reversal->getKey();
         });
     }
 
@@ -2133,6 +6495,1077 @@ class FinancialDocumentService
         ];
     }
 
+    /**
+     * A privacy-preserving reconciliation overview for Flame. Individual
+     * bank statement rows, descriptions, references, match identities and
+     * internal ledger selectors are intentionally not returned.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function assistantBankReconciliationSummary(int $workspaceId, User $actor, array $filters = []): array
+    {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+        $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+        $timezone = (string) ($organization->timezone ?: config('app.timezone', 'UTC'));
+        $today = CarbonImmutable::now($timezone)->toDateString();
+
+        $from = $this->normalizeAssistantBankDate($filters['from'] ?? null, 'from', $timezone, $today);
+        $to = $this->normalizeAssistantBankDate($filters['to'] ?? null, 'to', $timezone, $today);
+        if ($from > $to || $to > $today) {
+            throw ValidationException::withMessages([
+                'to' => 'بازه گزارش تطبیق بانکی باید معتبر باشد و به تاریخ آینده نرسد.',
+            ]);
+        }
+
+        $fromDate = CarbonImmutable::parse($from, $timezone);
+        $toDate = CarbonImmutable::parse($to, $timezone);
+        if ($fromDate->diffInDays($toDate) >= 93) {
+            throw ValidationException::withMessages([
+                'to' => 'بازه گزارش تطبیق بانکی حداکثر ۹۳ روز است.',
+            ]);
+        }
+
+        $accountsQuery = DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'bank')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $accountId = isset($filters['account_id']) ? (int) $filters['account_id'] : null;
+        if ($accountId !== null) {
+            $accountExists = (clone $accountsQuery)->where('id', $accountId)->exists();
+            if (! $accountExists) {
+                throw new AuthorizationException('You are not authorized to view reconciliation data for this account.');
+            }
+            $accountsQuery->where('id', $accountId);
+        }
+
+        $accountIds = $accountsQuery->orderBy('id')->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $query = DB::table('financial_bank_transactions as transactions')
+            ->where('transactions.tenant_id', $tenant->getKey())
+            ->where('transactions.workspace_id', $workspace->getKey())
+            ->whereIn('transactions.financial_account_id', $accountIds)
+            ->where('transactions.transaction_date', '>=', $from)
+            ->where('transactions.transaction_date', '<=', $to);
+
+        $statusRows = (clone $query)
+            ->select('transactions.status')
+            ->selectRaw('COUNT(*) AS transaction_count')
+            ->groupBy('transactions.status')
+            ->get()
+            ->keyBy('status');
+
+        $byStatus = collect(['unmatched', 'matched', 'ignored'])
+            ->map(static fn (string $status): array => [
+                'status' => $status,
+                'count' => (int) ($statusRows->get($status)?->transaction_count ?? 0),
+            ])
+            ->all();
+
+        $currencyRows = (clone $query)
+            ->select(['transactions.currency', 'transactions.amount'])
+            ->orderBy('transactions.currency')
+            ->orderBy('transactions.id')
+            ->get();
+
+        $currencyTotals = [];
+        foreach ($currencyRows as $row) {
+            $currency = strtoupper((string) $row->currency);
+            $currencyTotals[$currency] ??= [
+                'currency' => $currency,
+                'count' => 0,
+                'absolute_amount' => '0.0000',
+            ];
+
+            $amount = (string) $row->amount;
+            $absoluteAmount = Decimal::compare($amount, '0.0000') < 0
+                ? Decimal::subtractSigned('0.0000', $amount)
+                : Decimal::add('0.0000', $amount);
+
+            $currencyTotals[$currency]['count']++;
+            $currencyTotals[$currency]['absolute_amount'] = Decimal::add(
+                $currencyTotals[$currency]['absolute_amount'],
+                $absoluteAmount,
+            );
+        }
+
+        ksort($currencyTotals);
+        $byCurrency = array_values($currencyTotals);
+
+        $total = array_sum(array_column($byStatus, 'count'));
+
+        return [
+            'from' => $from,
+            'to' => $to,
+            'timezone' => $timezone,
+            'total_transactions' => $total,
+            'by_status' => $byStatus,
+            'by_currency' => $byCurrency,
+        ];
+    }
+
+    private function normalizeAssistantBankDate(mixed $value, string $field, string $timezone, string $today): string
+    {
+        if ($value === null || $value === '') {
+            return $field === 'from'
+                ? CarbonImmutable::parse($today, $timezone)->subDays(30)->toDateString()
+                : $today;
+        }
+
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            throw ValidationException::withMessages([$field => 'تاریخ باید به قالب سال-ماه-روز باشد.']);
+        }
+
+        try {
+            $date = CarbonImmutable::parse($value, $timezone);
+        } catch (\Throwable) {
+            throw ValidationException::withMessages([$field => 'تاریخ انتخاب‌شده معتبر نیست.']);
+        }
+
+        if ($date->toDateString() !== $value) {
+            throw ValidationException::withMessages([$field => 'تاریخ انتخاب‌شده معتبر نیست.']);
+        }
+
+        return $value;
+    }
+
+    /**
+     * Close a bank reconciliation period using a statement balance and an exact
+     * ledger snapshot. A discrepancy is never silently accepted: it must carry
+     * a retained explanation and the resulting snapshot is immutable.
+     */
+    /**
+     * Closed reconciliation snapshots are immutable evidence. Imported rows
+     * inside a closed period must not be matched, ignored, restored or allocated
+     * afterwards, otherwise the snapshot would no longer describe the source data.
+     */
+    private function assertBankTransactionPeriodOpen(
+        int $tenantId,
+        int $workspaceId,
+        int $accountId,
+        string $transactionDate,
+    ): void {
+        $closedPeriod = DB::table('financial_bank_reconciliation_runs')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('financial_account_id', $accountId)
+            ->whereDate('period_start', '<=', $transactionDate)
+            ->whereDate('period_end', '>=', $transactionDate)
+            ->exists();
+
+        if ($closedPeriod) {
+            throw ValidationException::withMessages([
+                'transaction' => 'این تراکنش در یک دوره تطبیق بسته‌شده قرار دارد و دیگر قابل تغییر نیست؛ اصلاح باید در یک دوره باز و با سند جدید انجام شود.',
+            ]);
+        }
+    }
+
+    public function createBankReconciliationRun(
+        int $workspaceId,
+        User $actor,
+        array $data,
+    ): int {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor, true);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+        $organization = $this->organization(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+        );
+
+        $accountId = (int) ($data['financial_account_id'] ?? 0);
+        $periodStart = (string) ($data['period_start'] ?? '');
+        $periodEnd = (string) ($data['period_end'] ?? '');
+        $requestKey = trim((string) ($data['idempotency_key'] ?? ''));
+        $reasonInput = $data['discrepancy_reason'] ?? null;
+
+        if (preg_match('/^[A-Za-z0-9._:-]{16,100}$/D', $requestKey) !== 1
+            || ! is_string($reasonInput) && $reasonInput !== null) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'کلید تطبیق دوره معتبر نیست.',
+            ]);
+        }
+
+        try {
+            $start = CarbonImmutable::createFromFormat('!Y-m-d', $periodStart);
+            $end = CarbonImmutable::createFromFormat('!Y-m-d', $periodEnd);
+        } catch (\Throwable) {
+            $start = false;
+            $end = false;
+        }
+
+        if (! $start || ! $end
+            || $start->format('Y-m-d') !== $periodStart
+            || $end->format('Y-m-d') !== $periodEnd
+            || $end->lessThan($start)
+            || $start->diffInDays($end) > 365) {
+            throw ValidationException::withMessages([
+                'period_end' => 'بازه تطبیق باید معتبر، معکوس‌نشده و حداکثر ۳۶۶ روز باشد.',
+            ]);
+        }
+
+        $statementOpeningInput = $data['opening_statement_balance'] ?? null;
+        $statementClosingInput = $data['closing_statement_balance'] ?? null;
+        if ((! is_string($statementOpeningInput) && ! is_int($statementOpeningInput))
+            || (! is_string($statementClosingInput) && ! is_int($statementClosingInput))) {
+            throw ValidationException::withMessages([
+                'opening_statement_balance' => 'مانده‌های صورت‌حساب باید به‌صورت رشته عددی معتبر ارسال شوند.',
+            ]);
+        }
+
+        $openingRaw = trim((string) $statementOpeningInput);
+        $closingRaw = trim((string) $statementClosingInput);
+        if (preg_match('/^-?\d+(?:\.\d{1,4})?$/D', $openingRaw) !== 1
+            || preg_match('/^-?\d+(?:\.\d{1,4})?$/D', $closingRaw) !== 1) {
+            throw ValidationException::withMessages([
+                'opening_statement_balance' => 'مانده‌های صورت‌حساب باید حداکثر چهار رقم اعشار داشته باشند.',
+            ]);
+        }
+
+        $reason = trim((string) ($reasonInput ?? ''));
+        if ($reason !== '' && (mb_strlen($reason) < 10 || mb_strlen($reason) > 1000)) {
+            throw ValidationException::withMessages([
+                'discrepancy_reason' => 'شرح مغایرت باید بین ۱۰ تا ۱۰۰۰ نویسه باشد.',
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $actor,
+            $branchScope,
+            $organization,
+            $accountId,
+            $periodStart,
+            $periodEnd,
+            $requestKey,
+            $openingRaw,
+            $closingRaw,
+            $reason,
+        ): int {
+            $account = DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $accountId)
+                ->where('type', 'bank')
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first(['id', 'branch_id', 'currency']);
+
+            if (! $account) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب بانکی فعال و متعلق به همین Workspace انتخاب کنید.',
+                ]);
+            }
+
+            $this->assertFinancialBranchAccess(
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+            );
+
+            $currency = strtoupper((string) $account->currency);
+            $openingBalance = $this->normalizeAmount($openingRaw, $currency, $organization);
+            $closingBalance = $this->normalizeAmount($closingRaw, $currency, $organization);
+
+            $payloadHash = hash('sha256', json_encode([
+                'actor_id' => (int) $actor->getKey(),
+                'financial_account_id' => $accountId,
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'currency' => $currency,
+                'opening_statement_balance' => $openingBalance,
+                'closing_statement_balance' => $closingBalance,
+                'discrepancy_reason' => $reason !== '' ? $reason : null,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+
+            $existing = DB::table('financial_bank_reconciliation_runs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $requestKey)
+                ->first(['id', 'payload_hash']);
+
+            if ($existing) {
+                if (! hash_equals((string) $existing->payload_hash, $payloadHash)) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید قبلاً برای دوره یا مانده متفاوتی استفاده شده است.',
+                    ]);
+                }
+
+                return (int) $existing->id;
+            }
+
+            $overlappingRun = DB::table('financial_bank_reconciliation_runs')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('financial_account_id', $accountId)
+                ->whereDate('period_start', '<=', $periodEnd)
+                ->whereDate('period_end', '>=', $periodStart)
+                ->exists();
+
+            if ($overlappingRun) {
+                throw ValidationException::withMessages([
+                    'period_start' => 'این بازه با یک دوره تطبیق بسته‌شده هم‌پوشانی دارد؛ برای جلوگیری از دو بار شمردن گردش بانکی، بازه بدون هم‌پوشانی انتخاب کنید.',
+                ]);
+            }
+
+            $transactionRows = DB::table('financial_bank_transactions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('financial_account_id', $accountId)
+                ->whereBetween('transaction_date', [$periodStart, $periodEnd])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->cursor();
+
+            $statementMovement = '0.0000';
+            $transactionCount = 0;
+            $matchedCount = 0;
+            $unmatchedCount = 0;
+            $ignoredCount = 0;
+
+            foreach ($transactionRows as $transaction) {
+                $statementMovement = Decimal::add($statementMovement, (string) $transaction->amount);
+                $transactionCount++;
+
+                if ($transaction->status === 'matched') {
+                    $matchedCount++;
+                } elseif ($transaction->status === 'ignored') {
+                    $ignoredCount++;
+                } else {
+                    $unmatchedCount++;
+                }
+            }
+
+            $calculatedStatementBalance = Decimal::add($openingBalance, $statementMovement);
+            $statementDifference = $this->signedDecimalDifference(
+                $closingBalance,
+                $calculatedStatementBalance,
+            );
+
+            $ledgerBalance = $this->bankLedgerBalanceAsOf(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $accountId,
+                $account->branch_id === null ? null : (int) $account->branch_id,
+                $branchScope,
+                $periodEnd,
+                (string) $organization->timezone,
+            );
+            $ledgerDifference = $this->signedDecimalDifference($closingBalance, $ledgerBalance);
+
+            $hasDiscrepancy = Decimal::compare($statementDifference, '0') !== 0
+                || Decimal::compare($ledgerDifference, '0') !== 0
+                || $unmatchedCount > 0
+                || $ignoredCount > 0;
+
+            if ($hasDiscrepancy && mb_strlen($reason) < 10) {
+                throw ValidationException::withMessages([
+                    'discrepancy_reason' => 'برای اختلاف مانده، تراکنش تطبیق‌نیافته یا تراکنش نادیده‌گرفته‌شده، ثبت توضیح ۱۰ تا ۱۰۰۰ نویسه‌ای الزامی است.',
+                ]);
+            }
+
+            $status = $hasDiscrepancy ? 'closed_with_discrepancy' : 'closed_balanced';
+            $runId = (int) DB::table('financial_bank_reconciliation_runs')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'financial_account_id' => $accountId,
+                'branch_id' => $account->branch_id,
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'currency' => $currency,
+                'opening_statement_balance' => $openingBalance,
+                'statement_movement' => $statementMovement,
+                'calculated_statement_balance' => $calculatedStatementBalance,
+                'closing_statement_balance' => $closingBalance,
+                'statement_difference' => $statementDifference,
+                'ledger_balance' => $ledgerBalance,
+                'ledger_difference' => $ledgerDifference,
+                'transaction_count' => $transactionCount,
+                'matched_count' => $matchedCount,
+                'unmatched_count' => $unmatchedCount,
+                'ignored_count' => $ignoredCount,
+                'status' => $status,
+                'discrepancy_reason' => $reason !== '' ? $reason : null,
+                'payload_hash' => $payloadHash,
+                'idempotency_key' => $requestKey,
+                'created_by' => $actor->getKey(),
+                'closed_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->audit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $actor->getKey(),
+                'financial.bank.reconciliation_closed',
+                'financial_bank_reconciliation_run',
+                $runId,
+                [
+                    'financial_account_id' => $accountId,
+                    'branch_id' => $account->branch_id === null ? null : (int) $account->branch_id,
+                    'period_start' => $periodStart,
+                    'period_end' => $periodEnd,
+                    'currency' => $currency,
+                    'statement_difference' => $statementDifference,
+                    'ledger_difference' => $ledgerDifference,
+                    'transaction_count' => $transactionCount,
+                    'unmatched_count' => $unmatchedCount,
+                    'ignored_count' => $ignoredCount,
+                    'status' => $status,
+                    'has_discrepancy_reason' => $reason !== '',
+                ],
+            );
+
+            return $runId;
+        });
+    }
+
+    private function signedDecimalDifference(string $left, string $right): string
+    {
+        if (Decimal::compare($left, $right) >= 0) {
+            return Decimal::subtract($left, $right);
+        }
+
+        return '-'.Decimal::subtract($right, $left);
+    }
+
+    /**
+     * Restrict movement snapshots to the same date, branch and account scope
+     * as the ledger query before materializing their exact decimal amounts.
+     *
+     * @param  list<int>|null  $branchScope
+     * @return Collection<int,object>
+     */
+    /**
+     * Build cash and bank balances from the immutable journal/payment evidence.
+     * Raw source amounts are folded in PHP with Decimal so SQLite cannot introduce
+     * binary floating-point residue through SQL SUM(decimal_column).
+     *
+     * @param  list<int>|null  $branchScope
+     * @return Collection<int,array{accountId:int,name:string,currency:string,balance:string}>
+     */
+    private function analyticsBankBalances(
+        int $tenantId,
+        int $workspaceId,
+        ?array $branchScope,
+        string $timezone,
+    ): Collection {
+        $cutoff = CarbonImmutable::now($timezone)
+            ->utc()
+            ->toDateTimeString();
+
+        $payableMovementRows = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount')
+            ->unionAll(
+                DB::table('financial_payable_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNotNull('reversal_journal_entry_id')
+                    ->select('tenant_id', 'workspace_id')
+                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount'),
+            );
+
+        $payableMovements = $this->bankAccountMovementMap(
+            $this->scopedWorkspaceBankAccountMovementRows(
+                $payableMovementRows,
+                $tenantId,
+                $workspaceId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $receivableMovementRows = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount')
+            ->unionAll(
+                DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNotNull('reversal_journal_entry_id')
+                    ->select('tenant_id', 'workspace_id')
+                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount'),
+            );
+
+        $receivableMovements = $this->bankAccountMovementMap(
+            $this->scopedWorkspaceBankAccountMovementRows(
+                $receivableMovementRows,
+                $tenantId,
+                $workspaceId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $creditRefundMovementRows = DB::table('financial_receivable_credit_note_refunds')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount')
+            ->selectRaw('refund_base_amount AS base_amount')
+            ->selectRaw('NULL AS account_amount')
+            ->unionAll(
+                DB::table('financial_receivable_credit_note_refund_reversals as reversals')
+                    ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->select('refunds.tenant_id', 'refunds.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount')
+                    ->selectRaw('refunds.refund_base_amount AS base_amount')
+                    ->selectRaw('NULL AS account_amount'),
+            );
+
+        $creditRefundMovements = $this->bankAccountMovementMap(
+            $this->scopedWorkspaceBankAccountMovementRows(
+                $creditRefundMovementRows,
+                $tenantId,
+                $workspaceId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $immediateCreditNoteRefundRows = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->whereNotNull('financial_account_id')
+            ->where('refund_amount', '>', '0')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency')
+            ->selectRaw('refund_account_currency AS account_currency')
+            ->selectRaw('refund_amount AS amount')
+            ->selectRaw('refund_base_amount AS base_amount')
+            ->selectRaw('NULL AS account_amount')
+            ->unionAll(
+                DB::table('financial_receivable_credit_note_reversals as reversals')
+                    ->join('financial_receivable_credit_notes as notes', function ($join): void {
+                        $join->on('notes.id', '=', 'reversals.credit_note_id')
+                            ->on('notes.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('notes.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->whereNotNull('notes.financial_account_id')
+                    ->where('notes.refund_amount', '>', '0')
+                    ->select('notes.tenant_id', 'notes.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('notes.financial_account_id', 'notes.currency')
+                    ->selectRaw('notes.refund_account_currency AS account_currency')
+                    ->selectRaw('notes.refund_amount AS amount')
+                    ->selectRaw('notes.refund_base_amount AS base_amount')
+                    ->selectRaw('NULL AS account_amount'),
+            );
+
+        $immediateCreditNoteRefundMovements = $this->bankAccountMovementMap(
+            $this->scopedWorkspaceBankAccountMovementRows(
+                $immediateCreditNoteRefundRows,
+                $tenantId,
+                $workspaceId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $purchaseReturnRefundRows = DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
+            ->selectRaw('NULL AS account_amount')
+            ->unionAll(
+                DB::table('financial_purchase_return_refund_reversals as reversals')
+                    ->join('financial_purchase_return_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->select('refunds.tenant_id', 'refunds.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount', 'refunds.base_amount')
+                    ->selectRaw('NULL AS account_amount'),
+            );
+
+        $purchaseReturnRefundMovements = $this->bankAccountMovementMap(
+            $this->scopedWorkspaceBankAccountMovementRows(
+                $purchaseReturnRefundRows,
+                $tenantId,
+                $workspaceId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $ledgerLines = DB::table('ledger_lines as lines')
+            ->join('financial_accounts as accounts', function ($join): void {
+                $join->on('accounts.id', '=', 'lines.financial_account_id')
+                    ->on('accounts.tenant_id', '=', 'lines.tenant_id')
+                    ->on('accounts.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.id', '=', 'lines.ledger_entry_id')
+                    ->on('entries.tenant_id', '=', 'lines.tenant_id')
+                    ->on('entries.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenantId)
+            ->where('lines.workspace_id', $workspaceId)
+            ->where('entries.occurred_at', '<=', $cutoff)
+            ->whereIn('accounts.type', ['cash', 'bank'])
+            ->where('accounts.is_active', true)
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('accounts.branch_id', $branchScope))
+            ->select(
+                'accounts.id',
+                'accounts.name',
+                'accounts.currency',
+                'lines.side',
+                'lines.ledger_entry_id',
+                'lines.financial_account_id',
+                'lines.amount',
+            )
+            ->orderBy('accounts.name')
+            ->orderBy('lines.ledger_entry_id')
+            ->get();
+
+        return $ledgerLines
+            ->groupBy('id')
+            ->map(function ($entries) use (
+                $payableMovements,
+                $receivableMovements,
+                $creditRefundMovements,
+                $immediateCreditNoteRefundMovements,
+                $purchaseReturnRefundMovements,
+            ): array {
+                $account = $entries->first();
+                $balance = '0.0000';
+
+                // A journal can contain multiple bank-account lines. A movement
+                // source represents the whole journal/account cash leg, so apply
+                // that exact source amount once per key, never once per line.
+                $journalGroups = $entries->groupBy(
+                    static fn (object $entry): string => (int) $entry->ledger_entry_id.':'.(int) $entry->financial_account_id,
+                );
+
+                foreach ($journalGroups as $key => $journalLines) {
+                    $ledgerMovement = '0.0000';
+                    foreach ($journalLines as $line) {
+                        $ledgerMovement = $line->side === 'debit'
+                            ? Decimal::add($ledgerMovement, (string) $line->amount)
+                            : Decimal::subtractSigned($ledgerMovement, (string) $line->amount);
+                    }
+
+                    $sourceAmount = $payableMovements[$key]
+                        ?? $receivableMovements[$key]
+                        ?? $creditRefundMovements[$key]
+                        ?? $immediateCreditNoteRefundMovements[$key]
+                        ?? $purchaseReturnRefundMovements[$key]
+                        ?? null;
+
+                    $movement = $sourceAmount === null ? $ledgerMovement : (
+                        Decimal::compare($ledgerMovement, '0') < 0
+                            ? '-'.$sourceAmount
+                            : $sourceAmount
+                    );
+                    $balance = Decimal::add($balance, $movement);
+                }
+
+                return [
+                    'accountId' => (int) $account->id,
+                    'name' => $account->name,
+                    'currency' => $account->currency,
+                    'balance' => $balance,
+                ];
+            })
+            ->values();
+    }
+
+    /**
+     * Apply the tenant, Workspace, account, date and branch boundaries to
+     * analytics movement rows before folding their exact decimal amounts.
+     *
+     * @param  list<int>|null  $branchScope
+     * @return LazyCollection<int,object>
+     */
+    private function scopedWorkspaceBankAccountMovementRows(
+        Builder $movementRows,
+        int $tenantId,
+        int $workspaceId,
+        ?array $branchScope,
+        string $cutoff,
+    ): LazyCollection {
+        // Keep the source reader independent of ledger-line joins. Matching
+        // is performed later by the exact journal/account key, avoiding an
+        // accidental drop when a source row's account mapping is being repaired.
+        return DB::query()
+            ->fromSub($movementRows, 'movement_rows')
+            ->join('ledger_entries as movement_entries', function ($join): void {
+                $join->on('movement_entries.tenant_id', '=', 'movement_rows.tenant_id')
+                    ->on('movement_entries.workspace_id', '=', 'movement_rows.workspace_id')
+                    ->on('movement_entries.id', '=', 'movement_rows.journal_entry_id');
+            })
+            ->where('movement_rows.tenant_id', $tenantId)
+            ->where('movement_rows.workspace_id', $workspaceId)
+            ->where('movement_entries.occurred_at', '<=', $cutoff)
+            ->when(
+                $branchScope !== null,
+                fn ($query) => $query->whereIn('movement_entries.branch_id', $branchScope),
+            )
+            // ledger_entries has overlapping names such as amount and currency.
+            // Keep only the immutable source payload so the join cannot shadow
+            // the payment/refund amount or account-currency metadata.
+            ->select([
+                'movement_rows.tenant_id',
+                'movement_rows.workspace_id',
+                'movement_rows.journal_entry_id',
+                'movement_rows.financial_account_id',
+                'movement_rows.currency',
+                'movement_rows.account_currency',
+                'movement_rows.amount',
+                'movement_rows.base_amount',
+                'movement_rows.account_amount',
+            ])
+            ->orderBy('movement_rows.journal_entry_id')
+            ->orderBy('movement_rows.financial_account_id')
+            ->cursor();
+    }
+
+    private function scopedBankAccountMovementRows(
+        Builder $movementRows,
+        int $tenantId,
+        int $workspaceId,
+        int $accountId,
+        ?int $accountBranchId,
+        ?array $branchScope,
+        string $cutoff,
+    ): Collection {
+        return DB::query()
+            ->fromSub($movementRows, 'movement_rows')
+            ->join('ledger_entries as movement_entries', function ($join): void {
+                $join->on('movement_entries.tenant_id', '=', 'movement_rows.tenant_id')
+                    ->on('movement_entries.workspace_id', '=', 'movement_rows.workspace_id')
+                    ->on('movement_entries.id', '=', 'movement_rows.journal_entry_id');
+            })
+            ->where('movement_rows.tenant_id', $tenantId)
+            ->where('movement_rows.workspace_id', $workspaceId)
+            ->where('movement_rows.financial_account_id', $accountId)
+            ->where('movement_entries.occurred_at', '<', $cutoff)
+            ->when(
+                $branchScope !== null,
+                fn ($query) => $query->whereIn('movement_entries.branch_id', $branchScope),
+            )
+            ->when(
+                $accountBranchId !== null,
+                fn ($query) => $query->where('movement_entries.branch_id', $accountBranchId),
+            )
+            ->orderBy('movement_rows.journal_entry_id')
+            ->get([
+                'movement_rows.journal_entry_id',
+                'movement_rows.financial_account_id',
+                'movement_rows.currency',
+                'movement_rows.account_currency',
+                'movement_rows.amount',
+                'movement_rows.base_amount',
+                'movement_rows.account_amount',
+            ]);
+    }
+
+    /**
+     * Fold account-currency movement snapshots by journal/account key. Every
+     * source amount is read from its original decimal column before arithmetic;
+     * SQLite must never be allowed to aggregate these values as floating point.
+     *
+     * @param  iterable<object>  $rows
+     * @return array<string,string>
+     */
+    private function bankAccountMovementMap(iterable $rows): array
+    {
+        $movements = [];
+
+        foreach ($rows as $row) {
+            $journalEntryId = (int) $row->journal_entry_id;
+            $financialAccountId = (int) $row->financial_account_id;
+            if ($journalEntryId < 1 || $financialAccountId < 1) {
+                continue;
+            }
+
+            $documentCurrency = strtoupper((string) $row->currency);
+            $accountCurrency = strtoupper((string) ($row->account_currency ?? $documentCurrency));
+            // Prefer the persisted amount in the account's own currency.
+            // Older payment rows have no account_amount; retain the historical
+            // conversion fallback for those rows.
+            $sourceAmount = $row->account_amount
+                ?? ($documentCurrency === $accountCurrency ? $row->amount : $row->base_amount);
+
+            if ($sourceAmount === null) {
+                continue;
+            }
+
+            $key = $journalEntryId.':'.$financialAccountId;
+            $movements[$key] = Decimal::add(
+                $movements[$key] ?? '0.0000',
+                (string) $sourceAmount,
+            );
+        }
+
+        return $movements;
+    }
+
+    /**
+     * Calculate the bank-account ledger balance in the account's own currency.
+     * Advanced AP/AR payment rows retain the actual account-currency amount;
+     * their journal lines are base-currency amounts and must not be substituted
+     * when account and document currencies differ.
+     *
+     * @param  list<int>|null  $branchScope
+     */
+    private function bankLedgerBalanceAsOf(
+        int $tenantId,
+        int $workspaceId,
+        int $accountId,
+        ?int $accountBranchId,
+        ?array $branchScope,
+        string $date,
+        string $timezone,
+    ): string {
+        $cutoff = CarbonImmutable::parse($date, $timezone)
+            ->addDay()
+            ->startOfDay()
+            ->utc()
+            ->toDateTimeString();
+
+        $payableMovementRows = DB::table('financial_payable_payments')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount')
+            ->unionAll(
+                DB::table('financial_payable_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNotNull('reversal_journal_entry_id')
+                    ->select('tenant_id', 'workspace_id')
+                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount'),
+            );
+
+        $payableAccountMovements = $this->bankAccountMovementMap(
+            $this->scopedBankAccountMovementRows(
+                $payableMovementRows,
+                $tenantId,
+                $workspaceId,
+                $accountId,
+                $accountBranchId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $receivableMovementRows = DB::table('financial_receivable_payments')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount')
+            ->unionAll(
+                DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNotNull('reversal_journal_entry_id')
+                    ->select('tenant_id', 'workspace_id')
+                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount', 'account_amount'),
+            );
+
+        $receivableAccountMovements = $this->bankAccountMovementMap(
+            $this->scopedBankAccountMovementRows(
+                $receivableMovementRows,
+                $tenantId,
+                $workspaceId,
+                $accountId,
+                $accountBranchId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $creditRefundMovementRows = DB::table('financial_receivable_credit_note_refunds')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount')
+            ->selectRaw('refund_base_amount AS base_amount')
+            ->selectRaw('NULL AS account_amount')
+            ->unionAll(
+                DB::table('financial_receivable_credit_note_refund_reversals as reversals')
+                    ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->select('refunds.tenant_id', 'refunds.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount')
+                    ->selectRaw('refunds.refund_base_amount AS base_amount')
+                    ->selectRaw('NULL AS account_amount'),
+            );
+
+        $creditRefundAccountMovements = $this->bankAccountMovementMap(
+            $this->scopedBankAccountMovementRows(
+                $creditRefundMovementRows,
+                $tenantId,
+                $workspaceId,
+                $accountId,
+                $accountBranchId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $immediateCreditNoteRefundRows = DB::table('financial_receivable_credit_notes')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->whereNotNull('financial_account_id')
+            ->where('refund_amount', '>', '0')
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency')
+            ->selectRaw('refund_account_currency AS account_currency')
+            ->selectRaw('refund_amount AS amount')
+            ->selectRaw('refund_base_amount AS base_amount')
+            ->selectRaw('NULL AS account_amount')
+            ->unionAll(
+                DB::table('financial_receivable_credit_note_reversals as reversals')
+                    ->join('financial_receivable_credit_notes as notes', function ($join): void {
+                        $join->on('notes.id', '=', 'reversals.credit_note_id')
+                            ->on('notes.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('notes.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->whereNotNull('notes.financial_account_id')
+                    ->where('notes.refund_amount', '>', '0')
+                    ->select('notes.tenant_id', 'notes.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('notes.financial_account_id', 'notes.currency')
+                    ->selectRaw('notes.refund_account_currency AS account_currency')
+                    ->selectRaw('notes.refund_amount AS amount')
+                    ->selectRaw('notes.refund_base_amount AS base_amount')
+                    ->selectRaw('NULL AS account_amount'),
+            );
+
+        $immediateCreditNoteRefundAccountMovements = $this->bankAccountMovementMap(
+            $this->scopedBankAccountMovementRows(
+                $immediateCreditNoteRefundRows,
+                $tenantId,
+                $workspaceId,
+                $accountId,
+                $accountBranchId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $purchaseReturnRefundRows = DB::table('financial_purchase_return_refunds')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id', 'currency', 'account_currency', 'amount', 'base_amount')
+            ->selectRaw('NULL AS account_amount')
+            ->unionAll(
+                DB::table('financial_purchase_return_refund_reversals as reversals')
+                    ->join('financial_purchase_return_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenantId)
+                    ->where('reversals.workspace_id', $workspaceId)
+                    ->select('refunds.tenant_id', 'refunds.workspace_id')
+                    ->selectRaw('reversals.reversal_journal_entry_id AS journal_entry_id')
+                    ->addSelect('refunds.financial_account_id', 'refunds.currency', 'refunds.account_currency', 'refunds.amount', 'refunds.base_amount')
+                    ->selectRaw('NULL AS account_amount'),
+            );
+
+        $purchaseReturnRefundAccountMovements = $this->bankAccountMovementMap(
+            $this->scopedBankAccountMovementRows(
+                $purchaseReturnRefundRows,
+                $tenantId,
+                $workspaceId,
+                $accountId,
+                $accountBranchId,
+                $branchScope,
+                $cutoff,
+            ),
+        );
+
+        $query = DB::table('ledger_lines as lines')
+            ->join('ledger_entries as entries', function ($join): void {
+                $join->on('entries.id', '=', 'lines.ledger_entry_id')
+                    ->on('entries.tenant_id', '=', 'lines.tenant_id')
+                    ->on('entries.workspace_id', '=', 'lines.workspace_id');
+            })
+            ->where('lines.tenant_id', $tenantId)
+            ->where('lines.workspace_id', $workspaceId)
+            ->where('lines.financial_account_id', $accountId)
+            ->where('entries.occurred_at', '<', $cutoff)
+            ->when(
+                $branchScope !== null,
+                fn ($builder) => $builder->whereIn('entries.branch_id', $branchScope),
+            )
+            ->when(
+                $accountBranchId !== null,
+                fn ($builder) => $builder->where('entries.branch_id', $accountBranchId),
+            )
+            ->select([
+                'lines.id as line_id',
+                'lines.ledger_entry_id',
+                'lines.financial_account_id',
+                'lines.side',
+                'lines.amount',
+            ])
+            ->orderBy('lines.id');
+
+        $balance = '0.0000';
+        $query->chunkById(500, function ($lines) use (
+            &$balance,
+            $payableAccountMovements,
+            $receivableAccountMovements,
+            $creditRefundAccountMovements,
+            $immediateCreditNoteRefundAccountMovements,
+            $purchaseReturnRefundAccountMovements,
+        ): void {
+            foreach ($lines as $line) {
+                $movementKey = (int) $line->ledger_entry_id.':'.(int) $line->financial_account_id;
+                $amount = $payableAccountMovements[$movementKey]
+                    ?? $receivableAccountMovements[$movementKey]
+                    ?? $creditRefundAccountMovements[$movementKey]
+                    ?? $immediateCreditNoteRefundAccountMovements[$movementKey]
+                    ?? $purchaseReturnRefundAccountMovements[$movementKey]
+                    ?? (string) $line->amount;
+
+                $balance = $line->side === 'debit'
+                    ? Decimal::add($balance, (string) $amount)
+                    : Decimal::subtractSigned($balance, (string) $amount);
+            }
+        }, 'lines.id', 'line_id');
+
+        return $balance;
+    }
+
     public function bankPageData(int $workspaceId, User $actor, array $filters = []): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
@@ -2235,6 +7668,7 @@ class FinancialDocumentService
                         ->where('events.event_key', 'settled');
                 })
                 ->get([
+                    'cheques.id',
                     'cheques.cheque_number',
                     'cheques.direction',
                     'cheques.amount',
@@ -2242,10 +7676,135 @@ class FinancialDocumentService
                     'cheques.exchange_rate',
                     'cheques.financial_account_id',
                     'cheques.branch_id',
+                    'cheques.settlement_revision',
                 ])
                 ->groupBy('cheque_number');
 
-        $transactions = $transactions->through(function ($transaction) use ($settledCheques, $organization): array {
+        // Third-currency bank accounts must be matched from the immutable
+        // account-side amount saved on the settlement payment.
+        $chequesOnPage = $settledCheques->flatten(1);
+        $chequeIdsOnPage = $chequesOnPage->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        $settlementAllocations = $chequeIdsOnPage === []
+            ? collect()
+            : DB::table('financial_cheque_settlement_allocations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('cheque_id', $chequeIdsOnPage)
+                ->orderBy('cheque_id')
+                ->orderBy('id')
+                ->get(['cheque_id', 'settlement_sequence', 'direction', 'payment_id', 'amount', 'currency']);
+        $incomingPaymentIds = $settlementAllocations
+            ->where('direction', 'incoming')->pluck('payment_id')
+            ->map(static fn ($id): int => (int) $id)->unique()->values()->all();
+        $outgoingPaymentIds = $settlementAllocations
+            ->where('direction', 'outgoing')->pluck('payment_id')
+            ->map(static fn ($id): int => (int) $id)->unique()->values()->all();
+        $incomingPayments = $incomingPaymentIds === []
+            ? collect()
+            : DB::table('financial_receivable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $incomingPaymentIds)
+                ->get(['id', 'financial_account_id', 'amount', 'currency', 'account_currency', 'account_amount', 'reversed_at'])
+                ->keyBy('id');
+        $outgoingPayments = $outgoingPaymentIds === []
+            ? collect()
+            : DB::table('financial_payable_payments')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $outgoingPaymentIds)
+                ->get(['id', 'financial_account_id', 'amount', 'currency', 'account_currency', 'account_amount', 'reversed_at'])
+                ->keyBy('id');
+        $settlementSnapshots = collect();
+
+        foreach ($chequesOnPage as $chequeOnPage) {
+            $currentAllocations = $settlementAllocations
+                ->filter(static fn (object $allocation): bool => (int) $allocation->cheque_id === (int) $chequeOnPage->id
+                    && (int) $allocation->settlement_sequence === (int) ($chequeOnPage->settlement_revision ?? 0))
+                ->values();
+
+            if ($currentAllocations->isEmpty()) {
+                continue;
+            }
+
+            $snapshot = [
+                'valid' => true,
+                'financialAccountId' => null,
+                'accountCurrency' => null,
+                'currency' => null,
+                'documentAmount' => '0.0000',
+                'accountAmount' => '0.0000',
+            ];
+
+            foreach ($currentAllocations as $allocation) {
+                $direction = (string) $allocation->direction;
+                $payment = $direction === 'incoming'
+                    ? $incomingPayments->get((int) $allocation->payment_id)
+                    : ($direction === 'outgoing'
+                        ? $outgoingPayments->get((int) $allocation->payment_id)
+                        : null);
+
+                if (
+                    $direction !== (string) $chequeOnPage->direction
+                    || ! $payment
+                    || $payment->reversed_at !== null
+                    || (int) $payment->financial_account_id !== (int) $chequeOnPage->financial_account_id
+                    || strtoupper((string) $allocation->currency) !== strtoupper((string) $chequeOnPage->currency)
+                    || strtoupper((string) $payment->currency) !== strtoupper((string) $allocation->currency)
+                    || Decimal::compare((string) $payment->amount, (string) $allocation->amount) !== 0
+                    || Decimal::compare((string) $allocation->amount, '0') <= 0
+                ) {
+                    $snapshot['valid'] = false;
+
+                    continue;
+                }
+
+                $paymentCurrency = strtoupper((string) $payment->currency);
+                $accountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                $accountAmount = $payment->account_amount !== null
+                    ? (string) $payment->account_amount
+                    : ($accountCurrency === $paymentCurrency ? (string) $payment->amount : null);
+
+                if ($accountAmount === null || Decimal::compare($accountAmount, '0') <= 0) {
+                    $snapshot['valid'] = false;
+
+                    continue;
+                }
+
+                $accountId = (int) $payment->financial_account_id;
+                if (
+                    ($snapshot['financialAccountId'] !== null && $snapshot['financialAccountId'] !== $accountId)
+                    || ($snapshot['accountCurrency'] !== null && $snapshot['accountCurrency'] !== $accountCurrency)
+                    || ($snapshot['currency'] !== null && $snapshot['currency'] !== $paymentCurrency)
+                ) {
+                    $snapshot['valid'] = false;
+
+                    continue;
+                }
+
+                $snapshot['financialAccountId'] = $accountId;
+                $snapshot['accountCurrency'] = $accountCurrency;
+                $snapshot['currency'] = $paymentCurrency;
+                $snapshot['documentAmount'] = Decimal::add($snapshot['documentAmount'], (string) $payment->amount);
+                $snapshot['accountAmount'] = Decimal::add($snapshot['accountAmount'], $accountAmount);
+            }
+
+            if (
+                $snapshot['financialAccountId'] === null
+                || $snapshot['currency'] !== strtoupper((string) $chequeOnPage->currency)
+                || Decimal::compare($snapshot['documentAmount'], (string) $chequeOnPage->amount) !== 0
+            ) {
+                $snapshot['valid'] = false;
+            }
+
+            $settlementSnapshots->put((int) $chequeOnPage->id, $snapshot);
+        }
+
+        $transactions = $transactions->through(function ($transaction) use ($settledCheques, $organization, $settlementSnapshots): array {
             $candidates = filled($transaction->external_reference)
                 ? $settledCheques->get(trim((string) $transaction->external_reference), collect())
                 : collect();
@@ -2259,6 +7818,7 @@ class FinancialDocumentService
                 $organization,
                 $bankIsCredit,
                 $absoluteBankAmount,
+                $settlementSnapshots,
             ): bool {
                 if ((int) $cheque->financial_account_id !== (int) $transaction->financial_account_id
                     || ($transaction->account_branch_id !== null
@@ -2270,6 +7830,19 @@ class FinancialDocumentService
 
                 $chequeCurrency = strtoupper((string) $cheque->currency);
                 $bankCurrency = strtoupper((string) $transaction->currency);
+                $settlementSnapshot = $settlementSnapshots->get((int) $cheque->id);
+
+                if ($settlementSnapshot !== null) {
+                    return $settlementSnapshot['valid']
+                        && (int) $settlementSnapshot['financialAccountId'] === (int) $transaction->financial_account_id
+                        && $settlementSnapshot['accountCurrency'] === $bankCurrency
+                        && $settlementSnapshot['currency'] === $chequeCurrency
+                        && Decimal::compare($settlementSnapshot['documentAmount'], (string) $cheque->amount) === 0
+                        && Decimal::compare($settlementSnapshot['accountAmount'], $absoluteBankAmount) === 0;
+                }
+
+                // Legacy cheques without immutable settlement allocations retain
+                // the historical same-currency/base-currency matching behavior.
                 if ($chequeCurrency === $bankCurrency) {
                     $expectedBankAmount = (string) $cheque->amount;
                 } elseif ($bankCurrency === strtoupper((string) $organization->currency)) {
@@ -2320,11 +7893,48 @@ class FinancialDocumentService
             ];
         });
 
+        $reconciliationRuns = DB::table('financial_bank_reconciliation_runs as runs')
+            ->join('financial_accounts as run_accounts', function ($join): void {
+                $join->on('run_accounts.id', '=', 'runs.financial_account_id')
+                    ->on('run_accounts.tenant_id', '=', 'runs.tenant_id')
+                    ->on('run_accounts.workspace_id', '=', 'runs.workspace_id');
+            })
+            ->leftJoin('users as run_actors', 'run_actors.id', '=', 'runs.created_by')
+            ->where('runs.tenant_id', $tenant->getKey())
+            ->where('runs.workspace_id', $workspace->getKey())
+            ->whereIn('runs.financial_account_id', $accessibleAccountIds)
+            ->orderByDesc('runs.period_end')
+            ->orderByDesc('runs.id')
+            ->limit(20)
+            ->get([
+                'runs.id',
+                'runs.financial_account_id',
+                'run_accounts.name as account_name',
+                'runs.period_start',
+                'runs.period_end',
+                'runs.currency',
+                'runs.opening_statement_balance',
+                'runs.statement_movement',
+                'runs.closing_statement_balance',
+                'runs.statement_difference',
+                'runs.ledger_balance',
+                'runs.ledger_difference',
+                'runs.transaction_count',
+                'runs.matched_count',
+                'runs.unmatched_count',
+                'runs.ignored_count',
+                'runs.status',
+                'runs.discrepancy_reason',
+                'runs.closed_at',
+                'run_actors.name as created_by_name',
+            ]);
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'canManage' => $this->authorization->canManage($workspace, $tenant, $actor),
             'accounts' => $accounts,
             'transactions' => $transactions,
+            'reconciliationRuns' => $reconciliationRuns,
             'filters' => [
                 'account_id' => $filters['account_id'] ?? '',
                 'status' => $filters['status'] ?? '',
@@ -2506,6 +8116,32 @@ class FinancialDocumentService
                         ? $baseFingerprint
                         : hash('sha256', $baseFingerprint.'|occurrence:'.$occurrence);
 
+                    $closedPeriod = DB::table('financial_bank_reconciliation_runs')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('financial_account_id', $accountId)
+                        ->whereDate('period_start', '<=', $date)
+                        ->whereDate('period_end', '>=', $date)
+                        ->exists();
+
+                    if ($closedPeriod) {
+                        $alreadyImported = DB::table('financial_bank_transactions')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('fingerprint', $fingerprint)
+                            ->exists();
+
+                        if (! $alreadyImported) {
+                            throw ValidationException::withMessages([
+                                'file' => "ردیف {$rows} تاریخ {$date} دارد و این دوره بانکی قبلاً بسته شده است؛ برای حفظ Snapshot نهایی، تراکنش جدید به دوره بسته وارد نمی‌شود.",
+                            ]);
+                        }
+
+                        $duplicates++;
+
+                        continue;
+                    }
+
                     $inserted = DB::table('financial_bank_transactions')->insertOrIgnore([
                         'tenant_id' => $tenant->getKey(),
                         'workspace_id' => $workspace->getKey(),
@@ -2584,6 +8220,13 @@ class FinancialDocumentService
 
             abort_unless($transaction, 404);
 
+            $this->assertBankTransactionPeriodOpen(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $transaction->financial_account_id,
+                (string) $transaction->transaction_date,
+            );
+
             if ($transaction->status !== 'unmatched'
                 || $transaction->matched_ledger_entry_id !== null) {
                 throw ValidationException::withMessages([
@@ -2596,6 +8239,7 @@ class FinancialDocumentService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $transaction->financial_account_id)
                 ->where('type', 'bank')
+                ->lockForUpdate()
                 ->first(['branch_id']);
 
             abort_unless($account, 404);
@@ -2603,6 +8247,18 @@ class FinancialDocumentService
                 $account->branch_id === null ? null : (int) $account->branch_id,
                 $branchScope,
             );
+
+            $hasCommerceSettlementMatch = DB::table('financial_commerce_settlement_bank_matches')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('bank_transaction_id', $bankTransactionId)
+                ->exists();
+
+            if ($hasCommerceSettlementMatch) {
+                throw ValidationException::withMessages([
+                    'transaction' => 'این تراکنش به شواهد تسویه کانال فروش متصل است و قابل نادیده‌گرفتن نیست.',
+                ]);
+            }
 
             DB::table('financial_bank_transactions')
                 ->where('tenant_id', $tenant->getKey())
@@ -2653,6 +8309,12 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($transaction, 404);
+            $this->assertBankTransactionPeriodOpen(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $transaction->financial_account_id,
+                (string) $transaction->transaction_date,
+            );
 
             if ($transaction->status !== 'ignored'
                 || $transaction->matched_ledger_entry_id !== null) {
@@ -2666,6 +8328,7 @@ class FinancialDocumentService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $transaction->financial_account_id)
                 ->where('type', 'bank')
+                ->lockForUpdate()
                 ->first(['branch_id']);
 
             abort_unless($account, 404);
@@ -2712,6 +8375,31 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($bank, 404);
+            // A retry after a committed match is a read of immutable evidence,
+            // not a new posting. Return only when the exact ledger entry is linked.
+            if ($bank->status === 'matched'
+                && (int) ($bank->matched_ledger_entry_id ?? 0) === $journalEntryId) {
+                $existingEntry = DB::table('ledger_entries')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $journalEntryId)
+                    ->exists();
+
+                if ($existingEntry) {
+                    return;
+                }
+
+                throw ValidationException::withMessages([
+                    'transaction' => 'سابقه تطبیق بانکی به سند دفترکل موجودی اشاره نمی‌کند؛ بررسی دستی لازم است.',
+                ]);
+            }
+
+            $this->assertBankTransactionPeriodOpen(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $bank->financial_account_id,
+                (string) $bank->transaction_date,
+            );
 
             if ($bank->status !== 'unmatched' || $bank->matched_ledger_entry_id !== null) {
                 throw ValidationException::withMessages(['transaction' => 'این تراکنش بانکی قبلاً تطبیق داده شده است.']);
@@ -2810,7 +8498,7 @@ class FinancialDocumentService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('journal_entry_id', $journalEntryId)
                     ->where('financial_account_id', $bank->financial_account_id)
-                    ->first(['currency', 'account_currency', 'amount', 'base_amount', 'paid_at'])
+                    ->first(['currency', 'account_currency', 'amount', 'account_amount', 'base_amount', 'paid_at'])
                 : null;
             $receivablePayment = Decimal::compare((string) $bank->amount, '0') > 0
                 ? DB::table('financial_receivable_payments')
@@ -2818,13 +8506,157 @@ class FinancialDocumentService
                     ->where('workspace_id', $workspace->getKey())
                     ->where('journal_entry_id', $journalEntryId)
                     ->where('financial_account_id', $bank->financial_account_id)
-                    ->first(['currency', 'account_currency', 'amount', 'base_amount', 'received_at'])
+                    ->first(['currency', 'account_currency', 'amount', 'account_amount', 'base_amount', 'received_at'])
+                : null;
+            $payablePaymentReversal = Decimal::compare((string) $bank->amount, '0') > 0
+                ? DB::table('financial_payable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('reversal_journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->whereNotNull('reversed_at')
+                    ->first([
+                        'currency',
+                        'account_currency',
+                        'amount',
+                        'account_amount',
+                        'base_amount',
+                        'reversed_at as paid_at',
+                    ])
+                : null;
+            $receivablePaymentReversal = Decimal::compare((string) $bank->amount, '0') < 0
+                ? DB::table('financial_receivable_payments')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('reversal_journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->whereNotNull('reversed_at')
+                    ->first([
+                        'currency',
+                        'account_currency',
+                        'amount',
+                        'account_amount',
+                        'base_amount',
+                        'reversed_at as received_at',
+                    ])
+                : null;
+            $customerCreditRefund = Decimal::compare((string) $bank->amount, '0') < 0
+                ? DB::table('financial_receivable_credit_note_refunds')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->first([
+                        'currency',
+                        'account_currency',
+                        'amount',
+                        'refund_base_amount as base_amount',
+                        'created_at as paid_at',
+                    ])
+                : null;
+            $immediateCreditNoteRefund = Decimal::compare((string) $bank->amount, '0') < 0
+                ? DB::table('financial_receivable_credit_notes')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->where('refund_amount', '>', '0')
+                    ->first([
+                        'currency',
+                        'refund_account_currency as account_currency',
+                        'refund_amount as amount',
+                        'refund_base_amount as base_amount',
+                        'created_at as paid_at',
+                    ])
+                : null;
+            $immediateCreditNoteRefundReversal = Decimal::compare((string) $bank->amount, '0') > 0
+                ? DB::table('financial_receivable_credit_note_reversals as reversals')
+                    ->join('financial_receivable_credit_notes as notes', function ($join): void {
+                        $join->on('notes.id', '=', 'reversals.credit_note_id')
+                            ->on('notes.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('notes.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenant->getKey())
+                    ->where('reversals.workspace_id', $workspace->getKey())
+                    ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                    ->where('notes.financial_account_id', $bank->financial_account_id)
+                    ->where('notes.refund_amount', '>', '0')
+                    ->first([
+                        'notes.currency',
+                        'notes.refund_account_currency as account_currency',
+                        'notes.refund_amount as amount',
+                        'notes.refund_base_amount as base_amount',
+                        'reversals.created_at as paid_at',
+                    ])
+                : null;
+            $customerCreditRefundReversal = Decimal::compare((string) $bank->amount, '0') > 0
+                ? DB::table('financial_receivable_credit_note_refund_reversals as reversals')
+                    ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenant->getKey())
+                    ->where('reversals.workspace_id', $workspace->getKey())
+                    ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                    ->where('refunds.financial_account_id', $bank->financial_account_id)
+                    ->first([
+                        'refunds.currency',
+                        'refunds.account_currency',
+                        'refunds.amount',
+                        'refunds.refund_base_amount as base_amount',
+                        'reversals.created_at as paid_at',
+                    ])
+                : null;
+            $purchaseReturnRefund = Decimal::compare((string) $bank->amount, '0') > 0
+                ? DB::table('financial_purchase_return_refunds')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('journal_entry_id', $journalEntryId)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->first([
+                        'currency',
+                        'account_currency',
+                        'amount',
+                        'base_amount',
+                        'created_at as paid_at',
+                    ])
+                : null;
+            $purchaseReturnRefundReversal = Decimal::compare((string) $bank->amount, '0') < 0
+                ? DB::table('financial_purchase_return_refund_reversals as reversals')
+                    ->join('financial_purchase_return_refunds as refunds', function ($join): void {
+                        $join->on('refunds.id', '=', 'reversals.refund_id')
+                            ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                            ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                    })
+                    ->where('reversals.tenant_id', $tenant->getKey())
+                    ->where('reversals.workspace_id', $workspace->getKey())
+                    ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                    ->where('refunds.financial_account_id', $bank->financial_account_id)
+                    ->first([
+                        'refunds.currency',
+                        'refunds.account_currency',
+                        'refunds.amount',
+                        'refunds.base_amount',
+                        'reversals.created_at as paid_at',
+                    ])
                 : null;
 
             // Compare exact decimal strings in PHP. SQL CASE expressions can lose
             // decimal affinity on SQLite and reject numerically equal amounts.
             $paymentMatches = false;
-            foreach ([$payablePayment, $receivablePayment] as $payment) {
+            foreach ([
+                $payablePayment,
+                $receivablePayment,
+                $payablePaymentReversal,
+                $receivablePaymentReversal,
+                $customerCreditRefund,
+                $immediateCreditNoteRefund,
+                $immediateCreditNoteRefundReversal,
+                $customerCreditRefundReversal,
+                $purchaseReturnRefund,
+                $purchaseReturnRefundReversal,
+            ] as $payment) {
                 if (! $payment) {
                     continue;
                 }
@@ -2839,7 +8671,11 @@ class FinancialDocumentService
 
                 $accountAmount = $paymentCurrency === $accountCurrency
                     ? (string) $payment->amount
-                    : (string) $payment->base_amount;
+                    : (
+                        isset($payment->account_amount) && $payment->account_amount !== null
+                            ? (string) $payment->account_amount
+                            : (string) $payment->base_amount
+                    );
                 $paymentTimestamp = $payment->paid_at ?? $payment->received_at;
 
                 if (Decimal::compare($accountAmount, $absoluteAmount) === 0
@@ -2929,6 +8765,74 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($bank, 404);
+
+            // Multi-document allocation evidence is immutable. A network retry
+            // may return the prior result only when the entire requested mapping
+            // is identical; reordered rows are equivalent, changed amounts/IDs
+            // or incomplete evidence are rejected.
+            if ($bank->status === 'matched' && $bank->matched_ledger_entry_id === null) {
+                $existingAllocations = DB::table('financial_bank_transaction_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('bank_transaction_id', $bankTransactionId)
+                    ->orderBy('journal_entry_id')
+                    ->get(['journal_entry_id', 'amount']);
+
+                $requestedAllocations = [];
+                foreach ($allocations as $index => $allocation) {
+                    $journalEntryId = (int) ($allocation['ledger_entry_id'] ?? 0);
+                    $rawAmount = $allocation['amount'] ?? null;
+
+                    if ($journalEntryId < 1
+                        || isset($requestedAllocations[$journalEntryId])
+                        || (! is_string($rawAmount) && ! is_int($rawAmount))
+                        || preg_match('/^(0|[1-9][0-9]{0,15})(\.[0-9]{1,4})?$/', (string) $rawAmount) !== 1
+                        || Decimal::compare((string) $rawAmount, '0') <= 0) {
+                        throw ValidationException::withMessages([
+                            "allocations.{$index}" => 'تخصیص تکراری یا نامعتبر با سابقه ثبت‌شده مطابقت ندارد.',
+                        ]);
+                    }
+
+                    $requestedAllocations[$journalEntryId] = (string) $rawAmount;
+                }
+
+                ksort($requestedAllocations);
+                $storedAllocations = [];
+                $storedTotal = '0.0000';
+                foreach ($existingAllocations as $allocation) {
+                    $journalEntryId = (int) $allocation->journal_entry_id;
+                    $storedAllocations[$journalEntryId] = (string) $allocation->amount;
+                    $storedTotal = Decimal::add($storedTotal, (string) $allocation->amount);
+                }
+
+                $bankAmount = ltrim((string) $bank->amount, '-');
+                $sameAllocationSet = count($storedAllocations) === count($requestedAllocations)
+                    && array_keys($storedAllocations) === array_keys($requestedAllocations);
+
+                if ($sameAllocationSet) {
+                    foreach ($storedAllocations as $journalEntryId => $storedAmount) {
+                        if (Decimal::compare($storedAmount, $requestedAllocations[$journalEntryId]) !== 0) {
+                            $sameAllocationSet = false;
+                            break;
+                        }
+                    }
+                }
+
+                if ($sameAllocationSet && Decimal::compare($storedTotal, $bankAmount) === 0) {
+                    return count($existingAllocations);
+                }
+
+                throw ValidationException::withMessages([
+                    'allocations' => 'این تراکنش قبلاً با تخصیص دیگری ثبت شده است؛ تغییر یا تکمیل شواهد تطبیق مجاز نیست.',
+                ]);
+            }
+
+            $this->assertBankTransactionPeriodOpen(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $bank->financial_account_id,
+                (string) $bank->transaction_date,
+            );
 
             if ($bank->status !== 'unmatched' || $bank->matched_ledger_entry_id !== null) {
                 throw ValidationException::withMessages([
@@ -3079,13 +8983,15 @@ class FinancialDocumentService
                         ->where('side', $accountLineSide)
                         ->exists();
 
+                // Keep multi-allocation reconciliation aligned with direct matching:
+                // each bank movement may originate from a payment, refund or immutable reversal.
                 $payablePayment = $accountLineSide === 'credit'
                     ? DB::table('financial_payable_payments')
                         ->where('tenant_id', $tenant->getKey())
                         ->where('workspace_id', $workspace->getKey())
                         ->where('journal_entry_id', $journalEntryId)
                         ->where('financial_account_id', $bank->financial_account_id)
-                        ->first(['currency', 'account_currency', 'amount', 'base_amount', 'paid_at'])
+                        ->first(['currency', 'account_currency', 'amount', 'account_amount', 'base_amount', 'paid_at'])
                     : null;
 
                 $receivablePayment = $accountLineSide === 'debit'
@@ -3094,11 +9000,169 @@ class FinancialDocumentService
                         ->where('workspace_id', $workspace->getKey())
                         ->where('journal_entry_id', $journalEntryId)
                         ->where('financial_account_id', $bank->financial_account_id)
-                        ->first(['currency', 'account_currency', 'amount', 'base_amount', 'received_at'])
+                        ->first([
+                            'currency',
+                            'account_currency',
+                            'amount',
+                            'account_amount',
+                            'base_amount',
+                            'received_at as paid_at',
+                        ])
+                    : null;
+
+                $payablePaymentReversal = $accountLineSide === 'debit'
+                    ? DB::table('financial_payable_payments')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('reversal_journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->whereNotNull('reversed_at')
+                        ->first([
+                            'currency',
+                            'account_currency',
+                            'amount',
+                            'account_amount',
+                            'base_amount',
+                            'reversed_at as paid_at',
+                        ])
+                    : null;
+
+                $receivablePaymentReversal = $accountLineSide === 'credit'
+                    ? DB::table('financial_receivable_payments')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('reversal_journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->whereNotNull('reversed_at')
+                        ->first([
+                            'currency',
+                            'account_currency',
+                            'amount',
+                            'account_amount',
+                            'base_amount',
+                            'reversed_at as paid_at',
+                        ])
+                    : null;
+
+                $customerCreditRefund = $accountLineSide === 'credit'
+                    ? DB::table('financial_receivable_credit_note_refunds')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->first([
+                            'currency',
+                            'account_currency',
+                            'amount',
+                            'refund_base_amount as base_amount',
+                            'created_at as paid_at',
+                        ])
+                    : null;
+
+                $immediateCreditNoteRefund = $accountLineSide === 'credit'
+                    ? DB::table('financial_receivable_credit_notes')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->where('refund_amount', '>', '0')
+                        ->first([
+                            'currency',
+                            'refund_account_currency as account_currency',
+                            'refund_amount as amount',
+                            'refund_base_amount as base_amount',
+                            'created_at as paid_at',
+                        ])
+                    : null;
+                $immediateCreditNoteRefundReversal = $accountLineSide === 'debit'
+                    ? DB::table('financial_receivable_credit_note_reversals as reversals')
+                        ->join('financial_receivable_credit_notes as notes', function ($join): void {
+                            $join->on('notes.id', '=', 'reversals.credit_note_id')
+                                ->on('notes.tenant_id', '=', 'reversals.tenant_id')
+                                ->on('notes.workspace_id', '=', 'reversals.workspace_id');
+                        })
+                        ->where('reversals.tenant_id', $tenant->getKey())
+                        ->where('reversals.workspace_id', $workspace->getKey())
+                        ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                        ->where('notes.financial_account_id', $bank->financial_account_id)
+                        ->where('notes.refund_amount', '>', '0')
+                        ->first([
+                            'notes.currency',
+                            'notes.refund_account_currency as account_currency',
+                            'notes.refund_amount as amount',
+                            'notes.refund_base_amount as base_amount',
+                            'reversals.created_at as paid_at',
+                        ])
+                    : null;
+
+                $customerCreditRefundReversal = $accountLineSide === 'debit'
+                    ? DB::table('financial_receivable_credit_note_refund_reversals as reversals')
+                        ->join('financial_receivable_credit_note_refunds as refunds', function ($join): void {
+                            $join->on('refunds.id', '=', 'reversals.refund_id')
+                                ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                                ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                        })
+                        ->where('reversals.tenant_id', $tenant->getKey())
+                        ->where('reversals.workspace_id', $workspace->getKey())
+                        ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                        ->where('refunds.financial_account_id', $bank->financial_account_id)
+                        ->first([
+                            'refunds.currency',
+                            'refunds.account_currency',
+                            'refunds.amount',
+                            'refunds.refund_base_amount as base_amount',
+                            'reversals.created_at as paid_at',
+                        ])
+                    : null;
+
+                $purchaseReturnRefund = $accountLineSide === 'debit'
+                    ? DB::table('financial_purchase_return_refunds')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('journal_entry_id', $journalEntryId)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->first([
+                            'currency',
+                            'account_currency',
+                            'amount',
+                            'base_amount',
+                            'created_at as paid_at',
+                        ])
+                    : null;
+
+                $purchaseReturnRefundReversal = $accountLineSide === 'credit'
+                    ? DB::table('financial_purchase_return_refund_reversals as reversals')
+                        ->join('financial_purchase_return_refunds as refunds', function ($join): void {
+                            $join->on('refunds.id', '=', 'reversals.refund_id')
+                                ->on('refunds.tenant_id', '=', 'reversals.tenant_id')
+                                ->on('refunds.workspace_id', '=', 'reversals.workspace_id');
+                        })
+                        ->where('reversals.tenant_id', $tenant->getKey())
+                        ->where('reversals.workspace_id', $workspace->getKey())
+                        ->where('reversals.reversal_journal_entry_id', $journalEntryId)
+                        ->where('refunds.financial_account_id', $bank->financial_account_id)
+                        ->first([
+                            'refunds.currency',
+                            'refunds.account_currency',
+                            'refunds.amount',
+                            'refunds.base_amount',
+                            'reversals.created_at as paid_at',
+                        ])
                     : null;
 
                 $paymentMatches = false;
-                foreach ([$payablePayment, $receivablePayment] as $payment) {
+                foreach ([
+                    $payablePayment,
+                    $receivablePayment,
+                    $payablePaymentReversal,
+                    $receivablePaymentReversal,
+                    $customerCreditRefund,
+                    $immediateCreditNoteRefund,
+                    $immediateCreditNoteRefundReversal,
+                    $customerCreditRefundReversal,
+                    $purchaseReturnRefund,
+                    $purchaseReturnRefundReversal,
+                ] as $payment) {
                     if (! $payment) {
                         continue;
                     }
@@ -3111,11 +9175,14 @@ class FinancialDocumentService
 
                     $accountAmount = $paymentCurrency === $accountCurrency
                         ? (string) $payment->amount
-                        : (string) $payment->base_amount;
-                    $paymentTimestamp = $payment->paid_at ?? $payment->received_at;
+                        : (
+                            isset($payment->account_amount) && $payment->account_amount !== null
+                                ? (string) $payment->account_amount
+                                : (string) $payment->base_amount
+                        );
 
                     if (Decimal::compare($accountAmount, $amount) === 0
-                        && CarbonImmutable::parse($paymentTimestamp, 'UTC')
+                        && CarbonImmutable::parse($payment->paid_at, 'UTC')
                             ->setTimezone((string) $organization->timezone)
                             ->toDateString() === (string) $bank->transaction_date) {
                         $paymentMatches = true;
@@ -3208,6 +9275,332 @@ class FinancialDocumentService
                 ->first();
 
             abort_unless($bank, 404);
+
+            // A committed bank-cheque match may be retried after a lost response.
+            // Verify its immutable source evidence before bypassing period guards.
+            if ($bank->status === 'matched') {
+                if (! filled($bank->external_reference)) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'تراکنش تطبیق‌شده فاقد شماره مرجع چک است.',
+                    ]);
+                }
+
+                $bankAccount = DB::table('financial_accounts')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $bank->financial_account_id)
+                    ->where('type', 'bank')
+                    ->where('is_active', true)
+                    ->first(['branch_id', 'currency']);
+
+                abort_unless($bankAccount, 404);
+                if (strtoupper((string) $bankAccount->currency) !== strtoupper((string) $bank->currency)) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'ارز تراکنش با ارز حساب بانکی فعال یکسان نیست.',
+                    ]);
+                }
+
+                $branchScope = $this->financialBranchScope(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $actor,
+                );
+                $this->assertFinancialBranchAccess(
+                    $bankAccount->branch_id === null ? null : (int) $bankAccount->branch_id,
+                    $branchScope,
+                );
+
+                $expectedDirection = Decimal::compare((string) $bank->amount, '0') > 0
+                    ? 'incoming'
+                    : 'outgoing';
+
+                if ($bank->matched_ledger_entry_id !== null) {
+                    $paymentTable = $expectedDirection === 'outgoing'
+                        ? 'financial_payable_payments'
+                        : 'financial_receivable_payments';
+                    $paymentTimestampColumn = $expectedDirection === 'outgoing' ? 'paid_at' : 'received_at';
+                    $payment = DB::table($paymentTable)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->where('journal_entry_id', $bank->matched_ledger_entry_id)
+                        ->first([
+                            'id',
+                            'journal_entry_id',
+                            'amount',
+                            'currency',
+                            'base_amount',
+                            'account_currency',
+                            'account_amount',
+                            $paymentTimestampColumn,
+                        ]);
+
+                    if ($payment) {
+                        $settledCheques = DB::table('financial_cheque_events as events')
+                            ->join('financial_cheques as cheques', function ($join): void {
+                                $join->on('cheques.id', '=', 'events.cheque_id')
+                                    ->on('cheques.tenant_id', '=', 'events.tenant_id')
+                                    ->on('cheques.workspace_id', '=', 'events.workspace_id');
+                            })
+                            ->where('events.tenant_id', $tenant->getKey())
+                            ->where('events.workspace_id', $workspace->getKey())
+                            ->where('events.event_key', 'settled')
+                            ->where('events.note', 'payment_id:'.(int) $payment->id)
+                            ->where('cheques.cheque_number', trim((string) $bank->external_reference))
+                            ->where('cheques.direction', $expectedDirection)
+                            ->where('cheques.financial_account_id', $bank->financial_account_id)
+                            ->when($bankAccount->branch_id !== null, fn ($query) => $query->where('cheques.branch_id', $bankAccount->branch_id))
+                            ->when($branchScope !== null, fn ($query) => $query->whereIn('cheques.branch_id', $branchScope))
+                            ->orderBy('cheques.id')
+                            ->limit(2)
+                            ->get([
+                                'cheques.id',
+                                'cheques.branch_id',
+                                'cheques.amount',
+                                'cheques.currency',
+                            ]);
+
+                        if ($settledCheques->count() === 1) {
+                            $cheque = $settledCheques->first();
+                            $organization = $this->organization(
+                                (int) $tenant->getKey(),
+                                (int) $workspace->getKey(),
+                            );
+                            $paymentCurrency = strtoupper((string) $payment->currency);
+                            $paymentAccountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                            $paymentBankAmount = $payment->account_amount !== null
+                                ? (string) $payment->account_amount
+                                : ($paymentCurrency === $paymentAccountCurrency ? (string) $payment->amount : null);
+                            $paymentTimestamp = $payment->{$paymentTimestampColumn};
+                            $entryBranchId = DB::table('ledger_entries')
+                                ->where('tenant_id', $tenant->getKey())
+                                ->where('workspace_id', $workspace->getKey())
+                                ->where('id', $bank->matched_ledger_entry_id)
+                                ->value('branch_id');
+
+                            $singleMatchEvidenceIsConsistent = $paymentBankAmount !== null
+                                && $paymentAccountCurrency === strtoupper((string) $bank->currency)
+                                && $paymentCurrency === strtoupper((string) $cheque->currency)
+                                && Decimal::compare((string) $payment->amount, (string) $cheque->amount) === 0
+                                && Decimal::compare($paymentBankAmount, ltrim((string) $bank->amount, '-')) === 0
+                                && CarbonImmutable::parse($paymentTimestamp, 'UTC')
+                                    ->setTimezone((string) $organization->timezone)
+                                    ->toDateString() === (string) $bank->transaction_date
+                                && (int) ($entryBranchId ?? 0) === (int) ($cheque->branch_id ?? 0)
+                                && ($bankAccount->branch_id === null
+                                    || (int) $bankAccount->branch_id === (int) ($cheque->branch_id ?? 0));
+
+                            if (! $singleMatchEvidenceIsConsistent) {
+                                throw ValidationException::withMessages([
+                                    'transaction' => 'شواهد پرداخت، ارز، مبلغ، تاریخ یا شعبه با تطبیق قبلی چک یکسان نیست.',
+                                ]);
+                            }
+
+                            $this->assertFinancialBranchAccess(
+                                $cheque->branch_id === null
+                                    ? null
+                                    : (int) $cheque->branch_id,
+                                $branchScope,
+                            );
+
+                            $this->matchBankTransaction(
+                                (int) $workspace->getKey(),
+                                $bankTransactionId,
+                                (int) $bank->matched_ledger_entry_id,
+                                $actor,
+                            );
+
+                            return;
+                        }
+                    }
+
+                    throw ValidationException::withMessages([
+                        'transaction' => 'تطبیق قبلی به تسویه چک متناظر و یکتا متصل نیست؛ تطبیق خودکار مجدد مجاز نیست.',
+                    ]);
+                }
+
+                $reconciliation = DB::table('financial_bank_cheque_reconciliations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('bank_transaction_id', $bankTransactionId)
+                    ->first();
+
+                if (! $reconciliation) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'شواهد تطبیق چندسندی چک برای این ردیف بانکی پیدا نشد.',
+                    ]);
+                }
+
+                $cheque = DB::table('financial_cheques')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', $reconciliation->cheque_id)
+                    ->where('cheque_number', trim((string) $bank->external_reference))
+                    ->where('direction', $expectedDirection)
+                    ->where('financial_account_id', $bank->financial_account_id)
+                    ->first(['id', 'branch_id', 'amount', 'currency']);
+
+                if (! $cheque
+                    || (int) $reconciliation->cheque_id !== (int) $cheque->id
+                    || (int) $reconciliation->settlement_sequence < 1
+                    || (string) $reconciliation->direction !== $expectedDirection
+                    || strtoupper((string) $reconciliation->currency) !== strtoupper((string) $bank->currency)
+                    || Decimal::compare((string) $reconciliation->amount, ltrim((string) $bank->amount, '-')) !== 0
+                    || (int) $reconciliation->allocation_count < 1
+                    || ($bankAccount->branch_id !== null
+                        && (int) ($cheque->branch_id ?? 0) !== (int) $bankAccount->branch_id)
+                    || ($reconciliation->branch_id === null
+                        ? $cheque->branch_id !== null
+                        : (int) $reconciliation->branch_id !== (int) ($cheque->branch_id ?? 0))) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'سربرگ تطبیق چک با شماره مرجع، حساب، شعبه، جهت یا مبلغ تراکنش بانکی سازگار نیست.',
+                    ]);
+                }
+
+                $this->assertFinancialBranchAccess(
+                    $cheque->branch_id === null ? null : (int) $cheque->branch_id,
+                    $branchScope,
+                );
+
+                $allocations = DB::table('financial_cheque_settlement_allocations')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('cheque_id', $cheque->id)
+                    ->where('settlement_sequence', (int) $reconciliation->settlement_sequence)
+                    ->orderBy('id')
+                    ->get(['id', 'journal_entry_id', 'payment_id', 'amount', 'currency', 'direction']);
+                $reconciliationItems = DB::table('financial_bank_cheque_reconciliation_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('reconciliation_id', $reconciliation->id)
+                    ->orderBy('allocation_id')
+                    ->get(['allocation_id', 'journal_entry_id', 'amount']);
+
+                if ($allocations->count() !== (int) $reconciliation->allocation_count
+                    || $reconciliationItems->count() !== (int) $reconciliation->allocation_count) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'تعداد تخصیص‌های تسویه با شواهد تطبیق بانکی برابر نیست.',
+                    ]);
+                }
+
+                $reconciliationItemMap = $reconciliationItems->keyBy('allocation_id');
+                $reconciledBankTotal = '0.0000';
+                $allocationTotal = '0.0000';
+                $organization = $this->organization(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                );
+                $paymentTable = $expectedDirection === 'outgoing'
+                    ? 'financial_payable_payments'
+                    : 'financial_receivable_payments';
+                $paymentTimestampColumn = $expectedDirection === 'outgoing' ? 'paid_at' : 'received_at';
+
+                foreach ($allocations as $allocation) {
+                    $item = $reconciliationItemMap->get((int) $allocation->id);
+                    $payment = DB::table($paymentTable)
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $allocation->payment_id)
+                        ->where('financial_account_id', $bank->financial_account_id)
+                        ->first([
+                            'journal_entry_id',
+                            'amount',
+                            'currency',
+                            'base_amount',
+                            'account_currency',
+                            'account_amount',
+                            $paymentTimestampColumn,
+                        ]);
+
+                    if (! $item
+                        || (int) $allocation->journal_entry_id !== (int) $item->journal_entry_id
+                        || ! $payment
+                        || (int) $payment->journal_entry_id !== (int) $allocation->journal_entry_id
+                        || strtolower((string) $allocation->direction) !== $expectedDirection
+                        || strtoupper((string) $allocation->currency) !== strtoupper((string) $cheque->currency)
+                        || Decimal::compare((string) $allocation->amount, '0') <= 0
+                        || strtoupper((string) $payment->currency) !== strtoupper((string) $allocation->currency)
+                        || Decimal::compare((string) $payment->amount, (string) $allocation->amount) !== 0
+                        || strtoupper((string) ($payment->account_currency ?? $payment->currency)) !== strtoupper((string) $bank->currency)
+                        || Decimal::compare((string) $item->amount, '0') <= 0) {
+                        throw ValidationException::withMessages([
+                            'transaction' => 'یکی از اقلام تطبیق چک به پرداخت یا تخصیص تغییرناپذیر متناظر متصل نیست.',
+                        ]);
+                    }
+
+                    $paymentCurrency = strtoupper((string) $payment->currency);
+                    $paymentAccountCurrency = strtoupper((string) ($payment->account_currency ?? $paymentCurrency));
+                    $paymentBankAmount = $payment->account_amount !== null
+                        ? (string) $payment->account_amount
+                        : ($paymentAccountCurrency === $paymentCurrency ? (string) $payment->amount : null);
+                    $paymentTimestamp = $payment->{$paymentTimestampColumn};
+                    $entryBranchId = DB::table('ledger_entries')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', $allocation->journal_entry_id)
+                        ->value('branch_id');
+
+                    if ($paymentBankAmount === null
+                        || Decimal::compare($paymentBankAmount, '0') <= 0
+                        || Decimal::compare($paymentBankAmount, (string) $item->amount) !== 0
+                        || CarbonImmutable::parse($paymentTimestamp, 'UTC')
+                            ->setTimezone((string) $organization->timezone)
+                            ->toDateString() !== (string) $bank->transaction_date
+                        || (int) ($entryBranchId ?? 0) !== (int) ($cheque->branch_id ?? 0)) {
+                        throw ValidationException::withMessages([
+                            'transaction' => 'مبلغ معادل، تاریخ یا شعبه یکی از پرداخت‌های تخصیص‌یافته با تطبیق قبلی چک سازگار نیست.',
+                        ]);
+                    }
+
+                    $allocationTotal = Decimal::add($allocationTotal, (string) $allocation->amount);
+                    $reconciledBankTotal = Decimal::add($reconciledBankTotal, (string) $item->amount);
+                }
+
+                if (Decimal::compare($allocationTotal, (string) $cheque->amount) !== 0) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'جمع تخصیص‌های تاریخی با مبلغ چک برابر نیست.',
+                    ]);
+                }
+
+                if (Decimal::compare($reconciledBankTotal, ltrim((string) $bank->amount, '-')) !== 0) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'جمع شواهد تطبیق چک با مبلغ تراکنش بانکی برابر نیست.',
+                    ]);
+                }
+
+                $settlementEvent = DB::table('financial_cheque_events')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('cheque_id', $cheque->id)
+                    ->where('event_key', 'settled')
+                    ->orderBy('id')
+                    ->offset((int) $reconciliation->settlement_sequence - 1)
+                    ->first(['note']);
+
+                $settlementEventMatches = $settlementEvent
+                    && (
+                        (string) $settlementEvent->note === 'allocation_count:'.(int) $reconciliation->allocation_count
+                        || (
+                            (int) $reconciliation->allocation_count === 1
+                            && (string) $settlementEvent->note === 'payment_id:'.(int) $allocations->first()->payment_id
+                        )
+                    );
+
+                if (! $settlementEventMatches) {
+                    throw ValidationException::withMessages([
+                        'transaction' => 'رویداد تسویه متناظر با شواهد تخصیص چک پیدا نشد.',
+                    ]);
+                }
+
+                return;
+            }
+
+            $this->assertBankTransactionPeriodOpen(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                (int) $bank->financial_account_id,
+                (string) $bank->transaction_date,
+            );
 
             if ($bank->status !== 'unmatched'
                 || $bank->matched_ledger_entry_id !== null
@@ -3337,10 +9730,18 @@ class FinancialDocumentService
                     ]);
                 }
 
-                if (! $settlementEvent
-                    || ! is_string($settlementEvent->note)
-                    || preg_match('/^allocation_count:([1-9][0-9]*)$/', $settlementEvent->note, $allocationMatches) !== 1
-                    || (int) $allocationMatches[1] !== $allocations->count()) {
+                $settlementEventMatches = false;
+                if ($settlementEvent && is_string($settlementEvent->note)) {
+                    if ($allocations->count() === 1) {
+                        $singleAllocation = $allocations->first();
+                        $settlementEventMatches = $settlementEvent->note === 'payment_id:'.(int) $singleAllocation->payment_id
+                            || $settlementEvent->note === 'allocation_count:1';
+                    } elseif (preg_match('/^allocation_count:([1-9][0-9]*)$/', $settlementEvent->note, $allocationMatches) === 1) {
+                        $settlementEventMatches = (int) $allocationMatches[1] === $allocations->count();
+                    }
+                }
+
+                if (! $settlementEventMatches) {
                     throw ValidationException::withMessages([
                         'cheque' => 'تاریخچه تخصیص‌های چک با رویداد تسویه سازگار نیست.',
                     ]);
@@ -3378,6 +9779,7 @@ class FinancialDocumentService
                             'currency',
                             'base_amount',
                             'account_currency',
+                            'account_amount',
                             'reversed_at',
                             $paymentTimestampColumn,
                         ]);
@@ -3400,11 +9802,11 @@ class FinancialDocumentService
                         ]);
                     }
 
-                    $bankAccountAmount = $paymentCurrency === $accountCurrency
-                        ? (string) $payment->amount
-                        : (string) $payment->base_amount;
+                    $bankAccountAmount = $payment->account_amount !== null
+                        ? (string) $payment->account_amount
+                        : ($accountCurrency === $paymentCurrency ? (string) $payment->amount : null);
 
-                    if (Decimal::compare($bankAccountAmount, '0') <= 0) {
+                    if ($bankAccountAmount === null || Decimal::compare($bankAccountAmount, '0') <= 0) {
                         throw ValidationException::withMessages([
                             'cheque' => 'مبلغ معادل یکی از تخصیص‌ها در ارز حساب بانکی معتبر نیست.',
                         ]);
@@ -3770,6 +10172,113 @@ class FinancialDocumentService
             return $totals;
         }, $profitLossTotals));
 
+        // Compare an explicitly selected interval with the immediately
+        // preceding interval of the same inclusive calendar-day length.
+        // Each currency remains independent; no implicit FX conversion is used.
+        $profitLossComparison = null;
+        if (! empty($filters['from']) && ! empty($filters['to'])) {
+            $selectedStart = CarbonImmutable::parse(
+                (string) $filters['from'],
+                (string) $organization->timezone,
+            )->startOfDay();
+            $selectedEnd = CarbonImmutable::parse(
+                (string) $filters['to'],
+                (string) $organization->timezone,
+            )->startOfDay();
+
+            if ($selectedEnd->lessThan($selectedStart)) {
+                throw ValidationException::withMessages([
+                    'to' => 'تاریخ پایان دوره باید پس از تاریخ شروع باشد.',
+                ]);
+            }
+
+            // Count calendar dates in UTC so a daylight-saving transition
+            // cannot shorten a two-day reporting interval to one full day.
+            $selectedStartDate = CarbonImmutable::parse((string) $filters['from'], 'UTC')->startOfDay();
+            $selectedEndDate = CarbonImmutable::parse((string) $filters['to'], 'UTC')->startOfDay();
+            $periodDays = (int) $selectedStartDate->diffInDays($selectedEndDate) + 1;
+            $comparisonEnd = $selectedStart->subDay();
+            $comparisonStart = $comparisonEnd->subDays($periodDays - 1);
+            $comparisonStartUtc = $comparisonStart->startOfDay()->utc()->toDateTimeString();
+            $comparisonEndExclusiveUtc = $comparisonEnd->addDay()->startOfDay()->utc()->toDateTimeString();
+
+            $comparisonAccounts = $summarize(
+                (clone $baseQuery)
+                    ->where('entries.occurred_at', '>=', $comparisonStartUtc)
+                    ->where('entries.occurred_at', '<', $comparisonEndExclusiveUtc),
+            );
+
+            $previousTotals = [];
+            foreach ($comparisonAccounts->whereIn('type', ['income', 'expense'])->values() as $row) {
+                $currency = (string) $row['currency'];
+                $previousTotals[$currency] ??= [
+                    'income' => '0.0000',
+                    'expense' => '0.0000',
+                ];
+
+                $key = $row['type'] === 'income' ? 'income' : 'expense';
+                $previousTotals[$currency][$key] = Decimal::add(
+                    $previousTotals[$currency][$key],
+                    (string) $row['balance'],
+                );
+            }
+
+            $currentTotals = collect($profitLossByCurrency)->keyBy('currency');
+            $currencies = array_values(array_unique(array_merge(
+                array_keys($previousTotals),
+                $currentTotals->keys()->all(),
+            )));
+            sort($currencies, SORT_STRING);
+
+            $negateDecimal = static fn (string $value): string => str_starts_with($value, '-')
+                ? substr($value, 1)
+                : '-'.$value;
+
+            $comparisonRows = [];
+            foreach ($currencies as $currency) {
+                $previous = $previousTotals[$currency] ?? [
+                    'income' => '0.0000',
+                    'expense' => '0.0000',
+                ];
+                $current = $currentTotals->get($currency) ?? [
+                    'income' => '0.0000',
+                    'expense' => '0.0000',
+                    'net' => '0.0000',
+                ];
+                $previousNet = Decimal::add(
+                    $previous['income'],
+                    $negateDecimal($previous['expense']),
+                );
+                $currentNet = (string) $current['net'];
+
+                $comparisonRows[] = [
+                    'currency' => $currency,
+                    'previousIncome' => $previous['income'],
+                    'currentIncome' => $current['income'],
+                    'incomeChange' => Decimal::add(
+                        (string) $current['income'],
+                        $negateDecimal($previous['income']),
+                    ),
+                    'previousExpense' => $previous['expense'],
+                    'currentExpense' => $current['expense'],
+                    'expenseChange' => Decimal::add(
+                        (string) $current['expense'],
+                        $negateDecimal($previous['expense']),
+                    ),
+                    'previousNet' => $previousNet,
+                    'currentNet' => $currentNet,
+                    'netChange' => Decimal::add($currentNet, $negateDecimal($previousNet)),
+                ];
+            }
+
+            $profitLossComparison = [
+                'from' => $comparisonStart->toDateString(),
+                'to' => $comparisonEnd->toDateString(),
+                'periodDays' => $periodDays,
+                'byCurrency' => $comparisonRows,
+            ];
+        }
+
         $baseCurrency = strtoupper((string) $organization->currency);
         $baseProfitLoss = collect($profitLossByCurrency)->firstWhere('currency', $baseCurrency)
             ?? ['currency' => $baseCurrency, 'income' => '0.0000', 'expense' => '0.0000', 'net' => '0.0000'];
@@ -3864,133 +10373,25 @@ class FinancialDocumentService
             ->whereIn('status', ['open', 'partially_paid'])
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope))
             ->orderBy('due_date')
-            ->get(['id', 'document_number', 'currency', 'total_amount', 'received_amount', 'due_date'])
+            ->get(['id', 'document_number', 'currency', 'total_amount', 'received_amount', 'credited_amount', 'due_date'])
             ->map(fn ($row): array => [
                 'id' => (int) $row->id,
                 'number' => $row->document_number,
                 'currency' => $row->currency,
-                'remaining' => Decimal::subtract((string) $row->total_amount, (string) $row->received_amount),
+                'remaining' => Decimal::subtract(
+                    Decimal::subtract((string) $row->total_amount, (string) $row->received_amount),
+                    (string) $row->credited_amount,
+                ),
                 'dueDate' => $row->due_date,
                 'daysOverdue' => max(0, CarbonImmutable::parse($row->due_date, $organization->timezone)->startOfDay()->diffInDays(CarbonImmutable::now($organization->timezone)->startOfDay(), false)),
             ]);
 
-        // Advanced journal entries are always denominated in the organization's
-        // base currency. Their payment records retain the actual account-currency
-        // amount, which must be used when presenting a foreign-currency cash account.
-        $payableMovementRows = DB::table('financial_payable_payments')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw(
-                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
-            )
-            ->unionAll(
-                DB::table('financial_payable_payments')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->whereNotNull('reversal_journal_entry_id')
-                    ->select('tenant_id', 'workspace_id')
-                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
-                    ->addSelect('financial_account_id')
-                    ->selectRaw(
-                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
-                    ),
-            );
-
-        $payableAccountMovements = DB::query()
-            ->fromSub($payableMovementRows, 'payable_movement_rows')
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw('SUM(account_amount) AS account_amount')
-            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
-
-        $receivableMovementRows = DB::table('financial_receivable_payments')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw(
-                'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
-            )
-            ->unionAll(
-                DB::table('financial_receivable_payments')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->whereNotNull('reversal_journal_entry_id')
-                    ->select('tenant_id', 'workspace_id')
-                    ->selectRaw('reversal_journal_entry_id AS journal_entry_id')
-                    ->addSelect('financial_account_id')
-                    ->selectRaw(
-                        'CASE WHEN UPPER(currency) = UPPER(COALESCE(account_currency, currency)) THEN amount ELSE base_amount END AS account_amount',
-                    ),
-            );
-
-        $receivableAccountMovements = DB::query()
-            ->fromSub($receivableMovementRows, 'receivable_movement_rows')
-            ->select('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id')
-            ->selectRaw('SUM(account_amount) AS account_amount')
-            ->groupBy('tenant_id', 'workspace_id', 'journal_entry_id', 'financial_account_id');
-
-        $accountAmount = 'COALESCE(payable_account_movements.account_amount, receivable_account_movements.account_amount, lines.amount)';
-        $bankBalanceAsOf = CarbonImmutable::now((string) $organization->timezone)
-            ->utc()
-            ->toDateTimeString();
-
-        $bankBalances = DB::table('ledger_lines as lines')
-            ->join('financial_accounts as accounts', function ($join): void {
-                $join->on('accounts.id', '=', 'lines.financial_account_id')
-                    ->on('accounts.tenant_id', '=', 'lines.tenant_id')
-                    ->on('accounts.workspace_id', '=', 'lines.workspace_id');
-            })
-            ->join('ledger_entries as entries', function ($join): void {
-                $join->on('entries.id', '=', 'lines.ledger_entry_id')
-                    ->on('entries.tenant_id', '=', 'lines.tenant_id')
-                    ->on('entries.workspace_id', '=', 'lines.workspace_id');
-            })
-            ->leftJoinSub($payableAccountMovements, 'payable_account_movements', function ($join): void {
-                $join->on('payable_account_movements.tenant_id', '=', 'lines.tenant_id')
-                    ->on('payable_account_movements.workspace_id', '=', 'lines.workspace_id')
-                    ->on('payable_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
-                    ->on('payable_account_movements.financial_account_id', '=', 'lines.financial_account_id');
-            })
-            ->leftJoinSub($receivableAccountMovements, 'receivable_account_movements', function ($join): void {
-                $join->on('receivable_account_movements.tenant_id', '=', 'lines.tenant_id')
-                    ->on('receivable_account_movements.workspace_id', '=', 'lines.workspace_id')
-                    ->on('receivable_account_movements.journal_entry_id', '=', 'lines.ledger_entry_id')
-                    ->on('receivable_account_movements.financial_account_id', '=', 'lines.financial_account_id');
-            })
-            ->where('lines.tenant_id', $tenant->getKey())
-            ->where('lines.workspace_id', $workspace->getKey())
-            ->where('entries.occurred_at', '<=', $bankBalanceAsOf)
-            ->whereIn('accounts.type', ['cash', 'bank'])
-            ->where('accounts.is_active', true)
-            ->when($branchScope !== null, fn ($query) => $query->whereIn('accounts.branch_id', $branchScope))
-            ->select('accounts.id', 'accounts.name', 'accounts.currency', 'lines.side')
-            ->selectRaw("{$accountAmount} AS account_amount")
-            ->orderBy('accounts.name')
-            ->get()
-            // Sum individual four-decimal values in PHP. SQLite can return a
-            // floating-point SUM with binary residue; the domain Decimal helper
-            // keeps the account balance exact across SQLite and MySQL.
-            ->groupBy('id')
-            ->map(function ($entries): array {
-                $account = $entries->first();
-                $balance = '0.0000';
-
-                foreach ($entries as $entry) {
-                    $amount = (string) $entry->account_amount;
-                    $balance = Decimal::add(
-                        $balance,
-                        $entry->side === 'debit' ? $amount : '-'.$amount,
-                    );
-                }
-
-                return [
-                    'accountId' => (int) $account->id,
-                    'name' => $account->name,
-                    'currency' => $account->currency,
-                    'balance' => $balance,
-                ];
-            })
-            ->values();
+        $bankBalances = $this->analyticsBankBalances(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $branchScope,
+            (string) $organization->timezone,
+        );
 
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
@@ -4008,6 +10409,7 @@ class FinancialDocumentService
                 'expense' => $expenseTotal,
                 'net' => $baseProfitLoss['net'],
                 'byCurrency' => $profitLossByCurrency,
+                'comparison' => $profitLossComparison,
             ],
             'balanceSheet' => [
                 'assets' => $assetTotal,
@@ -4175,6 +10577,7 @@ class FinancialDocumentService
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->whereIn('status', ['open', 'partially_paid'])
+            ->whereRaw('(total_amount - received_amount - COALESCE(credited_amount, 0)) > 0')
             ->whereDate('due_date', '<=', $horizonEnd->toDateString())
             ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
 
@@ -4209,7 +10612,7 @@ class FinancialDocumentService
             ->limit(1000)
             ->get([
                 'id', 'branch_id', 'document_number', 'currency',
-                'total_amount', 'received_amount', 'due_date',
+                'total_amount', 'received_amount', 'credited_amount', 'due_date',
             ])
             ->merge(
                 (clone $receivablesQuery)
@@ -4219,7 +10622,7 @@ class FinancialDocumentService
                     ->limit(4000)
                     ->get([
                         'id', 'branch_id', 'document_number', 'currency',
-                        'total_amount', 'received_amount', 'due_date',
+                        'total_amount', 'received_amount', 'credited_amount', 'due_date',
                     ]),
             );
 
@@ -4498,8 +10901,8 @@ class FinancialDocumentService
 
         foreach ($receivables as $document) {
             $remaining = Decimal::subtract(
-                (string) $document->total_amount,
-                (string) $document->received_amount,
+                Decimal::subtract((string) $document->total_amount, (string) $document->received_amount),
+                (string) ($document->credited_amount ?? '0.0000'),
             );
             $coverageKey = strtoupper((string) $document->currency).'|'.(int) ($document->branch_id ?? 0);
             $coveredByCheques = $coverage['receivable'][(int) $document->id][$coverageKey] ?? '0.0000';

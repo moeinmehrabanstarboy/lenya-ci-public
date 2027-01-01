@@ -55,6 +55,10 @@ class BranchOperationTransferController extends Controller
             'items.*.source_warehouse_id' => ['required', 'integer', 'min:1'],
             'items.*.destination_warehouse_id' => ['required', 'integer', 'min:1'],
             'items.*.quantity' => ['required', 'string', 'regex:/^\d+(?:\.\d{1,4})?$/'],
+            'items.*.traceability' => ['sometimes', 'array', 'max:100'],
+            'items.*.traceability.*.raw_value' => ['required', 'string', 'max:512'],
+            'items.*.traceability.*.quantity' => ['required', 'string', 'regex:/^\d+(?:\.\d{1,4})?$/'],
+            'items.*.traceability.*.format' => ['nullable', 'string', 'max:32'],
         ]);
 
         $transferId = $transfers->createDraft(

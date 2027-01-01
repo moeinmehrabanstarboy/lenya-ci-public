@@ -9,6 +9,7 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\CreatePersonalSavingGoal;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\UserPreferences\UserPreferenceService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -69,6 +70,45 @@ class PersonalFinanceCalendarTest extends TestCase
                 ->where('events.2.kind', 'budget')
                 ->where('events.2.date', $budgetStart->toDateString())
                 ->where('events.3.date', $budgetEnd->toDateString()));
+    }
+
+    public function test_calendar_uses_gregorian_month_keys_for_english_locale(): void
+    {
+        [$owner, $tenant, $workspace, $account, $income, $expense] = $this->fixture();
+        $this->travelTo(CarbonImmutable::parse('2025-04-15 12:00:00', 'UTC'));
+        app(UserPreferenceService::class)->update($owner, ['locale' => 'en']);
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '40.0000',
+            'currency' => 'EUR',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $income->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
+            'occurred_at' => CarbonImmutable::parse('2025-03-22 12:00:00', 'UTC')->toDateTimeString(),
+        ]);
+
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'expense',
+            'amount' => '12.0000',
+            'currency' => 'EUR',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $expense->getKey(),
+            'idempotency_key' => bin2hex(random_bytes(16)),
+            'occurred_at' => CarbonImmutable::parse('2025-04-02 12:00:00', 'UTC')->toDateTimeString(),
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('personal-finance.calendar.index', ['month' => '2025-03']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('verticals/personal-finance/calendar/index')
+                ->where('locale', 'en')
+                ->where('month', '2025-03')
+                ->has('events', 1)
+                ->where('events.0.kind', 'transaction')
+                ->where('events.0.date', '2025-03-22'));
     }
 
     public function test_calendar_rejects_non_manager_members(): void

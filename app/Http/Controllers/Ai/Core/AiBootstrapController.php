@@ -54,6 +54,7 @@ class AiBootstrapController extends Controller
                 'extension.started',
                 'action.preview_ready',
                 'citation',
+                'flame.expression',
                 'message.completed',
                 'error',
             ],

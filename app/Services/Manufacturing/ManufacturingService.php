@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Financial\RecordFinancialTransaction;
+use App\Services\Operations\BarcodeValue;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
@@ -56,9 +57,13 @@ final class ManufacturingService
             ->where('status', 'active')
             ->first();
 
-        if (! $membership || ! DB::table('tenant_user')
+        if ($actor->disabled_at !== null || ! $membership || ! DB::table('users')
+            ->where('id', $actor->getKey())
+            ->whereNull('disabled_at')
+            ->exists() || ! DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
             ->exists()) {
             throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
         }
@@ -2676,6 +2681,89 @@ final class ManufacturingService
         }
     }
 
+    /**
+     * Return a minimized, authorization-checked preview context for adding a
+     * production step to a draft BOM. Internal selectors are never returned.
+     *
+     * @return array{bom_name: string, product_name: string, work_center_name: string, work_station_name: ?string}
+     */
+    public function assistantBomOperationPreview(
+        int $workspaceId,
+        int $bomId,
+        int $workCenterId,
+        ?int $workStationId,
+        User $actor,
+    ): array {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $this->assertWorkspaceWideManagement((string) $membership->role, (int) $workspace->getKey());
+
+        $bom = DB::table('manufacturing_boms as boms')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'boms.product_id')
+                    ->on('products.tenant_id', '=', 'boms.tenant_id')
+                    ->on('products.workspace_id', '=', 'boms.workspace_id');
+            })
+            ->where('boms.tenant_id', $tenant->getKey())
+            ->where('boms.workspace_id', $workspace->getKey())
+            ->where('boms.id', $bomId)
+            ->first(['boms.status', 'boms.version', 'products.name as product_name']);
+
+        if (! $bom) {
+            abort(404);
+        }
+        if ($bom->status !== 'draft') {
+            throw ValidationException::withMessages([
+                'bom_id' => 'افزودن مرحله عملیاتی فقط برای فرمول ساخت پیش‌نویس مجاز است.',
+            ]);
+        }
+
+        $center = DB::table('manufacturing_work_centers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $workCenterId)
+            ->where('status', 'active')
+            ->first(['name', 'branch_id']);
+
+        if (! $center) {
+            throw ValidationException::withMessages([
+                'work_center_id' => 'مرکز کاری فعال و قابل‌دسترسی انتخاب کنید.',
+            ]);
+        }
+
+        $this->assertBranchAccess(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+            (string) $membership->role,
+            $center->branch_id !== null ? (int) $center->branch_id : null,
+        );
+
+        $stationName = null;
+        if ($workStationId !== null) {
+            $station = DB::table('manufacturing_work_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('work_center_id', $workCenterId)
+                ->where('id', $workStationId)
+                ->where('status', 'active')
+                ->value('name');
+
+            if (! is_string($station) || trim($station) === '') {
+                throw ValidationException::withMessages([
+                    'work_station_id' => 'ایستگاه فعال باید متعلق به همان مرکز کاری باشد.',
+                ]);
+            }
+            $stationName = trim($station);
+        }
+
+        return [
+            'bom_name' => 'فرمول نسخه '.(int) $bom->version,
+            'product_name' => trim((string) $bom->product_name),
+            'work_center_name' => trim((string) $center->name),
+            'work_station_name' => $stationName,
+        ];
+    }
+
     public function addBomOperation(int $workspaceId, User $actor, int $bomId, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $bomId, $data): int {
@@ -3853,6 +3941,312 @@ final class ManufacturingService
         }
     }
 
+    /**
+     * Resolve a barcode or QR value only when it identifies a reserved stock
+     * material on this exact production order.
+     *
+     * The returned product.id is the order-material row ID so the common scan
+     * queue can safely deduplicate by the consumable line, not by a free SKU.
+     */
+    public function resolveOrderMaterialScan(
+        int $workspaceId,
+        int $orderId,
+        User $actor,
+        string $rawValue,
+        ?string $format = null,
+    ): array {
+        return $this->resolveOrderScan($workspaceId, $orderId, $actor, $rawValue, $format, false);
+    }
+
+    public function resolveOrderOutputScan(
+        int $workspaceId,
+        int $orderId,
+        User $actor,
+        string $rawValue,
+        ?string $format = null,
+    ): array {
+        return $this->resolveOrderScan($workspaceId, $orderId, $actor, $rawValue, $format, true);
+    }
+
+    private function resolveOrderScan(
+        int $workspaceId,
+        int $orderId,
+        User $actor,
+        string $rawValue,
+        ?string $format,
+        bool $outputOnly,
+    ): array {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, false);
+        $value = BarcodeValue::assertValid($rawValue, $format);
+
+        if (str_starts_with(strtoupper($value), 'LENYA-PRODUCT:')) {
+            $value = substr($value, strlen('LENYA-PRODUCT:'));
+        } elseif (str_starts_with(strtoupper($value), 'LENYA-SKU:')) {
+            $value = substr($value, strlen('LENYA-SKU:'));
+        }
+
+        // Match the shared operations resolver's trust boundary: invalid/private
+        // GS1 AIs are rejected before any barcode/SKU lookup or response payload.
+        $prepared = BarcodeValue::prepareGs1ResolverValue($value, $format);
+        $value = $prepared['resolver_value'] ?? '';
+        if ($value === '') {
+            return ['status' => 'unknown'];
+        }
+
+        $canonicalFormat = BarcodeValue::canonicalFormat($format);
+        $gs1 = ($prepared['is_gs1'] ?? false) === true
+            ? BarcodeValue::parseGs1($value)
+            : [];
+
+        $lookupValues = [$value];
+        $gtin = $gs1['01'] ?? $gs1['02'] ?? null;
+        if (is_string($gtin) && preg_match('/^\\d{14}$/', $gtin) === 1) {
+            $lookupValues[] = $gtin;
+            if ($gtin[0] === '0') {
+                $lookupValues[] = substr($gtin, 1);
+            }
+            if (str_starts_with($gtin, '00')) {
+                $lookupValues[] = substr($gtin, 2);
+            }
+        }
+        $lookupValues = array_values(array_unique(array_filter(
+            $lookupValues,
+            static fn (string $candidate): bool => $candidate !== '',
+        )));
+        $hasSupplementalGs1Metadata = BarcodeValue::hasSupplementalGs1Metadata($gs1);
+
+        $order = DB::table('manufacturing_production_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderId)
+            ->first(['id', 'status', 'branch_id', 'product_id', 'planned_quantity', 'produced_quantity']);
+
+        if (! $order) {
+            abort(404);
+        }
+
+        $this->assertBranchAccess(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            (int) $actor->getKey(),
+            (string) $membership->role,
+            $order->branch_id !== null ? (int) $order->branch_id : null,
+        );
+
+        if ($order->status !== 'in_progress') {
+            return ['status' => 'inactive'];
+        }
+
+        $registeredBarcode = $hasSupplementalGs1Metadata
+            ? null
+            : DB::table('operations_product_barcodes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('value_hash', hash('sha256', $value))
+                ->first(['product_id', 'status']);
+
+        $matchedBy = 'barcode';
+        if (! $registeredBarcode && count($lookupValues) > 1) {
+            $candidateHashes = array_map(
+                static fn (string $candidate): string => hash('sha256', $candidate),
+                array_slice($lookupValues, 1),
+            );
+            $candidateBarcodes = DB::table('operations_product_barcodes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('value_hash', $candidateHashes)
+                ->get(['product_id', 'status']);
+
+            $candidateProductIds = $candidateBarcodes->pluck('product_id')->unique();
+            if ($candidateProductIds->count() > 1) {
+                return ['status' => 'ambiguous'];
+            }
+
+            $activeCandidate = $candidateBarcodes->first(
+                static fn (object $candidate): bool => $candidate->status === 'active',
+            );
+            if ($activeCandidate) {
+                $registeredBarcode = $activeCandidate;
+                $matchedBy = 'gs1_gtin';
+            } elseif ($candidateBarcodes->isNotEmpty()) {
+                return ['status' => 'inactive'];
+            }
+        }
+
+        if ($registeredBarcode && $registeredBarcode->status !== 'active') {
+            return ['status' => 'inactive'];
+        }
+
+        $productId = $registeredBarcode ? (int) $registeredBarcode->product_id : null;
+        if ($productId === null) {
+            // Preserve legacy SKU fallback while matching all exact barcode
+            // candidates. Compare bytes in PHP because MySQL may use a
+            // case-insensitive text collation.
+            $legacyMatches = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where(function ($query) use ($lookupValues, $value): void {
+                    $query->whereIn('barcode', $lookupValues)
+                        ->orWhere('sku', $value);
+                })
+                ->limit(4)
+                ->get(['id', 'sku', 'barcode', 'status', 'type', 'track_inventory'])
+                ->filter(fn (object $product): bool => (
+                    in_array((string) ($product->barcode ?? ''), $lookupValues, true)
+                    || (string) $product->sku === $value
+                )
+                && ! (
+                    $hasSupplementalGs1Metadata
+                    && (string) ($product->barcode ?? '') === $value
+                ))
+                ->values();
+
+            if ($legacyMatches->count() > 1) {
+                return ['status' => 'ambiguous'];
+            }
+
+            $legacyProduct = $legacyMatches->first();
+            if (! $legacyProduct) {
+                return ['status' => 'unknown'];
+            }
+
+            if (
+                $legacyProduct->status !== 'active'
+                || $legacyProduct->type !== 'product'
+                || ! (bool) $legacyProduct->track_inventory
+            ) {
+                return ['status' => 'inactive'];
+            }
+
+            $productId = (int) $legacyProduct->id;
+            if (count($lookupValues) > 1 && (string) ($legacyProduct->barcode ?? '') !== $value) {
+                $matchedBy = 'gs1_gtin';
+            }
+        }
+
+        $product = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->first(['id', 'name', 'sku', 'unit', 'barcode', 'status', 'type', 'track_inventory']);
+
+        if (
+            ! $product
+            || $product->status !== 'active'
+            || $product->type !== 'product'
+            || ! (bool) $product->track_inventory
+        ) {
+            return ['status' => 'inactive'];
+        }
+
+        if ($outputOnly) {
+            if ((int) $product->id !== (int) $order->product_id) {
+                return ['status' => 'unknown'];
+            }
+
+            $remainingOutput = Decimal::subtract(
+                (string) $order->planned_quantity,
+                (string) $order->produced_quantity,
+            );
+
+            if (Decimal::compare($remainingOutput, '0.0000') > 0) {
+                return [
+                    'status' => 'matched',
+                    'matched_by' => $matchedBy,
+                    'product' => [
+                        'id' => (int) $product->id,
+                        'product_id' => (int) $product->id,
+                        'name' => (string) $product->name,
+                        'sku' => (string) $product->sku,
+                        'type' => 'manufacturing_output',
+                        'unit' => (string) $product->unit,
+                        'barcode' => (string) ($product->barcode ?? $value),
+                        'scanned_value' => $value,
+                        'remaining_quantity' => $remainingOutput,
+                        'format' => $canonicalFormat,
+                        'gs1' => $gs1,
+                    ],
+                ];
+            }
+
+            return ['status' => 'inactive'];
+        }
+
+        $materialRows = DB::table('manufacturing_production_order_materials as materials')
+            ->where('materials.tenant_id', $tenant->getKey())
+            ->where('materials.workspace_id', $workspace->getKey())
+            ->where('materials.production_order_id', $orderId)
+            ->where('materials.product_id', $productId)
+            ->orderBy('materials.bom_level')
+            ->orderBy('materials.id')
+            ->get([
+                'materials.id',
+                'materials.product_id',
+                'materials.supply_mode',
+                'materials.required_quantity',
+                'materials.reserved_quantity',
+                'materials.consumed_quantity',
+            ]);
+
+        if ($materialRows->isEmpty()) {
+            return ['status' => 'unknown'];
+        }
+
+        $eligibleMaterials = $materialRows
+            ->filter(fn (object $material): bool => $material->supply_mode === 'stock'
+                && Decimal::compare((string) $material->reserved_quantity, '0.0000') > 0
+                && Decimal::compare(
+                    Decimal::subtract(
+                        (string) $material->required_quantity,
+                        (string) $material->consumed_quantity,
+                    ),
+                    '0.0000',
+                ) > 0
+            )
+            ->values();
+
+        if ($eligibleMaterials->count() > 1) {
+            return ['status' => 'ambiguous'];
+        }
+
+        if ($eligibleMaterials->isEmpty()) {
+            return ['status' => 'inactive'];
+        }
+
+        $material = $eligibleMaterials->first();
+        $remainingAllowance = Decimal::subtract(
+            (string) $material->required_quantity,
+            (string) $material->consumed_quantity,
+        );
+        $remainingReserved = (string) $material->reserved_quantity;
+        $remaining = Decimal::compare($remainingAllowance, $remainingReserved) < 0
+            ? $remainingAllowance
+            : $remainingReserved;
+
+        if (Decimal::compare($remaining, '0.0000') <= 0) {
+            return ['status' => 'inactive'];
+        }
+
+        return [
+            'status' => 'matched',
+            'matched_by' => $matchedBy,
+            'product' => [
+                'id' => (int) $material->id,
+                'material_id' => (int) $material->id,
+                'product_id' => (int) $product->id,
+                'name' => (string) $product->name,
+                'sku' => (string) $product->sku,
+                'type' => 'manufacturing_material',
+                'unit' => (string) $product->unit,
+                'barcode' => (string) ($product->barcode ?? $value),
+                'scanned_value' => $value,
+                'remaining_quantity' => $remaining,
+                'format' => $canonicalFormat,
+                'gs1' => $gs1,
+            ],
+        ];
+    }
+
     public function consumeMaterial(int $workspaceId, int $orderId, int $materialId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $orderId, $materialId, $actor, $data): int {
@@ -4152,6 +4546,12 @@ final class ManufacturingService
             $key = $this->assertIdempotencyKey($data['idempotency_key'] ?? null);
             $quantity = $this->positiveQuantity($data['quantity'] ?? null);
             $scrap = $this->nonNegativeQuantity($data['scrap_quantity'] ?? '0', 'scrap_quantity');
+            $traceability = $data['traceability'] ?? [];
+            if (! is_array($traceability) || count($traceability) > 100) {
+                throw ValidationException::withMessages([
+                    'traceability' => 'برای هر رسید تولید حداکثر ۱۰۰ شناسه ردیابی مجاز است.',
+                ]);
+            }
             if (Decimal::compare($scrap, '0') < 0) {
                 throw ValidationException::withMessages(['scrap_quantity' => 'مقدار ضایعات نمی‌تواند منفی باشد.']);
             }
@@ -4166,7 +4566,10 @@ final class ManufacturingService
                 (int) $tenant->getKey(), (int) $workspace->getKey(), (int) $actor->getKey(),
                 (string) $membership->role, $order->branch_id !== null ? (int) $order->branch_id : null, true,
             );
-            $hash = hash('sha256', json_encode([$orderId, $quantity, $scrap], JSON_THROW_ON_ERROR));
+            $hash = hash('sha256', json_encode(
+                [$orderId, $quantity, $scrap, $traceability],
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE,
+            ));
             $existing = DB::table('manufacturing_production_outputs')
                 ->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())
                 ->where('idempotency_key', $key)->first();
@@ -4237,6 +4640,7 @@ final class ManufacturingService
                 $movementKey,
                 $orderId,
                 'رسید محصول سفارش '.$order->order_number,
+                $traceability,
             );
 
             $movement = DB::table('operations_inventory_movements')

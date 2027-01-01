@@ -1,13 +1,16 @@
 <?php
 
 use App\Http\Middleware\AuthenticateApiToken;
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePersonalFinanceEntitlement;
+use App\Http\Middleware\EnsureWorkspaceModuleAccess;
 use App\Http\Middleware\EnsureWorkspaceProfileFamily;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireApiScope;
 use App\Http\Middleware\SetCurrentTenant;
 use App\Http\Middleware\SetCurrentWorkspace;
+use App\Http\Middleware\SetUserLocale;
 use App\Http\Middleware\VerifySmsDeliveryReportSignature;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -35,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.current' => SetCurrentTenant::class,
             'entitlement.personal-finance' => EnsurePersonalFinanceEntitlement::class,
             'workspace.profile' => EnsureWorkspaceProfileFamily::class,
+            'workspace.module' => EnsureWorkspaceModuleAccess::class,
             'api.token' => AuthenticateApiToken::class,
             'api.scope' => RequireApiScope::class,
             'sms.delivery-signature' => VerifySmsDeliveryReportSignature::class,
@@ -45,6 +49,8 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $middleware->web(append: [
+            EnsureAccountIsActive::class,
+            SetUserLocale::class,
             SetCurrentTenant::class,
             SetCurrentWorkspace::class,
             HandleAppearance::class,

@@ -1,22 +1,41 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import AppearanceTabs from '@/components/appearance-tabs';
-import Heading from '@/components/heading';
+import AppearancePalette from '@/components/appearance-palette';
+import AppearanceDashboardBackground from '@/components/appearance-dashboard-background';
+import AppearanceDensity from '@/components/appearance-density';
+import AppearanceLanguageSelector from '@/components/appearance-language-selector';
+import { normalizeLocale, localeDirection, translate } from '@/lib/locale';
 import { edit as editAppearance } from '@/routes/appearance';
 
+type LocaleProps = {
+    locale?: string;
+};
+
 export default function Appearance() {
+    const { props } = usePage<LocaleProps>();
+    const locale = normalizeLocale(props.locale);
+    const title = translate(locale, 'appearance.title');
+
     return (
         <>
-            <Head title="تنظیمات ظاهر" />
+            <Head title={title} />
 
-            <h1 className="sr-only">تنظیمات ظاهر</h1>
+            <PageContextHeader
+                eyebrow={translate(locale, 'settings.layout.title')}
+                title={title}
+                description={translate(locale, 'appearance.description')}
+            />
 
-            <div className="space-y-6" dir="rtl">
-                <Heading
-                    variant="small"
-                    title="تنظیمات ظاهر"
-                    description="نحوه نمایش لنیا را در این حساب انتخاب کنید."
+            <div className="space-y-6" dir={localeDirection(locale)}>
+                <AppearanceTabs
+                    aria-label={translate(locale, 'appearance.displayMode')}
                 />
-                <AppearanceTabs aria-label="انتخاب حالت نمایش" />
+                <AppearancePalette />
+                <AppearanceDashboardBackground />
+                <AppearanceDensity />
+                <AppearanceLanguageSelector />
             </div>
         </>
     );
@@ -25,7 +44,7 @@ export default function Appearance() {
 Appearance.layout = {
     breadcrumbs: [
         {
-            title: 'تنظیمات ظاهر',
+            title: 'appearance.title',
             href: editAppearance(),
         },
     ],

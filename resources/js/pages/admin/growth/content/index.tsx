@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
 import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
 
 type Section = {
     eyebrow?: string;
@@ -103,7 +104,7 @@ function SeoReportPanel({
     };
     const statusClasses: Record<SeoCheck['status'], string> = {
         good: 'text-emerald-700',
-        warning: 'text-amber-700',
+        warning: 'text-amber-800 dark:text-amber-300',
         attention: 'text-rose-700',
         not_applicable: 'text-muted-foreground',
     };
@@ -480,55 +481,58 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
         null;
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'مدیریت محتوا', href: '/admin/growth/content' },
-            ]}
-        >
+        <>
             <Head title="مدیریت محتوای بازاریابی | Lenya Growth" />
 
             <div
                 dir="rtl"
                 className="admin-growth-page admin-growth-page--content space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="text-sm font-bold text-emerald-600">
-                            LENYA GROWTH / CONTENT STUDIO
-                        </p>
-                        <h1 className="mt-2 text-3xl font-black">
-                            استودیوی محتوای بازاریابی
-                        </h1>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                <PageContextHeader
+                    title={<>استودیوی محتوای بازاریابی</>}
+                    description={
+                        <>
                             ویرایش عنوان، SEO، بخش‌های صفحه و پیش‌نمایش پیش از
                             انتشار.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Link
-                            href="/admin/growth/media"
-                            className="rounded-lg border px-4 py-2 text-sm"
-                        >
-                            کتابخانه رسانه
-                        </Link>
-                        <Link
-                            href="/admin/growth"
-                            className="rounded-lg border px-4 py-2 text-sm"
-                        >
-                            بازگشت به داشبورد
-                        </Link>
-                    </div>
-                </header>
+                        </>
+                    }
+                    backAction={
+                        <>
+                            <Link
+                                href="/admin/growth"
+                                className="rounded-lg border px-4 py-2 text-sm"
+                            >
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    eyebrow={<>LENYA GROWTH / CONTENT STUDIO</>}
+                    dataTourTarget="admin-growth-content-overview"
+                    actions={
+                        <>
+                            <div className="flex flex-wrap gap-2">
+                                <Link
+                                    href="/admin/growth/media"
+                                    className="rounded-lg border px-4 py-2 text-sm"
+                                >
+                                    کتابخانه رسانه
+                                </Link>
+                            </div>
+                        </>
+                    }
+                ></PageContextHeader>
 
-                <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <section
+                    className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+                    data-lenya-tour-target="admin-growth-content-pages"
+                >
                     {pages.data.map((page) => (
                         <article
                             key={page.id}
                             className="rounded-2xl border bg-card p-5"
                         >
                             <div className="flex items-center justify-between gap-3">
-                                <span className="text-xs font-bold text-emerald-600">
+                                <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                                     {page.industry ?? 'بدون صنعت'}
                                 </span>
                                 <span className="rounded-full bg-muted px-3 py-1 text-xs">
@@ -565,7 +569,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                             )}
 
                             {page.working_review_status && (
-                                <p className="mt-2 text-xs font-semibold text-amber-700">
+                                <p className="mt-2 text-xs font-semibold text-amber-800 dark:text-amber-300">
                                     {page.working_review_status === 'pending'
                                         ? 'نسخه‌ای در انتظار تأیید مدیر دوم است'
                                         : page.working_review_status ===
@@ -578,6 +582,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                             <div className="mt-5 flex flex-wrap gap-2">
                                 <button
                                     type="button"
+                                    data-lenya-tour-target="admin-growth-content-edit"
                                     onClick={() => edit(page)}
                                     className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
                                 >
@@ -928,7 +933,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                     >
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-xs font-bold text-emerald-600">
+                                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                                     {selected.industry}
                                 </p>
                                 <h2 className="mt-1 text-xl font-black">
@@ -955,7 +960,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -968,7 +973,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 >
                                     <option value="draft">پیش‌نویس</option>
                                     <option value="published">
@@ -987,7 +992,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                         )
                                     }
                                     maxLength={180}
-                                    className="h-10 rounded-lg border bg-background px-3"
+                                    className="h-11 rounded-lg border bg-background px-3"
                                 />
                             </label>
                             <label className="grid gap-1 text-sm">
@@ -1086,7 +1091,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                                                         event.target.value,
                                                     )
                                                 }
-                                                className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm"
+                                                className="h-11 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm"
                                             >
                                                 <option value="">
                                                     بدون تصویر
@@ -1138,6 +1143,6 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                     </form>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }

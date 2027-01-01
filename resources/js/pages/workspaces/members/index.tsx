@@ -1,11 +1,21 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Crown, UserPlus, Trash2 } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+
+import { PageContextHeader } from '@/components/page-context-header';
+import {
+    ArrowRight,
+    Crown,
+    UserCheck,
+    UserPlus,
+    UserX,
+    Trash2,
+    Copy,
+    Pencil,
+} from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { formatPersianDateTime } from '@/lib/persian-calendar';
 import {
     Dialog,
     DialogContent,
@@ -17,7 +27,19 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+import BulkActionConfirmDialog from '@/components/workspaces/core/BulkActionConfirmDialog';
+import BulkActionToolbar from '@/components/workspaces/core/BulkActionToolbar';
 import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useBulkSelection } from '@/hooks/use-bulk-selection';
+import { recordPlatformFeatureUse } from '@/lib/platform-intelligence';
+import { useSmartFormValidation } from '@/hooks/use-smart-form-validation';
+import {
+    formatLocaleDateTime,
+    localeDirection,
+    normalizeLocale,
+    translate,
+} from '@/lib/locale';
 
 type Member = {
     id: number;
@@ -28,11 +50,22 @@ type Member = {
     status: string;
     canReceiveOwnership: boolean;
     canManage: boolean;
+    canBulkManage: boolean;
     isCurrentUser: boolean;
 };
 
 type CustomRole = { key: string; name: string; permissions: string[] };
+type PermissionDefinition = {
+    id: number;
+    code: string;
+    permissionKey: string;
+    name: string;
+    description: string | null;
+};
 type PermissionGroup = { label: string; permissions: Record<string, string> };
+type PendingRoleConfirmation =
+    | { kind: 'delete-role'; role: CustomRole }
+    | { kind: 'delete-permission'; definition: PermissionDefinition };
 
 type OwnershipTransfer = {
     id: number;
@@ -68,6 +101,8 @@ type Props = {
     isReadOnly: boolean;
     customRoles: CustomRole[];
     permissionGroups: Record<string, PermissionGroup>;
+    permissionDefinitions: PermissionDefinition[];
+    canManagePermissionDefinitions: boolean;
     canManageRoles: boolean;
     canCreateRoles: boolean;
     members: Member[];
@@ -77,6 +112,30 @@ type Props = {
     canGrantAdmin: boolean;
     canTransferOwnership: boolean;
     canCancelOwnershipTransfers: boolean;
+    invitationBulkResult?: {
+        requested: number;
+        revoked: number;
+        failed: number;
+        items: {
+            invitationId: number;
+            email: string;
+            outcome: 'revoked' | 'failed';
+            message: string;
+        }[];
+    } | null;
+    bulkResult?: {
+        requested: number;
+        updated: number;
+        unchanged: number;
+        failed: number;
+        status: 'active' | 'inactive';
+        items: {
+            userId: number;
+            name: string;
+            outcome: 'updated' | 'unchanged' | 'failed';
+            message: string;
+        }[];
+    } | null;
 };
 
 type MutationOptions = NonNullable<Parameters<typeof router.patch>[2]>;
@@ -91,19 +150,95 @@ export default function WorkspaceMembers({
     canGrantAdmin,
     canTransferOwnership,
     canCancelOwnershipTransfers,
+    bulkResult,
+    invitationBulkResult,
     customRoles,
     permissionGroups,
+    permissionDefinitions,
+    canManagePermissionDefinitions,
     canManageRoles,
     canCreateRoles,
     canManageMembers,
     canInviteMembers,
     isReadOnly,
 }: Props) {
+    const locale = normalizeLocale(usePage<{ locale?: string }>().props.locale);
+    const numberFormatter = new Intl.NumberFormat(
+        locale === 'fa' ? 'fa-IR' : locale,
+    );
     const form = useForm({ email: '', role: 'member' });
     const invitationErrors = form.errors as typeof form.errors & {
         plan?: string;
     };
     const roleForm = useForm({ name: '', permissions: [] as string[] });
+    const permissionDefinitionForm = useForm({
+        code: '',
+        name: '',
+        description: '',
+    });
+    const [editingRoleKey, setEditingRoleKey] = useState<string | null>(null);
+    const [copyingRole, setCopyingRole] = useState<CustomRole | null>(null);
+    const [copyRoleName, setCopyRoleName] = useState('');
+    const [copyRoleError, setCopyRoleError] = useState<string | null>(null);
+    const [pendingRoleConfirmation, setPendingRoleConfirmation] =
+        useState<PendingRoleConfirmation | null>(null);
+    const invitationValidation = useSmartFormValidation(
+        form.data,
+        {
+            email: {
+                label: translate(locale, 'forms.field.inviteEmail'),
+                type: 'email',
+                required: true,
+                maxLength: 255,
+            },
+            role: {
+                label: translate(locale, 'forms.field.role'),
+                required: true,
+                maxLength: 64,
+            },
+        },
+        locale,
+    );
+    const roleValidation = useSmartFormValidation(
+        roleForm.data,
+        {
+            name: {
+                label: translate(locale, 'forms.field.customRoleName'),
+                required: true,
+                maxLength: 100,
+            },
+            permissions: {
+                label: translate(locale, 'forms.field.rolePermissions'),
+                required: true,
+                minItems: 1,
+            },
+        },
+        locale,
+    );
+    const permissionDefinitionValidation = useSmartFormValidation(
+        permissionDefinitionForm.data,
+        {
+            code: {
+                label: translate(locale, 'workspace.rbac.definitionCodeLabel'),
+                required: true,
+                maxLength: 40,
+            },
+            name: {
+                label: translate(locale, 'workspace.rbac.definitionNameLabel'),
+                required: true,
+                maxLength: 100,
+            },
+            description: {
+                label: translate(
+                    locale,
+                    'workspace.rbac.definitionDescriptionLabel',
+                ),
+                required: false,
+                maxLength: 500,
+            },
+        },
+        locale,
+    );
     const mutationRef = useRef(false);
     const [pendingMutation, setPendingMutation] = useState<string | null>(null);
     const [feedback, setFeedback] = useState<{
@@ -115,23 +250,139 @@ export default function WorkspaceMembers({
     const [ownershipPasswordError, setOwnershipPasswordError] = useState<
         string | null
     >(null);
+    const [bulkActionPreview, setBulkActionPreview] = useState<{
+        status: 'active' | 'inactive';
+        userIds: number[];
+    } | null>(null);
+    const [invitationBulkPreview, setInvitationBulkPreview] = useState<{
+        invitationIds: number[];
+    } | null>(null);
+    const selectableMembers = members.filter(
+        (member) =>
+            member.canBulkManage &&
+            member.role !== 'owner' &&
+            !member.isCurrentUser,
+    );
+    const selectableMemberIds = selectableMembers.map((member) => member.id);
+    const selectableInvitationIds = canInviteMembers
+        ? invitations.map((invitation) => invitation.id)
+        : [];
+    const {
+        selectedIds: selectedInvitationIds,
+        validSelectedIds: validSelectedInvitationIds,
+        selectedCount: selectedInvitationCount,
+        maxSelection: invitationMaxSelection,
+        selectionLimitReached: invitationSelectionLimitReached,
+        allSelected: allInvitationsSelected,
+        toggle: toggleInvitationSelection,
+        toggleAll: toggleAllInvitations,
+        clear: clearSelectedInvitations,
+    } = useBulkSelection(selectableInvitationIds, workspace.id);
+    const {
+        selectedIds: selectedMemberIds,
+        validSelectedIds,
+        selectedCount,
+        maxSelection: memberMaxSelection,
+        selectionLimitReached: memberSelectionLimitReached,
+        allSelected: allSelectableSelected,
+        toggle: toggleMemberSelection,
+        toggleAll: toggleAllSelectableMembers,
+        clear: clearSelectedMembers,
+    } = useBulkSelection(selectableMemberIds, workspace.id);
+
+    function bulkUpdateStatus(status: 'active' | 'inactive') {
+        const userIds = validSelectedIds;
+
+        if (userIds.length === 0 || pendingMutation !== null) return;
+
+        setBulkActionPreview({ status, userIds });
+    }
+
+    function confirmBulkUpdateStatus() {
+        if (!bulkActionPreview || pendingMutation !== null) return;
+
+        const { status, userIds } = bulkActionPreview;
+        setBulkActionPreview(null);
+        runMutation(
+            'bulk-member-status:' + status,
+            'عملیات گروهی وضعیت اعضا ثبت شد. نتیجه هر عضو در گزارش زیر نمایش داده می‌شود.',
+            'ثبت عملیات گروهی کامل نشد. وضعیت هر عضو را در گزارش بررسی کنید.',
+            (options) =>
+                router.post(
+                    '/workspaces/' + workspace.id + '/members/bulk-status',
+                    { user_ids: userIds, status },
+                    options,
+                ),
+            () => {
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.member.bulk_status.update',
+                );
+                clearSelectedMembers();
+            },
+        );
+    }
+
+    function prepareBulkRevokeInvitations() {
+        if (
+            validSelectedInvitationIds.length === 0 ||
+            pendingMutation !== null
+        ) {
+            return;
+        }
+
+        setInvitationBulkPreview({
+            invitationIds: validSelectedInvitationIds,
+        });
+    }
+
+    function confirmBulkRevokeInvitations() {
+        if (!invitationBulkPreview || pendingMutation !== null) return;
+
+        const invitationIds = invitationBulkPreview.invitationIds;
+        setInvitationBulkPreview(null);
+        runMutation(
+            'bulk-invitations-revoke',
+            'لغو گروهی دعوت‌نامه‌ها انجام شد. نتیجه هر دعوت جداگانه گزارش شده است.',
+            'لغو گروهی دعوت‌نامه‌ها کامل نشد. وضعیت هر دعوت را بررسی کنید.',
+            (options) =>
+                router.post(
+                    '/workspaces/' + workspace.id + '/invitations/bulk-revoke',
+                    { invitation_ids: invitationIds },
+                    options,
+                ),
+            () => {
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.invitation.bulk_revoke',
+                );
+                clearSelectedInvitations();
+            },
+        );
+    }
 
     function runMutation(
         key: string,
         successMessage: string,
         errorMessage: string,
         action: (options: MutationOptions) => void,
+        afterSuccess?: () => void,
     ) {
         if (mutationRef.current) return;
 
         mutationRef.current = true;
         setPendingMutation(key);
-        setFeedback({ type: 'status', message: 'در حال ثبت تغییر دسترسی...' });
+        setFeedback({
+            type: 'status',
+            message: translate(locale, 'workspace.rbac.roleCreating'),
+        });
 
         action({
             preserveScroll: true,
-            onSuccess: () =>
-                setFeedback({ type: 'status', message: successMessage }),
+            onSuccess: () => {
+                setFeedback({ type: 'status', message: successMessage });
+                afterSuccess?.();
+            },
             onError: () =>
                 setFeedback({ type: 'alert', message: errorMessage }),
             onFinish: () => {
@@ -143,29 +394,190 @@ export default function WorkspaceMembers({
 
     function submit(event: FormEvent) {
         event.preventDefault();
+
+        if (!invitationValidation.validate()) {
+            document
+                .querySelector<HTMLElement>(
+                    '#member-email[aria-invalid="true"]',
+                )
+                ?.focus();
+            return;
+        }
+
         form.post('/workspaces/' + workspace.id + '/members', {
             preserveScroll: true,
-            onSuccess: () => form.reset('email'),
+            onSuccess: () => {
+                recordPlatformFeatureUse('workspace', 'workspace.member.add');
+                form.reset('email');
+                invitationValidation.clearErrors();
+            },
         });
     }
 
     function roleLabel(role: string) {
-        if (role === 'owner') return 'مالک';
-        if (role === 'admin') return 'مدیر ارشد';
-        if (role === 'manager') return 'مدیر';
-        if (role === 'member') return 'عضو';
+        if (['owner', 'admin', 'manager', 'member'].includes(role)) {
+            return translate(locale, 'workspace.rbac.role.' + role);
+        }
+
         return (
-            customRoles.find((item) => item.key === role)?.name ?? 'نقش سفارشی'
+            customRoles.find((item) => item.key === role)?.name ??
+            translate(locale, 'workspace.rbac.role.custom')
         );
+    }
+
+    function permissionGroupLabel(groupKey: string, fallback: string) {
+        const key = 'workspace.rbac.group.' + groupKey;
+        const translated = translate(locale, key);
+        return translated === key ? fallback : translated;
+    }
+
+    function permissionDisplayLabel(permission: string, fallback: string) {
+        const key = 'workspace.rbac.permission.' + permission;
+        const translated = translate(locale, key);
+        return translated === key ? fallback : translated;
     }
 
     function submitRole(event: FormEvent) {
         event.preventDefault();
         if (roleForm.processing) return;
+
+        if (!roleValidation.validate()) {
+            document
+                .querySelector<HTMLElement>(
+                    '#custom-role-name[aria-invalid="true"]',
+                )
+                ?.focus();
+            return;
+        }
+
+        const finishRoleMutation = (featureKey: string) => {
+            recordPlatformFeatureUse('workspace', featureKey);
+            roleForm.reset();
+            roleValidation.clearErrors();
+            setEditingRoleKey(null);
+        };
+
+        if (editingRoleKey) {
+            roleForm.patch(
+                '/workspaces/' + workspace.id + '/roles/' + editingRoleKey,
+                {
+                    preserveScroll: true,
+                    onSuccess: () =>
+                        finishRoleMutation('workspace.role.update'),
+                },
+            );
+            return;
+        }
+
         roleForm.post('/workspaces/' + workspace.id + '/roles', {
             preserveScroll: true,
-            onSuccess: () => roleForm.reset(),
+            onSuccess: () => finishRoleMutation('workspace.role.create'),
         });
+    }
+
+    function submitPermissionDefinition(event: FormEvent) {
+        event.preventDefault();
+
+        if (permissionDefinitionForm.processing || pendingMutation !== null)
+            return;
+        if (!permissionDefinitionValidation.validate()) return;
+
+        permissionDefinitionForm.post(
+            '/workspaces/' + workspace.id + '/permissions',
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    recordPlatformFeatureUse(
+                        'workspace',
+                        'workspace.permission.create',
+                    );
+                    permissionDefinitionForm.reset();
+                    permissionDefinitionValidation.clearErrors();
+                    setFeedback({
+                        type: 'status',
+                        message: translate(
+                            locale,
+                            'workspace.rbac.definitionCreated',
+                        ),
+                    });
+                },
+            },
+        );
+    }
+
+    function deletePermissionDefinition(definition: PermissionDefinition) {
+        if (pendingMutation !== null) return;
+        setPendingRoleConfirmation({ kind: 'delete-permission', definition });
+    }
+
+    function editRole(role: CustomRole) {
+        setEditingRoleKey(role.key);
+        roleForm.setData({
+            name: role.name,
+            permissions: [...role.permissions],
+        });
+        roleForm.clearErrors();
+        roleValidation.clearErrors();
+    }
+
+    function cancelRoleEdit() {
+        setEditingRoleKey(null);
+        roleForm.reset();
+        roleForm.clearErrors();
+        roleValidation.clearErrors();
+    }
+
+    function copyRole(role: CustomRole) {
+        if (pendingMutation !== null) return;
+        setCopyingRole(role);
+        setCopyRoleName(
+            role.name +
+                ' - ' +
+                translate(locale, 'workspace.rbac.roleCopySuffix'),
+        );
+        setCopyRoleError(null);
+    }
+
+    function closeRoleCopyDialog(open: boolean) {
+        if (open || pendingMutation !== null) return;
+        setCopyingRole(null);
+        setCopyRoleName('');
+        setCopyRoleError(null);
+    }
+
+    function submitRoleCopy(event: FormEvent) {
+        event.preventDefault();
+        if (!copyingRole || pendingMutation !== null) return;
+
+        const name = copyRoleName.trim();
+        if (name.length === 0 || name.length > 100) {
+            setCopyRoleError(
+                translate(locale, 'workspace.rbac.roleCopyFailed'),
+            );
+            return;
+        }
+
+        const role = copyingRole;
+        runMutation(
+            'role-copy:' + role.key,
+            translate(locale, 'workspace.rbac.roleCopied', { name: role.name }),
+            translate(locale, 'workspace.rbac.roleCopyFailed'),
+            (options) =>
+                router.post(
+                    '/workspaces/' +
+                        workspace.id +
+                        '/roles/' +
+                        role.key +
+                        '/copy',
+                    { name },
+                    options,
+                ),
+            () => {
+                setCopyingRole(null);
+                setCopyRoleName('');
+                setCopyRoleError(null);
+            },
+        );
     }
 
     function togglePermission(permission: string, checked: boolean) {
@@ -176,27 +588,53 @@ export default function WorkspaceMembers({
                 ? [...new Set([...selected, permission])]
                 : selected.filter((item) => item !== permission),
         );
+        roleForm.clearErrors('permissions');
+        roleValidation.clearFieldError('permissions');
     }
 
     function deleteRole(role: CustomRole) {
-        if (
-            pendingMutation !== null ||
-            !window.confirm(
-                'نقش «' +
-                    role.name +
-                    '» حذف شود؟ نقش‌های استفاده‌شده تا زمان تغییر اعضا و دعوت‌نامه‌های مربوط قابل حذف نیستند.',
-            )
-        )
+        if (pendingMutation !== null) return;
+        setPendingRoleConfirmation({ kind: 'delete-role', role });
+    }
+
+    function confirmPendingRoleAction() {
+        const action = pendingRoleConfirmation;
+        if (!action || pendingMutation !== null) return;
+
+        if (action.kind === 'delete-role') {
+            const { role } = action;
+            runMutation(
+                'role:' + role.key,
+                translate(locale, 'workspace.rbac.roleDeleted', {
+                    name: role.name,
+                }),
+                translate(locale, 'workspace.rbac.roleDeleteFailed'),
+                (options) =>
+                    router.delete(
+                        '/workspaces/' + workspace.id + '/roles/' + role.key,
+                        options,
+                    ),
+                () => setPendingRoleConfirmation(null),
+            );
             return;
+        }
+
+        const { definition } = action;
         runMutation(
-            'role:' + role.key,
-            'نقش «' + role.name + '» حذف شد.',
-            'حذف نقش انجام نشد؛ ممکن است هنوز برای عضو یا دعوت‌نامه‌ای استفاده شده باشد.',
+            'permission-definition:' + definition.id,
+            translate(locale, 'workspace.rbac.definitionDeleted', {
+                name: definition.name,
+            }),
+            translate(locale, 'workspace.rbac.definitionDeleteFailed'),
             (options) =>
                 router.delete(
-                    '/workspaces/' + workspace.id + '/roles/' + role.key,
+                    '/workspaces/' +
+                        workspace.id +
+                        '/permissions/' +
+                        definition.id,
                     options,
                 ),
+            () => setPendingRoleConfirmation(null),
         );
     }
 
@@ -237,6 +675,11 @@ export default function WorkspaceMembers({
                     },
                     options,
                 ),
+            () =>
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.member.update',
+                ),
         );
     }
 
@@ -256,6 +699,11 @@ export default function WorkspaceMembers({
                 router.delete(
                     '/workspaces/' + workspace.id + '/members/' + member.id,
                     options,
+                ),
+            () =>
+                recordPlatformFeatureUse(
+                    'workspace',
+                    'workspace.member.remove',
                 ),
         );
     }
@@ -443,41 +891,48 @@ export default function WorkspaceMembers({
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--members workspace-members-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6"
             >
-                <header className="workspace-members-header">
-                    <Link
-                        href="/dashboard"
-                        className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
-                    >
-                        <ArrowRight className="size-4" />
-                        بازگشت به داشبورد
-                    </Link>
-                    <h1 className="text-2xl font-bold">مدیریت اعضا</h1>
-                    <p className="text-sm text-muted-foreground">
-                        {workspace.name}
-                    </p>
-                    <p
-                        className="mt-2 text-sm text-muted-foreground"
-                        aria-live="polite"
-                    >
-                        اعضای فعال: {memberQuota.used.toLocaleString('fa-IR')}{' '}
-                        از{' '}
-                        {memberQuota.limit === null
-                            ? 'سقف در پلن تعیین نشده'
-                            : memberQuota.limit.toLocaleString('fa-IR')}
-                        {memberQuota.remaining === 0 &&
-                            ' · ظرفیت تکمیل شده است'}
-                    </p>
-                    {isReadOnly && (
+                <PageContextHeader
+                    title={<>مدیریت اعضا</>}
+                    description={<>{workspace.name}</>}
+                    backAction={
+                        <>
+                            <Link
+                                href="/dashboard"
+                                className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
+                            >
+                                <ArrowRight className="size-4" />
+                                بازگشت به داشبورد
+                            </Link>
+                        </>
+                    }
+                    dataTourTarget="workspace-overview"
+                >
+                    <div className="workspace-members-header">
                         <p
-                            className="workspace-members-readonly mt-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground"
-                            role="status"
+                            className="mt-2 text-sm text-muted-foreground"
+                            aria-live="polite"
                         >
-                            این فضای کاری به‌دلیل سهمیه پلن فقط‌خواندنی است؛
-                            می‌توانید دسترسی اعضای فعلی را کاهش دهید یا دعوت‌ها را
-                            لغو کنید، اما افزودن عضو و افزایش دسترسی ممکن نیست.
+                            اعضای فعال:{' '}
+                            {numberFormatter.format(memberQuota.used)} از{' '}
+                            {memberQuota.limit === null
+                                ? 'سقف در پلن تعیین نشده'
+                                : numberFormatter.format(memberQuota.limit)}
+                            {memberQuota.remaining === 0 &&
+                                ' · ظرفیت تکمیل شده است'}
                         </p>
-                    )}
-                </header>
+                        {isReadOnly && (
+                            <p
+                                className="workspace-members-readonly mt-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground"
+                                role="status"
+                            >
+                                این فضای کاری به‌دلیل سهمیه پلن فقط‌خواندنی است؛
+                                می‌توانید دسترسی اعضای فعلی را کاهش دهید یا
+                                دعوت‌ها را لغو کنید، اما افزودن عضو و افزایش
+                                دسترسی ممکن نیست.
+                            </p>
+                        )}
+                    </div>
+                </PageContextHeader>
                 {feedback && (
                     <p
                         role={feedback.type}
@@ -509,8 +964,8 @@ export default function WorkspaceMembers({
                                 : memberQuota.remaining === 0
                                   ? ' ظرفیت اعضای این فضا تکمیل شده است؛ برای دعوت عضو جدید، ابتدا یک عضویت را غیرفعال کنید یا پلن را تغییر دهید.'
                                   : ' ظرفیت باقی‌مانده: ' +
-                                    memberQuota.remaining.toLocaleString(
-                                        'fa-IR',
+                                    numberFormatter.format(
+                                        memberQuota.remaining,
                                     ) +
                                     ' عضو.'}
                         </p>
@@ -529,25 +984,65 @@ export default function WorkspaceMembers({
                                     id="member-email"
                                     type="email"
                                     value={form.data.email}
-                                    onChange={(event) =>
+                                    aria-invalid={Boolean(
+                                        invitationValidation.errors.email ||
+                                        form.errors.email,
+                                    )}
+                                    aria-describedby={
+                                        invitationValidation.errors.email
+                                            ? 'member-email-error'
+                                            : undefined
+                                    }
+                                    onBlur={() =>
+                                        invitationValidation.validateField(
+                                            'email',
+                                        )
+                                    }
+                                    onChange={(event) => {
                                         form.setData(
                                             'email',
                                             event.target.value,
-                                        )
-                                    }
+                                        );
+                                        form.clearErrors('email');
+                                        invitationValidation.clearFieldError(
+                                            'email',
+                                        );
+                                    }}
                                     required
                                 />
-                                <InputError message={form.errors.email} />
+                                <InputError
+                                    id="member-email-error"
+                                    message={
+                                        invitationValidation.errors.email ??
+                                        form.errors.email
+                                    }
+                                />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="member-role">نقش</Label>
                                 <select
                                     id="member-role"
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
                                     value={form.data.role}
-                                    onChange={(event) =>
-                                        form.setData('role', event.target.value)
+                                    aria-invalid={Boolean(
+                                        invitationValidation.errors.role ||
+                                        form.errors.role,
+                                    )}
+                                    onBlur={() =>
+                                        invitationValidation.validateField(
+                                            'role',
+                                        )
                                     }
+                                    onChange={(event) => {
+                                        form.setData(
+                                            'role',
+                                            event.target.value,
+                                        );
+                                        form.clearErrors('role');
+                                        invitationValidation.clearFieldError(
+                                            'role',
+                                        );
+                                    }}
                                 >
                                     <option value="member">عضو</option>
                                     <option value="manager">مدیر</option>
@@ -560,7 +1055,12 @@ export default function WorkspaceMembers({
                                         </option>
                                     ))}
                                 </select>
-                                <InputError message={form.errors.role} />
+                                <InputError
+                                    message={
+                                        invitationValidation.errors.role ??
+                                        form.errors.role
+                                    }
+                                />
                             </div>
                             <Button
                                 type="submit"
@@ -579,35 +1079,279 @@ export default function WorkspaceMembers({
                 )}
 
                 {canManageRoles && (
-                    <section className="workspace-members-panel space-y-4 rounded-xl border p-5">
+                    <section
+                        data-lenya-tour-target="workspace-access-roles"
+                        className="workspace-members-panel space-y-4 rounded-xl border p-5"
+                    >
                         <div>
-                            <h2 className="font-semibold">نقش‌های سفارشی</h2>
+                            <h2 className="font-semibold">
+                                {translate(locale, 'workspace.rbac.title')}
+                            </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                برای هر نقش فقط دسترسی‌های موردنیاز را انتخاب
-                                کنید. مالکیت، مدیریت اعضا و کنترل اشتراک قابل
-                                واگذاری به نقش سفارشی نیست.
+                                {translate(
+                                    locale,
+                                    'workspace.rbac.description',
+                                )}
                             </p>
                         </div>
+                        {canManagePermissionDefinitions && (
+                            <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
+                                <div>
+                                    <h3 className="font-medium">
+                                        {translate(
+                                            locale,
+                                            'workspace.rbac.permissionsTitle',
+                                        )}
+                                    </h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {translate(
+                                            locale,
+                                            'workspace.rbac.permissionsDescription',
+                                        )}
+                                    </p>
+                                </div>
+                                <form
+                                    onSubmit={submitPermissionDefinition}
+                                    className="grid gap-3 md:grid-cols-3"
+                                >
+                                    <div className="space-y-1">
+                                        <Label htmlFor="custom-permission-code">
+                                            {translate(
+                                                locale,
+                                                'workspace.rbac.definitionCodeLabel',
+                                            )}
+                                        </Label>
+                                        <Input
+                                            id="custom-permission-code"
+                                            value={
+                                                permissionDefinitionForm.data
+                                                    .code
+                                            }
+                                            onChange={(event) => {
+                                                permissionDefinitionForm.setData(
+                                                    'code',
+                                                    event.target.value
+                                                        .toLowerCase()
+                                                        .replace(
+                                                            /[^a-z0-9_]/g,
+                                                            '',
+                                                        ),
+                                                );
+                                                permissionDefinitionForm.clearErrors(
+                                                    'code',
+                                                );
+                                                permissionDefinitionValidation.clearFieldError(
+                                                    'code',
+                                                );
+                                            }}
+                                            maxLength={40}
+                                            placeholder="inventory_reconcile"
+                                            required
+                                        />
+                                        <InputError
+                                            message={
+                                                permissionDefinitionValidation
+                                                    .errors.code ??
+                                                permissionDefinitionForm.errors
+                                                    .code
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label htmlFor="custom-permission-name">
+                                            {translate(
+                                                locale,
+                                                'workspace.rbac.definitionNameLabel',
+                                            )}
+                                        </Label>
+                                        <Input
+                                            id="custom-permission-name"
+                                            value={
+                                                permissionDefinitionForm.data
+                                                    .name
+                                            }
+                                            onChange={(event) => {
+                                                permissionDefinitionForm.setData(
+                                                    'name',
+                                                    event.target.value,
+                                                );
+                                                permissionDefinitionForm.clearErrors(
+                                                    'name',
+                                                );
+                                                permissionDefinitionValidation.clearFieldError(
+                                                    'name',
+                                                );
+                                            }}
+                                            maxLength={100}
+                                            required
+                                        />
+                                        <InputError
+                                            message={
+                                                permissionDefinitionValidation
+                                                    .errors.name ??
+                                                permissionDefinitionForm.errors
+                                                    .name
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label htmlFor="custom-permission-description">
+                                            {translate(
+                                                locale,
+                                                'workspace.rbac.definitionDescriptionLabel',
+                                            )}
+                                        </Label>
+                                        <Input
+                                            id="custom-permission-description"
+                                            value={
+                                                permissionDefinitionForm.data
+                                                    .description
+                                            }
+                                            onChange={(event) => {
+                                                permissionDefinitionForm.setData(
+                                                    'description',
+                                                    event.target.value,
+                                                );
+                                                permissionDefinitionForm.clearErrors(
+                                                    'description',
+                                                );
+                                                permissionDefinitionValidation.clearFieldError(
+                                                    'description',
+                                                );
+                                            }}
+                                            maxLength={500}
+                                        />
+                                        <InputError
+                                            message={
+                                                permissionDefinitionForm.errors
+                                                    .description
+                                            }
+                                        />
+                                    </div>
+                                    <div className="md:col-span-3">
+                                        <Button
+                                            type="submit"
+                                            disabled={
+                                                permissionDefinitionForm.processing ||
+                                                pendingMutation !== null ||
+                                                !permissionDefinitionForm.data.code.trim() ||
+                                                !permissionDefinitionForm.data.name.trim()
+                                            }
+                                        >
+                                            {permissionDefinitionForm.processing
+                                                ? translate(
+                                                      locale,
+                                                      'workspace.rbac.definitionCreating',
+                                                  )
+                                                : translate(
+                                                      locale,
+                                                      'workspace.rbac.definitionCreate',
+                                                  )}
+                                        </Button>
+                                    </div>
+                                </form>
+                                {permissionDefinitions.length > 0 && (
+                                    <div className="space-y-2 border-t pt-3">
+                                        {permissionDefinitions.map(
+                                            (definition) => (
+                                                <div
+                                                    key={definition.id}
+                                                    className="flex flex-col gap-2 rounded-md border bg-background p-3 sm:flex-row sm:items-center sm:justify-between"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <p className="font-medium">
+                                                            {definition.name}
+                                                        </p>
+                                                        <code
+                                                            className="text-xs text-muted-foreground"
+                                                            dir="ltr"
+                                                        >
+                                                            {
+                                                                definition.permissionKey
+                                                            }
+                                                        </code>
+                                                        {definition.description && (
+                                                            <p className="mt-1 text-sm text-muted-foreground">
+                                                                {
+                                                                    definition.description
+                                                                }
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="destructive"
+                                                        disabled={
+                                                            pendingMutation !==
+                                                                null ||
+                                                            permissionDefinitionForm.processing ||
+                                                            roleForm.processing
+                                                        }
+                                                        onClick={() =>
+                                                            deletePermissionDefinition(
+                                                                definition,
+                                                            )
+                                                        }
+
+                                                        className="min-h-11"
+                                                    >
+                                                        <Trash2 className="ml-1 size-4" />
+                                                        {translate(
+                                                            locale,
+                                                            'workspace.rbac.definitionDelete',
+                                                        )}
+                                                    </Button>
+                                                </div>
+                                            ),
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
                         {canCreateRoles && (
                             <form onSubmit={submitRole} className="space-y-4">
                                 <div className="max-w-md space-y-2">
                                     <Label htmlFor="custom-role-name">
-                                        نام نقش جدید
+                                        {translate(
+                                            locale,
+                                            'workspace.rbac.roleNameLabel',
+                                        )}
                                     </Label>
                                     <Input
                                         id="custom-role-name"
                                         value={roleForm.data.name}
-                                        onChange={(event) =>
+                                        aria-invalid={Boolean(
+                                            roleValidation.errors.name ||
+                                            roleForm.errors.name,
+                                        )}
+                                        aria-describedby={
+                                            roleValidation.errors.name
+                                                ? 'custom-role-name-error'
+                                                : undefined
+                                        }
+                                        onBlur={() =>
+                                            roleValidation.validateField('name')
+                                        }
+                                        onChange={(event) => {
                                             roleForm.setData(
                                                 'name',
                                                 event.target.value,
-                                            )
-                                        }
+                                            );
+                                            roleForm.clearErrors('name');
+                                            roleValidation.clearFieldError(
+                                                'name',
+                                            );
+                                        }}
                                         maxLength={100}
                                         required
                                     />
                                     <InputError
-                                        message={roleForm.errors.name}
+                                        id="custom-role-name-error"
+                                        message={
+                                            roleValidation.errors.name ??
+                                            roleForm.errors.name
+                                        }
                                     />
                                 </div>
                                 <div className="grid gap-3 md:grid-cols-2">
@@ -618,7 +1362,10 @@ export default function WorkspaceMembers({
                                                 className="space-y-2 rounded-lg border p-3"
                                             >
                                                 <legend className="px-1 text-sm font-medium">
-                                                    {group.label}
+                                                    {permissionGroupLabel(
+                                                        groupKey,
+                                                        group.label,
+                                                    )}
                                                 </legend>
                                                 {Object.entries(
                                                     group.permissions,
@@ -641,7 +1388,10 @@ export default function WorkspaceMembers({
                                                                 )
                                                             }
                                                         />
-                                                        {label}
+                                                        {permissionDisplayLabel(
+                                                            permission,
+                                                            label,
+                                                        )}
                                                     </label>
                                                 ))}
                                             </fieldset>
@@ -649,19 +1399,49 @@ export default function WorkspaceMembers({
                                     )}
                                 </div>
                                 <InputError
-                                    message={roleForm.errors.permissions}
-                                />
-                                <Button
-                                    type="submit"
-                                    disabled={
-                                        roleForm.processing ||
-                                        roleForm.data.permissions.length === 0
+                                    message={
+                                        roleValidation.errors.permissions ??
+                                        roleForm.errors.permissions
                                     }
-                                >
-                                    {roleForm.processing
-                                        ? 'در حال ایجاد نقش...'
-                                        : 'ایجاد نقش سفارشی'}
-                                </Button>
+                                />
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            roleForm.processing ||
+                                            roleForm.data.permissions.length ===
+                                                0
+                                        }
+                                    >
+                                        {roleForm.processing
+                                            ? translate(
+                                                  locale,
+                                                  'workspace.rbac.roleCreating',
+                                              )
+                                            : editingRoleKey
+                                              ? translate(
+                                                    locale,
+                                                    'workspace.rbac.roleUpdate',
+                                                )
+                                              : translate(
+                                                    locale,
+                                                    'workspace.rbac.roleCreate',
+                                                )}
+                                    </Button>
+                                    {editingRoleKey && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={cancelRoleEdit}
+                                            disabled={roleForm.processing}
+                                        >
+                                            {translate(
+                                                locale,
+                                                'workspace.rbac.roleCancel',
+                                            )}
+                                        </Button>
+                                    )}
+                                </div>
                             </form>
                         )}
                         {customRoles.length > 0 ? (
@@ -676,37 +1456,212 @@ export default function WorkspaceMembers({
                                                 {role.name}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {role.permissions.length.toLocaleString(
-                                                    'fa-IR',
-                                                )}{' '}
-                                                مجوز فعال
+                                                {translate(
+                                                    locale,
+                                                    'workspace.rbac.rolePermissionsCount',
+                                                    {
+                                                        count: numberFormatter.format(
+                                                            role.permissions
+                                                                .length,
+                                                        ),
+                                                    },
+                                                )}
                                             </p>
                                         </div>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="destructive"
-                                            disabled={pendingMutation !== null}
-                                            onClick={() => deleteRole(role)}
-                                        >
-                                            <Trash2 className="ml-1 size-4" />
-                                            حذف نقش
-                                        </Button>
+                                        <div className="flex flex-wrap gap-2">
+                                            {canCreateRoles && (
+                                                <>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            pendingMutation !==
+                                                                null ||
+                                                            roleForm.processing
+                                                        }
+                                                        onClick={() =>
+                                                            editRole(role)
+                                                        }
+
+                                                        className="min-h-11"
+                                                    >
+                                                        <Pencil className="ml-1 size-4" />
+                                                        {translate(
+                                                            locale,
+                                                            'workspace.rbac.roleEdit',
+                                                        )}
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            pendingMutation !==
+                                                                null ||
+                                                            roleForm.processing
+                                                        }
+                                                        onClick={() =>
+                                                            copyRole(role)
+                                                        }
+
+                                                        className="min-h-11"
+                                                    >
+                                                        <Copy className="ml-1 size-4" />
+                                                        {translate(
+                                                            locale,
+                                                            'workspace.rbac.roleCopy',
+                                                        )}
+                                                    </Button>
+                                                </>
+                                            )}
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="destructive"
+                                                disabled={
+                                                    pendingMutation !== null ||
+                                                    roleForm.processing ||
+                                                    !canCreateRoles
+                                                }
+                                                onClick={() => deleteRole(role)}
+
+                                                className="min-h-11"
+                                            >
+                                                <Trash2 className="ml-1 size-4" />
+                                                {translate(
+                                                    locale,
+                                                    'workspace.rbac.roleDelete',
+                                                )}
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
                         ) : (
                             <p className="workspace-members-empty rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                                هنوز نقش سفارشی تعریف نشده است.
+                                {translate(locale, 'workspace.rbac.roleEmpty')}
                             </p>
                         )}
                     </section>
                 )}
 
-                <section className="space-y-3">
+                <section
+                    data-lenya-tour-target="workspace-invitations"
+                    className="space-y-3"
+                >
                     <h2 className="font-semibold">
                         دعوت‌های در انتظار ({invitations.length})
                     </h2>
+                    {canInviteMembers && invitations.length > 0 ? (
+                        <BulkActionToolbar
+                            selectedCount={selectedInvitationCount}
+                            totalCount={selectableInvitationIds.length}
+                            allSelected={allInvitationsSelected}
+                            onToggleAll={toggleAllInvitations}
+                            onClear={clearSelectedInvitations}
+                            limitReached={
+                                invitationSelectionLimitReached &&
+                                selectableInvitationIds.length >
+                                    selectedInvitationCount
+                            }
+                            limitReachedLabel={translate(
+                                locale,
+                                'bulkAction.selection.limitReached',
+                                {
+                                    count: numberFormatter.format(
+                                        invitationMaxSelection,
+                                    ),
+                                },
+                            )}
+                            selectionLabel={
+                                numberFormatter.format(
+                                    selectedInvitationCount,
+                                ) + ' دعوت انتخاب شده'
+                            }
+                            totalLabel={
+                                numberFormatter.format(
+                                    selectableInvitationIds.length,
+                                ) + ' دعوت قابل لغو · سقف ۵۰ مورد در هر عملیات'
+                            }
+                            clearLabel="پاک‌کردن انتخاب"
+                        >
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                disabled={
+                                    selectedInvitationCount === 0 ||
+                                    pendingMutation !== null
+                                }
+                                onClick={prepareBulkRevokeInvitations}
+
+                                className="min-h-11"
+                            >
+                                <Trash2
+                                    aria-hidden="true"
+                                    className="ml-1 size-4"
+                                />
+                                لغو دعوت‌های انتخاب‌شده
+                            </Button>
+                        </BulkActionToolbar>
+                    ) : null}
+
+                    {invitationBulkResult ? (
+                        <div
+                            role={
+                                invitationBulkResult.failed > 0
+                                    ? 'alert'
+                                    : 'status'
+                            }
+                            className="workspace-members-bulk-result rounded-xl border p-4"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-semibold">
+                                    نتیجه لغو گروهی دعوت‌ها
+                                </p>
+                                <span className="text-xs text-muted-foreground">
+                                    {numberFormatter.format(
+                                        invitationBulkResult.requested,
+                                    )}{' '}
+                                    مورد بررسی شد
+                                </span>
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-3 text-sm">
+                                <span>
+                                    لغوشده:{' '}
+                                    {numberFormatter.format(
+                                        invitationBulkResult.revoked,
+                                    )}
+                                </span>
+                                <span>
+                                    ناموفق:{' '}
+                                    {numberFormatter.format(
+                                        invitationBulkResult.failed,
+                                    )}
+                                </span>
+                            </div>
+                            <ul className="mt-3 grid gap-2 text-sm">
+                                {invitationBulkResult.items.map((item) => (
+                                    <li
+                                        key={item.invitationId}
+                                        className="flex flex-wrap justify-between gap-2 border-t border-border/70 pt-2"
+                                    >
+                                        <span
+                                            dir="ltr"
+                                            className="text-left font-medium"
+                                        >
+                                            {item.email}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            {item.message}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ) : null}
+
                     {invitations.length === 0 && (
                         <p className="rounded-xl border p-4 text-sm text-muted-foreground">
                             دعوت‌نامه فعالی وجود ندارد.
@@ -717,16 +1672,45 @@ export default function WorkspaceMembers({
                             key={invitation.id}
                             className="workspace-members-row flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
                         >
-                            <div>
-                                <p dir="ltr" className="text-left font-medium">
-                                    {invitation.email}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    {roleLabel(invitation.role)} · انقضا:{' '}
-                                    {formatPersianDateTime(
-                                        invitation.expiresAt,
+                            <div className="flex min-w-0 items-start gap-3">
+                                <Checkbox
+                                    checked={selectedInvitationIds.includes(
+                                        invitation.id,
                                     )}
-                                </p>
+                                    disabled={
+                                        !canInviteMembers ||
+                                        (invitationSelectionLimitReached &&
+                                            !selectedInvitationIds.includes(
+                                                invitation.id,
+                                            )) ||
+                                        pendingMutation !== null
+                                    }
+                                    onCheckedChange={(checked) =>
+                                        toggleInvitationSelection(
+                                            invitation.id,
+                                            checked === true,
+                                        )
+                                    }
+                                    aria-label={
+                                        'انتخاب دعوت ' + invitation.email
+                                    }
+                                    className="mt-1"
+                                />
+                                <div className="min-w-0">
+                                    <p
+                                        dir="ltr"
+                                        className="text-left font-medium"
+                                    >
+                                        {invitation.email}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {roleLabel(invitation.role)} · انقضا:{' '}
+                                        {formatLocaleDateTime(
+                                            invitation.expiresAt,
+                                            locale,
+                                        )}
+                                    </p>
+                                </div>
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 {canManageMembers && (
@@ -742,6 +1726,8 @@ export default function WorkspaceMembers({
                                                 onClick={() =>
                                                     resendInvitation(invitation)
                                                 }
+
+                                                className="min-h-11"
                                             >
                                                 {pendingMutation ===
                                                 'resend:' + invitation.id
@@ -755,6 +1741,8 @@ export default function WorkspaceMembers({
                                             variant="outline"
                                             disabled={pendingMutation !== null}
                                             onClick={() => revoke(invitation)}
+
+                                            className="min-h-11"
                                         >
                                             {pendingMutation ===
                                             'invitation:' + invitation.id
@@ -789,8 +1777,9 @@ export default function WorkspaceMembers({
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             مهلت پذیرش:{' '}
-                                            {formatPersianDateTime(
+                                            {formatLocaleDateTime(
                                                 transfer.expiresAt,
+                                                locale,
                                             )}
                                         </p>
                                     </div>
@@ -802,6 +1791,8 @@ export default function WorkspaceMembers({
                                         onClick={() =>
                                             cancelOwnershipTransfer(transfer)
                                         }
+
+                                        className="min-h-11"
                                     >
                                         {pendingMutation ===
                                         'ownership-cancel:' + transfer.id
@@ -813,10 +1804,141 @@ export default function WorkspaceMembers({
                         </section>
                     )}
 
-                <section className="space-y-3">
+                <section
+                    data-lenya-tour-target="workspace-members"
+                    className="space-y-3"
+                >
                     <h2 className="font-semibold">
                         اعضای فضای کاری ({members.length})
                     </h2>
+
+                    {canManageMembers ? (
+                        <BulkActionToolbar
+                            selectedCount={selectedCount}
+                            totalCount={selectableMemberIds.length}
+                            allSelected={allSelectableSelected}
+                            onToggleAll={toggleAllSelectableMembers}
+                            onClear={clearSelectedMembers}
+                            limitReached={
+                                memberSelectionLimitReached &&
+                                selectableMemberIds.length > selectedCount
+                            }
+                            limitReachedLabel={translate(
+                                locale,
+                                'bulkAction.selection.limitReached',
+                                {
+                                    count: numberFormatter.format(
+                                        memberMaxSelection,
+                                    ),
+                                },
+                            )}
+                            selectionLabel={
+                                numberFormatter.format(selectedCount) +
+                                ' عضو انتخاب شده'
+                            }
+                            totalLabel={
+                                numberFormatter.format(
+                                    selectableMemberIds.length,
+                                ) +
+                                ' عضو قابل مدیریت · سقف ۵۰ مورد در هر عملیات'
+                            }
+                            clearLabel="پاک‌کردن انتخاب"
+                        >
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    selectedMemberIds.length === 0 ||
+                                    pendingMutation !== null ||
+                                    isReadOnly
+                                }
+                                onClick={() => bulkUpdateStatus('active')}
+
+                                className="min-h-11"
+                            >
+                                <UserCheck
+                                    aria-hidden="true"
+                                    className="ml-1 size-4"
+                                />
+                                فعال‌سازی
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    selectedMemberIds.length === 0 ||
+                                    pendingMutation !== null
+                                }
+                                onClick={() => bulkUpdateStatus('inactive')}
+
+                                className="min-h-11"
+                            >
+                                <UserX
+                                    aria-hidden="true"
+                                    className="ml-1 size-4"
+                                />
+                                غیرفعال‌سازی
+                            </Button>
+                        </BulkActionToolbar>
+                    ) : null}
+
+                    {bulkResult ? (
+                        <div
+                            role={bulkResult.failed > 0 ? 'alert' : 'status'}
+                            className={
+                                'workspace-members-bulk-result rounded-xl border p-4 ' +
+                                (bulkResult.failed > 0
+                                    ? 'border-amber-500/40 bg-amber-500/5'
+                                    : 'border-emerald-500/30 bg-emerald-500/5')
+                            }
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-semibold">
+                                    نتیجه عملیات گروهی
+                                </p>
+                                <span className="text-xs text-muted-foreground">
+                                    {numberFormatter.format(
+                                        bulkResult.requested,
+                                    )}{' '}
+                                    مورد بررسی شد
+                                </span>
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-3 text-sm">
+                                <span>
+                                    موفق:{' '}
+                                    {numberFormatter.format(bulkResult.updated)}
+                                </span>
+                                <span>
+                                    بدون تغییر:{' '}
+                                    {numberFormatter.format(
+                                        bulkResult.unchanged,
+                                    )}
+                                </span>
+                                <span>
+                                    ناموفق:{' '}
+                                    {numberFormatter.format(bulkResult.failed)}
+                                </span>
+                            </div>
+                            <ul className="mt-3 grid gap-2 text-sm">
+                                {bulkResult.items.map((item) => (
+                                    <li
+                                        key={item.userId}
+                                        className="flex flex-wrap justify-between gap-2 border-t border-border/70 pt-2"
+                                    >
+                                        <span className="font-medium">
+                                            {item.name}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            {item.message}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ) : null}
+
                     {members.length === 0 && (
                         <p className="workspace-members-empty rounded-xl border p-6 text-center text-sm text-muted-foreground">
                             هنوز عضوی ثبت نشده است.
@@ -827,28 +1949,53 @@ export default function WorkspaceMembers({
                             key={member.id}
                             className="workspace-members-row flex flex-col gap-4 rounded-xl border p-4 md:flex-row md:items-center md:justify-between"
                         >
-                            <div>
-                                <p className="font-medium">{member.name}</p>
-                                <p className="text-sm text-muted-foreground">
-                                    {member.email}
-                                </p>
-                                {member.role === 'owner' && (
-                                    <>
-                                        <span className="mt-1 inline-block text-xs text-primary">
-                                            مالک فضای کاری
-                                        </span>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            نقش مالک اصلی قابل تغییر یا حذف
-                                            نیست؛ برای خروج ابتدا مالکیت را
-                                            منتقل کنید.
-                                        </p>
-                                    </>
-                                )}
+                            <div className="flex min-w-0 items-start gap-3">
+                                <Checkbox
+                                    checked={selectedMemberIds.includes(
+                                        member.id,
+                                    )}
+                                    disabled={
+                                        !member.canBulkManage ||
+                                        member.role === 'owner' ||
+                                        member.isCurrentUser ||
+                                        (memberSelectionLimitReached &&
+                                            !selectedMemberIds.includes(
+                                                member.id,
+                                            )) ||
+                                        pendingMutation !== null
+                                    }
+                                    onCheckedChange={(checked) =>
+                                        toggleMemberSelection(
+                                            member.id,
+                                            checked === true,
+                                        )
+                                    }
+                                    aria-label={'انتخاب ' + member.name}
+                                    className="mt-1"
+                                />
+                                <div className="min-w-0">
+                                    <p className="font-medium">{member.name}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                        {member.email}
+                                    </p>
+                                    {member.role === 'owner' && (
+                                        <>
+                                            <span className="mt-1 inline-block text-xs text-primary">
+                                                مالک فضای کاری
+                                            </span>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                نقش مالک اصلی قابل تغییر یا حذف
+                                                نیست؛ برای خروج ابتدا مالکیت را
+                                                منتقل کنید.
+                                            </p>
+                                        </>
+                                    )}
+                                </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <select
                                     aria-label={'نقش ' + member.name}
-                                    className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    className="h-11 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     value={member.role}
                                     disabled={
                                         (isReadOnly &&
@@ -902,7 +2049,7 @@ export default function WorkspaceMembers({
                                 </select>
                                 <select
                                     aria-label={'وضعیت ' + member.name}
-                                    className="h-9 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    className="h-11 rounded-md border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     value={member.status}
                                     disabled={
                                         (isReadOnly &&
@@ -937,6 +2084,8 @@ export default function WorkspaceMembers({
                                             onClick={() =>
                                                 transferOwnership(member)
                                             }
+
+                                            className="min-h-11"
                                         >
                                             <Crown
                                                 aria-hidden="true"
@@ -958,6 +2107,8 @@ export default function WorkspaceMembers({
                                             onClick={() =>
                                                 leaveWorkspace(member)
                                             }
+
+                                            className="min-h-11"
                                         >
                                             {pendingMutation ===
                                             'leave:' + member.id
@@ -975,6 +2126,8 @@ export default function WorkspaceMembers({
                                         pendingMutation !== null
                                     }
                                     onClick={() => remove(member)}
+
+                                    className="min-h-11"
                                 >
                                     <Trash2 className="ml-1 size-4" />
                                     حذف
@@ -1017,8 +2170,9 @@ export default function WorkspaceMembers({
                                             className="text-xs text-muted-foreground"
                                             dateTime={event.occurredAt}
                                         >
-                                            {formatPersianDateTime(
+                                            {formatLocaleDateTime(
                                                 event.occurredAt,
+                                                locale,
                                             )}
                                         </time>
                                     </div>
@@ -1038,6 +2192,212 @@ export default function WorkspaceMembers({
                 </section>
             </div>
 
+            <BulkActionConfirmDialog
+                open={invitationBulkPreview !== null}
+                onOpenChange={(open) => {
+                    if (!open) setInvitationBulkPreview(null);
+                }}
+                title="تأیید لغو گروهی دعوت‌نامه‌ها"
+                description="پیوند دعوت هر مورد انتخاب‌شده باطل می‌شود. دعوت‌های پذیرفته‌شده، منقضی یا تغییرکرده ممکن است هنگام پردازش رد شوند."
+                confirmLabel="لغو دعوت‌نامه‌ها"
+                cancelLabel="بازگشت"
+                items={
+                    invitationBulkPreview
+                        ? invitations
+                              .filter((invitation) =>
+                                  invitationBulkPreview.invitationIds.includes(
+                                      invitation.id,
+                                  ),
+                              )
+                              .map((invitation) => ({
+                                  id: invitation.id,
+                                  label: invitation.email,
+                                  description: roleLabel(invitation.role),
+                              }))
+                        : []
+                }
+                warning="لغو دعوت قابل بازگردانی نیست؛ برای دعوت دوباره باید پیوند تازه‌ای ارسال شود. هر مورد جداگانه بررسی خواهد شد."
+                pending={pendingMutation === 'bulk-invitations-revoke'}
+                onConfirm={confirmBulkRevokeInvitations}
+            />
+            <BulkActionConfirmDialog
+                open={bulkActionPreview !== null}
+                onOpenChange={(open) => {
+                    if (!open) setBulkActionPreview(null);
+                }}
+                title={
+                    bulkActionPreview?.status === 'active'
+                        ? 'تأیید فعال‌سازی گروهی اعضا'
+                        : 'تأیید غیرفعال‌سازی گروهی اعضا'
+                }
+                description="فقط اعضای انتخاب‌شده در این فضای کاری بررسی می‌شوند. هر تغییر جداگانه از مجوز مدیریت، نقش، وضعیت اشتراک و محدودیت ظرفیت عبور می‌کند."
+                confirmLabel={
+                    bulkActionPreview?.status === 'active'
+                        ? 'فعال‌سازی اعضا'
+                        : 'غیرفعال‌سازی اعضا'
+                }
+                cancelLabel="بازگشت"
+                items={
+                    bulkActionPreview
+                        ? members
+                              .filter((member) =>
+                                  bulkActionPreview.userIds.includes(member.id),
+                              )
+                              .map((member) => ({
+                                  id: member.id,
+                                  label: member.name,
+                                  description: roleLabel(member.role),
+                              }))
+                        : []
+                }
+                warning="مالک فضای کاری و حساب کاربری خودتان قابل تغییر از طریق این عملیات نیستند. نتیجه هر عضو به‌صورت مستقل گزارش می‌شود."
+                pending={
+                    pendingMutation === 'bulk-member-status:active' ||
+                    pendingMutation === 'bulk-member-status:inactive'
+                }
+                onConfirm={confirmBulkUpdateStatus}
+            />
+            <Dialog
+                open={copyingRole !== null}
+                onOpenChange={closeRoleCopyDialog}
+            >
+                <DialogContent dir={localeDirection(locale)}>
+                    <form onSubmit={submitRoleCopy} className="space-y-5">
+                        <DialogHeader>
+                            <DialogTitle>
+                                {translate(
+                                    locale,
+                                    'workspace.rbac.roleCopyTitle',
+                                )}
+                            </DialogTitle>
+                            <DialogDescription>
+                                {translate(
+                                    locale,
+                                    'workspace.rbac.roleCopyDescription',
+                                    {
+                                        name: copyingRole?.name ?? '',
+                                    },
+                                )}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-2">
+                            <Label htmlFor="copy-custom-role-name">
+                                {translate(
+                                    locale,
+                                    'workspace.rbac.roleCopyName',
+                                )}
+                            </Label>
+                            <Input
+                                id="copy-custom-role-name"
+                                value={copyRoleName}
+                                onChange={(event) => {
+                                    setCopyRoleName(event.target.value);
+                                    setCopyRoleError(null);
+                                }}
+                                maxLength={100}
+                                required
+                                autoFocus
+                                aria-invalid={Boolean(copyRoleError)}
+                            />
+                            <InputError message={copyRoleError ?? undefined} />
+                        </div>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={pendingMutation !== null}
+                                onClick={() => closeRoleCopyDialog(false)}
+                            >
+                                {translate(
+                                    locale,
+                                    'workspace.rbac.confirmCancel',
+                                )}
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={
+                                    pendingMutation !== null ||
+                                    !copyRoleName.trim()
+                                }
+                            >
+                                {translate(
+                                    locale,
+                                    'workspace.rbac.roleCopySubmit',
+                                )}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+            <Dialog
+                open={pendingRoleConfirmation !== null}
+                onOpenChange={(open) => {
+                    if (!open && pendingMutation === null) {
+                        setPendingRoleConfirmation(null);
+                    }
+                }}
+            >
+                <DialogContent dir={localeDirection(locale)}>
+                    <DialogHeader>
+                        <DialogTitle>
+                            {pendingRoleConfirmation?.kind === 'delete-role'
+                                ? translate(
+                                      locale,
+                                      'workspace.rbac.roleDeleteTitle',
+                                  )
+                                : translate(
+                                      locale,
+                                      'workspace.rbac.definitionDeleteTitle',
+                                  )}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {pendingRoleConfirmation?.kind === 'delete-role'
+                                ? translate(
+                                      locale,
+                                      'workspace.rbac.roleDeleteDescription',
+                                      {
+                                          name: pendingRoleConfirmation.role
+                                              .name,
+                                      },
+                                  )
+                                : pendingRoleConfirmation?.kind ===
+                                    'delete-permission'
+                                  ? translate(
+                                        locale,
+                                        'workspace.rbac.definitionDeleteDescription',
+                                        {
+                                            name: pendingRoleConfirmation
+                                                .definition.name,
+                                        },
+                                    )
+                                  : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={pendingMutation !== null}
+                            onClick={() => setPendingRoleConfirmation(null)}
+                        >
+                            {translate(locale, 'workspace.rbac.confirmCancel')}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={pendingMutation !== null}
+                            onClick={confirmPendingRoleAction}
+                        >
+                            {pendingRoleConfirmation?.kind === 'delete-role'
+                                ? translate(locale, 'workspace.rbac.roleDelete')
+                                : translate(
+                                      locale,
+                                      'workspace.rbac.definitionDelete',
+                                  )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
             <Dialog
                 open={ownershipTarget !== null}
                 onOpenChange={closeOwnershipDialog}

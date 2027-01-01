@@ -274,11 +274,6 @@ class VandarSubscriptionBillingService
                     ]);
                 }
 
-                $subscription = Subscription::withoutGlobalScopes()
-                    ->where('tenant_id', $lockedPayment->tenant_id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
                 $snapshot = $lockedPayment->tax_snapshot ?? [];
                 $isInitial = ($snapshot['vandar_flow'] ?? null) === 'direct_debit_initial';
 
@@ -288,6 +283,39 @@ class VandarSubscriptionBillingService
                 $periodEnd = $isInitial
                     ? $periodStart->copy()->add($lockedPayment->billing_interval === 'year' ? '1 year' : '1 month')
                     : Carbon::parse($snapshot['period_end']);
+
+                if ($isInitial) {
+                    $subscription = Subscription::withoutGlobalScopes()
+                        ->where('tenant_id', $lockedPayment->tenant_id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                } else {
+                    $subscription = $this->subscriptionForSuccessfulWithdrawalPeriod(
+                        $lockedPayment,
+                        $authorizationId,
+                        $periodEnd,
+                    );
+
+                    if ($subscription === null) {
+                        // Record the confirmed bank debit, but never let a late,
+                        // duplicate or plan-mismatched renewal overwrite a newer
+                        // subscription period or restore a canceled subscription.
+                        $lockedPayment->forceFill([
+                            'provider_payment_id' => $gatewayTransactionId,
+                            'status' => 'paid',
+                            'paid_at' => now(),
+                            'invoice_number' => 'LEN-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
+                            'tax_snapshot' => [
+                                ...$snapshot,
+                                'vandar_withdrawal_status' => 'DONE',
+                                'vandar_payment_number' => $withdrawal['payment_number'] ?? null,
+                                'vandar_subscription_transition_skipped' => 'stale_or_mismatched_period',
+                            ],
+                        ])->save();
+
+                        return $lockedPayment->fresh();
+                    }
+                }
 
                 app(ApplySubscriptionProviderTransition::class)->execute(
                     $subscription,
@@ -362,14 +390,16 @@ class VandarSubscriptionBillingService
                 $lockedPayment->forceFill([
                     'status' => 'refunded',
                     'refunded_at' => now(),
+                    'tax_snapshot' => [
+                        ...($lockedPayment->tax_snapshot ?? []),
+                        'vandar_withdrawal_status' => $status,
+                    ],
                 ])->save();
 
-                $subscription = Subscription::withoutGlobalScopes()
-                    ->where('tenant_id', $lockedPayment->tenant_id)
-                    ->where('payment_provider', 'vandar')
-                    ->where('status', Subscription::STATUS_ACTIVE)
-                    ->lockForUpdate()
-                    ->first();
+                $subscription = $this->subscriptionForCurrentWithdrawalPeriod(
+                    $lockedPayment,
+                    $authorizationId,
+                );
 
                 if ($subscription !== null) {
                     app(ApplySubscriptionProviderTransition::class)->execute(
@@ -390,7 +420,8 @@ class VandarSubscriptionBillingService
             return $lockedPayment;
         }, attempts: 1);
 
-        if ($updated->status === 'paid') {
+        if ($updated->status === 'paid'
+            && ! isset($updated->tax_snapshot['vandar_subscription_transition_skipped'])) {
             $subscription = Subscription::withoutGlobalScopes()
                 ->where('tenant_id', $updated->tenant_id)
                 ->first();
@@ -401,6 +432,34 @@ class VandarSubscriptionBillingService
         }
 
         return $updated;
+    }
+
+    private function subscriptionForSuccessfulWithdrawalPeriod(
+        Payment $payment,
+        string $authorizationId,
+        Carbon $paymentPeriodEnd,
+    ): ?Subscription {
+        if ($payment->subscription_id === null) {
+            return null;
+        }
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $payment->tenant_id)
+            ->whereKey($payment->subscription_id)
+            ->where('payment_provider', 'vandar')
+            ->where('provider_subscription_id', $authorizationId)
+            ->whereIn('status', [Subscription::STATUS_ACTIVE, Subscription::STATUS_PAST_DUE])
+            ->lockForUpdate()
+            ->first();
+
+        if ($subscription === null
+            || (int) $subscription->plan_id !== (int) $payment->plan_id
+            || $subscription->ends_at === null
+            || $paymentPeriodEnd->lessThanOrEqualTo($subscription->ends_at)) {
+            return null;
+        }
+
+        return $subscription;
     }
 
     private function subscriptionForCurrentWithdrawalPeriod(
@@ -420,7 +479,8 @@ class VandarSubscriptionBillingService
             ->lockForUpdate()
             ->first();
 
-        if ($subscription === null) {
+        if ($subscription === null
+            || (int) $subscription->plan_id !== (int) $payment->plan_id) {
             return null;
         }
 
@@ -440,7 +500,7 @@ class VandarSubscriptionBillingService
 
             // A late failure/refund from a previous renewal period is still
             // recorded against its Payment, but must not regress a newer,
-            // already-paid Subscription period.
+            // already-paid Subscription period or overwrite a newer plan.
             if ($paymentPeriodEnd->lessThan($subscription->ends_at)) {
                 return null;
             }
@@ -479,14 +539,31 @@ class VandarSubscriptionBillingService
         // Keep canceled and failed attempts as immutable history. A new withdrawal
         // receives a distinct idempotency key and stable provider tracking ID.
         [$payment, $trackId] = DB::transaction(function () use (
-            $subscription, $plan, $periodStart, $periodEnd, $periodKey,
+            $subscription, $plan, $periodStart, $periodEnd, $periodKey, $allowWhenCancellationResumed,
         ): array {
             $lockedSubscription = Subscription::withoutGlobalScopes()
                 ->whereKey($subscription->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // Revalidate the subscription after acquiring its row lock. The
+            // preflight check above may have raced a cancellation or plan change.
+            if ($lockedSubscription->status !== Subscription::STATUS_ACTIVE
+                || $lockedSubscription->payment_provider !== 'vandar'
+                || ! hash_equals(
+                    (string) $subscription->provider_subscription_id,
+                    (string) $lockedSubscription->provider_subscription_id,
+                )
+                || (int) $lockedSubscription->plan_id !== (int) $plan->getKey()
+                || $lockedSubscription->ends_at === null
+                || ! $lockedSubscription->ends_at->equalTo($periodStart)
+                || $lockedSubscription->ends_at->isPast()
+                || ($lockedSubscription->cancel_at_period_end && ! $allowWhenCancellationResumed)) {
+                return [null, ''];
+            }
+
             $latestAttempt = Payment::query()
+                ->where('tenant_id', $lockedSubscription->tenant_id)
                 ->where('subscription_id', $lockedSubscription->getKey())
                 ->where(function ($query) use ($periodKey): void {
                     $query->where('billing_period_key', $periodKey)
@@ -533,6 +610,10 @@ class VandarSubscriptionBillingService
             return [$payment, $trackId];
         }, attempts: 1);
 
+        if ($payment === null) {
+            return null;
+        }
+
         if ($payment->status === 'paid' || filled($payment->provider_withdrawal_id)) {
             return $payment;
         }
@@ -567,41 +648,154 @@ class VandarSubscriptionBillingService
             ]);
         }
 
-        $payment->forceFill([
-            'provider_withdrawal_id' => $withdrawal['id'],
-        ])->save();
+        // Persist the provider reference only after re-locking both rows.
+        // If cancellation won the race while the provider request was in flight,
+        // keep a durable cancel marker and immediately cancel the remote withdrawal.
+        $cancelRequested = DB::transaction(function () use (
+            $subscription,
+            $payment,
+            $withdrawal,
+            $periodStart,
+            $allowWhenCancellationResumed,
+        ): bool {
+            $lockedSubscription = Subscription::withoutGlobalScopes()
+                ->whereKey($subscription->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $lockedPayment = Payment::query()
+                ->whereKey($payment->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $snapshot = $lockedPayment->tax_snapshot ?? [];
+            $subscriptionStillEligible = $lockedSubscription->status === Subscription::STATUS_ACTIVE
+                && $lockedSubscription->payment_provider === 'vandar'
+                && hash_equals(
+                    (string) $subscription->provider_subscription_id,
+                    (string) $lockedSubscription->provider_subscription_id,
+                )
+                && (int) $lockedSubscription->plan_id === (int) $lockedPayment->plan_id
+                && $lockedSubscription->ends_at !== null
+                && $lockedSubscription->ends_at->equalTo($periodStart)
+                && ! ($lockedSubscription->cancel_at_period_end && ! $allowWhenCancellationResumed);
+
+            $mustCancel = ($snapshot['vandar_cancel_requested'] ?? false) === true
+                || $lockedPayment->status === 'canceled'
+                || ! $subscriptionStillEligible;
+
+            if (in_array($lockedPayment->status, ['pending', 'gateway_unknown'], true)) {
+                $lockedPayment->forceFill([
+                    'provider_withdrawal_id' => $withdrawal['id'],
+                    'tax_snapshot' => $mustCancel
+                        ? [
+                            ...$snapshot,
+                            'vandar_cancel_requested' => true,
+                            'vandar_cancel_requested_at' => $snapshot['vandar_cancel_requested_at'] ?? now()->toIso8601String(),
+                        ]
+                        : $snapshot,
+                ])->save();
+            } elseif ($lockedPayment->status === 'canceled') {
+                $lockedPayment->forceFill([
+                    'tax_snapshot' => [
+                        ...$snapshot,
+                        'vandar_cancel_requested' => true,
+                        'vandar_cancel_requested_at' => $snapshot['vandar_cancel_requested_at'] ?? now()->toIso8601String(),
+                    ],
+                ])->save();
+            } else {
+                return false;
+            }
+
+            return $mustCancel;
+        }, attempts: 1);
+
+        if ($cancelRequested) {
+            $this->directDebit->cancelWithdrawal((string) $withdrawal['id']);
+            $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), (string) $withdrawal['id'], (int) $subscription->tenant_id);
+
+            return $payment->fresh();
+        }
 
         return $payment->fresh();
     }
 
     public function cancelScheduledRenewal(Subscription $subscription): void
     {
-        $payment = Payment::query()
-            ->where('subscription_id', $subscription->getKey())
-            ->where('provider', 'vandar')
-            ->whereNotNull('billing_period_key')
-            ->whereNotNull('provider_withdrawal_id')
-            ->where('status', 'pending')
-            ->latest('id')
-            ->first();
+        $pending = DB::transaction(function () use ($subscription): array {
+            $payments = Payment::query()
+                ->where('tenant_id', $subscription->tenant_id)
+                ->where('subscription_id', $subscription->getKey())
+                ->where('provider', 'vandar')
+                ->whereNotNull('billing_period_key')
+                ->whereIn('status', ['pending', 'gateway_unknown'])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        if ($payment === null) {
-            return;
+            $marked = [];
+
+            foreach ($payments as $payment) {
+                $snapshot = $payment->tax_snapshot ?? [];
+                unset($snapshot['vandar_cancel_track_not_found_at']);
+                $snapshot['vandar_cancel_requested'] = true;
+                $snapshot['vandar_cancel_requested_at'] = now()->toIso8601String();
+                $payment->forceFill(['tax_snapshot' => $snapshot])->save();
+
+                $marked[] = [
+                    'payment_id' => (int) $payment->getKey(),
+                    'withdrawal_id' => filled($payment->provider_withdrawal_id)
+                        ? (string) $payment->provider_withdrawal_id
+                        : null,
+                ];
+            }
+
+            return $marked;
+        }, attempts: 1);
+
+        foreach ($pending as $item) {
+            if ($item['withdrawal_id'] === null) {
+                // The provider request may still be in flight. Its completion
+                // path observes the durable marker and cancels the returned ID.
+                continue;
+            }
+
+            $this->directDebit->cancelWithdrawal($item['withdrawal_id']);
+            $this->finalizeCanceledRenewalWithdrawal($item['payment_id'], $item['withdrawal_id'], (int) $subscription->tenant_id);
         }
+    }
 
-        $withdrawalId = $payment->provider_withdrawal_id;
-        $this->directDebit->cancelWithdrawal($withdrawalId);
+    private function finalizeCanceledRenewalWithdrawal(int $paymentId, ?string $withdrawalId, int $tenantId): void
+    {
+        DB::transaction(function () use ($paymentId, $withdrawalId, $tenantId): void {
+            $payment = Payment::query()
+                ->where('tenant_id', $tenantId)
+                ->whereKey($paymentId)
+                ->lockForUpdate()
+                ->first();
 
-        $payment->forceFill([
-            'status' => 'canceled',
-            'provider_withdrawal_id' => null,
-            'tax_snapshot' => [
-                ...($payment->tax_snapshot ?? []),
-                'vandar_withdrawal_status' => 'CANCELED',
-                'vandar_cancelled_withdrawal_id' => $withdrawalId,
-                'vandar_track_id' => null,
-            ],
-        ])->save();
+            if ($payment === null || ! in_array($payment->status, ['pending', 'gateway_unknown', 'canceled'], true)) {
+                return;
+            }
+
+            $snapshot = $payment->tax_snapshot ?? [];
+            $cancelledTrackId = $snapshot['vandar_track_id'] ?? null;
+            unset(
+                $snapshot['vandar_cancel_requested'],
+                $snapshot['vandar_cancel_requested_at'],
+                $snapshot['vandar_cancel_track_not_found_at'],
+            );
+            $snapshot['vandar_withdrawal_status'] = 'CANCELED';
+            $snapshot['vandar_cancelled_withdrawal_id'] = $withdrawalId
+                ?? ($snapshot['vandar_cancelled_withdrawal_id'] ?? null);
+            $snapshot['vandar_cancelled_track_id'] = $cancelledTrackId;
+            $snapshot['vandar_track_id'] = null;
+
+            $payment->forceFill([
+                'status' => 'canceled',
+                'provider_withdrawal_id' => null,
+                'tax_snapshot' => $snapshot,
+            ])->save();
+        }, attempts: 1);
     }
 
     public function reconcilePendingWithdrawals(int $chunkSize = 100): int
@@ -610,11 +804,116 @@ class VandarSubscriptionBillingService
 
         Payment::query()
             ->where('provider', 'vandar')
-            ->whereIn('status', ['pending', 'gateway_unknown'])
+            ->whereIn('status', ['pending', 'gateway_unknown', 'canceled'])
             ->orderBy('id')
             ->chunkById(max(1, min(500, $chunkSize)), function ($payments) use (&$processed): void {
                 foreach ($payments as $payment) {
                     try {
+                        $snapshot = $payment->tax_snapshot ?? [];
+                        if ($payment->status === 'canceled'
+                            && ($snapshot['vandar_cancel_requested'] ?? false) !== true) {
+                            continue;
+                        }
+
+                        if (($snapshot['vandar_cancel_requested'] ?? false) === true) {
+                            $withdrawalId = filled($payment->provider_withdrawal_id)
+                                ? (string) $payment->provider_withdrawal_id
+                                : null;
+                            $requestedAt = $snapshot['vandar_cancel_requested_at'] ?? null;
+                            $requestIsStale = false;
+
+                            if (is_string($requestedAt) && $requestedAt !== '') {
+                                try {
+                                    $requestIsStale = Carbon::parse($requestedAt)->lessThanOrEqualTo(now()->subMinutes(30));
+                                } catch (\Throwable) {
+                                    $requestIsStale = true;
+                                }
+                            }
+
+                            if ($withdrawalId !== null) {
+                                $this->directDebit->cancelWithdrawal($withdrawalId);
+                                $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), $withdrawalId, (int) $payment->tenant_id);
+                                $processed++;
+                                continue;
+                            }
+
+                            if ($requestIsStale) {
+                                $trackId = $snapshot['vandar_track_id'] ?? null;
+
+                                if (! is_string($trackId) || $trackId === '') {
+                                    throw ValidationException::withMessages([
+                                        'payment' => 'شناسه پیگیری برداشت برای بازیابی لغو موجود نیست.',
+                                    ]);
+                                }
+
+                                // A provider timeout may have created the withdrawal
+                                // even though its ID never reached our database.
+                                // Recover it by the stable track ID before deciding
+                                // that no remote withdrawal exists.
+                                $remoteWithdrawal = $this->directDebit->showWithdrawalByTrackId($trackId);
+
+                                if ($remoteWithdrawal !== null) {
+                                    $remoteId = $remoteWithdrawal['id'] ?? null;
+                                    if (! is_string($remoteId)
+                                        || ! hash_equals(
+                                            (string) $payment->provider_subscription_id,
+                                            (string) ($remoteWithdrawal['authorization_id'] ?? ''),
+                                        )
+                                        || ! hash_equals($trackId, (string) ($remoteWithdrawal['track_id'] ?? ''))
+                                        || (int) ($remoteWithdrawal['amount'] ?? 0) !== (int) $payment->amount) {
+                                        throw ValidationException::withMessages([
+                                            'payment' => 'برداشت بازیابی‌شده با مجوز، مبلغ یا شناسه پیگیری این تمدید مطابقت ندارد.',
+                                        ]);
+                                    }
+
+                                    $this->directDebit->cancelWithdrawal($remoteId);
+                                    $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), $remoteId, (int) $payment->tenant_id);
+                                    $processed++;
+
+                                    continue;
+                                }
+
+                                // One 404 is not sufficient proof that an in-flight
+                                // provider request did not create a withdrawal.
+                                // Require a second independent not-found lookup
+                                // after a grace period before finalizing locally.
+                                $notFoundAt = $snapshot['vandar_cancel_track_not_found_at'] ?? null;
+                                $confirmedAbsent = false;
+
+                                if (is_string($notFoundAt) && $notFoundAt !== '') {
+                                    try {
+                                        $confirmedAbsent = Carbon::parse($notFoundAt)
+                                            ->lessThanOrEqualTo(now()->subMinutes(15));
+                                    } catch (\Throwable) {
+                                        $confirmedAbsent = false;
+                                    }
+                                }
+
+                                if (! $confirmedAbsent) {
+                                    $snapshot['vandar_cancel_track_not_found_at'] = now()->toIso8601String();
+                                    DB::table('payments')
+                                        ->where('tenant_id', $payment->tenant_id)
+                                        ->where('id', $payment->getKey())
+                                        ->whereIn('status', ['pending', 'gateway_unknown', 'canceled'])
+                                        ->update([
+                                            'tax_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+                                            'updated_at' => now(),
+                                        ]);
+
+                                    continue;
+                                }
+
+                                $this->finalizeCanceledRenewalWithdrawal((int) $payment->getKey(), null, (int) $payment->tenant_id);
+                                $processed++;
+
+                                continue;
+                            }
+
+                            // Give an in-flight provider request time to return its
+                            // withdrawal ID; the request path will cancel it then.
+                            continue;
+                        }
+
                         if (filled($payment->provider_withdrawal_id)
                             && filled($payment->provider_subscription_id)) {
                             $this->reconcileWithdrawal(
@@ -643,7 +942,9 @@ class VandarSubscriptionBillingService
 
                         if ($flow === 'direct_debit_renewal' && filled($payment->subscription_id)) {
                             $subscription = Subscription::withoutGlobalScopes()
-                                ->find($payment->subscription_id);
+                                ->where('tenant_id', $payment->tenant_id)
+                                ->whereKey($payment->subscription_id)
+                                ->first();
 
                             if ($subscription !== null) {
                                 $this->scheduleNextRenewal($subscription);
