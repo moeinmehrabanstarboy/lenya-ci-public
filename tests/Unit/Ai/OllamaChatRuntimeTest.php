@@ -7,6 +7,7 @@ use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class OllamaChatRuntimeTest extends TestCase
@@ -61,6 +62,64 @@ class OllamaChatRuntimeTest extends TestCase
             && data_get($request->data(), 'stream') === true
             && data_get($request->data(), 'options.num_ctx') === 8192
             && data_get($request->data(), 'keep_alive') === '10m');
+    }
+
+
+    public function test_terminal_ollama_usage_metrics_are_logged_without_response_content(): void
+    {
+        Log::spy();
+
+        $body = implode("\n", [
+            json_encode([
+                'message' => ['content' => 'پاسخ محرمانه'],
+                'done' => false,
+            ], JSON_UNESCAPED_UNICODE),
+            json_encode([
+                'message' => ['content' => ''],
+                'done' => true,
+                'total_duration' => 1_800_000_000,
+                'load_duration' => 200_000_000,
+                'prompt_eval_count' => 120,
+                'prompt_eval_duration' => 400_000_000,
+                'eval_count' => 30,
+                'eval_duration' => 900_000_000,
+            ], JSON_UNESCAPED_UNICODE),
+        ])."\n";
+
+        Http::fake([
+            'http://127.0.0.1:11434/api/chat' => Http::response($body, 200),
+        ]);
+
+        $chunks = iterator_to_array(
+            app(OllamaChatRuntime::class)->stream([
+                ['role' => 'user', 'content' => 'ورودی خصوصی'],
+            ], [
+                'tools' => [[
+                    'type' => 'function',
+                    'function' => ['name' => 'store.inventory.read', 'parameters' => ['type' => 'object']],
+                ]],
+            ]),
+            false,
+        );
+
+        $this->assertCount(1, $chunks);
+        Log::shouldHaveReceived('debug')
+            ->once()
+            ->with('ai.runtime.ollama.metrics', Mockery::on(
+                static fn (array $metrics): bool => ($metrics['model'] ?? null) === 'lenya-test-model'
+                    && ($metrics['message_count'] ?? null) === 1
+                    && ($metrics['tool_count'] ?? null) === 1
+                    && ($metrics['total_duration_ms'] ?? null) === 1800.0
+                    && ($metrics['load_duration_ms'] ?? null) === 200.0
+                    && ($metrics['prompt_eval_count'] ?? null) === 120.0
+                    && ($metrics['prompt_eval_duration_ms'] ?? null) === 400.0
+                    && ($metrics['prompt_eval_tokens_per_second'] ?? null) === 300.0
+                    && ($metrics['eval_count'] ?? null) === 30.0
+                    && ($metrics['eval_duration_ms'] ?? null) === 900.0
+                    && ($metrics['eval_tokens_per_second'] ?? null) === 33.33
+                    && ! array_key_exists('prompt', $metrics)
+                    && ! array_key_exists('response', $metrics),
+            ));
     }
 
     public function test_streamed_body_read_timeout_tracks_the_effective_request_timeout(): void
