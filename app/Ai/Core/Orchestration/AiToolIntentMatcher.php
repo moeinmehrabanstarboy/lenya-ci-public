@@ -126,12 +126,23 @@ final class AiToolIntentMatcher
      *
      * @param  array<int, array<string, mixed>>  $definitions
      */
+    public function isSingleDomainInventorySnapshotRequest(string $input): bool
+    {
+        return ! $this->requestsWrite($input)
+            && preg_match('/\s+و\s+|\b(?:and|both|compare|across)\b|مالی|حسابداری|درآمد|سود|فروش|خرید|مشتری|تأمین.?کننده|قیمت|شعبه|branch/iu', $input) !== 1
+            && preg_match('/\b(?:last|previous|this|today|yesterday|since|between|from|to)\b|از تاریخ|تا تاریخ|امروز|دیروز|هفته|ماه|سال|بازه|روز/iu', $input) !== 1
+            && preg_match('/گزارش\s+موجودی\s+انبار|وضعیت\s+موجودی\s+انبار|موجودی\s+انبار\s+(?:رو|را)\s+(?:چک کن|بررسی کن)|(?:stock|inventory)\s+(?:balance|report)/iu', $input) === 1;
+    }
+
+    /**
+     * Return a permission-filtered, explicit read-only fast path for a single
+     * stock snapshot. Never fast-path writes or cross-domain/comparison asks.
+     *
+     * @param  array<int, array<string, mixed>>  $definitions
+     */
     public function fastReadToolKey(array $definitions, string $input): ?string
     {
-        if ($this->requestsWrite($input)
-            || preg_match('/\s+و\s+|\b(?:and|both|compare|across)\b|مالی|حسابداری|درآمد|سود|فروش|خرید|مشتری|تأمین.?کننده|قیمت|شعبه|branch/iu', $input) === 1
-            || preg_match('/\b(?:last|previous|this|today|yesterday|since|between|from|to)\b|از تاریخ|تا تاریخ|امروز|دیروز|هفته|ماه|سال|بازه|روز/iu', $input) === 1
-            || preg_match('/گزارش\s+موجودی\s+انبار|وضعیت\s+موجودی\s+انبار|موجودی\s+انبار\s+(?:رو|را)\s+(?:چک کن|بررسی کن)|(?:stock|inventory)\s+(?:balance|report)/iu', $input) !== 1) {
+        if (! $this->isSingleDomainInventorySnapshotRequest($input)) {
             return null;
         }
 

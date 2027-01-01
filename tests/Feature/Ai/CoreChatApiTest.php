@@ -1708,6 +1708,52 @@ class CoreChatApiTest extends TestCase
     }
 
 
+
+    public function test_private_inventory_snapshot_request_explains_workspace_scope_without_calling_the_model(): void
+    {
+        $runtime = new class implements LocalModelRuntime {
+            public int $calls = 0;
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->calls++;
+                yield RuntimeChunk::text('This model response must not be used.');
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready'];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'گزارش موجودی انبار رو چک کن',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: message.completed', $body);
+        $this->assertStringContainsString('این گفتگو خصوصی است', $body);
+        $this->assertStringContainsString('فضای کاری جاری', $body);
+        $this->assertStringNotContainsString('This model response must not be used.', $body);
+        $this->assertSame(0, $runtime->calls);
+    }
+
     public function test_read_only_inventory_request_does_not_send_write_tool_schemas(): void
     {
         $runtime = new class implements LocalModelRuntime {

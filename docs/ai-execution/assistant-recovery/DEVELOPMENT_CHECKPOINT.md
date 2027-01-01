@@ -274,3 +274,11 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - Fixed global-catalog ranking so a matching, approval-gated domain write tool is retained ahead of the optional form helper when the catalog ceiling is very small. The normal request selector still reserves room for form drafts when the selected tool budget allows it.
 - Added a feature integration test using the real Workspace context and registered Actions provider. It verifies a permitted stock snapshot is read before inference and the model receives the actual result in one tool-free model pass.
 - Latest CI before this commit: security audit for \`7c7dd58\` succeeded; tests and MySQL were still running. No claim is made for live Ollama/Piper tests; the environment gates those jobs.
+
+
+## Deterministic inventory access guidance — 2027-01-01
+- The matcher now separately identifies a strict single-domain inventory snapshot request, even when the caller has no authorized inventory tool.
+- For that exact read intent only, if the permission-filtered catalog does not contain `store.inventory.read`, Orchestrator returns an immediate, deterministic Persian explanation instead of sending the request to a model that could make up tool availability.
+- Private conversations are told to switch to the current Workspace or start a Workspace conversation. Workspace conversations without the read tool are told that the Store module or the user's inventory-view permission must be checked. No business data is read, and no permission is granted by this fallback.
+- The direct read fast path still requires the exact allowed, read-only, non-approval `store.inventory.read` definition and still uses normal provider preview checks.
+- Added matcher coverage for exact snapshot intents vs write, date-range and multi-domain requests, plus a feature test verifying private-scope guidance does not call the runtime.

@@ -121,10 +121,34 @@ class Orchestrator
             $availableToolDefinitions,
             $currentMessage->content,
         );
+        $isInventorySnapshotRequest = $intentMatcher->isSingleDomainInventorySnapshotRequest(
+            $currentMessage->content,
+        );
         $fastReadToolKey = $intentMatcher->fastReadToolKey(
             $definitions,
             $currentMessage->content,
         );
+
+        if ($isInventorySnapshotRequest && $fastReadToolKey === null) {
+            $hasWorkspaceContext = ($trustedContext['conversation_scope'] ?? null) === 'workspace'
+                && is_numeric($trustedContext['workspace_id'] ?? null)
+                && (int) $trustedContext['workspace_id'] > 0;
+            $reason = $hasWorkspaceContext ? 'workspace_tool_unavailable' : 'workspace_scope_required';
+
+            Log::notice('ai.inventory_snapshot.unavailable', [
+                'request_id' => $trustedContext['request_id'] ?? null,
+                'conversation_scope' => $trustedContext['conversation_scope'] ?? null,
+                'has_workspace_context' => $hasWorkspaceContext,
+                'reason' => $reason,
+            ]);
+
+            yield RuntimeChunk::text($hasWorkspaceContext
+                ? 'ابزار مشاهده موجودی برای دسترسی فعلی این فضای کاری در دسترس نیست. فعال‌بودن ماژول فروشگاه و مجوز مشاهده موجودی برای نقش شما باید بررسی شود. هیچ داده‌ای از انبار خوانده نشده است.'
+                : 'گزارش موجودی به اطلاعات فضای کاری نیاز دارد، اما این گفتگو خصوصی است. محدوده گفتگو را روی «فضای کاری جاری» قرار دهید یا یک گفتگوی جدید در Workspace باز کنید. هیچ داده‌ای از انبار خوانده نشده است.');
+
+            return;
+        }
+
         $definitionByKey = [];
 
         foreach ($definitions as $definition) {

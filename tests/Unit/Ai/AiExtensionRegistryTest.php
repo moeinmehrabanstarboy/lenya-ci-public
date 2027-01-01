@@ -312,6 +312,21 @@ class AiExtensionRegistryTest extends TestCase
         $this->assertSame(['operations.inventory.adjust.create', 'forms.draft.create'], array_column($selected, 'key'));
     }
 
+
+    public function test_inventory_snapshot_detector_accepts_only_single_domain_unfiltered_requests(): void
+    {
+        $matcher = new AiToolIntentMatcher;
+
+        $this->assertTrue($matcher->isSingleDomainInventorySnapshotRequest('گزارش موجودی انبار رو چک کن'));
+        $this->assertTrue($matcher->isSingleDomainInventorySnapshotRequest('وضعیت موجودی انبار را بررسی کن'));
+        $this->assertTrue($matcher->isSingleDomainInventorySnapshotRequest('Check the inventory report'));
+
+        $this->assertFalse($matcher->isSingleDomainInventorySnapshotRequest('گزارش موجودی انبار و درآمد فروش را مقایسه کن'));
+        $this->assertFalse($matcher->isSingleDomainInventorySnapshotRequest('موجودی انبار را تغییر بده'));
+        $this->assertFalse($matcher->isSingleDomainInventorySnapshotRequest('گزارش موجودی انبار امروز'));
+        $this->assertFalse($matcher->isSingleDomainInventorySnapshotRequest('گزارش کامل انبار و خرید را بررسی کن'));
+    }
+
     public function test_registered_tool_definitions_are_normalized_for_runtime_consumption(): void
     {
         $provider = new FakeAiToolProvider;
