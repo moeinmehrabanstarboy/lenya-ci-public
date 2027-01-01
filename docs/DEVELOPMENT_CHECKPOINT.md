@@ -14489,3 +14489,30 @@ NaN
 - Exact-head CI associated with `a3a59a6732551dfecda9ce83da82090302afb4c6`: Tests run `53065397827` pending; Security Audit `53065397828` in progress; Operations MySQL `53065397850` queued at last poll. No green CI claim.
 - Earlier CI on the prior implementation had failed during unrelated existing PHP Payroll, BranchTransfer, and PlatformBackgroundSettings tests; because the PHP suite failed, frontend contract tests and frontend build were skipped. Local WAMP/browser visual profiling has not been run in this remote session.
 - Next: verify the exact-head CI results, then visually check icon spacing, click targets, top/bottom gap, open/close frame pacing, RTL/LTR and reduced-motion in the user's local WAMP browser. Do not merge, rebase, or alter `main` without explicit permission.
+
+
+## Collapsed rail alignment and three-item recent shortcut stack — 2026-12-31
+
+- Branch: `feature/lenya-sidebar-fluid-expand-redesign`.
+- Implementation and contract-test commit: `8bbdb91f56f5b9a1a022f01e2ce28e66c58a29d0`.
+- Branch baseline before this refinement: `613fc2532d25f500add31ef1fefddbe688b0300e`.
+- Latest observed `development`: `00c345cc2ed8f91b665e0c5b18b85080782c2629`; the feature branch was 24 commits ahead and 2 behind before this pass. No merge or rebase was performed.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+
+### Delivered
+- In collapsed mode, the rail's vertical inset remains zero and its Y scale is 1, aligning its top edge with the first sticky navbar (`.lenya-app-nav`, `top: 0`) and keeping top and bottom clearances equal (both zero).
+- Added a 0.75rem compositor transform offset toward the content on the inline-start side: leftward for RTL and rightward for LTR. Expanded mode remains flush to the viewport edge.
+- Limited the recently used shortcuts section to the latest three eligible entries (excluding pinned and active destinations). Added small numbered activity markers and a restrained gradient/glass stack; markers and decoration are hidden in the collapsed icon rail so its controls remain centered.
+- No route, permission check, or navigation destination was removed.
+
+### Files changed
+- `resources/js/components/app-workspace-navigation.tsx`
+- `resources/css/app-workspace-sidebar-glass.css`
+- `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`
+- This checkpoint.
+
+### Validation and next step
+- Added frontend contract assertions for the exact top/bottom alignment, mirrored 0.75rem RTL/LTR offset, three-item recent cap, ranked markers and collapsed-mode marker hiding.
+- Static source edits completed through GitHub; this remote session did not run the Node test suite or a local WAMP/browser visual check. Do not claim those tests passed.
+- Next: run `node --test tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs` locally and visually verify RTL/LTR alignment, recent stack spacing and focus outlines in WAMP; then inspect CI for the exact branch head.
+- Preserve branch isolation. Do not merge/rebase, and do not alter `main` without explicit authorization.
