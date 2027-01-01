@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
+use App\Support\Backgrounds\DashboardBackgroundConfiguration;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -728,6 +729,9 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'dashboardBackground' => fn () => $user !== null
+                ? DashboardBackgroundConfiguration::current()
+                : DashboardBackgroundConfiguration::defaults(),
             'auth' => ['user' => $user],
             'userActivityTimezone' => $user && Schema::hasColumn('users', 'activity_timezone')
                 ? ($user->activity_timezone ?: config('app.timezone', 'UTC'))
