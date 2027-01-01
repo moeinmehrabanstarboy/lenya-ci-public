@@ -146,7 +146,7 @@ function renderDisclosureBody(node: ReactNode): ReactNode {
     ) {
         return cloneElement(
             node,
-            { noValidate: true },
+            undefined,
             <ProgressiveFormFlow>
                 {renderDisclosureBody(contentProps.children)}
             </ProgressiveFormFlow>,
