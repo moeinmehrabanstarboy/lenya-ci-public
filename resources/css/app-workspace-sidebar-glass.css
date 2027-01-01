@@ -882,3 +882,49 @@
     }
 }
 
+
+
+/* Restore foreground contrast for the white expanded canvas. */
+@media (min-width: 1280px) {
+    .lenya-workspace-shell.is-sidebar-collapsed
+        :where(.lenya-workspace-admin-nav, .lenya-workspace-access-section, .lenya-workspace-pinned-section, .lenya-workspace-recent-section) {
+        width: 100%;
+        max-width: 100%;
+        margin-inline: 0;
+        box-sizing: border-box;
+    }
+
+    .lenya-workspace-shell:not(.is-sidebar-collapsed)
+        :where(.lenya-workspace-context-copy small, .lenya-workspace-nav-group-trigger:not([data-active='true']), .lenya-workspace-nav-group-label strong, .lenya-workspace-nav-group-label small, .lenya-workspace-nav-group-chevron, .lenya-workspace-nav-group-count, .lenya-workspace-nav-item:not(.is-active):not([aria-current='page']), .lenya-workspace-nav-item:not(.is-active):not([aria-current='page']) .lenya-workspace-nav-item-icon, .lenya-workspace-admin-nav-item:not(.is-active), .lenya-workspace-admin-nav-item:not(.is-active) svg, .lenya-workspace-access-item:not([data-active='true']), .lenya-workspace-access-item:not([data-active='true']) svg, .lenya-workspace-nav-overview > span, .lenya-workspace-nav-overview > small, .lenya-workspace-footer-copy strong, .lenya-workspace-footer-copy small, .lenya-workspace-footer-caption) {
+        color: #475569;
+        text-shadow: none;
+    }
+
+    .lenya-workspace-shell:not(.is-sidebar-collapsed)
+        .lenya-workspace-nav-group-icon,
+    .lenya-workspace-shell:not(.is-sidebar-collapsed)
+        .lenya-workspace-footer-icon {
+        border-color: #e2e8f0;
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .lenya-workspace-shell:not(.is-sidebar-collapsed)
+        .lenya-workspace-nav-group-trigger:not([data-active='true']) {
+        border-color: #e2e8f0;
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .lenya-workspace-shell:not(.is-sidebar-collapsed)
+        .lenya-workspace-nav-group-trigger:not([data-active='true']):hover {
+        background: #f8fafc;
+    }
+
+    .lenya-workspace-shell:not(.is-sidebar-collapsed)
+        .lenya-workspace-command-trigger kbd {
+        border-color: #e2e8f0;
+        background: #f1f5f9;
+        color: #64748b;
+    }
+}
