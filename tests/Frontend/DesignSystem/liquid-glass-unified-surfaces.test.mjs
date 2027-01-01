@@ -44,6 +44,17 @@ await test('nested cards and metrics reuse the collapsed sidebar navigation-item
     assert.match(unifiedGlass, /backdrop-filter:\s*blur\(8px\) saturate\(1\.12\)/);
 });
 
+await test('shared page glass selectors outrank earlier dashboard and specialist card skins', () => {
+    assert.match(
+        unifiedGlass,
+        /:is\(\.lenya-app-content, \.lenya-docs, \.lenya-public-article-shell, \.landing-page\)\s*:is\(/,
+    );
+    assert.doesNotMatch(
+        unifiedGlass,
+        /:where\(\.lenya-app-content, \.lenya-docs, \.lenya-public-article-shell, \.landing-page\)\s*:is\(/,
+    );
+});
+
 await test('page cards do not overwrite global glass variables used by the sidebar', () => {
     assert.doesNotMatch(unifiedGlass, /--lenya-glass-(?:saturation|border|control|surface|panel|floating)\s*:/);
 });

@@ -14640,3 +14640,6 @@ NaN
 - Validation: focused source-level CSS structure and contract checks to be run after commit; local Node/TypeScript/Vite and WAMP visual verification are not available in this session.
 - Changed files: resources/css/liquid-glass-unified-surfaces.css; tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs; docs/DEVELOPMENT_CHECKPOINT.md.
 - Next: run the focused Node contract and full frontend/type/build checks in the local checkout, then verify RTL/LTR, light/dark and collapsed-rail-like cards on dashboard, workspace, settings, admin and specialist pages. Keep main untouched and do not merge without explicit permission.
+
+
+- Specificity correction: elevated the four page-shell selectors from :where() to :is() so the shared rail material wins against earlier page-local dashboard/specialist card selectors with equal or lower specificity. Added a regression contract for the global layer's selector priority.

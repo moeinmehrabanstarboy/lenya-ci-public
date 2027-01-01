@@ -5,7 +5,7 @@
 
 /* The outer sidebar rail is transparent: its glass is the blurred backdrop,
    a soft inset rim and a restrained outer glow rather than an opaque fill. */
-:where(.lenya-app-content, .lenya-docs, .lenya-public-article-shell, .landing-page)
+:is(.lenya-app-content, .lenya-docs, .lenya-public-article-shell, .landing-page)
     :is(
         [data-slot='card'],
         article[class*='-card'],
@@ -365,7 +365,7 @@
     outline-offset: 2px;
 }
 
-:where(
+:is(
     .lenya-app-content,
     .lenya-docs,
     .lenya-public-article-shell,
@@ -384,7 +384,7 @@
 }
 
 @media (max-width: 48rem) {
-    :where(
+    :is(
         .lenya-app-content,
         .lenya-docs,
         .lenya-public-article-shell,
@@ -405,7 +405,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-    :where(
+    :is(
         .lenya-app-content,
         .lenya-docs,
         .lenya-public-article-shell,
@@ -437,7 +437,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :where(
+    :is(
         .lenya-app-content,
         .lenya-docs,
         .lenya-public-article-shell,
@@ -461,7 +461,7 @@
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    :where(
+    :is(
         .lenya-app-content,
         .lenya-docs,
         .lenya-public-article-shell,
