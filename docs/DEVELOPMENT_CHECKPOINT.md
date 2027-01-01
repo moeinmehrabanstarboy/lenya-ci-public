@@ -15015,3 +15015,16 @@ NaN
 
 
 - Post-format source review: repository Oxfmt workflow completed successfully on `98b4e76f96f1d9a22a1d7f19c6ffc6b703864c1a`; the security audit for the original implementation commit also completed successfully. Rechecked the theme tokens against `lenya-design-system.css` and corrected seven references to an undefined muted-content token to the existing `--lenya-color-content-secondary` token. The full tests and MySQL runs for the original commit were cancelled as newer development revisions arrived; the post-format development run is the one to poll.
+
+
+## Login and registration field/text contrast refinement — 2027-01-01
+
+- Active branch: `development`; starting HEAD: `e4f6e57f3b29b65525ad2ee04d3946f97249ae49`.
+- Scoped the readability update to `login.tsx` and `register.tsx` only via `lenya-auth-credentials--login` and `lenya-auth-credentials--register` wrappers. The shared auth shell, recovery/reset, email verification, password confirmation and two-factor screens are unchanged.
+- Added distinct, high-contrast labels, opaque tinted input surfaces, readable input text and placeholders, visible border/focus/error states, clearer supporting copy and links, checkbox treatment, and a defined passkey outline button style. Added matching dark-mode and browser autofill rules plus a forced-colors fallback.
+- Changed files: `resources/js/pages/auth/login.tsx`, `resources/js/pages/auth/register.tsx`, `resources/css/auth-experience.css`, `tests/Frontend/Auth/auth-localization.test.mjs`, and this checkpoint.
+- Existing Inertia form routes, field names, password behavior, passkey flow, validation handling, and submit hooks remain intact.
+- Added a regression contract proving the styles are scoped to login/register and cover both themes and accessible browser modes. The test is included in the existing `test:frontend:contracts` script.
+- Validation not yet run locally; exact-head CI and WAMP/browser visual checks remain pending.
+- `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; untouched. No merge or PR.
+- Next: review exact source and CI, then run the targeted auth contract, frontend contracts, TypeScript check, and production build; inspect login/register in light and dark modes.

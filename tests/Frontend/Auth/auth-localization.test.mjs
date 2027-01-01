@@ -179,3 +179,15 @@ void test('login and registration preserve their server form contracts inside th
     );
     assert.match(authPages.register, /data-test="register-user-button"/);
 });
+
+void test('credential contrast improvements are restricted to login and registration', () => {
+    assert.match(authPages.login, /lenya-auth-credentials lenya-auth-credentials--login/);
+    assert.match(authPages.register, /lenya-auth-credentials lenya-auth-credentials--register/);
+    assert.match(authPages.authStyles, /\.lenya-auth-panel \.lenya-auth-credentials \[data-slot='input'\]/);
+    assert.match(authPages.authStyles, /\.dark \.lenya-auth-panel \.lenya-auth-credentials \[data-slot='input'\]/);
+    assert.match(authPages.authStyles, /::placeholder/);
+    assert.match(authPages.authStyles, /:-webkit-autofill/);
+    assert.match(authPages.authStyles, /forced-colors:\s*active/);
+    assert.doesNotMatch(authPages.authStyles, /\.lenya-auth-panel\s+\[data-slot='input'\]/);
+    assert.doesNotMatch(authPages.shell, /lenya-auth-credentials/);
+});

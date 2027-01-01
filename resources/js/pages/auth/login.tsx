@@ -25,6 +25,7 @@ export default function Login({ status, canResetPassword }: Props) {
     return (
         <>
             <Head title="ورود به حساب کاربری" />
+            <div className="lenya-auth-credentials lenya-auth-credentials--login">
 
             {/* @chisel-passkeys */}
             <PasskeyVerify
@@ -127,7 +128,8 @@ export default function Login({ status, canResetPassword }: Props) {
                     {status}
                 </div>
             )}
-        </>
+
+            </div>        </>
     );
 }
 

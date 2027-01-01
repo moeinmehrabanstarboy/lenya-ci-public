@@ -12,6 +12,7 @@ export default function Register() {
     return (
         <>
             <Head title="ثبت‌نام" />
+            <div className="lenya-auth-credentials lenya-auth-credentials--register">
 
             <Form
                 {...store.form()}
@@ -106,7 +107,8 @@ export default function Register() {
                     </>
                 )}
             </Form>
-        </>
+
+            </div>        </>
     );
 }
 

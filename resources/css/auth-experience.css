@@ -1029,3 +1029,210 @@
         background-color: var(--lenya-color-surface);
     }
 }
+
+
+/* High-contrast credential controls are intentionally scoped to login/register only. */
+.lenya-auth-panel .lenya-auth-credentials {
+    color: #1c2b43;
+    color-scheme: light;
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='label'] {
+    color: #22324b;
+    font-size: 0.86rem;
+    font-weight: 800;
+    line-height: 1.7;
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='input'] {
+    min-height: 3.2rem;
+    border: 1px solid #a7b7cc;
+    border-radius: 0.95rem;
+    background:
+        linear-gradient(145deg, rgb(255 255 255 / 98%), rgb(237 243 251 / 96%));
+    color: #17263d;
+    font-size: 0.95rem;
+    font-weight: 600;
+    opacity: 1;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 98%),
+        0 4px 13px rgb(26 48 78 / 7%);
+    -webkit-text-fill-color: #17263d;
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='input']::placeholder {
+    color: #687991;
+    font-weight: 450;
+    opacity: 1;
+    -webkit-text-fill-color: #687991;
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='input']:hover:not(:disabled) {
+    border-color: #7188a8;
+    background: linear-gradient(145deg, #fff, #eaf1fb);
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='input']:focus-visible {
+    border-color: #285bc5;
+    outline: 3px solid rgb(40 91 197 / 18%);
+    outline-offset: 1px;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 95%),
+        0 0 0 4px rgb(40 91 197 / 11%);
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='input'][aria-invalid='true'] {
+    border-color: #c03948;
+    box-shadow: 0 0 0 3px rgb(192 57 72 / 12%);
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill,
+.lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill:hover,
+.lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill:focus {
+    -webkit-text-fill-color: #17263d;
+    box-shadow: 0 0 0 1000px #edf3fb inset;
+    transition: background-color 9999s ease-out;
+}
+
+.lenya-auth-panel .lenya-auth-credentials .text-muted-foreground,
+.lenya-auth-panel .lenya-auth-credentials p:not(.lenya-input-error) {
+    color: #52637b;
+}
+
+.lenya-auth-panel .lenya-auth-credentials a:not([data-slot='button']) {
+    color: #174ea6;
+    font-weight: 700;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.22rem;
+}
+
+.lenya-auth-panel .lenya-auth-credentials a:not([data-slot='button']):hover {
+    color: #0e397d;
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='checkbox'] {
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 1.5px solid #778ba7;
+    background: #fff;
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='checkbox'][data-state='checked'] {
+    border-color: #214fa9;
+    background: #214fa9;
+    color: #fff;
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='button'].border {
+    border-color: #9cacc1;
+    background: linear-gradient(145deg, #fff, #edf2f9);
+    color: #20334f;
+    font-weight: 750;
+}
+
+.lenya-auth-panel .lenya-auth-credentials [data-slot='button'].border:hover {
+    border-color: #6f86a7;
+    background: #e8eff9;
+}
+
+.lenya-auth-panel .lenya-auth-credentials .lenya-input-error {
+    color: #b42336;
+    font-weight: 650;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials {
+    color: #edf3ff;
+    color-scheme: dark;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='label'] {
+    color: #f0f5ff;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input'] {
+    border-color: #60728e;
+    background:
+        linear-gradient(145deg, rgb(30 45 67 / 98%), rgb(17 29 47 / 98%));
+    color: #f5f8ff;
+    -webkit-text-fill-color: #f5f8ff;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 9%),
+        0 5px 15px rgb(0 0 0 / 18%);
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']::placeholder {
+    color: #b7c5da;
+    -webkit-text-fill-color: #b7c5da;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:hover:not(:disabled) {
+    border-color: #8ea5c5;
+    background: linear-gradient(145deg, #263b58, #1a2d47);
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:focus-visible {
+    border-color: #8cb5ff;
+    outline-color: rgb(140 181 255 / 26%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 11%),
+        0 0 0 4px rgb(94 151 244 / 20%);
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill,
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill:hover,
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:-webkit-autofill:focus {
+    -webkit-text-fill-color: #f5f8ff;
+    box-shadow: 0 0 0 1000px #1b2e49 inset;
+    transition: background-color 9999s ease-out;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials .text-muted-foreground,
+.dark .lenya-auth-panel .lenya-auth-credentials p:not(.lenya-input-error) {
+    color: #c2cee0;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials a:not([data-slot='button']) {
+    color: #9fc2ff;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials a:not([data-slot='button']):hover {
+    color: #c3d9ff;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='checkbox'] {
+    border-color: #8295b1;
+    background: #172943;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='checkbox'][data-state='checked'] {
+    border-color: #81adff;
+    background: #4677d4;
+    color: #fff;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='button'].border {
+    border-color: #7185a2;
+    background: linear-gradient(145deg, #30445f, #20334d);
+    color: #f2f6ff;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials [data-slot='button'].border:hover {
+    border-color: #9bb4d7;
+    background: #354d6d;
+}
+
+.dark .lenya-auth-panel .lenya-auth-credentials .lenya-input-error {
+    color: #ff9ba8;
+}
+
+@media (forced-colors: active) {
+    .lenya-auth-panel .lenya-auth-credentials [data-slot='input'],
+    .lenya-auth-panel .lenya-auth-credentials [data-slot='checkbox'],
+    .lenya-auth-panel .lenya-auth-credentials [data-slot='button'].border {
+        border: 1px solid ButtonText;
+    }
+
+    .lenya-auth-panel .lenya-auth-credentials [data-slot='input']:focus-visible {
+        outline: 2px solid Highlight;
+    }
+}
