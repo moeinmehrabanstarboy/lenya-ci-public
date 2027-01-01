@@ -32,10 +32,7 @@ export default function AuthSimpleLayout({
                     </Link>
 
                     <span className="lenya-auth-context">
-                        <ShieldCheck
-                            className="size-4"
-                            aria-hidden="true"
-                        />
+                        <ShieldCheck className="size-4" aria-hidden="true" />
                         فضای حساب کاربری لنیا
                     </span>
                 </header>
@@ -74,15 +71,12 @@ export default function AuthSimpleLayout({
                                 <span>یکپارچه و روان.</span>
                             </h2>
                             <p>
-                                از برنامه‌ریزی تا اجرا، ابزارها و جریان‌های
-                                کاری‌ات را در یک محیط منسجم کنار هم داشته باش.
+                                از برنامه‌ریزی تا اجرا، ابزارها و جریان‌های کاری‌ات
+                                را در یک محیط منسجم کنار هم داشته باش.
                             </p>
                         </div>
 
-                        <div
-                            className="lenya-auth-visual"
-                            aria-hidden="true"
-                        >
+                        <div className="lenya-auth-visual" aria-hidden="true">
                             <span className="lenya-auth-visual-orbit lenya-auth-visual-orbit--one" />
                             <span className="lenya-auth-visual-orbit lenya-auth-visual-orbit--two" />
 

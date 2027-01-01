@@ -266,8 +266,14 @@ export default function ContextualHelp() {
         'saved' | 'local' | 'saving' | null
     >(null);
     useEffect(() => {
-        const showTimer = window.setTimeout(() => setTriggerVisible(true), 3000);
-        const hideTimer = window.setTimeout(() => setTriggerVisible(false), 6000);
+        const showTimer = window.setTimeout(
+            () => setTriggerVisible(true),
+            3000,
+        );
+        const hideTimer = window.setTimeout(
+            () => setTriggerVisible(false),
+            6000,
+        );
 
         return () => {
             window.clearTimeout(showTimer);

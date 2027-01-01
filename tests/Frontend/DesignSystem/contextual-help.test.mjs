@@ -1768,8 +1768,14 @@ void test('contextual guides provide an accessible short tour and remain manuall
         guide,
         /className="lenya-contextual-help-trigger[^"]*fixed right-auto bottom-24 left-4/,
     );
-    assert.match(guide, /setTimeout\(\(\) => setTriggerVisible\(true\), 3000\)/);
-    assert.match(guide, /setTimeout\(\(\) => setTriggerVisible\(false\), 6000\)/);
+    assert.match(
+        guide,
+        /setTimeout\(\(\) => setTriggerVisible\(true\), 3000\)/,
+    );
+    assert.match(
+        guide,
+        /setTimeout\(\(\) => setTriggerVisible\(false\), 6000\)/,
+    );
     assert.match(guide, /setTriggerVisible\(false\);[\s\S]*?setOpen\(true\)/);
     assert.doesNotMatch(guide, /setTimeout\([^\n]*setOpen\(true\)/);
     assert.match(navigationCss, /@keyframes lenya-contextual-help-intro/);

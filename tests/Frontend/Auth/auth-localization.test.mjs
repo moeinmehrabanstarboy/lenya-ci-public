@@ -150,11 +150,17 @@ void test('shared authentication shell uses the spacious dual-column Liquid Glas
         'lenya-auth-benefits',
         'aria-hidden="true"',
     ]) {
-        assert.ok(authPages.shell.includes(token), `Missing authentication shell element: ${token}`);
+        assert.ok(
+            authPages.shell.includes(token),
+            `Missing authentication shell element: ${token}`,
+        );
     }
 
     assert.match(authPages.appStyles, /@import '\.\/auth-experience\.css';/);
-    assert.match(authPages.authStyles, /grid-template-columns:\s*minmax\(0, 0\.88fr\) minmax\(0, 1\.12fr\)/);
+    assert.match(
+        authPages.authStyles,
+        /grid-template-columns:\s*minmax\(0, 0\.88fr\) minmax\(0, 1\.12fr\)/,
+    );
     assert.match(authPages.authStyles, /@media \(max-width:\s*880px\)/);
     assert.match(authPages.authStyles, /@media \(max-width:\s*560px\)/);
     assert.match(authPages.authStyles, /prefers-reduced-motion:\s*reduce/);
@@ -167,6 +173,9 @@ void test('login and registration preserve their server form contracts inside th
     assert.match(authPages.login, /PasskeyVerify/);
     assert.match(authPages.login, /data-test="login-button"/);
     assert.match(authPages.register, /store\.form\(\)/);
-    assert.match(authPages.register, /resetOnSuccess=\{\['password', 'password_confirmation'\]\}/);
+    assert.match(
+        authPages.register,
+        /resetOnSuccess=\{\['password', 'password_confirmation'\]\}/,
+    );
     assert.match(authPages.register, /data-test="register-user-button"/);
 });
