@@ -377,7 +377,7 @@ class AiExtensionRegistryTest extends TestCase
         );
     }
 
-    public function test_inventory_tool_is_selected_before_unrelated_tools_under_a_global_catalog_limit(): void
+    public function test_second_inventory_catalog_limit_regression_keeps_the_exact_stock_tool(): void
     {
         config([
             'ai.max_tool_definitions' => 1,
@@ -434,6 +434,41 @@ class AiExtensionRegistryTest extends TestCase
         $definitions = app(AiExtensionRegistry::class)->toolDefinitions($trustedContext);
 
         $this->assertSame(['store.inventory.read'], array_column($definitions, 'key'));
+    }
+
+
+    public function test_single_domain_inventory_snapshot_uses_the_safe_read_fast_path(): void
+    {
+        $definition = static fn (string $key, string $operation = 'read', bool $approval = false): array => [
+            'key' => $key,
+            'description' => 'A bounded test capability.',
+            'operation' => $operation,
+            'requires_approval' => $approval,
+            'parameters' => ['type' => 'object', 'properties' => [], 'required' => []],
+        ];
+
+        $matcher = new AiToolIntentMatcher;
+        $catalog = [
+            $definition('store.inventory.read'),
+            $definition('store.inventory.adjust.create', 'write', true),
+        ];
+
+        $this->assertSame(
+            'store.inventory.read',
+            $matcher->fastReadToolKey($catalog, 'گزارش موجودی انبار رو چک کن'),
+        );
+        $this->assertNull(
+            $matcher->fastReadToolKey($catalog, 'گزارش موجودی انبار و درآمد فروش را مقایسه کن'),
+        );
+        $this->assertNull(
+            $matcher->fastReadToolKey($catalog, 'موجودی انبار را تغییر بده'),
+        );
+        $this->assertNull(
+            $matcher->fastReadToolKey([$definition('store.inventory.read', 'write', true)], 'گزارش موجودی انبار رو چک کن'),
+        );
+        $this->assertNull(
+            $matcher->fastReadToolKey([$definition('store.reports.read')], 'گزارش موجودی انبار رو چک کن'),
+        );
     }
 
     public function test_unknown_tool_preview_is_rejected(): void

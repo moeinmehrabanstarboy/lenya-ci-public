@@ -256,3 +256,11 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - Test: `گزارش موجودی انبار رو چک کن`.
 - Check `ai.orchestration.prepared` for `conversation_scope=workspace`, `has_workspace_context=true`, and the selected `store.inventory.read` tool. If it is absent despite Workspace scope, verify the current user's Store profile access and `store.view` permission.
 - Inspect `ai.runtime.first_chunk` and `ai.tool_preview.completed` to distinguish local model latency from domain service latency.
+
+
+## Single-domain stock snapshot fast path — 2027-01-01
+- Added a guarded direct-read path for exact, single-domain inventory snapshot requests. It is considered only when the authenticated, permission-filtered catalogue includes the exact `store.inventory.read` key, marked read-only and not approval-required.
+- The direct preview still calls the registered provider's normal preview path, so the provider's independent workspace and `store.view` authorization checks remain in force. It uses no arguments, matching the tool's empty input schema.
+- The result is size-limited and treated as untrusted reference data. The local model is then invoked once, without tool schemas, to compose the answer. Writes, comparisons, multi-domain requests, and vague inventory questions remain on the normal tool-selection path.
+- Added matcher tests proving the fast path is available only for a single-domain inventory snapshot and rejects write intent, comparison requests, missing tools and non-read schemas.
+- Fixed a duplicate PHPUnit method name caught by CI on commit 0dc0f38b; no branch outside this feature branch was changed.

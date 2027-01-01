@@ -119,6 +119,32 @@ final class AiToolIntentMatcher
         return array_slice(array_merge($matched, $forms), 0, $maximum);
     }
 
+
+    /**
+     * Return a permission-filtered, explicit read-only fast path for a single
+     * stock snapshot. Never fast-path writes or cross-domain/comparison asks.
+     *
+     * @param  array<int, array<string, mixed>>  $definitions
+     */
+    public function fastReadToolKey(array $definitions, string $input): ?string
+    {
+        if ($this->requestsWrite($input)
+            || preg_match('/\s+و\s+|\b(?:and|both|compare|across)\b|مالی|حسابداری|درآمد|سود|فروش|خرید|مشتری|تأمین.?کننده|قیمت/iu', $input) === 1
+            || preg_match('/گزارش\s+موجودی\s+انبار|وضعیت\s+موجودی\s+انبار|(?:stock|inventory)\s+(?:balance|report)/iu', $input) !== 1) {
+            return null;
+        }
+
+        foreach ($definitions as $definition) {
+            if (($definition['key'] ?? null) === 'store.inventory.read'
+                && ($definition['operation'] ?? null) === 'read'
+                && ! (bool) ($definition['requires_approval'] ?? false)) {
+                return 'store.inventory.read';
+            }
+        }
+
+        return null;
+    }
+
     private function requestsWrite(string $input): bool
     {
         return preg_match('/create|update|delete|change|set|assign|transition|approve|record|prepare action|ایجاد|ثبت|تغییر|ویرایش|حذف|فعال.?سازی|غیرفعال.?سازی|تخصیص|تأیید|رزرو کن|بساز|آماده کن/iu', $input) === 1;
