@@ -371,6 +371,7 @@ function readFieldValue(element: HTMLDivElement | null): string {
 
             if (control instanceof HTMLSelectElement) {
                 return Array.from(control.selectedOptions)
+                    .filter((option) => option.value.trim().length > 0)
                     .map((option) => option.textContent?.trim() ?? '')
                     .filter(Boolean)
                     .join('، ');
