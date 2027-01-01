@@ -27,6 +27,16 @@ void test('background themes are user-managed and the legacy admin entry redirec
     assert.match(middleware, /DashboardThemeService::class\)->configurationFor\(\$user\)/);
     assert.match(themeService, /private const THEMES/);
     assert.match(themeService, /dashboard-theme-unlock:/);
+    for (const key of [
+        'dashboardTheme.title', 'dashboardTheme.description', 'dashboardTheme.balance',
+        'dashboardTheme.unlock', 'dashboardTheme.select', 'dashboardTheme.selected',
+        'dashboardTheme.processing', 'dashboardTheme.insufficient',
+        'dashboardTheme.theme.default', 'dashboardTheme.theme.ink',
+        'dashboardTheme.theme.purple', 'dashboardTheme.theme.beach',
+        'dashboardTheme.theme.aurora', 'dashboardTheme.theme.ember',
+    ]) {
+        assert.equal(locale.split("'" + key + "':").length - 1, 5, key + ' must be translated in all five locales');
+    }
 });
 
 void test('the admin editor exposes presets, live preview, colors, shader parameters, grain and transforms', () => {
