@@ -1,0 +1,3307 @@
+name: industry-integration-once
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - '.github/workflows/industry-integration-once.yml'
+
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: industry-integration-once
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lenya
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout current development with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: development
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_sqlite, zip, curl, dom, fileinfo, gd, openssl, pdo_mysql
+          coverage: none
+          tools: composer:v2
+
+      - name: Set up Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Fetch feature and build the logical-base patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin development feature/lenya-industry-pack-platform
+          git checkout --detach origin/development
+          DEV_SHA="$(git rev-parse HEAD)"
+          FEATURE_SHA="$(git rev-parse origin/feature/lenya-industry-pack-platform)"
+          MERGE_BASE="$(git merge-base "$DEV_SHA" "$FEATURE_SHA")"
+          test -n "$MERGE_BASE"
+          printf 'development=%s\nfeature=%s\nmerge_base=%s\n' "$DEV_SHA" "$FEATURE_SHA" "$MERGE_BASE" | tee /tmp/merge-state.txt
+          MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          test -n "$MAIN_SHA"
+          printf 'main=%s\\n' "$MAIN_SHA" | tee -a /tmp/merge-state.txt
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/174/files?per_page=100" --jq '.[].filename' > /tmp/pr-files.txt
+          grep -vFx '.github/workflows/industry-integration-dry-run.yml' /tmp/pr-files.txt > /tmp/pr-files-0.txt
+          grep -vFx '.github/workflows/industry-contract-test-format.yml' /tmp/pr-files-0.txt > /tmp/pr-files-1.txt
+          grep -vFx 'app/Services/Operations/InventoryTraceabilityService.php' /tmp/pr-files-1.txt > /tmp/pr-files-2.txt
+          grep -vFx 'database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php' /tmp/pr-files-2.txt > /tmp/pr-files-2a.txt
+          grep -vFx 'database/migrations/2026_12_21_100000_create_manual_inventory_reservation_traceability_allocations.php' /tmp/pr-files-2a.txt > /tmp/pr-files-2aa.txt
+          grep -vFx 'database/migrations/2026_12_21_110000_bridge_inventory_traceability_identity_columns.php' /tmp/pr-files-2aa.txt > /tmp/pr-files-2b.txt
+          grep -vFx 'database/migrations/2026_12_21_120000_create_industry_delivery_stop_lines.php' /tmp/pr-files-2b.txt > /tmp/pr-files-3.txt
+          grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/index.tsx' /tmp/pr-files-3.txt > /tmp/pr-files-4.txt
+          grep -vFx 'resources/js/pages/workspaces/fixed-assets/stocktakes/show.tsx' /tmp/pr-files-4.txt > /tmp/pr-files-5.txt
+          grep -vFx 'resources/js/pages/workspaces/rental/contract-print.tsx' /tmp/pr-files-5.txt > /tmp/pr-files-final.txt
+          grep -vFx 'composer.lock' /tmp/pr-files-final.txt > /tmp/pr-files-6.txt
+          grep -vFx 'package.json' /tmp/pr-files-6.txt > /tmp/pr-files-7.txt
+          grep -vFx 'package-lock.json' /tmp/pr-files-7.txt > /tmp/pr-files-8.txt
+          grep -vFx 'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php' /tmp/pr-files-8.txt > /tmp/pr-files-9.txt
+          grep -vFx 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php' /tmp/pr-files-9.txt > /tmp/pr-files-10.txt
+          grep -vFx 'app/Services/Operations/SharedOperationsService.php' /tmp/pr-files-10.txt > /tmp/pr-files-11.txt
+          grep -vFx 'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php' /tmp/pr-files-11.txt > /tmp/pr-files-12.txt
+          grep -vFx 'app/Services/Procurement/WorkspaceProcurementService.php' /tmp/pr-files-12.txt > /tmp/pr-files-13.txt
+          grep -vFx 'app/Services/Workspaces/ManageBranchMembers.php' /tmp/pr-files-13.txt > /tmp/pr-files-14.txt
+          grep -vFx 'app/Services/DataExchange/DataImportService.php' /tmp/pr-files-14.txt > /tmp/pr-files-15.txt
+          grep -vFx 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php' /tmp/pr-files-15.txt > /tmp/pr-files-final.txt
+          mapfile -t paths < /tmp/pr-files-final.txt
+          printf 'pr_paths=%s\npatch_paths=%s\n' "$(wc -l < /tmp/pr-files.txt)" "${#paths[@]}" | tee -a /tmp/merge-state.txt
+          git diff --binary --full-index --no-ext-diff "$MERGE_BASE" "$FEATURE_SHA" -- "${paths[@]}" > /tmp/industry-delta.patch
+          printf 'patch_bytes=%s\n' "$(wc -c < /tmp/industry-delta.patch)" | tee -a /tmp/merge-state.txt
+
+      - name: Apply three-way delta and preserve the development side of conflicting hunks
+        shell: bash
+        run: |
+          set +e
+          git apply --3way --index /tmp/industry-delta.patch
+          apply_code=$?
+          set -e
+          APPLY_CODE="$apply_code" python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import subprocess
+
+          apply_code = os.environ.get('APPLY_CODE', 'unknown')
+          paths = subprocess.check_output(
+              ["git", "diff", "--name-only", "--diff-filter=U"], text=True
+          ).splitlines()
+          resolved = []
+          for name in paths:
+              path = Path(name)
+              raw = path.read_text(encoding="utf-8")
+              output = []
+              state = None
+              for line in raw.splitlines(keepends=True):
+                  if state is None:
+                      if line.startswith("<<<<<<< ours"):
+                          state = "ours"
+                      else:
+                          output.append(line)
+                  elif state == "ours":
+                      if line.startswith("======="):
+                          state = "theirs"
+                      else:
+                          output.append(line)
+                  elif state == "theirs":
+                      if line.startswith(">>>>>>> theirs"):
+                          state = None
+              if state is not None:
+                  raise SystemExit(f"Unterminated conflict marker in {name}")
+              path.write_text("".join(output), encoding="utf-8")
+              resolved.append(name)
+          subprocess.run(["git", "add", "--all"], check=True)
+          remaining = subprocess.check_output(
+              ["git", "diff", "--name-only", "--diff-filter=U"], text=True
+          ).strip()
+          if remaining:
+              raise SystemExit("Unresolved paths remain:\n" + remaining)
+          # Preserve current-development controller imports after route-file conflict resolution.
+          development_routes = subprocess.check_output(
+              ["git", "show", "origin/development:routes/web.php"], text=True
+          )
+          route_path = Path("routes/web.php")
+          route_source = route_path.read_text(encoding="utf-8")
+
+          def controller_imports(source):
+              imports = {}
+              for raw_line in source.splitlines():
+                  line = raw_line.strip()
+                  if not line.startswith("use App" + chr(92) + "Http" + chr(92) + "Controllers" + chr(92)) or not line.endswith(";"):
+                      continue
+                  value = line[4:-1].strip()
+                  if " as " in value:
+                      fqcn, alias = value.rsplit(" as ", 1)
+                  else:
+                      fqcn = value
+                      alias = fqcn.rsplit(chr(92), 1)[-1]
+                  imports[alias] = fqcn
+              return imports
+
+          current_imports = controller_imports(route_source)
+          development_imports = controller_imports(development_routes)
+          missing_imports = [
+              "use " + fqcn + ";"
+              for alias, fqcn in development_imports.items()
+              if alias not in current_imports
+          ]
+          if missing_imports:
+              use_lines = [
+                  index for index, line in enumerate(route_source.splitlines())
+                  if line.strip().startswith("use ") and line.strip().endswith(";")
+              ]
+              if not use_lines:
+                  raise SystemExit("Cannot safely preserve controller imports: use section is missing.")
+              lines = route_source.splitlines(keepends=True)
+              insert_after = use_lines[-1]
+              lines.insert(insert_after + 1, "".join(line + chr(10) for line in missing_imports))
+              route_path.write_text("".join(lines), encoding="utf-8")
+              subprocess.run(["git", "add", "routes/web.php"], check=True)
+
+          # Keep the legacy Finance endpoints behind the same module entitlement as the specialist finance routes.
+          finance_start_marker = "    Route::get('/workspaces/{workspace}/financial-accounts'"
+          finance_end_marker = "->name('workspaces.cost-centers.status');"
+          finance_start = route_source.find(finance_start_marker)
+          finance_end_position = route_source.find(finance_end_marker, finance_start)
+          if finance_start < 0 or finance_end_position < 0:
+              raise SystemExit("Cannot locate the legacy Finance route block in routes/web.php.")
+          finance_end = route_source.find("\n", finance_end_position)
+          if finance_end < 0:
+              finance_end = len(route_source)
+          else:
+              finance_end += 1
+          preceding = route_source[max(0, finance_start - 180):finance_start]
+          if "workspace.module:finance" not in preceding:
+              block = route_source[finance_start:finance_end]
+              indented = "".join(("    " + line if line.strip() else line) for line in block.splitlines(keepends=True))
+              wrapped = (
+                  "    Route::middleware('workspace.module:finance')->group(function (): void {\n"
+                  + indented
+                  + "    });\n"
+              )
+              route_source = route_source[:finance_start] + wrapped + route_source[finance_end:]
+              route_path.write_text(route_source, encoding="utf-8")
+              subprocess.run(["git", "add", "routes/web.php"], check=True)
+          Path("/tmp/conflict-resolution.txt").write_text(
+              f"git_apply_exit={apply_code}\nconflict_paths={len(paths)}\n"
+              + "\n".join(resolved) + "\n",
+              encoding="utf-8",
+          )
+          PY
+          git diff --cached --check -- . ':!docs/**'
+
+      - name: Merge feature-only PHP methods and imports without replacing development code
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+
+          const featureRef = 'origin/feature/lenya-industry-pack-platform';
+          const paths = [
+            'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php',
+            'app/Services/Operations/SharedOperationsService.php',
+            'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
+            'app/Services/Procurement/WorkspaceProcurementService.php',
+            'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php',
+            'tests/Feature/Payroll/RevisePayrollContractTest.php',
+            'app/Services/Workspaces/ManageBranchMembers.php',
+          ];
+
+          function declarationStart(source, offset) {
+            let start = source.lastIndexOf('\n', offset - 1) + 1;
+            let cursor = start;
+            while (cursor > 0) {
+              const previousEnd = cursor - 1;
+              const previousStart = source.lastIndexOf('\n', previousEnd - 1) + 1;
+              const line = source.slice(previousStart, previousEnd).trim();
+              if (
+                line === '' ||
+                line.startsWith('/**') ||
+                line.startsWith('*') ||
+                line.startsWith('*/') ||
+                line.startsWith('#[')
+              ) {
+                start = previousStart;
+                cursor = previousStart;
+              } else {
+                break;
+              }
+            }
+            return start;
+          }
+
+          function methodBlocks(source, file) {
+            const pattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+            const matches = [...source.matchAll(pattern)];
+            const classClose = source.lastIndexOf('\n}');
+            if (classClose < 0) throw new Error('Class closing brace not found: ' + file);
+
+            const declarations = matches.map((match) => ({
+              name: match[1],
+              start: declarationStart(source, match.index),
+            }));
+
+            const result = new Map();
+            for (let index = 0; index < declarations.length; index += 1) {
+              const current = declarations[index];
+              const next = declarations[index + 1];
+              const end = next ? next.start : classClose + 1;
+              const block = source.slice(current.start, end).trim();
+              if (!result.has(current.name)) result.set(current.name, block);
+            }
+            return result;
+          }
+
+          function headerEnd(source, file) {
+            const match = /\b(?:final\s+|abstract\s+)?class\s+[A-Za-z_]/.exec(source);
+            if (!match) throw new Error('Class declaration not found: ' + file);
+            return match.index;
+          }
+
+          function imports(source, file) {
+            const header = source.slice(0, headerEnd(source, file));
+            const declarations = header.match(/^[ \t]*use\s+(?!function\b|const\b)[^;]+;/gm) || [];
+
+            return [...new Set(declarations.map((line) => line.trim()))];
+          }
+
+          function importAlias(line) {
+            const value = line.trim().replace(/^use\s+/, '').replace(/;$/, '').trim();
+            const alias = /\s+as\s+([A-Za-z_][A-Za-z0-9_]*)$/i.exec(value);
+            return alias ? alias[1] : value.split('\\').pop();
+          }
+
+          function mergeFile(path) {
+            const target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+
+            if ([
+              'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php',
+              'tests/Feature/Payroll/RevisePayrollContractTest.php',
+            ].includes(path)) {
+              const developmentMethods = methodBlocks(target, path);
+              const featureMethods = methodBlocks(feature, path);
+              const developmentOnly = [...developmentMethods.entries()].filter(([name]) => !featureMethods.has(name));
+
+              const featureImports = imports(feature, path);
+              const developmentImports = imports(target, path);
+              const importAliases = new Map(featureImports.map((line) => [importAlias(line), line.trim()]));
+              const additionalImports = [];
+              for (const line of developmentImports) {
+                const alias = importAlias(line);
+                const existing = importAliases.get(alias);
+                if (existing && existing !== line.trim()) {
+                  throw new Error('Conflicting test import alias "' + alias + '" in ' + path + ': ' + existing + ' vs ' + line.trim());
+                }
+                if (!existing) {
+                  additionalImports.push(line.trim());
+                  importAliases.set(alias, line.trim());
+                }
+              }
+
+              let mergedTests = feature;
+              if (additionalImports.length > 0) {
+                const header = mergedTests.slice(0, headerEnd(mergedTests, path));
+                const matches = [...header.matchAll(/^[ \t]*use\s+(?!function\b|const\b)[^;]+;/gm)];
+                if (matches.length === 0) {
+                  throw new Error('Cannot safely preserve development-only test imports: ' + path);
+                }
+                const last = matches[matches.length - 1];
+                const insertAt = last.index + last[0].length;
+                mergedTests = mergedTests.slice(0, insertAt)
+                  + '\n' + additionalImports.join('\n')
+                  + mergedTests.slice(insertAt);
+              }
+
+              if (developmentOnly.length > 0) {
+                const classClose = mergedTests.lastIndexOf('\n}');
+                if (classClose < 0) {
+                  throw new Error('Class closing brace not found while preserving development-only tests: ' + path);
+                }
+                const methodText = developmentOnly.map(([, block]) => block).join('\n\n');
+                mergedTests = mergedTests.slice(0, classClose + 1)
+                  + methodText + '\n'
+                  + mergedTests.slice(classClose + 1);
+              }
+
+              fs.writeFileSync(path, mergedTests);
+              execFileSync('git', ['add', path], { stdio: 'inherit' });
+              execFileSync('php', ['-l', path], { stdio: 'inherit' });
+              console.log(
+                path + ': feature=' + featureMethods.size
+                  + ', preserved development-only tests=' + developmentOnly.length
+                  + ', additional imports=' + additionalImports.length
+              );
+              return;
+            }
+
+            const targetMethods = methodBlocks(target, path);
+            const featureMethods = methodBlocks(feature, path);
+            const missing = [...featureMethods.entries()].filter(([name]) => {
+              const existsInTarget = new RegExp('\\bfunction\\s*&?\\s*' + name + '\\s*\\(').test(target);
+              return !targetMethods.has(name) && !existsInTarget;
+            });
+
+            const targetImports = imports(target, path);
+            const featureImports = imports(feature, path);
+            const aliases = new Map(targetImports.map((line) => [importAlias(line), line.trim()]));
+            const missingImports = [];
+            for (const line of featureImports) {
+              const alias = importAlias(line);
+              const existing = aliases.get(alias);
+              if (existing && existing !== line.trim()) {
+                throw new Error('Conflicting PHP import alias "' + alias + '" in ' + path + ': ' + existing + ' vs ' + line.trim());
+              }
+              if (!existing) {
+                missingImports.push(line.trim());
+                aliases.set(alias, line.trim());
+              }
+            }
+
+            let merged = target;
+            if (missingImports.length > 0) {
+              const targetHeaderEnd = headerEnd(merged, path);
+              const header = merged.slice(0, targetHeaderEnd);
+              const matches = [...header.matchAll(/^[ \t]*use\s+(?!function\b|const\b)[^;]+;/gm)];
+              if (matches.length === 0) throw new Error('Cannot safely add imports without an existing import block: ' + path);
+              const last = matches[matches.length - 1];
+              const insertAt = last.index + last[0].length;
+              merged = merged.slice(0, insertAt) + '\n' + missingImports.join('\n') + merged.slice(insertAt);
+            }
+
+            if (missing.length > 0) {
+              const close = merged.lastIndexOf('\n}');
+              if (close < 0) throw new Error('Class closing brace not found after import merge: ' + path);
+              const methodText = missing.map(([, block]) => block).join('\n\n');
+              merged = merged.slice(0, close + 1) + methodText + '\n' + merged.slice(close + 1);
+            }
+
+            const mergedMethods = methodBlocks(merged, path);
+            for (const [name] of missing) {
+              if (!mergedMethods.has(name) && !new RegExp('\\bfunction\\s*&?\\s*' + name + '\\s*\\(').test(merged)) {
+                throw new Error('Method was not added: ' + path + '::' + name);
+              }
+            }
+
+            fs.writeFileSync(path, merged);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log(
+              path +
+                ': development=' + targetMethods.size +
+                ', feature=' + featureMethods.size +
+                ', added=' + missing.length +
+                ', imports=' + missingImports.length
+            );
+          }
+
+          for (const path of paths) mergeFile(path);
+
+          // These methods exist on both branches but the feature versions carry
+          // the domain scheduling and distribution projection required by this pack.
+          function methodSpan(source, methodName) {
+            const declarationPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+            const matches = [...source.matchAll(declarationPattern)].filter((match) => match[1] === methodName);
+            if (matches.length !== 1) throw new Error('Expected exactly one method declaration for ' + methodName);
+            const current = matches[0];
+            const start = declarationStart(source, current.index);
+            const nextPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*[A-Za-z_][A-Za-z0-9_]*\s*\(/gm;
+            nextPattern.lastIndex = current.index + current[0].length;
+            const next = nextPattern.exec(source);
+            const classClose = source.lastIndexOf('\n}');
+            if (classClose < 0) throw new Error('Class closing brace not found while replacing ' + methodName);
+            return { start, end: next ? declarationStart(source, next.index) : classClose + 1 };
+          }
+
+          function methodSpans(source, methodName) {
+            const declarationPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+            const matches = [...source.matchAll(declarationPattern)].filter((match) => match[1] === methodName);
+            const classClose = source.lastIndexOf('\n}');
+            if (classClose < 0) throw new Error('Class closing brace not found while replacing ' + methodName);
+            return matches.map((current) => {
+              const nextPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*[A-Za-z_][A-Za-z0-9_]*\s*\(/gm;
+              nextPattern.lastIndex = current.index + current[0].length;
+              const next = nextPattern.exec(source);
+              return {
+                start: declarationStart(source, current.index),
+                end: next ? declarationStart(source, next.index) : classClose + 1,
+              };
+            });
+          }
+
+          function replaceEveryMethodWithFeatureVersion(target, feature, methodName) {
+            const featureSpans = methodSpans(feature, methodName);
+            if (featureSpans.length !== 1) {
+              throw new Error('Expected exactly one feature declaration for ' + methodName + '; found ' + featureSpans.length);
+            }
+            const targetSpans = methodSpans(target, methodName).sort((a, b) => a.start - b.start);
+            const featureMethod = feature.slice(featureSpans[0].start, featureSpans[0].end).trim();
+            if (targetSpans.length === 0) {
+              const classClose = target.lastIndexOf('\n}');
+              if (classClose < 0) throw new Error('Could not insert feature method ' + methodName);
+              return target.slice(0, classClose + 1) + '\n\n' + featureMethod + '\n' + target.slice(classClose + 1);
+            }
+            const output = [];
+            let cursor = 0;
+            targetSpans.forEach((span, index) => {
+              if (span.start < cursor || span.end < span.start) {
+                throw new Error('Overlapping target method spans for ' + methodName);
+              }
+              output.push(target.slice(cursor, span.start));
+              if (index === 0) output.push(featureMethod + '\n\n');
+              cursor = span.end;
+            });
+            output.push(target.slice(cursor));
+            return output.join('');
+          }
+
+          function normalizeExactDuplicateControllerMethods(source) {
+            const declarationPattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+            const names = [...new Set([...source.matchAll(declarationPattern)].map((match) => match[1]))];
+            let normalized = source;
+            const removed = [];
+            for (const methodName of names) {
+              const spans = methodSpans(normalized, methodName).sort((a, b) => a.start - b.start);
+              if (spans.length < 2) continue;
+              const blocks = spans.map((span) => normalized.slice(span.start, span.end).trim());
+              if (blocks.some((block) => block !== blocks[0])) {
+                throw new Error('Non-identical duplicate controller method "' + methodName + '" requires explicit reconciliation.');
+              }
+              for (let index = spans.length - 1; index >= 1; index -= 1) {
+                const span = spans[index];
+                normalized = normalized.slice(0, span.start) + normalized.slice(span.end);
+              }
+              removed.push(methodName + ':' + (spans.length - 1));
+            }
+            return { source: normalized, removed };
+          }
+
+          function extractPhpBlock(source, marker, label) {
+            const start = source.indexOf(marker);
+            if (start < 0 || source.indexOf(marker, start + marker.length) >= 0) {
+              throw new Error('Expected exactly one source marker for ' + label);
+            }
+            const openingBrace = source.indexOf('{', start);
+            if (openingBrace < 0) throw new Error('Opening brace not found for ' + label);
+            let depth = 0;
+            let quote = null;
+            let escaped = false;
+            let lineComment = false;
+            let blockComment = false;
+            let closingBrace = -1;
+            for (let index = openingBrace; index < source.length; index += 1) {
+              const character = source[index];
+              const next = source[index + 1];
+              if (lineComment) {
+                if (character === '\n') lineComment = false;
+                continue;
+              }
+              if (blockComment) {
+                if (character === '*' && next === '/') {
+                  blockComment = false;
+                  index += 1;
+                }
+                continue;
+              }
+              if (quote !== null) {
+                if (escaped) {
+                  escaped = false;
+                  continue;
+                }
+                if (character === '\\') {
+                  escaped = true;
+                  continue;
+                }
+                if (character === quote) quote = null;
+                continue;
+              }
+              if (character === '/' && next === '/') {
+                lineComment = true;
+                index += 1;
+                continue;
+              }
+              if (character === '/' && next === '*') {
+                blockComment = true;
+                index += 1;
+                continue;
+              }
+              if (character === '#') {
+                lineComment = true;
+                continue;
+              }
+              if (character === "'" || character === '"' || character === String.fromCharCode(96)) {
+                quote = character;
+                continue;
+              }
+              if (character === '{') depth += 1;
+              if (character === '}') {
+                depth -= 1;
+                if (depth === 0) {
+                  closingBrace = index;
+                  break;
+                }
+              }
+            }
+            if (closingBrace < 0) throw new Error('Could not find matching closing brace for ' + label);
+            const lineStart = source.lastIndexOf('\n', openingBrace) + 1;
+            const lineEnd = source.indexOf('\n', closingBrace);
+            return source.slice(lineStart, lineEnd < 0 ? closingBrace + 1 : lineEnd);
+          }
+
+          function mutatePhpMethod(source, methodName, marker, transform, label) {
+            const span = methodSpan(source, methodName);
+            const method = source.slice(span.start, span.end);
+            const count = method.split(marker).length - 1;
+            if (count !== 1) {
+              throw new Error('Expected one ' + label + ' marker inside ' + methodName + '; found ' + count);
+            }
+            const updated = transform(method);
+            return source.slice(0, span.start) + updated + source.slice(span.end);
+          }
+ 
+          function insertPhpBlockInMethod(source, methodName, marker, block, label) {
+            return mutatePhpMethod(
+              source,
+              methodName,
+              marker,
+              (method) => method.replace(marker, block + '\n\n' + marker),
+              label
+            );
+          }
+
+          function replacePhpMethod(source, methodName, replacement) {
+            const span = methodSpan(source, methodName);
+            return source.slice(0, span.start) + replacement + '\n\n' + source.slice(span.end);
+          }
+
+          function mergeDataExchangeImportsLazily() {
+            const registryPath = 'app/Services/DataExchange/ImportAdapterRegistry.php';
+            let registry = fs.readFileSync(registryPath, 'utf8');
+            const exceptionImportAnchor = String.raw`use Illuminate\Validation\ValidationException;`;
+            if (!registry.includes(exceptionImportAnchor)) {
+              throw new Error('ImportAdapterRegistry ValidationException import anchor is missing.');
+            }
+            registry = registry.replace(exceptionImportAnchor, exceptionImportAnchor + '\nuse UnexpectedValueException;');
+            const classMarker = 'final class ImportAdapterRegistry\n{\n';
+            if (registry.split(classMarker).length - 1 !== 1) {
+              throw new Error('ImportAdapterRegistry class declaration is not unique.');
+            }
+            registry = registry.replace(
+              classMarker,
+              classMarker + [
+                '    /** @var array<int|string, ImportAdapter> */',
+                '    private array $resolvedAdapters = [];',
+                '',
+              ].join('\n')
+            );
+
+            const constructorAnchor = [
+              '    public function __construct(private readonly iterable $adapters) {}',
+              '',
+            ].join('\n');
+            if (registry.split(constructorAnchor).length - 1 !== 1) {
+              throw new Error('ImportAdapterRegistry constructor anchor is not unique.');
+            }
+            const resolver = [
+              '    private function resolveAdapter(int|string $index, mixed $candidate): ImportAdapter',
+              '    {',
+              '        if (array_key_exists($index, $this->resolvedAdapters)) {',
+              '            return $this->resolvedAdapters[$index];',
+              '        }',
+              '',
+              '        $adapter = $candidate;',
+              '        $factoryDepth = 0;',
+              '        while ($adapter instanceof \\Closure && $factoryDepth < 4) {',
+              '            $adapter = $adapter();',
+              '            $factoryDepth++;',
+              '        }',
+              '        if (! ($adapter instanceof ImportAdapter)) {',
+              "            throw new UnexpectedValueException(sprintf('Import adapter factory at index %s returned %s (candidate: %s); expected %s.', (string) $index, get_debug_type($adapter), get_debug_type($candidate), ImportAdapter::class));",
+              '        }',
+              '',
+              '        return $this->resolvedAdapters[$index] = $adapter;',
+              '    }',
+              '',
+            ].join('\n');
+            registry = registry.replace(constructorAnchor, constructorAnchor + resolver);
+
+            const getMethod = [
+              '    public function get(string $key): ImportAdapter',
+              '    {',
+              '        foreach ($this->adapters as $index => $candidate) {',
+              '            $adapter = $this->resolveAdapter($index, $candidate);',
+              '            if ($adapter->key() === $key) {',
+              '                return $adapter;',
+              '            }',
+              '        }',
+              '',
+              '        throw ValidationException::withMessages([',
+              "            'resource_key' => 'نوع اطلاعات برای ورود پشتیبانی نمی‌شود.',",
+              '        ]);',
+              '    }',
+            ].join('\n');
+            registry = replacePhpMethod(registry, 'get', getMethod);
+
+            const catalogMethod = [
+              '    /**',
+              '     * @return array<string, array{label:string,fields:array<string,string>,required:array<int,string>}>',
+              '     */',
+              '    public function catalog(): array',
+              '    {',
+              '        $catalog = [];',
+              '        foreach ($this->adapters as $index => $candidate) {',
+              '            $adapter = $this->resolveAdapter($index, $candidate);',
+              '            $adapterKey = $adapter->key();',
+              '            $adapterFields = $adapter->fields();',
+              '            $adapterRequired = $adapter->requiredFields();',
+              '            $catalog[$adapterKey] = [',
+              "                'label' => match ($adapter->key()) {",
+              "                    'parties' => 'مشتریان و تأمین‌کنندگان',",
+              "                    'financial_categories' => 'دسته‌های مالی درآمد و هزینه',",
+              "                    'financial_accounts' => 'حساب‌های مالی',",
+              "                    'financial_budgets' => 'بودجه‌های مالی و دوره اعتبار',",
+              "                    'financial_exchange_rates' => 'سوابق نرخ ارز و نسخه‌ها',",
+              "                    'cost_centers' => 'مراکز هزینه',",
+              "                    'fixed_assets' => 'دفتر دارایی‌های ثابت',",
+              "                    'financial_balance_items' => 'مانده‌های افتتاحیه دارایی و بدهی',",
+              "                    'products' => 'کالاها و خدمات',",
+              "                    'loyalty_members' => 'اعضای باشگاه مشتریان',",
+              "                    'sales_order_drafts' => 'پیش‌نویس سفارش‌های فروش',",
+              "                    'purchase_order_drafts' => 'پیش‌نویس سفارش‌های خرید',",
+              "                    'warehouses' => 'انبارها و محدوده شعبه',",
+              "                    'price_lists' => 'فهرست قیمت و اقلام آن',",
+              '                    default => $adapter->key(),',
+              '                },',
+              "                'fields' => $adapterFields,",
+              "                'required' => $adapterRequired,",
+              '            ];',
+              '        }',
+              '',
+              '        return $catalog;',
+              '    }',
+            ].join('\n');
+            registry = replacePhpMethod(registry, 'catalog', catalogMethod);
+            fs.writeFileSync(registryPath, registry);
+            execFileSync('git', ['add', registryPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', registryPath], { stdio: 'inherit' });
+
+            const providerPath = 'app/Providers/AppServiceProvider.php';
+            let provider = fs.readFileSync(providerPath, 'utf8');
+            const bindingStart = provider.indexOf('        $this->app->singleton(\n            ImportAdapterRegistry::class,');
+            const bindingEnd = provider.indexOf(
+              '        $this->app->singleton(\n            ExportAdapterRegistry::class,',
+              bindingStart
+            );
+            if (bindingStart < 0 || bindingEnd <= bindingStart) {
+              throw new Error('ImportAdapterRegistry provider binding could not be isolated.');
+            }
+            let binding = provider.slice(bindingStart, bindingEnd);
+            const eagerFactories = [...binding.matchAll(/\$app->make\(([^)]+::class)\)/g)];
+            if (eagerFactories.length !== 14) {
+              throw new Error('Expected 14 import adapter bindings; found ' + eagerFactories.length);
+            }
+            binding = binding.replace(
+              /\$app->make\(([^)]+::class)\)/g,
+              'fn () => $app->make($1)'
+            );
+
+            provider = provider.slice(0, bindingStart) + binding + provider.slice(bindingEnd);
+            fs.writeFileSync(providerPath, provider);
+            execFileSync('git', ['add', providerPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', providerPath], { stdio: 'inherit' });
+            const fixedAssetAdapterPath = 'app/Services/DataExchange/FixedAssetImportAdapter.php';
+            let fixedAssetAdapter = fs.readFileSync(fixedAssetAdapterPath, 'utf8');
+            const containerImport = 'use Illuminate\\Contracts\\Container\\Container;';
+            const serviceImport = 'use App\\Services\\FixedAssets\\WorkspaceFixedAssetService;';
+            if (!fixedAssetAdapter.includes(containerImport)) {
+              if (!fixedAssetAdapter.includes(serviceImport)) {
+                throw new Error('FixedAssetImportAdapter service import anchor is missing.');
+              }
+              fixedAssetAdapter = fixedAssetAdapter.replace(serviceImport, serviceImport + '\n' + containerImport);
+            }
+            const constructorDependencies = [
+              '        private readonly CurrentTenant $currentTenant,',
+              '        private readonly WorkspaceFixedAssetService $fixedAssets,',
+            ].join('\n');
+            const deferredConstructorDependencies = [
+              '        private readonly CurrentTenant $currentTenant,',
+              '        private readonly Container $container,',
+            ].join('\n');
+            if (fixedAssetAdapter.includes(constructorDependencies)) {
+              fixedAssetAdapter = fixedAssetAdapter.replace(constructorDependencies, deferredConstructorDependencies);
+            } else if (!fixedAssetAdapter.includes(deferredConstructorDependencies)) {
+              throw new Error('FixedAssetImportAdapter constructor dependency anchor is not unique.');
+            }
+            const eagerFixedAssetCreate = '$asset = $this->fixedAssets->create($workspace, $actor, [';
+            if (fixedAssetAdapter.includes(eagerFixedAssetCreate)) {
+              fixedAssetAdapter = fixedAssetAdapter.replace(
+                eagerFixedAssetCreate,
+                '/** @var WorkspaceFixedAssetService $fixedAssets */\n            $fixedAssets = $this->container->make(WorkspaceFixedAssetService::class);\n\n            $asset = $fixedAssets->create($workspace, $actor, ['
+              );
+            } else if (!fixedAssetAdapter.includes('$fixedAssets = $this->container->make(WorkspaceFixedAssetService::class);')) {
+              throw new Error('FixedAssetImportAdapter deferred create anchor is missing.');
+            }
+            fs.writeFileSync(fixedAssetAdapterPath, fixedAssetAdapter);
+            execFileSync('git', ['add', fixedAssetAdapterPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', fixedAssetAdapterPath], { stdio: 'inherit' });
+
+            const importServicePath = 'app/Services/DataExchange/DataImportService.php';
+            let importService = fs.readFileSync(importServicePath, 'utf8');
+            const adapterFilterBefore = [
+              '            fn (array $resource, string $key): bool => $this->canUseAdapter(',
+              '                $this->adapters->get($key),',
+              '                $role,',
+              '                (int) $workspace->getKey(),',
+              '            ),',
+            ].join('\n');
+            const adapterFilterAfter = [
+              '            fn (array $resource, string $key): bool => $this->canUseAdapter(',
+              '                $this->adapters->get($key),',
+              '                $role,',
+              '                (int) $workspace->getKey(),',
+              '            ) && app(DataExchangeModulePolicy::class)->canImportResource($workspace, $key),',
+            ].join('\n');
+            if (importService.includes(adapterFilterBefore)) {
+              importService = importService.replace(adapterFilterBefore, adapterFilterAfter);
+            } else if (!importService.includes(adapterFilterAfter)) {
+              throw new Error('DataImportService filteredResourceCatalog module-policy anchor is missing.');
+            }
+            const unavailableCheckBefore = [
+              '            if (! $this->canUseAdapter(',
+              '                $this->adapters->get($key),',
+              '                $role,',
+              '                (int) $workspace->getKey(),',
+              '            )) {',
+            ].join('\n');
+            const unavailableCheckAfter = [
+              '            if (! $this->canUseAdapter(',
+              '                $this->adapters->get($key),',
+              '                $role,',
+              '                (int) $workspace->getKey(),',
+              '            ) || ! app(DataExchangeModulePolicy::class)->canImportResource($workspace, $key)) {',
+            ].join('\n');
+            if (importService.includes(unavailableCheckBefore)) {
+              importService = importService.replace(unavailableCheckBefore, unavailableCheckAfter);
+            } else if (!importService.includes(unavailableCheckAfter)) {
+              throw new Error('DataImportService unavailableAdapterKeys module-policy anchor is missing.');
+            }
+            const permissionGuardBefore = [
+              '    ): void {',
+              '        if (! ($adapter instanceof PermissionAwareImportAdapter)) {',
+            ].join('\n');
+            const permissionGuardAfter = [
+              '    ): void {',
+              '        app(DataExchangeModulePolicy::class)->assertImportResource($workspace, $adapter->key());',
+              '        if (! ($adapter instanceof PermissionAwareImportAdapter)) {',
+            ].join('\n');
+            if (importService.includes(permissionGuardBefore)) {
+              importService = importService.replace(permissionGuardBefore, permissionGuardAfter);
+            } else if (!importService.includes(permissionGuardAfter)) {
+              throw new Error('DataImportService assertAdapterPermission module-policy anchor is missing.');
+            }
+            fs.writeFileSync(importServicePath, importService);
+            execFileSync('git', ['add', importServicePath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', importServicePath], { stdio: 'inherit' });
+            console.log('DataImportService applies module policy to catalog, existing imports and writes.');
+            console.log('FixedAssetImportAdapter resolves its domain service only when importing.');
+            console.log('DataExchange adapters registered lazily: ' + eagerFactories.length);
+          }
+
+
+          function mergeDataImportModuleGuards() {
+            const policyPath = 'app/Services/DataExchange/DataExchangeModulePolicy.php';
+            const featurePolicy = execFileSync('git', ['show', featureRef + ':' + policyPath], { encoding: 'utf8' });
+            const policy = featurePolicy.replace(/^\s*fwrite\(STDERR,[^\n]*\);\r?\n/gm, '');
+            if (policy.includes('fwrite(STDERR')) {
+              throw new Error('DataExchangeModulePolicy still contains diagnostic output.');
+            }
+            fs.writeFileSync(policyPath, policy);
+            execFileSync('git', ['add', policyPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', policyPath], { stdio: 'inherit' });
+
+            const servicePath = 'app/Services/DataExchange/DataImportService.php';
+            let service = fs.readFileSync(servicePath, 'utf8');
+            const featureService = execFileSync('git', ['show', featureRef + ':' + servicePath], { encoding: 'utf8' });
+
+            function updateMethod(methodName, transform) {
+              const span = methodSpan(service, methodName);
+              const currentMethod = service.slice(span.start, span.end);
+              const updatedMethod = transform(currentMethod);
+              if (typeof updatedMethod !== 'string') {
+                throw new Error('Data Import merge did not change expected method: ' + methodName);
+              }
+              service = service.slice(0, span.start) + updatedMethod + service.slice(span.end);
+            }
+
+            const featureGuardSpan = methodSpan(featureService, 'assertImportActorStillAuthorized');
+            const featureGuard = featureService.slice(featureGuardSpan.start, featureGuardSpan.end).trim();
+            if (!service.includes('function assertImportActorStillAuthorized(')) {
+              const classClose = service.lastIndexOf('\n}');
+              if (classClose < 0) throw new Error('DataImportService class closing brace not found.');
+              service = service.slice(0, classClose) + '\n\n' + featureGuard + '\n' + service.slice(classClose);
+            }
+
+            updateMethod('assertAdapterPermission', () => [
+              '    private function assertAdapterPermission(',
+              '        ImportAdapter $adapter,',
+              '        Tenant $tenant,',
+              '        Workspace $workspace,',
+              '        User $actor,',
+              '    ): User {',
+              '        $freshActor = $this->assertImportActorStillAuthorized(',
+              '            $tenant,',
+              '            $workspace,',
+              '            $actor,',
+              '            $adapter->key(),',
+              '        );',
+              '',
+              '        if ($adapter instanceof PermissionAwareImportAdapter) {',
+              '            $role = $this->roleFor($tenant, $workspace, $freshActor, DB::transactionLevel() > 0);',
+              '',
+              '            if ($role === null || ! $this->canUseAdapter(',
+              '                $adapter,',
+              '                $role,',
+              '                (int) $workspace->getKey(),',
+              '            )) {',
+              "                throw new AuthorizationException('برای ورود این منبع، مجوز مدیریت مالی Workspace لازم است.');",
+              '            }',
+              '        }',
+              '',
+              '        return $freshActor;',
+              '    }',
+            ].join('\n'));
+
+            updateMethod('filteredResourceCatalog', (method) => {
+              if (method.includes('canImportResource($workspace, $key)')) return method;
+              const marker = [
+                '            fn (array $resource, string $key): bool => $this->canUseAdapter(',
+                '                $this->adapters->get($key),',
+                '                $role,',
+                '                (int) $workspace->getKey(),',
+                '            ),',
+              ].join('\n');
+              if (method.split(marker).length - 1 !== 1) {
+                throw new Error('Import resource catalog role filter anchor is not unique.');
+              }
+              return method.replace(
+                marker,
+                [
+                  '            fn (array $resource, string $key): bool => $this->canUseAdapter(',
+                  '                $this->adapters->get($key),',
+                  '                $role,',
+                  '                (int) $workspace->getKey(),',
+                  '            ) && app(DataExchangeModulePolicy::class)->canImportResource($workspace, $key),',
+                ].join('\n')
+              );
+            });
+
+            updateMethod('unavailableAdapterKeys', (method) => {
+              if (method.includes('! app(DataExchangeModulePolicy::class)->canImportResource($workspace, $key)')) return method;
+              const marker = [
+                '            if (! $this->canUseAdapter(',
+                '                $this->adapters->get($key),',
+                '                $role,',
+                '                (int) $workspace->getKey(),',
+                '            )) {',
+              ].join('\n');
+              if (method.split(marker).length - 1 !== 1) {
+                throw new Error('Unavailable Import resource filter anchor is not unique.');
+              }
+              return method.replace(
+                marker,
+                [
+                  '            if (! $this->canUseAdapter(',
+                  '                $this->adapters->get($key),',
+                  '                $role,',
+                  '                (int) $workspace->getKey(),',
+                  '            ) || ! app(DataExchangeModulePolicy::class)->canImportResource($workspace, $key)) {',
+                ].join('\n')
+              );
+            });
+
+            updateMethod('storePreparedRows', (method) => {
+              const signature = [
+                '        Workspace $workspace,',
+                '        int $importId,',
+              ].join('\n');
+              const signatureReplacement = [
+                '        Workspace $workspace,',
+                '        User $actor,',
+                '        int $importId,',
+              ].join('\n');
+              if (method.split(signature).length - 1 !== 1) {
+                throw new Error('Prepared-row signature anchor is not unique.');
+              }
+              let updated = method.replace(signature, signatureReplacement);
+              const useClause = 'use ($tenant, $workspace, $importId, $processingToken, $batch)';
+              if (updated.split(useClause).length - 1 !== 1) {
+                throw new Error('Prepared-row transaction capture anchor is not unique.');
+              }
+              updated = updated.replace(
+                useClause,
+                'use ($tenant, $workspace, $actor, $importId, $processingToken, $batch)'
+              );
+              const upsert = "            DB::table('data_import_rows')->upsert(";
+              if (updated.split(upsert).length - 1 !== 1) {
+                throw new Error('Prepared-row upsert anchor is not unique.');
+              }
+              updated = updated.replace(
+                upsert,
+                [
+                  '            $this->assertImportActorStillAuthorized(',
+                  '                $tenant,',
+                  '                $workspace,',
+                  '                $actor,',
+                  '                (string) $lockedImport->resource_key,',
+                  '            );',
+                  '',
+                  upsert,
+                ].join('\n')
+              );
+              return updated;
+            });
+
+            updateMethod('prepare', (method) => {
+              const assertion = '$this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);';
+              if (method.split(assertion).length - 1 !== 1) {
+                throw new Error('Prepare actor authorization anchor is not unique.');
+              }
+              let updated = method;
+              const contextAnchor = [
+                '        $this->currentTenant->set($tenant);',
+                '',
+                '        try {',
+              ].join('\n');
+              if (updated.split(contextAnchor).length - 1 !== 1) {
+                throw new Error('Prepare current-tenant authorization boundary is not unique.');
+              }
+              updated = updated.replace(contextAnchor, [
+                '        $this->currentTenant->set($tenant);',
+                '        $authorizationCheckStarted = false;',
+                '        $moduleEntitlementDenied = false;',
+                '',
+                '        try {',
+              ].join('\n'));
+              updated = updated.replace(assertion, [
+                '                try {',
+                '                    app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);',
+                '                } catch (AuthorizationException $exception) {',
+                '                    $moduleEntitlementDenied = true;',
+                '                    throw $exception;',
+                '                }',
+                '                $actor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);',
+                '                $authorizationCheckStarted = true;',
+              ].join('\n'));
+
+              const storeCall = '$this->storePreparedRows($tenant, $workspace, $importId,';
+              if (updated.split(storeCall).length - 1 !== 2) {
+                throw new Error('Expected both prepared-row batch writes to be present.');
+              }
+              updated = updated.replaceAll(storeCall, '$this->storePreparedRows($tenant, $workspace, $actor, $importId,');
+
+              const finishUpdate = "                $updated = DB::table('data_imports')";
+              if (updated.split(finishUpdate).length - 1 !== 1) {
+                throw new Error('Prepare completion transaction anchor is not unique.');
+              }
+              updated = updated.replace(
+                finishUpdate,
+                [
+                  '                $this->assertImportActorStillAuthorized(',
+                  '                    $tenant,',
+                  '                    $workspace,',
+                  '                    $actor,',
+                  '                    (string) $lockedImport->resource_key,',
+                  '                );',
+                  '',
+                  finishUpdate,
+                ].join('\n')
+              );
+
+              const earlyAuthorizationReturn = [
+                'if ($exception instanceof AuthorizationException) {',
+                '                return;',
+                '            }',
+              ].join('\n');
+              if (updated.split(earlyAuthorizationReturn).length - 1 !== 1) {
+                throw new Error('Prepare initial authorization failure handler is not unique.');
+              }
+              updated = updated.replace(
+                earlyAuthorizationReturn,
+                [
+                  'if ($exception instanceof AuthorizationException) {',
+                  '                return;',
+                  '            }',
+                ].join('\n')
+              );
+
+              const authorizationCatch = [
+                'if ($exception instanceof AuthorizationException) {',
+                '                $this->markFailed($importId, $processingToken);',
+                '                return;',
+                '            }',
+              ].join('\n');
+              if (updated.split(authorizationCatch).length - 1 !== 1) {
+                throw new Error('Prepare authorization failure finalizer is not unique.');
+              }
+              updated = updated.replace(
+                authorizationCatch,
+                [
+                  'if ($exception instanceof AuthorizationException) {',
+                  '                $this->markFailed($importId, $processingToken);',
+                  '                if (! $authorizationCheckStarted && ! $moduleEntitlementDenied) {',
+                  '                    return;',
+                  '                }',
+                  '                throw $exception;',
+                  '            }',
+                ].join('\n')
+              );
+              return updated;
+            });
+
+            updateMethod('process', (method) => {
+              const initialAdapterCheck = [
+                '$adapter = $this->adapters->get((string) $import->resource_key);',
+                '$this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);',
+              ].join('\n            ');
+              if (method.split(initialAdapterCheck).length - 1 !== 1) {
+                throw new Error('Process initial adapter check anchor is not unique.');
+              }
+              let updated = method.replace(
+                initialAdapterCheck,
+                [
+                  '$adapter = $this->adapters->get((string) $import->resource_key);',
+                  'try {',
+                  '    app(DataExchangeModulePolicy::class)->assertImportResource($workspace, (string) $import->resource_key);',
+                  '} catch (AuthorizationException $exception) {',
+                  '    $moduleEntitlementDenied = true;',
+                  '    throw $exception;',
+                  '}',
+                  '$actor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);',
+                  '$authorizationCheckStarted = true;',
+                ].join('\n            ')
+              );
+              const contextAnchor = [
+                '        $this->currentTenant->set($tenant);',
+                '',
+                '        try {',
+              ].join('\n');
+              if (updated.split(contextAnchor).length - 1 !== 1) {
+                throw new Error('Process current-tenant authorization boundary is not unique.');
+              }
+              updated = updated.replace(contextAnchor, [
+                '        $this->currentTenant->set($tenant);',
+                '        $authorizationCheckStarted = false;',
+                '        $moduleEntitlementDenied = false;',
+                '',
+                '        try {',
+              ].join('\n'));
+
+              const rowAdapterCheck = /(\n)([ \t]*)\$this->assertAdapterPermission\(\$adapter, \$tenant, \$workspace, \$actor\);/g;
+              const rowAdapterMatches = [...updated.matchAll(rowAdapterCheck)];
+              if (rowAdapterMatches.length !== 1) {
+                throw new Error('Process per-row adapter check anchor is not unique: ' + rowAdapterMatches.length);
+              }
+              updated = updated.replace(rowAdapterCheck, (match, newline, indent) => newline + indent + '$freshActor = ' + match.trim());
+
+              const importRowCall = [
+                '$this->operations,',
+                '(int) $workspace->getKey(),',
+                '$actor,',
+                '$mapped,',
+              ].join('\n                                ');
+              if (updated.split(importRowCall).length - 1 !== 1) {
+                throw new Error('Process importRow actor anchor is not unique.');
+              }
+              updated = updated.replace(importRowCall, [
+                '$this->operations,',
+                '(int) $workspace->getKey(),',
+                '$freshActor,',
+                '$mapped,',
+              ].join('\n                                '));
+
+              const earlyAuthorizationReturn = [
+                'if ($exception instanceof AuthorizationException) {',
+                '                return;',
+                '            }',
+              ].join('\n');
+              if (updated.split(earlyAuthorizationReturn).length - 1 !== 1) {
+                throw new Error('Process initial authorization failure handler is not unique.');
+              }
+              updated = updated.replace(earlyAuthorizationReturn, [
+                'if ($exception instanceof AuthorizationException) {',
+                '                return;',
+                '            }',
+              ].join('\n'));
+
+              const authorizationCatch = [
+                'if ($exception instanceof AuthorizationException) {',
+                '                $this->markFailed($importId, $processingToken);',
+                '                return;',
+                '            }',
+              ].join('\n');
+              if (updated.split(authorizationCatch).length - 1 !== 1) {
+                throw new Error('Process authorization failure finalizer is not unique.');
+              }
+              updated = updated.replace(authorizationCatch, [
+                'if ($exception instanceof AuthorizationException) {',
+                '                $this->markFailed($importId, $processingToken);',
+                '                if (! $authorizationCheckStarted) {',
+                '                    return;',
+                '                }',
+                '                throw $exception;',
+                '            }',
+              ].join('\n'));
+              return updated;
+            });
+
+            updateMethod('processGroupedImportRows', (method) => {
+              const adapterCheck = '$this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);';
+              if (method.split(adapterCheck).length - 1 !== 1) {
+                throw new Error('Grouped Import actor authorization anchor is not unique.');
+              }
+              let updated = method.replace(adapterCheck, '$freshActor = $this->assertAdapterPermission($adapter, $tenant, $workspace, $actor);');
+
+              const importGroupCall = [
+                '$this->operations,',
+                '(int) $workspace->getKey(),',
+                '$actor,',
+                '$mappedRows,',
+              ].join('\n                        ');
+              if (updated.split(importGroupCall).length - 1 !== 1) {
+                throw new Error('Grouped Import actor handoff anchor is not unique.');
+              }
+              updated = updated.replace(importGroupCall, [
+                '$this->operations,',
+                '(int) $workspace->getKey(),',
+                '$freshActor,',
+                '$mappedRows,',
+              ].join('\n                        '));
+              return updated;
+            });
+
+            fs.writeFileSync(servicePath, service);
+            execFileSync('git', ['add', servicePath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', servicePath], { stdio: 'inherit' });
+
+            const testPath = 'tests/Feature/DataExchange/DataExchangeWorkflowTest.php';
+            let testSource = fs.readFileSync(testPath, 'utf8');
+            testSource = testSource.replace(
+              /^\s*\$traceStage = static function \(string \$stage\): void \{\r?\n\s*fwrite\(STDERR, '\[data-exchange-stage\] '\.\$stage\.PHP_EOL\);\r?\n\s*\};\r?\n/gm,
+              ''
+            );
+            testSource = testSource.replace(/^\s*\$traceStage\('[^']*'\);\r?\n/gm, '');
+            fs.writeFileSync(testPath, testSource);
+            execFileSync('git', ['add', testPath], { stdio: 'inherit' });
+            console.log('DataExchange candidate test lines 1808-1818:', JSON.stringify(testSource.split('\\n').slice(1807, 1818)));
+            execFileSync('php', ['-l', testPath], { stdio: 'inherit' });
+
+            console.log('Merged the Industry module policy into Data Exchange while preserving development grouped imports and role filters.');
+          }
+
+          function mergeEvolvedIndustryWorkflowMethods() {
+            const servicePath = 'app/Services/IndustryWorkflows/WorkspaceIndustryWorkflowService.php';
+            let serviceTarget = fs.readFileSync(servicePath, 'utf8');
+            const serviceFeature = execFileSync('git', ['show', featureRef + ':' + servicePath], { encoding: 'utf8' });
+            const serviceReplaced = [];
+            for (const methodName of ['definition', 'assertScheduleAvailability', 'pageData', 'transition', 'assertDeliveryTransition', 'assertOccupationalTransition']) {
+              const targetSpan = methodSpan(serviceTarget, methodName);
+              const featureSpan = methodSpan(serviceFeature, methodName);
+              const featureMethod = serviceFeature.slice(featureSpan.start, featureSpan.end).trim();
+              const currentMethod = serviceTarget.slice(targetSpan.start, targetSpan.end).trim();
+              if (currentMethod === featureMethod) continue;
+              serviceTarget = serviceTarget.slice(0, targetSpan.start) + featureMethod + '\n\n' + serviceTarget.slice(targetSpan.end);
+              serviceReplaced.push(methodName);
+            }
+            const projectionMethodName = 'movementBasedTraceabilityLinks';
+            if (!methodSpans(serviceTarget, projectionMethodName).length) {
+              const projectionSpan = methodSpan(serviceFeature, projectionMethodName);
+              const classClose = serviceTarget.lastIndexOf('\n}');
+              if (classClose < 0) throw new Error('Industry workflow service class closing brace not found.');
+              serviceTarget = serviceTarget.slice(0, classClose)
+                + '\n\n' + serviceFeature.slice(projectionSpan.start, projectionSpan.end).trim() + '\n'
+                + serviceTarget.slice(classClose);
+              serviceReplaced.push(projectionMethodName);
+            }
+
+            const pageSpanForTraceability = methodSpan(serviceTarget, 'pageData');
+            let pageMethodForTraceability = serviceTarget.slice(pageSpanForTraceability.start, pageSpanForTraceability.end);
+            const legacyTraceStart = '$linkedInventoryLotsByItemId = [];';
+            const legacyTraceEnd = '$linkedSuppliersById = [];';
+            const traceStartIndex = pageMethodForTraceability.indexOf(legacyTraceStart);
+            const traceEndIndex = pageMethodForTraceability.indexOf(legacyTraceEnd, traceStartIndex);
+            if (
+              traceStartIndex < 0
+              || traceEndIndex < 0
+              || pageMethodForTraceability.indexOf(legacyTraceStart, traceStartIndex + 1) >= 0
+            ) {
+              throw new Error('Legacy inventory traceability projection not found uniquely in Industry pageData().');
+            }
+            const movementLedgerProjection = [
+              '        [$linkedInventoryLotsByItemId, $linkedInventorySerialByItemId] = $this->movementBasedTraceabilityLinks(',
+              "            $definition, $items, $tenant, $lockedWorkspace, $lockedBranch, $linkedProductsById, $canViewOperations,",
+              '        );',
+              '',
+            ].join('\n');
+            pageMethodForTraceability = pageMethodForTraceability.slice(0, traceStartIndex)
+              + movementLedgerProjection
+              + pageMethodForTraceability.slice(traceEndIndex);
+            serviceTarget = serviceTarget.slice(0, pageSpanForTraceability.start)
+              + pageMethodForTraceability
+              + serviceTarget.slice(pageSpanForTraceability.end);
+
+            // Restore Auto Service part-request invariants without replacing
+            // development's newer insurance and delivery rules.
+            const partRequestReferenceMarker = "        if ($domain === 'auto_service' && $recordType === 'part_request') {";
+            const featureLinkedSpan = methodSpan(serviceFeature, 'assertLinkedRecordReferences');
+            const featureLinkedMethod = serviceFeature.slice(featureLinkedSpan.start, featureLinkedSpan.end);
+            const partRequestReferenceBlock = extractPhpBlock(
+              featureLinkedMethod,
+              partRequestReferenceMarker,
+              'Auto Service part-request reference validation'
+            );
+            serviceTarget = insertPhpBlockInMethod(
+              serviceTarget,
+              'assertLinkedRecordReferences',
+              "        if ($domain === 'insurance_agency' && $recordType === 'policy_record') {",
+              partRequestReferenceBlock,
+              'insurance policy guard boundary'
+            );
+
+            const storeAccessGuard = [
+              "            $this->assertAutoServicePartRequestStoreFieldsAccess(",
+              "                $tenant,",
+              "                $lockedWorkspace,",
+              "                $actor,",
+              "                $definition['key'],",
+              "                (string) $data['record_type'],",
+              "                is_array($rawDetails) ? $rawDetails : [],",
+              "            );",
+            ].join('\n');
+            serviceTarget = mutatePhpMethod(
+              serviceTarget,
+              'create',
+              "            $this->assertDistributionStopQuantities(",
+              (method) => method.replace(
+                "            $this->assertDistributionStopQuantities(",
+                storeAccessGuard + '\n            $this->assertDistributionStopQuantities('
+              ),
+              'Store access guard insertion'
+            );
+
+            const updateStoreAccessGuard = [
+              "            $this->assertAutoServicePartRequestStoreFieldsAccess(",
+              "                $tenant,",
+              "                $lockedWorkspace,",
+              "                $actor,",
+              "                $definition['key'],",
+              "                $lockedItem->record_type,",
+              "                $details,",
+              "            );",
+            ].join('\n');
+            serviceTarget = mutatePhpMethod(
+              serviceTarget,
+              'updateDetails',
+              "            $this->assertDistributionStopQuantities(",
+              (method) => method.replace(
+                "            $this->assertDistributionStopQuantities(",
+                updateStoreAccessGuard + '\n            $this->assertDistributionStopQuantities('
+              ),
+              'update Store access guard insertion'
+            );
+
+            const featureWindowSpan = methodSpan(serviceFeature, 'assertDetailsUpdateWindow');
+            const featureWindowMethod = serviceFeature.slice(featureWindowSpan.start, featureWindowSpan.end);
+            const partRequestWindowMarker = "        if ($item->domain_key === 'auto_service' && $item->record_type === 'part_request') {";
+            const partRequestWindowBlock = extractPhpBlock(
+              featureWindowMethod,
+              partRequestWindowMarker,
+              'Auto Service part-request edit window'
+            );
+            serviceTarget = insertPhpBlockInMethod(
+              serviceTarget,
+              'assertDetailsUpdateWindow',
+              "        if (IndustryWorkflowCatalog::allowedTransitions($item->domain_key, $item->record_type, $item->status) === []) {",
+              partRequestWindowBlock,
+              'terminal workflow edit window'
+            );
+
+            // Keep the persisted disabled-account actor guard from the feature.
+            const activeActorGuard = [
+              "        $actorQuery = DB::table('users')->where('id', $actor->getKey());",
+              "        if (DB::transactionLevel() > 0) {",
+              "            $actorQuery->lockForUpdate();",
+              "        }",
+              "        $actorRecord = $actorQuery->first(['disabled_at']);",
+              "        if (! $actorRecord || $actorRecord->disabled_at !== null) {",
+              "            throw new AuthorizationException('An active account is required to access industry workflows.');",
+              "        }",
+              "",
+            ].join('\n');
+            serviceTarget = mutatePhpMethod(
+              serviceTarget,
+              'context',
+              "        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {",
+              (method) => method.replace(
+                "        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {",
+                activeActorGuard + "        if (! $lockedWorkspace->isBusiness() || $lockedWorkspace->isArchived()) {"
+              ),
+              'persisted actor guard insertion'
+            );
+
+            if (serviceReplaced.length > 0) {
+              fs.writeFileSync(servicePath, serviceTarget);
+              execFileSync('git', ['add', servicePath], { stdio: 'inherit' });
+              execFileSync('php', ['-l', servicePath], { stdio: 'inherit' });
+            }
+
+            const controllerPath = 'app/Http/Controllers/Workspaces/WorkspaceIndustryWorkflowController.php';
+            const controllerTarget = fs.readFileSync(controllerPath, 'utf8');
+            const controllerFeature = execFileSync('git', ['show', featureRef + ':' + controllerPath], { encoding: 'utf8' });
+            let controllerMethod = replaceEveryMethodWithFeatureVersion(controllerTarget, controllerFeature, 'exportReport');
+            const controllerNormalization = normalizeExactDuplicateControllerMethods(controllerMethod);
+            controllerMethod = controllerNormalization.source;
+            // Both sides may import the same controller dependency. The selected
+            // method body must not duplicate a development import in the candidate.
+            const classMatch = controllerMethod.match(/^final class WorkspaceIndustryWorkflowController\b/m);
+            if (!classMatch || classMatch.index === undefined) {
+              throw new Error('WorkspaceIndustryWorkflowController class declaration not found.');
+            }
+            const header = controllerMethod.slice(0, classMatch.index);
+            const headerLines = header.split('\n');
+            const seenImports = new Map();
+            const normalizedHeaderLines = [];
+            for (const line of headerLines) {
+              const importMatch = line.match(/^\s*use\s+(function\s+|const\s+)?([^;]+);\s*$/);
+              if (!importMatch) {
+                normalizedHeaderLines.push(line);
+                continue;
+              }
+              const importKind = importMatch[1] || 'class ';
+              const importTarget = importMatch[2].trim().replace(/\s+/g, ' ');
+              const aliasMatch = importTarget.match(/\s+as\s+([A-Za-z_][A-Za-z0-9_]*)$/i);
+              const targetName = aliasMatch ? importTarget.slice(0, aliasMatch.index).trim() : importTarget;
+              const alias = (aliasMatch ? aliasMatch[1] : targetName.split('\\').pop()).toLowerCase();
+              const aliasKey = importKind.toLowerCase() + alias;
+              const canonicalTarget = targetName.toLowerCase();
+              const existingTarget = seenImports.get(aliasKey);
+              if (existingTarget !== undefined) {
+                if (existingTarget !== canonicalTarget) {
+                  throw new Error('Conflicting PHP import alias "' + alias + '" in ' + controllerPath);
+                }
+                continue;
+              }
+              seenImports.set(aliasKey, canonicalTarget);
+              normalizedHeaderLines.push(line);
+            }
+            controllerMethod = normalizedHeaderLines.join('\n') + controllerMethod.slice(classMatch.index);
+            if (controllerMethod !== controllerTarget) {
+              fs.writeFileSync(controllerPath, controllerMethod);
+              execFileSync('git', ['add', controllerPath], { stdio: 'inherit' });
+              execFileSync('php', ['-l', controllerPath], { stdio: 'inherit' });
+            }
+            // The current development traceability ledger is movement-based and
+            // deliberately does not expose the legacy unit resolver for untracked
+            // products. A non-tracked SKU must not resolve a traceability service.
+            const sharedOperationsPath = 'app/Services/Operations/SharedOperationsService.php';
+            let sharedOperations = fs.readFileSync(sharedOperationsPath, 'utf8');
+            const legacyReservationCall = [
+              "                $traceabilityAllocations = $this->inventoryTraceability->resolveReservationAllocations(",
+              "                    (int) $tenant->getKey(),",
+              "                    (int) $workspace->getKey(),",
+              "                    (int) $productId,",
+              "                    $warehouseId,",
+              "                    $quantity,",
+              "                    [",
+              "                        'lot_number' => $item['lot_number'],",
+              "                        'serial_numbers' => $item['serial_numbers'],",
+              "                    ],",
+              "                );",
+            ].join('\n');
+            const guardedReservationCall = [
+              "                $traceabilityAllocations = [];",
+              "                if (($product->tracking_mode ?? 'none') !== 'none') {",
+              ...legacyReservationCall.split('\n').map((line) => line.replace(
+                '                $traceabilityAllocations = ',
+                '                    $traceabilityAllocations = '
+              )),
+              "                }",
+            ].join('\n');
+            sharedOperations = mutatePhpMethod(
+              sharedOperations,
+              'reserveManualInventory',
+              legacyReservationCall,
+              (method) => method.replace(legacyReservationCall, guardedReservationCall),
+              'untracked inventory reservation guard'
+            );
+
+            const manualReservationsAnchor = "        $purchaseOrdersQuery = DB::table('operations_purchase_orders')";
+            const manualReservationsBlock = [
+              "        $manualReservations = collect();",
+              "        if ($section === 'inventory') {",
+              "            $manualReservationsQuery = DB::table('operations_stock_reservations as reservations')",
+              "                ->where('reservations.tenant_id', $tenant->getKey())",
+              "                ->where('reservations.workspace_id', $workspace->getKey())",
+              "                ->whereNull('reservations.sale_order_id')",
+              "                ->join('operations_products as reservation_products', function ($join): void {",
+              "                    $join->on('reservation_products.id', '=', 'reservations.product_id')",
+              "                        ->on('reservation_products.tenant_id', '=', 'reservations.tenant_id')",
+              "                        ->on('reservation_products.workspace_id', '=', 'reservations.workspace_id');",
+              "                })",
+              "                ->join('operations_warehouses as reservation_warehouses', function ($join): void {",
+              "                    $join->on('reservation_warehouses.id', '=', 'reservations.warehouse_id')",
+              "                        ->on('reservation_warehouses.tenant_id', '=', 'reservations.tenant_id')",
+              "                        ->on('reservation_warehouses.workspace_id', '=', 'reservations.workspace_id');",
+              "                })",
+              "                ->leftJoin('users as reservation_actors', 'reservation_actors.id', '=', 'reservations.created_by')",
+              "                ->when($search !== '', fn ($query) => $query->where(function ($nested) use ($search): void {",
+              "                    $nested->where('reservation_products.name', 'like', \"%{$search}%\")",
+              "                        ->orWhere('reservation_products.sku', 'like', \"%{$search}%\")",
+              "                        ->orWhere('reservations.reference', 'like', \"%{$search}%\");",
+              "                }));",
+              "",
+              "            if ($allowedBranchIds !== null) {",
+              "                $manualReservationsQuery->whereIn('reservations.warehouse_id', $visibleWarehouseIds);",
+              "            }",
+              "",
+              "            $manualReservations = $manualReservationsQuery",
+              "                ->select([",
+              "                    'reservations.id', 'reservations.warehouse_id', 'reservations.product_id',",
+              "                    'reservations.quantity', 'reservations.status', 'reservations.reference',",
+              "                    'reservations.reason', 'reservations.created_at', 'reservations.released_at',",
+              "                    'reservations.consumed_at', 'reservation_products.name as product_name',",
+              "                    'reservation_products.sku', 'reservation_warehouses.name as warehouse_name',",
+              "                    'reservation_warehouses.branch_id', 'reservation_actors.name as actor_name',",
+              "                ])",
+              "                ->orderByDesc('reservations.id')",
+              "                ->paginate(20)",
+              "                ->withQueryString();",
+              "",
+              "            $reservationIds = collect($manualReservations->items())",
+              "                ->pluck('id')->map(static fn ($id): int => (int) $id)->all();",
+              "            $traceabilityLabels = [];",
+              "            if ($reservationIds !== []) {",
+              "                $allocations = DB::table('operations_stock_reservation_traceability_allocations as allocations')",
+              "                    ->join('operations_inventory_traceability_units as trace_units', function ($join): void {",
+              "                        $join->on('trace_units.id', '=', 'allocations.traceability_unit_id')",
+              "                            ->on('trace_units.tenant_id', '=', 'allocations.tenant_id')",
+              "                            ->on('trace_units.workspace_id', '=', 'allocations.workspace_id');",
+              "                    })",
+              "                    ->where('allocations.tenant_id', $tenant->getKey())",
+              "                    ->where('allocations.workspace_id', $workspace->getKey())",
+              "                    ->whereIn('allocations.reservation_id', $reservationIds)",
+              "                    ->orderBy('allocations.reservation_id')->orderBy('allocations.id')",
+              "                    ->get(['allocations.reservation_id', 'allocations.quantity', 'trace_units.kind', 'trace_units.identifier', 'trace_units.lot_code', 'trace_units.expiry_ai']);",
+              "",
+              "                foreach ($allocations as $allocation) {",
+              "                    $reservationId = (int) $allocation->reservation_id;",
+              "                    if ($allocation->kind === 'serial') {",
+              "                        $label = 'سریال '.(string) $allocation->identifier;",
+              "                    } else {",
+              "                        $label = 'بچ '.(string) ($allocation->lot_code ?? $allocation->identifier).' · مقدار '.(string) $allocation->quantity;",
+              "                        if ($allocation->expiry_ai !== null) {",
+              "                            $label .= ' · انقضا '.(string) $allocation->expiry_ai;",
+              "                        }",
+              "                    }",
+              "                    $traceabilityLabels[$reservationId][] = $label;",
+              "                }",
+              "            }",
+              "",
+              "            foreach ($manualReservations->getCollection() as $reservation) {",
+              "                $labels = $traceabilityLabels[(int) $reservation->id] ?? [];",
+              "                $reservation->traceability_summary = $labels === [] ? 'بدون رهگیری' : implode('، ', $labels);",
+              "            }",
+              "        }",
+            ].join('\n');
+            sharedOperations = mutatePhpMethod(
+              sharedOperations,
+              'pageData',
+              manualReservationsAnchor,
+              (method) => {
+                if (!method.includes(manualReservationsAnchor)) {
+                  throw new Error('Shared operations pageData purchase-order anchor is missing.');
+                }
+                let updated = method.replace(manualReservationsAnchor, manualReservationsBlock + '\n\n' + manualReservationsAnchor);
+                const recordsAnchor = "                'balances' => $balances, 'traceabilityBalances' => $traceabilityBalances,";
+                if (!updated.includes(recordsAnchor)) {
+                  throw new Error('Shared operations pageData inventory records anchor is missing.');
+                }
+                updated = updated.replace(recordsAnchor, recordsAnchor + "\n                'manualReservations' => $manualReservations,");
+                return updated;
+              },
+              'branch-scoped manual inventory reservation read model'
+            );
+
+            fs.writeFileSync(sharedOperationsPath, sharedOperations);
+            execFileSync('git', ['add', sharedOperationsPath], { stdio: 'inherit' });
+            execFileSync('php', ['-l', sharedOperationsPath], { stdio: 'inherit' });
+
+            mergeDataExchangeImportsLazily();
+            mergeDataImportModuleGuards();
+            console.log('Industry service methods replaced: ' + (serviceReplaced.join(', ') || 'none'));
+            console.log('Controller exportReport declarations normalized: ' + methodSpans(controllerTarget, 'exportReport').length + ' -> 1');
+          }
+
+          mergeEvolvedIndustryWorkflowMethods();
+
+          function mergeInventoryTraceabilityDependency() {
+            const path = 'app/Services/Operations/SharedOperationsService.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const dependency = '        private readonly InventoryTraceabilityService $inventoryTraceability,';
+            if (target.includes(dependency)) {
+              console.log('SharedOperationsService already has its traceability dependency.');
+              return;
+            }
+
+            const anchor = '        private readonly ManufacturingCostingLedgerService $manufacturingCostingLedger,';
+            if (target.split(anchor).length !== 2) {
+              throw new Error('SharedOperationsService constructor traceability dependency anchor is not unique.');
+            }
+
+            target = target.replace(anchor, anchor + '\n' + dependency);
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Merged the missing InventoryTraceabilityService constructor dependency.');
+          }
+
+          mergeInventoryTraceabilityDependency();
+
+
+          function mergeWorkspaceMemberSecurityGuards() {
+            const path = 'app/Services/Workspaces/ManageWorkspaceMembers.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+
+            for (const methodName of ['add', 'update']) {
+              target = replaceEveryMethodWithFeatureVersion(target, feature, methodName);
+            }
+
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Merged disabled and inactive membership guards into Workspace member management.');
+          }
+
+          mergeWorkspaceMemberSecurityGuards();
+
+          function mergeWorkspaceInvitationSecurityGuard() {
+            const path = 'app/Services/Invitations/AcceptWorkspaceInvitation.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+
+            target = replaceEveryMethodWithFeatureVersion(target, feature, 'execute');
+
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Merged inactive-Tenant invitation acceptance guard.');
+          }
+
+          mergeWorkspaceInvitationSecurityGuard();
+
+          function mergeOwnershipTransferTestAuthorizationImport() {
+            const path = 'tests/Feature/Workspaces/WorkspaceOwnershipTransferTest.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            const authorizationImport = feature.split('\n').find((line) =>
+              line.startsWith('use ') && line.includes('AuthorizationException;')
+            );
+
+            if (! authorizationImport || target.includes(authorizationImport)) {
+              console.log('Workspace ownership transfer test authorization import is already aligned.');
+              return;
+            }
+
+            const anchor = target.split('\n').find((line) =>
+              line.startsWith('use ') && line.includes('Foundation') && line.includes('RefreshDatabase;')
+            );
+            if (! anchor || target.split(anchor).length !== 2) {
+              throw new Error('Workspace ownership transfer test import anchor is missing or ambiguous.');
+            }
+
+            target = target.replace(anchor, authorizationImport + '\n' + anchor);
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Added the missing AuthorizationException import to the ownership transfer test.');
+          }
+
+          mergeOwnershipTransferTestAuthorizationImport();
+
+          function mergeApiWorkspaceModuleGuards() {
+            const path = 'routes/api.php';
+            let target = fs.readFileSync(path, 'utf8');
+
+            const prefix = "Route::prefix('v1')->middleware(['api.token',";
+            if (! target.includes("'workspace.module:operations'")) {
+              if (target.split(prefix).length !== 2) {
+                throw new Error('Public API route middleware prefix is missing or ambiguous.');
+              }
+              target = target.replace(prefix, prefix + " 'workspace.module:operations',");
+            }
+
+            const salesScope = "->middleware('api.scope:sales:read');";
+            const guardedSales = "->middleware(['api.scope:sales:read', 'workspace.module:finance', 'workspace.module:store']);";
+            if (! target.includes(guardedSales)) {
+              if (target.split(salesScope).length !== 2) {
+                throw new Error('Public API sales route module guard anchor is missing or ambiguous.');
+              }
+              target = target.replace(salesScope, guardedSales);
+            }
+
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Enforced Workspace module entitlements on public API routes.');
+          }
+
+          mergeApiWorkspaceModuleGuards();
+
+          function mergeProcurementDecisionRetries() {
+            const path = 'app/Services/Procurement/WorkspaceProcurementService.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            for (const methodName of ['decide', 'awardQuote']) {
+              const span = methodSpan(feature, methodName);
+              const method = feature.slice(span.start, span.end);
+              target = replacePhpMethod(target, methodName, method);
+              console.log('Merged idempotent procurement method: ' + methodName);
+            }
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+          }
+
+          mergeProcurementDecisionRetries();
+
+          function mergeFeatureRegressionMethods() {
+            const methodGroups = [
+              {
+                path: 'tests/Feature/Procurement/ProcurementPolicyTest.php',
+                methods: [
+                  'test_request_can_be_approved_sourced_converted_received_and_budget_reconciled',
+                  'test_multi_step_approval_rejects_out_of_order_and_repeated_decisions',
+                ],
+              },
+              {
+                path: 'tests/Feature/Operations/SharedOperationsServiceTest.php',
+                methods: ['test_branch_manager_only_reads_and_adjusts_inventory_in_assigned_branches'],
+              },
+              {
+                path: 'tests/Feature/DataExchange/DataExchangeWorkflowTest.php',
+                methods: ['test_branch_scoped_inventory_balance_movement_and_event_exports_preserve_privacy'],
+              },
+              {
+                path: 'app/Services/DataExchange/InventoryExportAdapter.php',
+                imports: ['use App\\Support\\Operations\\Decimal;'],
+                methods: ['rows'],
+              },
+              {
+                path: 'tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php',
+                methods: ['every_registered_domain_has_a_complete_status_graph_and_schema'],
+              },
+              {
+                path: 'tests/Feature/Workspaces/BranchMembershipTest.php',
+                methods: [
+                  'test_disabled_tenant_member_cannot_be_added_to_a_branch',
+                  'test_disabled_branch_member_cannot_be_reactivated',
+                  'test_disabled_branch_member_cannot_be_transferred_to_another_branch',
+                ],
+              },
+              {
+                path: 'app/Services/Procurement/WorkspaceProcurementService.php',
+                imports: ['use Illuminate\\Database\\Query\\Builder;'],
+                methods: [
+                  'reportExportData',
+                  'receiptInspectionExportData',
+                  'inspectReceiptItem',
+                  'resolveReceiptInspection',
+                  'consolidateToPurchaseOrder',
+                  'createDeliverySchedule',
+                  'transitionDeliverySchedule',
+                  'assertCostCenterReference',
+                ],
+              },
+              {
+                path: 'app/Http/Controllers/Workspaces/WorkspaceProcurementController.php',
+                imports: [
+                  'use App\\Support\\Operations\\Decimal;',
+                  'use Carbon\\CarbonImmutable;',
+                  'use Illuminate\\Validation\\ValidationException;',
+                  'use Symfony\\Component\\HttpFoundation\\StreamedResponse;',
+                ],
+                methods: [
+                  'exportRequests',
+                  'exportReceiptInspections',
+                  'inspectReceiptItem',
+                  'resolveReceiptInspection',
+                  'consolidateRequests',
+                  'storeDeliverySchedule',
+                  'transitionDeliverySchedule',
+                ],
+              },
+              {
+                path: 'app/Support/IndustryPacks/IndustryPackRegistry.php',
+                methods: ['all'],
+              },
+              {
+                path: 'tests/Unit/IndustryPacks/IndustryPackRegistryTest.php',
+                imports: ['use App\\Support\\IndustryPacks\\IndustryPackContributionCatalog;'],
+                methods: [
+                  'finance_contribution_exposes_fixed_asset_register_export_as_a_report_route',
+                  'store_purchase_payment_routes_require_store_profile_and_operations_finance_modules',
+                  'retail_profile_requires_all_modules_used_by_store_purchase_payments',
+                  'loyalty_and_api_token_routes_require_the_operations_workspace_module',
+                  'every_finance_route_contribution_requires_the_finance_workspace_module',
+                  'industry_workflow_contribution_exposes_all_registered_operational_routes',
+                  'rental_contribution_includes_calendar_maintenance_and_all_five_operational_exports',
+                  'manufacturing_contribution_exposes_all_operational_routes_under_profile_gate',
+                  'project_accounting_contribution_exposes_all_project_routes_under_profile_gate',
+                  'insurance_and_sports_report_exports_are_registered_and_throttled',
+                  'bakery_wood_mdf_medical_and_beauty_reports_are_registered_and_throttled',
+                  'restaurant_gaming_and_hospitality_branch_routes_enforce_their_profile_gate',
+                  'specialist_profiles_resolve_their_own_server_owned_settings_schemas',
+                  'specialist_settings_schemas_supply_backward_compatible_defaults_and_reject_out_of_range_values',
+                  'new_industry_policy_schemas_reject_out_of_range_and_unknown_settings',
+                  'medical_appointment_settings_reject_a_duration_above_the_domain_maximum',
+                  'registry_maps_service_profiles_to_bounded_operational_settings_schemas',
+                  'salon_and_property_profiles_resolve_to_bounded_operational_settings',
+                  'car_wash_profile_resolves_to_bounded_operational_settings',
+                  'after_sales_profile_resolves_to_operational_settings_with_safe_defaults',
+                  'stone_processing_profile_resolves_to_operational_settings',
+                  'print_and_hvac_profiles_resolve_to_bounded_operational_settings',
+                  'catering_profile_resolves_to_operational_settings_with_safe_defaults',
+                  'general_manufacturing_profiles_resolve_to_quality_release_settings',
+                  'contracting_profiles_resolve_to_project_workflow_settings',
+                  'insurance_agency_profile_resolves_to_administrative_workflow_settings',
+                ],
+              },
+            ];
+
+            for (const group of methodGroups) {
+              let target = fs.readFileSync(group.path, 'utf8');
+              const feature = execFileSync('git', ['show', featureRef + ':' + group.path], { encoding: 'utf8' });
+              for (const importLine of group.imports ?? []) {
+                const lines = target.split('\n');
+                if (lines.includes(importLine)) continue;
+                const importIndexes = lines
+                  .map((line, index) => ({ line, index }))
+                  .filter((entry) => entry.line.startsWith('use ') && entry.line.endsWith(';'));
+                if (importIndexes.length === 0) {
+                  const namespaceIndex = lines.findIndex((line) => /^namespace [^;]+;$/.test(line));
+                  if (namespaceIndex < 0) throw new Error('Namespace declaration is missing in ' + group.path);
+                  lines.splice(namespaceIndex + 1, 0, '', importLine);
+                } else {
+                  const nextImport = importIndexes.find((entry) => entry.line.localeCompare(importLine) > 0);
+                  if (nextImport) {
+                    lines.splice(nextImport.index, 0, importLine);
+                  } else {
+                    lines.splice(importIndexes[importIndexes.length - 1].index + 1, 0, importLine);
+                  }
+                }
+                target = lines.join('\n');
+              }
+              for (const methodName of group.methods) {
+                const featureSpan = methodSpan(feature, methodName);
+                const featureMethod = feature.slice(featureSpan.start, featureSpan.end).trim();
+                const targetHasMethod = target.includes('function ' + methodName + '(');
+                if (targetHasMethod) {
+                  target = replacePhpMethod(target, methodName, featureMethod);
+                } else {
+                  const classClose = target.lastIndexOf('\n}');
+                  if (classClose < 0) {
+                    throw new Error('Class closing brace not found while adding ' + group.path + '::' + methodName);
+                  }
+                  target = target.slice(0, classClose + 1) + '\n\n' + featureMethod + '\n' + target.slice(classClose + 1);
+                }
+              }
+              fs.writeFileSync(group.path, target);
+              execFileSync('git', ['add', group.path], { stdio: 'inherit' });
+              execFileSync('php', ['-l', group.path], { stdio: 'inherit' });
+              console.log('Merged complete feature regression method(s) into ' + group.path + ': ' + group.methods.join(', '));
+            }
+          }
+
+          mergeFeatureRegressionMethods();
+
+          function mergeDisabledBranchAccountGuards() {
+            const path = 'app/Services/Workspaces/ManageBranchMembers.php';
+            let target = fs.readFileSync(path, 'utf8');
+
+            function insertBefore(methodName, anchor, addition, label) {
+              const span = methodSpan(target, methodName);
+              let method = target.slice(span.start, span.end);
+              if (method.includes(addition.trim())) return;
+              if (method.split(anchor).length !== 2) {
+                throw new Error('Expected unique branch account guard anchor in ' + methodName + ': ' + label);
+              }
+              method = method.replace(anchor, addition + anchor);
+              target = target.slice(0, span.start) + method + target.slice(span.end);
+            }
+
+            insertBefore(
+              'add',
+              '            if (! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {',
+              '            $this->assertMemberAccountIsActive($member);\n\n',
+              'add account guard'
+            );
+
+            insertBefore(
+              'update',
+              '            $nextRole = $role ?? (string) $membership->role;',
+              '            if ($status === \'active\') {\n                $this->assertMemberAccountIsActive($member);\n            }\n\n',
+              'update/reactivation account guard'
+            );
+
+            insertBefore(
+              'transfer',
+              '            if ($member->disabled_at !== null\n                || ! $this->activeWorkspaceMembership($tenant, $workspace, $member)) {',
+              '            $this->assertMemberAccountIsActive($member);\n\n',
+              'transfer account guard'
+            );
+
+            const helperName = 'private function assertMemberAccountIsActive(';
+            if (! target.includes(helperName)) {
+              const classClose = target.lastIndexOf('\n}');
+              if (classClose < 0) throw new Error('ManageBranchMembers class closing brace not found.');
+              const helper = [
+                '    private function assertMemberAccountIsActive(User $member): void',
+                '    {',
+                '        if ($member->disabled_at !== null) {',
+                '            throw new AuthorizationException(\'A disabled account cannot receive active branch membership.\');',
+                '        }',
+                '    }',
+              ].join('\n');
+              target = target.slice(0, classClose) + '\n\n' + helper + '\n' + target.slice(classClose);
+            }
+
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Preserved disabled-account authorization guards for branch add, reactivate and transfer.');
+          }
+
+          mergeDisabledBranchAccountGuards();
+
+          function alignDisabledBranchMembershipTests() {
+            const path = 'tests/Feature/Workspaces/BranchMembershipTest.php';
+            let target = fs.readFileSync(path, 'utf8');
+
+            function replaceInMethod(methodName, replacements) {
+              const span = methodSpan(target, methodName);
+              let method = target.slice(span.start, span.end);
+
+              for (const [before, after, label] of replacements) {
+                if (method.split(before).length !== 2) {
+                  throw new Error('Expected one legacy disabled-account assertion in ' + methodName + ': ' + label);
+                }
+                method = method.replace(before, after);
+              }
+
+              target = target.slice(0, span.start) + method + target.slice(span.end);
+            }
+
+            replaceInMethod('test_disabled_main_account_cannot_be_added_to_a_branch', [
+              [
+                [
+                  "        } catch (ValidationException $exception) {",
+                  "            $this->assertArrayHasKey('user_id', $exception->errors());",
+                  '        }',
+                ].join('\n'),
+                [
+                  '        } catch (AuthorizationException) {',
+                  '        }',
+                ].join('\n'),
+                'add disabled-account contract',
+              ],
+            ]);
+
+            replaceInMethod('test_disabled_main_account_cannot_reactivate_or_transfer_branch_membership', [
+              [
+                [
+                  '        } catch (ValidationException $exception) {',
+                  "            $this->assertArrayHasKey('status', $exception->errors());",
+                  '        }',
+                ].join('\n'),
+                [
+                  '        } catch (AuthorizationException) {',
+                  '        }',
+                ].join('\n'),
+                'reactivation disabled-account contract',
+              ],
+              [
+                [
+                  '        } catch (ValidationException $exception) {',
+                  "            $this->assertArrayHasKey('member', $exception->errors());",
+                  '        }',
+                ].join('\n'),
+                [
+                  '        } catch (AuthorizationException) {',
+                  '        }',
+                ].join('\n'),
+                'transfer disabled-account contract',
+              ],
+            ]);
+
+            const slash = String.fromCharCode(92);
+            const authorizationImport = 'use Illuminate' + slash + 'Auth' + slash + 'Access' + slash + 'AuthorizationException;';
+            const refreshImport = 'use Illuminate' + slash + 'Foundation' + slash + 'Testing' + slash + 'RefreshDatabase;';
+            if (! target.includes(authorizationImport)) {
+              const lines = target.split('\n');
+              const importIndex = lines.findIndex((line) => line.trim() === refreshImport);
+              if (importIndex < 0) {
+                throw new Error('Could not insert AuthorizationException import into BranchMembershipTest.');
+              }
+              lines.splice(importIndex, 0, authorizationImport);
+              target = lines.join('\n');
+            }
+
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Aligned legacy development BranchMembership expectations with the feature authorization contract.');
+          }
+
+          alignDisabledBranchMembershipTests();
+
+          function mergeFeatureContributionCatalog() {
+            const path = 'app/Support/IndustryPacks/IndustryPackContributionCatalog.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+
+            function matchingBracket(source, openIndex) {
+              let depth = 0;
+              let quote = null;
+              let escaped = false;
+              for (let index = openIndex; index < source.length; index += 1) {
+                const char = source[index];
+                if (quote !== null) {
+                  if (escaped) { escaped = false; continue; }
+                  if (char === '\\') { escaped = true; continue; }
+                  if (char === quote) quote = null;
+                  continue;
+                }
+                if (char === "'" || char === '"') { quote = char; continue; }
+                if (char === '[') depth += 1;
+                if (char === ']') {
+                  depth -= 1;
+                  if (depth === 0) return index;
+                }
+              }
+              throw new Error('Unbalanced Industry Pack contribution array.');
+            }
+
+            function constantSpan(source, name) {
+              const marker = 'private const ' + name + ' = [';
+              const start = source.indexOf(marker);
+              if (start < 0) throw new Error('Missing contribution constant: ' + name);
+              const open = source.indexOf('[', start);
+              return { start, open, close: matchingBracket(source, open) };
+            }
+
+            function valuesInArray(source, open, close) {
+              const values = [];
+              const expression = /'((?:\\\\.|[^'\\\\])*)'/g;
+              const body = source.slice(open + 1, close);
+              let match;
+              while ((match = expression.exec(body)) !== null) values.push(match[1]);
+              return values;
+            }
+
+            function appendMissingValues(source, open, close, featureValues) {
+              const existing = new Set(valuesInArray(source, open, close));
+              const missing = [...new Set(featureValues)].filter((value) => !existing.has(value));
+              if (missing.length === 0) return { source, added: 0 };
+
+              const lineStart = source.lastIndexOf('\n', close - 1) + 1;
+              const closeLinePrefix = source.slice(lineStart, close);
+              const closeIndent = (closeLinePrefix.match(/^[ \t]*/) ?? [''])[0];
+              const itemIndent = closeIndent + '    ';
+              const originalBody = source.slice(open + 1, close);
+              const trimmedBody = originalBody.trimEnd();
+              const needsComma = trimmedBody.length > 0 && !trimmedBody.endsWith(',');
+              const addition = (needsComma ? ',' : '') + '\n'
+                + missing.map((value) => itemIndent + "'" + value + "',").join('\n')
+                + '\n' + closeIndent;
+              return {
+                source: source.slice(0, open + 1) + trimmedBody + addition + source.slice(close),
+                added: missing.length,
+              };
+            }
+
+            function topLevelArrays(block, indent) {
+              const arrays = [];
+              const expression = new RegExp('^' + ' '.repeat(indent) + "'([^']+)'[ \\t]*=>[ \\t]*\\x5B", 'gm');
+              let match;
+              while ((match = expression.exec(block)) !== null) {
+                const open = block.indexOf('[', match.index);
+                arrays.push({ key: match[1], open, close: matchingBracket(block, open) });
+              }
+              return arrays;
+            }
+
+            function moduleEntries(source) {
+              const span = constantSpan(source, 'MODULES');
+              const block = source.slice(span.open + 1, span.close);
+              const entries = [];
+              const expression = /^[ \t]{8}'([^']+)'[ \t]*=>[ \t]*\[/gm;
+              let match;
+              while ((match = expression.exec(block)) !== null) {
+                const open = block.indexOf('[', match.index);
+                entries.push({
+                  key: match[1],
+                  start: span.open + 1 + match.index,
+                  open: span.open + 1 + open,
+                  close: span.open + 1 + matchingBracket(block, open),
+                });
+              }
+              return { span, entries };
+            }
+
+            function mergeNestedArrays(targetBlock, featureBlock) {
+              let merged = targetBlock;
+              for (const featureArray of topLevelArrays(featureBlock, 12)) {
+                const current = topLevelArrays(merged, 12).find((array) => array.key === featureArray.key);
+                if (!current) throw new Error('Missing Industry Pack module array: ' + featureArray.key);
+                const featureValues = valuesInArray(featureBlock, featureArray.open, featureArray.close);
+                const result = appendMissingValues(merged, current.open, current.close, featureValues);
+                merged = result.source;
+              }
+              return merged;
+            }
+
+            let moduleAdds = 0;
+            const featureModules = moduleEntries(feature).entries;
+            for (const featureEntry of featureModules) {
+              const featureSpan = moduleEntries(feature).entries.find((entry) => entry.key === featureEntry.key);
+              const featureInfo = moduleEntries(feature).span;
+              const featureModuleBlock = feature.slice(featureEntry.start, featureEntry.close + 1);
+              const currentEntries = moduleEntries(target).entries;
+              const currentEntry = currentEntries.find((entry) => entry.key === featureEntry.key);
+
+              if (!currentEntry) {
+                const span = constantSpan(target, 'MODULES');
+                const preceding = target.slice(span.open + 1, span.close).trimEnd();
+                const comma = preceding.length > 0 && !preceding.endsWith(',') ? ',' : '';
+                target = target.slice(0, span.close) + comma + '\n' + featureModuleBlock.trim() + ',\n        ' + target.slice(span.close);
+                moduleAdds += 1;
+                continue;
+              }
+
+              const targetBlock = target.slice(currentEntry.start, currentEntry.close + 1);
+              const mergedBlock = mergeNestedArrays(targetBlock, featureModuleBlock);
+              if (mergedBlock !== targetBlock) {
+                target = target.slice(0, currentEntry.start) + mergedBlock + target.slice(currentEntry.close + 1);
+                moduleAdds += 1;
+              }
+            }
+
+            const featureBusiness = constantSpan(feature, 'BUSINESS_WIDE');
+            const targetBusiness = constantSpan(target, 'BUSINESS_WIDE');
+            let targetBusinessBlock = target.slice(targetBusiness.start, targetBusiness.close + 1);
+            const featureBusinessBlock = feature.slice(featureBusiness.start, featureBusiness.close + 1);
+            for (const featureArray of topLevelArrays(featureBusinessBlock, 8)) {
+              const current = topLevelArrays(targetBusinessBlock, 8).find((array) => array.key === featureArray.key);
+              if (!current) throw new Error('Missing BUSINESS_WIDE contribution list: ' + featureArray.key);
+              const result = appendMissingValues(
+                targetBusinessBlock,
+                current.open,
+                current.close,
+                valuesInArray(featureBusinessBlock, featureArray.open, featureArray.close),
+              );
+              targetBusinessBlock = result.source;
+            }
+
+            const freshBusinessSpan = constantSpan(target, 'BUSINESS_WIDE');
+            target = target.slice(0, freshBusinessSpan.start) + targetBusinessBlock + target.slice(freshBusinessSpan.close + 1);
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Merged Industry Pack contribution catalogue, preserving current development entries; updated modules: ' + moduleAdds + '.');
+          }
+
+          mergeFeatureContributionCatalog();
+
+          function mergeFeatureProcurementRoutes() {
+            const path = 'routes/operations.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            const routeExpression = /^[ \t]*Route::(?:get|post|put|patch|delete)\([\s\S]*?->name\('(workspaces\.procurement\.[^']+)'\);/gm;
+            const sourceRoutes = [...feature.matchAll(routeExpression)].map((match) => ({ name: match[1], block: match[0].trimEnd() }));
+            const targetNames = new Set([...target.matchAll(/->name\('(workspaces\.procurement\.[^']+)'\);/g)].map((match) => match[1]));
+            const missingRoutes = sourceRoutes.filter((route) => !targetNames.has(route.name));
+            if (missingRoutes.length === 0) {
+              console.log('All feature Procurement routes already exist in the candidate.');
+              return;
+            }
+            const anchor = "->name('workspaces.procurement.requests.convert');";
+            const anchorIndex = target.indexOf(anchor);
+            if (anchorIndex < 0) throw new Error('Procurement route insertion anchor is missing from the candidate.');
+            const lineEnd = target.indexOf('\n', anchorIndex);
+            if (lineEnd < 0) throw new Error('Procurement route insertion line is incomplete.');
+            const insertion = '\n' + missingRoutes.map((route) => route.block).join('\n\n') + '\n';
+            target = target.slice(0, lineEnd + 1) + insertion + target.slice(lineEnd + 1);
+            const verifiedNames = new Set([...target.matchAll(/->name\('(workspaces\.procurement\.[^']+)'\);/g)].map((match) => match[1]));
+            const missingAfter = missingRoutes.filter((route) => !verifiedNames.has(route.name));
+            if (missingAfter.length > 0) throw new Error('Failed to add Procurement route(s): ' + missingAfter.map((route) => route.name).join(', '));
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Added feature-only Procurement routes: ' + missingRoutes.map((route) => route.name).join(', '));
+          }
+
+          mergeFeatureProcurementRoutes();
+
+
+
+          function mergeFeatureWorkflowCatalog() {
+            const path = 'app/Support/IndustryWorkflows/IndustryWorkflowCatalog.php';
+            const target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            const classPattern = /final class IndustryWorkflowCatalog\b/;
+            if (!classPattern.test(target) || !classPattern.test(feature)) {
+              throw new Error('Expected IndustryWorkflowCatalog class declaration in both versions.');
+            }
+
+            const developmentTemp = '/tmp/IndustryWorkflowCatalogDevelopment.php';
+            const featureTemp = '/tmp/IndustryWorkflowCatalogFeature.php';
+            const mergerTemp = '/tmp/merge-industry-workflow-catalog.php';
+            const exportTemp = '/tmp/merged-industry-workflow-domains.php';
+            fs.writeFileSync(developmentTemp, target.replace(classPattern, 'final class IndustryWorkflowCatalogDevelopment'));
+            fs.writeFileSync(featureTemp, feature.replace(classPattern, 'final class IndustryWorkflowCatalogFeature'));
+
+            const phpMerger = [
+              '<?php',
+              "require '__DEVELOPMENT_TEMP__';",
+              "require '__FEATURE_TEMP__';",
+              '',
+              '$developmentClass = null;',
+              '$featureClass = null;',
+              'foreach (get_declared_classes() as $class) {',
+              "    if (str_ends_with($class, 'IndustryWorkflowCatalogDevelopment')) { $developmentClass = $class; }",
+              "    if (str_ends_with($class, 'IndustryWorkflowCatalogFeature')) { $featureClass = $class; }",
+              '}',
+              'if ($developmentClass === null || $featureClass === null) {',
+              "    throw new RuntimeException('Could not load both Industry workflow catalog versions.');",
+              '}',
+              '$developmentReflection = new ReflectionClass($developmentClass);',
+              '$featureReflection = new ReflectionClass($featureClass);',
+              "foreach (['PROFILE_RECORD_TYPE_ALLOWLISTS', 'REPORT_EXPORT_FIELD_ALLOWLISTS'] as $constant) {",
+              '    $developmentValue = $developmentReflection->getReflectionConstant($constant)->getValue();',
+              '    $featureValue = $featureReflection->getReflectionConstant($constant)->getValue();',
+              "    if ($developmentValue !== $featureValue) {",
+              "        throw new RuntimeException('Industry workflow allowlist mismatch: '.$constant);",
+              '    }',
+              '}',
+              '',
+              '$developmentDomains = $developmentReflection->getMethod(\'domains\')->invoke(null);',
+              '$featureDomains = $featureReflection->getMethod(\'domains\')->invoke(null);',
+              '$mergedDomains = array_replace_recursive($featureDomains, $developmentDomains);',
+              '$precisionRulesAdded = 0;',
+              '$addedRecords = 0;',
+              '$addedFields = 0;',
+              'foreach ($featureDomains as $domainName => $domain) {',
+              "    $developmentRecordTypes = $developmentDomains[$domainName]['record_types'] ?? [];",
+              "    foreach (($domain['record_types'] ?? []) as $recordType => $record) {",
+              '        if (! array_key_exists($recordType, $developmentRecordTypes)) {',
+              '            $addedRecords++;',
+              '        }',
+              "        $developmentFields = $developmentRecordTypes[$recordType]['fields'] ?? [];",
+              "        foreach (($record['fields'] ?? []) as $fieldName => $field) {",
+              '            if (! array_key_exists($fieldName, $developmentFields)) {',
+              '                $addedFields++;',
+              '            }',
+              "            if (($field['type'] ?? null) !== 'number' || ! in_array('decimal:0,4', $field['rules'] ?? [], true)) {",
+              '                continue;',
+              '            }',
+              "            $currentRules = $mergedDomains[$domainName]['record_types'][$recordType]['fields'][$fieldName]['rules'] ?? null;",
+              '            if (! is_array($currentRules) || in_array(\'decimal:0,4\', $currentRules, true)) {',
+              '                continue;',
+              '            }',
+              "            $currentRules[] = 'decimal:0,4';",
+              "            $mergedDomains[$domainName]['record_types'][$recordType]['fields'][$fieldName]['rules'] = array_values(array_unique($currentRules));",
+              '            $precisionRulesAdded++;',
+              '        }',
+              '    }',
+              '}',
+              '',
+              'file_put_contents(\'__EXPORT_TEMP__\', "<?php\\nreturn ".var_export($mergedDomains, true).";\\n");',
+              'printf(',
+              '    "PHP catalog merge OK: %d domains, %d added record types, %d added fields, %d precision rules.\\\\n",',
+              '    count($mergedDomains),',
+              '    $addedRecords,',
+              '    $addedFields,',
+              '    $precisionRulesAdded',
+              ');',
+            ].join('\n');
+            const resolvedMerger = phpMerger
+              .replaceAll('__DEVELOPMENT_TEMP__', developmentTemp)
+              .replaceAll('__FEATURE_TEMP__', featureTemp)
+              .replaceAll('__EXPORT_TEMP__', exportTemp);
+            fs.writeFileSync(mergerTemp, resolvedMerger);
+            execFileSync('php', [mergerTemp], { stdio: 'inherit' });
+
+            const mergedArray = fs.readFileSync(exportTemp, 'utf8');
+            const prefix = '<?php\nreturn ';
+            if (!mergedArray.startsWith(prefix) || !mergedArray.endsWith(';\n')) {
+              throw new Error('PHP did not export the merged Industry workflow domain array.');
+            }
+
+            const methodSignature = 'public static function domains(): array';
+            const methodIndex = target.indexOf(methodSignature);
+            const nextMethodIndex = target.indexOf('\n    public static function forDomain', methodIndex);
+            if (methodIndex < 0 || nextMethodIndex < 0) {
+              throw new Error('Could not locate exact domains() method boundaries.');
+            }
+            const methodStart = target.lastIndexOf('\n', methodIndex) + 1;
+            const exportedArray = mergedArray.slice(prefix.length, -2);
+            const mergedMethod = [
+              '    public static function domains(): array',
+              '    {',
+              '        return ' + exportedArray + ';',
+              '    }',
+              '',
+            ].join('\n');
+
+            const mergedSource = target.slice(0, methodStart) + mergedMethod + target.slice(nextMethodIndex + 1);
+            fs.writeFileSync(path, mergedSource);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+
+            const constants = [...mergedSource.matchAll(/\bconst\s+(PROFILE_RECORD_TYPE_ALLOWLISTS|REPORT_EXPORT_FIELD_ALLOWLISTS)\s*=/g)];
+            if (constants.length !== 2) {
+              throw new Error('Industry workflow catalog constants are duplicated or missing.');
+            }
+          }
+
+          mergeFeatureWorkflowCatalog();
+
+          function namedRouteBlocks(source, file) {
+            const pattern = /^[ \t]*Route::(?:get|post|patch|put|delete)\([\s\S]*?->name\(\s*['"]([^'"]+)['"]\s*\);/gm;
+            const blocks = [];
+            for (const match of source.matchAll(pattern)) {
+              const start = source.lastIndexOf('\n', match.index - 1) + 1;
+              const end = match.index + match[0].length;
+              blocks.push({
+                name: match[1],
+                block: source.slice(start, end).trimEnd(),
+              });
+            }
+            return blocks;
+          }
+
+          function mergeFeatureFixedAssetRoutes() {
+            const path = 'routes/advanced-finance.php';
+            const target = fs.readFileSync(path, 'utf8');
+            const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
+            const targetNames = new Set(namedRouteBlocks(target, path).map((route) => route.name));
+            const missing = namedRouteBlocks(feature, path).filter((route) =>
+              route.name.startsWith('workspaces.fixed-assets.') && !targetNames.has(route.name)
+            );
+            if (missing.length === 0) {
+              console.log(path + ': no missing fixed-asset routes');
+              return;
+            }
+
+            const anchor = "->name('workspaces.fixed-assets.transition');";
+            const anchorIndex = target.indexOf(anchor);
+            if (anchorIndex < 0) {
+              throw new Error('Cannot place fixed-asset route additions: transition route anchor not found.');
+            }
+            const insertAt = anchorIndex + anchor.length;
+            const additions = missing.map((route) => route.block).join('\n\n');
+            const merged = target.slice(0, insertAt) + '\n\n' + additions + target.slice(insertAt);
+            fs.writeFileSync(path, merged);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+
+            const registered = new Set(namedRouteBlocks(merged, path).map((route) => route.name));
+            for (const route of missing) {
+              if (!registered.has(route.name)) {
+                throw new Error('Fixed-asset route was not added: ' + route.name);
+              }
+            }
+            console.log(path + ': added ' + missing.length + ' missing fixed-asset routes');
+          }
+
+          function mergeFeatureOnlyMigrations() {
+            const migrationPrefix = 'database/migrations/';
+            const supersededMigrations = new Set([
+              'database/migrations/2026_12_21_080000_create_operations_inventory_traceability.php',
+              'database/migrations/2026_12_21_100000_create_manual_inventory_reservation_traceability_allocations.php',
+              'database/migrations/2026_12_21_110000_bridge_inventory_traceability_identity_columns.php',
+            ]);
+            const replacementTraceabilityMigration = 'database/migrations/2026_12_27_120000_create_operations_inventory_traceability.php';
+            if (!fs.existsSync(replacementTraceabilityMigration)) {
+              throw new Error('The newer development traceability schema is missing; refusing to skip legacy migrations.');
+            }
+            const featureMigrations = execFileSync(
+              'git',
+              ['ls-tree', '-r', '--name-only', featureRef, '--', migrationPrefix],
+              { encoding: 'utf8' }
+            )
+              .split('\n')
+              .map((entry) => entry.trim())
+              .filter((entry) => entry.endsWith('.php'));
+
+            const added = [];
+            for (const migrationPath of featureMigrations) {
+              // These feature migrations create an older unit schema that is
+              // superseded by development's 2026_12_27 traceability schema.
+              // Importing them first would cause the newer create migration to
+              // skip the table, leaving required lot_code/GS1 columns absent.
+              if (supersededMigrations.has(migrationPath)) {
+                console.log('Skipped superseded traceability migration: ' + migrationPath);
+                continue;
+              }
+
+              // Preserve every migration already present in development; only add
+              // independently named feature migrations to the candidate tree.
+              if (fs.existsSync(migrationPath)) {
+                continue;
+              }
+
+              const migrationSource = execFileSync(
+                'git',
+                ['show', featureRef + ':' + migrationPath],
+                { encoding: 'utf8' }
+              );
+              fs.writeFileSync(migrationPath, migrationSource);
+              execFileSync('git', ['add', migrationPath], { stdio: 'inherit' });
+              execFileSync('php', ['-l', migrationPath], { stdio: 'inherit' });
+              added.push(migrationPath);
+            }
+
+            const productPolicyMigrationPath = 'database/migrations/2026_12_31_000080_add_product_traceability_policy_columns.php';
+            if (!fs.existsSync(productPolicyMigrationPath)) {
+              const productPolicyMigration = [
+                '<?php',
+                '',
+                'use Illuminate\\Database\\Migrations\\Migration;',
+                'use Illuminate\\Database\\Schema\\Blueprint;',
+                'use Illuminate\\Support\\Facades\\Schema;',
+                '',
+                'return new class extends Migration',
+                '{',
+                '    public function up(): void',
+                '    {',
+                "        $addTrackingMode = ! Schema::hasColumn('operations_products', 'tracking_mode');",
+                "        $addRequiresExpiryDate = ! Schema::hasColumn('operations_products', 'requires_expiry_date');",
+                '',
+                '        if ($addTrackingMode || $addRequiresExpiryDate) {',
+                "            Schema::table('operations_products', function (Blueprint $table) use (",
+                '                $addTrackingMode,',
+                '                $addRequiresExpiryDate,',
+                '            ): void {',
+                "                if ($addTrackingMode) {",
+                "                    $table->string('tracking_mode', 12)->default('none');",
+                '                }',
+                "                if ($addRequiresExpiryDate) {",
+                "                    $table->boolean('requires_expiry_date')->default(false);",
+                '                }',
+                '            });',
+                '        }',
+                '    }',
+                '',
+                '    public function down(): void',
+                '    {',
+                "        $dropTrackingMode = Schema::hasColumn('operations_products', 'tracking_mode');",
+                "        $dropRequiresExpiryDate = Schema::hasColumn('operations_products', 'requires_expiry_date');",
+                '',
+                '        if ($dropTrackingMode || $dropRequiresExpiryDate) {',
+                "            Schema::table('operations_products', function (Blueprint $table) use (",
+                '                $dropTrackingMode,',
+                '                $dropRequiresExpiryDate,',
+                '            ): void {',
+                '                $columns = [];',
+                '                if ($dropTrackingMode) {',
+                "                    $columns[] = 'tracking_mode';",
+                '                }',
+                '                if ($dropRequiresExpiryDate) {',
+                "                    $columns[] = 'requires_expiry_date';",
+                '                }',
+                '                $table->dropColumn($columns);',
+                '            });',
+                '        }',
+                '    }',
+                '};',
+                '',
+              ].join('\n');
+              fs.writeFileSync(productPolicyMigrationPath, productPolicyMigration);
+              execFileSync('git', ['add', productPolicyMigrationPath], { stdio: 'inherit' });
+              execFileSync('php', ['-l', productPolicyMigrationPath], { stdio: 'inherit' });
+              added.push(productPolicyMigrationPath);
+            }
+
+            const reservationTraceabilityMigrationPath = 'database/migrations/2026_12_31_000100_create_manual_inventory_reservation_traceability_allocations.php';
+            if (!fs.existsSync(reservationTraceabilityMigrationPath)) {
+              const legacyReservationMigrationPath = 'database/migrations/2026_12_21_100000_create_manual_inventory_reservation_traceability_allocations.php';
+              let reservationMigration = execFileSync(
+                'git',
+                ['show', featureRef + ':' + legacyReservationMigrationPath],
+                { encoding: 'utf8' }
+              );
+              const classAnchor = 'return new class extends Migration\n{\n';
+              if (reservationMigration.split(classAnchor).length - 1 !== 1) {
+                throw new Error('Manual reservation traceability migration class anchor is not unique.');
+              }
+              reservationMigration = reservationMigration.replace(
+                classAnchor,
+                classAnchor + "    private const TRACEABILITY_SCOPE_INDEX = 'ops_trace_units_workspace_id_unique';\n\n"
+              );
+              const upAnchor = [
+                '        // CREATE TABLE is atomic on the supported databases. If a previous',
+                '        // attempt completed it but failed while creating a trigger, keep the',
+                '        // immutable allocation records and only repair the trigger pair.',
+              ].join('\n');
+              if (reservationMigration.split(upAnchor).length - 1 !== 1) {
+                throw new Error('Manual reservation traceability migration up anchor is not unique.');
+              }
+              const scopeIndexSetup = [
+                "        if (! Schema::hasIndex('operations_inventory_traceability_units', self::TRACEABILITY_SCOPE_INDEX)) {",
+                "            Schema::table('operations_inventory_traceability_units', function (Blueprint $table): void {",
+                "                $table->unique(['tenant_id', 'workspace_id', 'id'], self::TRACEABILITY_SCOPE_INDEX);",
+                '            });',
+                '        }',
+                '',
+              ].join('\n');
+              reservationMigration = reservationMigration.replace(upAnchor, scopeIndexSetup + upAnchor);
+
+              const downAnchor = "        Schema::dropIfExists('operations_stock_reservation_traceability_allocations');";
+              if (reservationMigration.split(downAnchor).length - 1 !== 1) {
+                throw new Error('Manual reservation traceability migration down anchor is not unique.');
+              }
+              const dropScopeIndex = [
+                '',
+                "        if (Schema::hasTable('operations_inventory_traceability_units') && Schema::hasIndex('operations_inventory_traceability_units', self::TRACEABILITY_SCOPE_INDEX)) {",
+                "            Schema::table('operations_inventory_traceability_units', function (Blueprint $table): void {",
+                '                $table->dropUnique(self::TRACEABILITY_SCOPE_INDEX);',
+                '            });',
+                '        }',
+              ].join('\n');
+              reservationMigration = reservationMigration.replace(downAnchor, downAnchor + dropScopeIndex);
+              fs.writeFileSync(reservationTraceabilityMigrationPath, reservationMigration);
+              execFileSync('git', ['add', reservationTraceabilityMigrationPath], { stdio: 'inherit' });
+              execFileSync('php', ['-l', reservationTraceabilityMigrationPath], { stdio: 'inherit' });
+              added.push(reservationTraceabilityMigrationPath);
+            }
+
+            const expectedMissing = featureMigrations.filter((migrationPath) => !supersededMigrations.has(migrationPath) && !fs.existsSync(migrationPath));
+            if (expectedMissing.length > 0) {
+              throw new Error('Feature-only migrations were not added: ' + expectedMissing.join(', '));
+            }
+
+            console.log(
+              'Feature-only migrations added without replacing development files: '
+                + added.length
+            );
+            for (const migrationPath of added) {
+              console.log('  + ' + migrationPath);
+            }
+          }
+
+          mergeFeatureFixedAssetRoutes();
+          mergeFeatureOnlyMigrations();
+          NODE
+
+      - name: Deduplicate the merged Workspace module middleware import
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const path = 'bootstrap/app.php';
+          let source = fs.readFileSync(path, 'utf8');
+          const matcher = /^[ \t]*use[ \t]+App\\Http\\Middleware\\EnsureWorkspaceModuleAccess(?:[ \t]+as[ \t]+([A-Za-z_][A-Za-z0-9_]*))?[ \t]*;[ \t]*\r?$/gm;
+          const matches = [...source.matchAll(matcher)];
+          const aliases = new Set(matches.map((match) => match[1] ?? 'EnsureWorkspaceModuleAccess'));
+
+          if (aliases.size > 1) {
+            throw new Error('Conflicting aliases for EnsureWorkspaceModuleAccess in bootstrap/app.php.');
+          }
+
+          if (matches.length > 1) {
+            let kept = false;
+            source = source.replace(matcher, (line) => {
+              if (!kept) {
+                kept = true;
+                return line;
+              }
+              return '';
+            });
+            fs.writeFileSync(path, source);
+          }
+
+          const remaining = [...source.matchAll(matcher)];
+          if (remaining.length > 1) {
+            throw new Error('Duplicate EnsureWorkspaceModuleAccess imports remain in bootstrap/app.php.');
+          }
+
+          console.log('Workspace module middleware import is unique (' + remaining.length + ' declaration(s)).');
+          NODE
+          git add bootstrap/app.php
+
+      - name: Preserve development movement-ledger inventory methods
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          export DEV_SHA
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const path = 'app/Services/Operations/SharedOperationsService.php';
+          let candidate = fs.readFileSync(path, 'utf8');
+          const development = execFileSync('git', ['show', process.env.DEV_SHA + ':' + path], { encoding: 'utf8' });
+          const pattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+          function declarationStart(source, offset) {
+            let start = source.lastIndexOf('\n', offset - 1) + 1;
+            let cursor = start;
+            while (cursor > 0) {
+              const previousEnd = cursor - 1;
+              const previousStart = source.lastIndexOf('\n', previousEnd - 1) + 1;
+              const line = source.slice(previousStart, previousEnd).trim();
+              if (line === '' || line.startsWith('/**') || line.startsWith('*') || line.startsWith('*/') || line.startsWith('#[')) {
+                start = previousStart;
+                cursor = previousStart;
+              } else break;
+            }
+            return start;
+          }
+          function methodLocations(source) {
+            const matches = [...source.matchAll(pattern)];
+            const classClose = source.lastIndexOf('\n}');
+            if (classClose < 0) throw new Error('SharedOperationsService class closing brace not found.');
+            const locations = new Map();
+            for (let index = 0; index < matches.length; index += 1) {
+              const current = matches[index];
+              const next = matches[index + 1];
+              const start = declarationStart(source, current.index);
+              const end = next ? declarationStart(source, next.index) : classClose + 1;
+              if (!locations.has(current[1])) {
+                locations.set(current[1], { start, end, block: source.slice(start, end) });
+              }
+            }
+            return locations;
+          }
+          const methods = [
+            'consumeManufacturingStock',
+            'receiveManufacturingStock',
+            'reverseManufacturingOutputStock',
+            'reverseManufacturingIssueStock',
+            'transitionRestaurantOrderIngredients',
+            'adjustInventory',
+            'transferInventory',
+            'recordStocktake',
+            'applyBranchTransferInventory',
+            'receivePurchase',
+            'postSale',
+            'returnPurchase',
+            'returnSale',
+          ];
+          const candidateMethods = methodLocations(candidate);
+          const developmentMethods = methodLocations(development);
+          const replacements = methods.map((name) => {
+            const current = candidateMethods.get(name);
+            const latest = developmentMethods.get(name);
+            if (!current || !latest) throw new Error('Cannot preserve current development inventory method: ' + name);
+            return { name, ...current, block: latest.block };
+          }).sort((a, b) => b.start - a.start);
+          for (const replacement of replacements) {
+            candidate = candidate.slice(0, replacement.start) + replacement.block + candidate.slice(replacement.end);
+          }
+          fs.writeFileSync(path, candidate);
+          execFileSync('git', ['add', path], { stdio: 'inherit' });
+          execFileSync('php', ['-l', path], { stdio: 'inherit' });
+          console.log('Preserved current development movement-ledger implementations: ' + methods.join(', '));
+
+          const traceabilityPath = 'app/Services/Operations/InventoryTraceabilityService.php';
+          const featureSha = execFileSync('git', ['rev-parse', 'origin/feature/lenya-industry-pack-platform'], { encoding: 'utf8' }).trim();
+          const featureTraceability = execFileSync('git', ['show', featureSha + ':' + traceabilityPath], { encoding: 'utf8' });
+          let traceability = fs.readFileSync(traceabilityPath, 'utf8');
+
+          const featureImports = [...featureTraceability.matchAll(/^use [^;]+;/gm)].map(match => match[0]);
+          const existingImports = new Set([...traceability.matchAll(/^use [^;]+;/gm)].map(match => match[0]));
+          const missingImports = featureImports.filter(line => !existingImports.has(line));
+          if (missingImports.length > 0) {
+            const currentImports = [...traceability.matchAll(/^use [^;]+;/gm)];
+            if (currentImports.length === 0) throw new Error('Cannot append industry traceability imports.');
+            const lastImport = currentImports[currentImports.length - 1];
+            const insertAt = lastImport.index + lastImport[0].length;
+            traceability = traceability.slice(0, insertAt)
+              + '\n' + missingImports.join('\n')
+              + traceability.slice(insertAt);
+          }
+
+          function declarationStart(source, offset) {
+            let start = source.lastIndexOf('\n', offset - 1) + 1;
+            let cursor = start;
+            while (cursor > 0) {
+              const previousEnd = cursor - 1;
+              const previousStart = source.lastIndexOf('\n', previousEnd - 1) + 1;
+              const line = source.slice(previousStart, previousEnd).trim();
+              if (line === '' || line.startsWith('/**') || line.startsWith('*') || line.startsWith('*/') || line.startsWith('#[')) {
+                start = previousStart;
+                cursor = previousStart;
+              } else break;
+            }
+            return start;
+          }
+          function methodLocations(source) {
+            const matches = [...source.matchAll(pattern)];
+            const classClose = source.lastIndexOf('\n}');
+            if (classClose < 0) throw new Error('InventoryTraceabilityService class closing brace not found.');
+            const locations = new Map();
+            for (let index = 0; index < matches.length; index += 1) {
+              const current = matches[index];
+              const next = matches[index + 1];
+              const start = declarationStart(source, current.index);
+              const end = next ? declarationStart(source, next.index) : classClose + 1;
+              if (!locations.has(current[1])) {
+                locations.set(current[1], { start, end, block: source.slice(start, end) });
+              }
+            }
+            return locations;
+          }
+
+          const candidateMethods = methodLocations(traceability);
+          const featureMethods = methodLocations(featureTraceability);
+          const industryOnlyMethods = [
+            'assertBalance',
+            'registerInbound',
+            'resolveReservationAllocations',
+            'reservedQuantitiesForUnits',
+            'consume',
+            'restoreSaleReturn',
+            'transfer',
+            'restoreMovementConsumption',
+            'assertMovement',
+            'insertUnit',
+            'event',
+            'product',
+            'expiry',
+            'assertPositiveQuantity',
+            'rejectUnexpectedTraceInput',
+          ];
+          const additions = [];
+          for (const name of industryOnlyMethods) {
+            const current = candidateMethods.get(name);
+            const featureMethod = featureMethods.get(name);
+            if (!featureMethod) throw new Error('Feature traceability service is missing required industry API: ' + name);
+            if (!current) additions.push({ name, start: featureMethod.start, block: featureMethod.block });
+          }
+
+          const featureConstant = featureTraceability.match(/^[ \t]*private const SUPPORTED_TRACEABILITY_AIS = \[[\s\S]*?^[ \t]*\];/m)?.[0];
+          if (featureConstant && !traceability.includes('const SUPPORTED_TRACEABILITY_AIS')) {
+            const classOpen = traceability.indexOf('{', traceability.indexOf('class InventoryTraceabilityService'));
+            if (classOpen < 0) throw new Error('Cannot locate InventoryTraceabilityService class body for industry constants.');
+            traceability = traceability.slice(0, classOpen + 1) + '\n\n    ' + featureConstant.trim()
+              + traceability.slice(classOpen + 1);
+          }
+
+          if (additions.length > 0) {
+            const insertionPoint = traceability.lastIndexOf('\n}');
+            if (insertionPoint < 0) throw new Error('InventoryTraceabilityService closing brace was not found.');
+            const blocks = additions
+              .sort((left, right) => left.start - right.start)
+              .map(item => item.block.trimEnd());
+            traceability = traceability.slice(0, insertionPoint)
+              + '\n\n' + blocks.join('\n\n') + '\n'
+              + traceability.slice(insertionPoint);
+          }
+
+          const mergedMethods = methodLocations(traceability);
+          const requiredMethods = [
+            'prepareStocktakeCounts',
+            'recordStocktakeSnapshot',
+            'hasProductTraceabilityHistory',
+            'resolveReservationAllocations',
+            'reservedQuantitiesForUnits',
+            'consume',
+            'resolveBranchTransferAllocations',
+            'mirrorBranchTransfer',
+            'assertBalance',
+          ];
+          for (const method of requiredMethods) {
+            if (!mergedMethods.has(method)) {
+              throw new Error('Merged traceability service is missing required API: ' + method);
+            }
+          }
+
+          fs.writeFileSync(traceabilityPath, traceability);
+          execFileSync('git', ['add', traceabilityPath], { stdio: 'inherit' });
+          execFileSync('php', ['-l', traceabilityPath], { stdio: 'inherit' });
+          console.log('Preserved modern movement-ledger APIs and appended ' + additions.length + ' feature-only traceability methods.');
+
+          NODE
+
+      - name: Preserve current development workspace ownership contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          export DEV_SHA
+          git show "$DEV_SHA:app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php" > app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php
+          php -l app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const transferPath = 'app/Services/Workspaces/TransferWorkspaceOwnership.php';
+          let transfer = fs.readFileSync(transferPath, 'utf8');
+          const authImport = 'use Illuminate\\Auth\\Access\\AuthorizationException;';
+          if (!transfer.includes(authImport)) {
+            const dbImport = 'use Illuminate\\Support\\Facades\\DB;';
+            if (!transfer.includes(dbImport)) throw new Error('Transfer ownership import block is missing.');
+            transfer = transfer.replace(dbImport, authImport + '\n' + dbImport);
+          }
+          const hasLockedTargetGuard = transfer.includes('$lockedNewOwner->disabled_at !== null');
+          const hasRouteTargetGuard = transfer.includes('$newOwner->disabled_at !== null');
+          if ((!hasLockedTargetGuard && !hasRouteTargetGuard)
+            || !transfer.includes('throw new AuthorizationException(')) {
+            throw new Error('Disabled-owner authorization guard is missing from the candidate.');
+          }
+          fs.writeFileSync(transferPath, transfer);
+          execFileSync('git', ['add', transferPath, 'app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php'], { stdio: 'inherit' });
+          execFileSync('php', ['-l', transferPath], { stdio: 'inherit' });
+
+          const authorizationPath = 'app/Support/Workspaces/WorkspaceAuthorization.php';
+          let authorization = fs.readFileSync(authorizationPath, 'utf8');
+          const membershipAnchor = '        $membership = $workspace->users()';
+          const membershipIndex = authorization.indexOf(membershipAnchor);
+          if (membershipIndex < 0) throw new Error('Workspace membership authorization anchor is missing.');
+          const existingGuardIndex = authorization.indexOf('abort_if($workspace->isArchived(), 404);');
+          if (existingGuardIndex < 0 || existingGuardIndex > membershipIndex) {
+            const legacyGuard = '        abort_unless(! $workspace->isArchived(), 404);\n\n';
+            authorization = authorization.split(legacyGuard).join('');
+            authorization = authorization.slice(0, membershipIndex)
+              + '        abort_if($workspace->isArchived(), 404);\n\n'
+              + authorization.slice(membershipIndex);
+          }
+          fs.writeFileSync(authorizationPath, authorization);
+          execFileSync('git', ['add', authorizationPath], { stdio: 'inherit' });
+          execFileSync('php', ['-l', authorizationPath], { stdio: 'inherit' });
+          console.log('Preserved modern ownership cancellation/locking and archived Workspace 404 boundary.');
+          NODE
+
+      - name: Lint merged industry PHP and expose syntax context
+        shell: bash
+        run: |
+          set -euo pipefail
+          lint_output="$(php -l tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php 2>&1)" || {
+            printf '%s\\n' "$lint_output"
+            error_line="$(printf '%s\\n' "$lint_output" | sed -n 's/.* on line \\([0-9][0-9]*\\)$/\\1/p' | tail -1)"
+            if [[ -n "$error_line" ]]; then
+              start=$((error_line > 20 ? error_line - 20 : 1))
+              end=$((error_line + 20))
+              nl -ba tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php | sed -n "${start},${end}p"
+            fi
+            exit 1
+          }
+          printf '%s\\n' "$lint_output"
+      - name: Preserve current development bootstrap and shared background configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          export DEV_SHA
+          git show "$DEV_SHA:bootstrap/app.php" > bootstrap/app.php
+          php -l bootstrap/app.php
+          git add bootstrap/app.php
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const path = 'app/Http/Middleware/HandleInertiaRequests.php';
+          const development = execFileSync('git', ['show', process.env.DEV_SHA + ':' + path], { encoding: 'utf8' });
+          let candidate = fs.readFileSync(path, 'utf8');
+
+          const importLine = 'use App\\Support\\Backgrounds\\DashboardBackgroundConfiguration;';
+          const importPattern = /^\s*use\s+App\\Support\\Backgrounds\\DashboardBackgroundConfiguration(?:\s+as\s+[A-Za-z_][A-Za-z0-9_]*)?\s*;\s*$/;
+          candidate = candidate.split(/\r?\n/).filter((line) => !importPattern.test(line)).join('\n');
+          const imports = [...candidate.matchAll(/^use [^;]+;/gm)];
+          if (imports.length === 0) throw new Error('Cannot preserve background configuration without an import block.');
+          const last = imports[imports.length - 1];
+          const insertAt = last.index + last[0].length;
+          candidate = candidate.slice(0, insertAt) + '\n' + importLine + candidate.slice(insertAt);
+
+          const property = development.match(/^[ \t]*'dashboardBackground' => fn \(\) => \$user !== null\n[ \t]*\? DashboardBackgroundConfiguration::current\(\)\n[ \t]*: DashboardBackgroundConfiguration::defaults\(\),/m)?.[0];
+          if (!property) throw new Error('Current development dashboardBackground share was not found.');
+
+          const propertyPattern = /^[ \t]*'dashboardBackground'\s*=>[\s\S]*?^[ \t]*: DashboardBackgroundConfiguration::defaults\(\),/m;
+          if (propertyPattern.test(candidate)) {
+            candidate = candidate.replace(propertyPattern, property);
+          } else {
+            const anchor = "'name' => config('app.name'),";
+            const index = candidate.indexOf(anchor);
+            if (index < 0) throw new Error('Cannot preserve dashboardBackground share: app name share anchor is missing.');
+            const insertAt = index + anchor.length;
+            candidate = candidate.slice(0, insertAt) + '\n' + property + candidate.slice(insertAt);
+          }
+
+          fs.writeFileSync(path, candidate);
+          execFileSync('git', ['add', path], { stdio: 'inherit' });
+          execFileSync('php', ['-l', path], { stdio: 'inherit' });
+          console.log('Preserved one current dashboardBackground import and the exact development share.');
+          NODE
+
+      - name: Install PHP and frontend dependencies
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --prefer-dist --no-progress --no-scripts
+          test -f app/Http/Controllers/Tenancy/OpenPersonalAccountPageController.php
+          grep -n "OpenPersonalAccountPageController" routes/web.php
+          php -r 'require "vendor/autoload.php"; if (! class_exists(\App\Http\Controllers\Tenancy\OpenPersonalAccountPageController::class)) { fwrite(STDERR, "Controller PSR-4 autoload failed.\n"); exit(1); } echo "Controller PSR-4 autoload OK.\n";'
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan package:discover --ansi
+          npm ci
+
+      - name: Format and validate candidate PHP plus dependency security
+        shell: bash
+        run: |
+          set -euo pipefail
+          vendor/bin/pint --dirty
+          composer ci:check:static
+          composer audit --locked --abandoned=report
+          npm audit --audit-level=high
+          npx --yes @redocly/cli lint docs/api/v1/openapi.yaml --extends=spec
+
+      - name: Isolate finance route contribution regression
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            --filter=every_finance_route_contribution_requires_the_finance_workspace_module \
+            tests/Unit/IndustryPacks/IndustryPackRegistryTest.php
+
+      - name: Run Industry Pack unit tests in an isolated PHPUnit process
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          php -d memory_limit=1024M vendor/bin/phpunit tests/Unit/IndustryPacks/IndustryPackRegistryTest.php
+
+      - name: Verify industry workflow catalog schema without PHPUnit process isolation
+        shell: bash
+        run: |
+          cat > /tmp/verify-industry-workflow-catalog.php <<'PHP'
+          <?php
+          require getcwd().'/vendor/autoload.php';
+
+          use App\Support\IndustryWorkflows\IndustryWorkflowCatalog;
+
+          $domains = IndustryWorkflowCatalog::domains();
+          if ($domains === []) {
+              throw new RuntimeException('Industry workflow catalog is empty.');
+          }
+
+          $recordCount = 0;
+          $fieldCount = 0;
+          foreach ($domains as $domainKey => $domain) {
+              if (! is_array($domain['record_types'] ?? null) || $domain['record_types'] === []) {
+                  throw new RuntimeException("Domain {$domainKey} has no record types.");
+              }
+
+              foreach ($domain['record_types'] as $recordType => $record) {
+                  $recordCount++;
+                  $statuses = array_keys($record['statuses'] ?? []);
+                  $transitions = $record['transitions'] ?? null;
+                  if ($statuses === [] || ! in_array($record['initial_status'] ?? null, $statuses, true)) {
+                      throw new RuntimeException("Invalid initial status: {$domainKey}.{$recordType}");
+                  }
+                  if (! is_array($transitions) || $statuses !== array_keys($transitions)) {
+                      throw new RuntimeException("Incomplete status graph: {$domainKey}.{$recordType}");
+                  }
+
+                  foreach ($transitions as $from => $targets) {
+                      if (! in_array($from, $statuses, true) || ! is_array($targets)) {
+                          throw new RuntimeException("Invalid transition source: {$domainKey}.{$recordType}.{$from}");
+                      }
+                      foreach ($targets as $target) {
+                          if (! in_array($target, $statuses, true) || $target === $from) {
+                              throw new RuntimeException("Invalid transition target: {$domainKey}.{$recordType}.{$from}");
+                          }
+                      }
+                  }
+
+                  foreach (($record['fields'] ?? []) as $fieldKey => $field) {
+                      $fieldCount++;
+                      if (! is_array($field)
+                          || ! is_string($field['label'] ?? null)
+                          || $field['label'] === ''
+                          || ! is_array($field['rules'] ?? null)
+                          || $field['rules'] === []) {
+                          throw new RuntimeException("Invalid field schema: {$domainKey}.{$recordType}.{$fieldKey}");
+                      }
+
+                      if (($field['type'] ?? null) !== 'select') {
+                          continue;
+                      }
+
+                      $runtimeScopedSelector = $domainKey === 'auto_service'
+                          && (($recordType === 'part_request' && $fieldKey === 'store_warehouse_id')
+                              || ($recordType === 'service_order'
+                                  && in_array($fieldKey, ['service_bay_resource_id', 'technician_resource_id'], true)));
+                      if ($runtimeScopedSelector) {
+                          if (($field['options'] ?? null) !== [] || ($field['option_labels'] ?? null) !== []) {
+                              throw new RuntimeException("Runtime selector leaked static options: {$domainKey}.{$recordType}.{$fieldKey}");
+                          }
+                          continue;
+                      }
+
+                      $options = $field['options'] ?? null;
+                      $labels = $field['option_labels'] ?? null;
+                      if (! is_array($options) || $options === [] || ! is_array($labels) || $options !== array_keys($labels)) {
+                          throw new RuntimeException("Invalid select options: {$domainKey}.{$recordType}.{$fieldKey}");
+                      }
+                      foreach ($labels as $label) {
+                          if (! is_string($label) || $label === '') {
+                              throw new RuntimeException("Empty select option label: {$domainKey}.{$recordType}.{$fieldKey}");
+                          }
+                      }
+                  }
+              }
+          }
+
+          printf(
+              "Industry workflow catalog schema OK: %d domains, %d record types, %d fields.\\n",
+              count($domains),
+              $recordCount,
+              $fieldCount,
+          );
+          PHP
+          php -d memory_limit=1024M /tmp/verify-industry-workflow-catalog.php
+
+      - name: Align merged catalog test with precise Industry Pack decimals
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php")
+          source = path.read_text(encoding="utf-8")
+          old = "['planned_quantity' => 100, 'actual_quantity' => 96.5],"
+          new = "['planned_quantity' => '100.0000', 'actual_quantity' => '96.5000'],"
+
+          if old in source:
+              source = source.replace(old, new, 1)
+              path.write_text(source, encoding="utf-8")
+          elif new not in source:
+              raise SystemExit("Industry quantity-normalization assertion has an unexpected form.")
+
+          print("Merged catalog assertion matches the decimal:0,4 schema.")
+          PY
+          git add tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php
+
+      - name: Run remaining Industry Workflow catalog unit tests
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          php -d memory_limit=1024M vendor/bin/phpunit \
+            --filter='~^(?!.*every_registered_domain_has_a_complete_status_graph_and_schema).*$~' \
+            tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php
+
+      - name: Run Industry Pack and Workflow feature tests
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            --filter=test_owner_can_open_auto_service_workflow_create_case_and_replay_transition_safely \
+            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
+
+          php -d memory_limit=1024M vendor/bin/phpunit \
+            tests/Feature/IndustryPacks/IndustryPackInstallationTest.php \
+            tests/Feature/IndustryPacks/WorkspaceIndustryPackManagementTest.php
+
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            --filter=test_distribution_order_link_requires_store_view_permission_in_addition_to_workflow_management \
+            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
+
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            --filter=test_auto_service_part_requests_reserve_and_consume_canonical_store_stock_on_transition \
+            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
+
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php
+
+      - name: Run Operations, Procurement, Data Exchange and Branch tests
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          php -d memory_limit=1024M vendor/bin/phpunit \
+            tests/Feature/Operations/SharedOperationsServiceTest.php
+
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            tests/Feature/Procurement/ProcurementPolicyTest.php
+
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            tests/Feature/DataExchange/DataExchangeWorkflowTest.php
+
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            tests/Feature/Workspaces/BranchMembershipTest.php
+
+      - name: Verify candidate migrations on MySQL 8.4 with rollback and reapply
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: lenya
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan migrate --force
+          php artisan migrate:rollback --step=2 --force
+          php artisan migrate --force
+
+      - name: Run full PHP regression suite on MySQL 8.4
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: lenya
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: php artisan test
+
+      - name: Capture exact-development frontend contract baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          BASELINE_DIR="$(mktemp -d /tmp/industry-development-baseline.XXXXXX)"
+          git worktree add --detach "$BASELINE_DIR" "$DEV_SHA"
+          trap 'git worktree remove --force "$BASELINE_DIR" >/dev/null 2>&1 || true' EXIT
+          mkdir -p "$BASELINE_DIR/database"
+          cp "$BASELINE_DIR/.env.example" "$BASELINE_DIR/.env"
+          touch "$BASELINE_DIR/database/database.sqlite"
+          ln -s "$GITHUB_WORKSPACE/vendor" "$BASELINE_DIR/vendor"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$BASELINE_DIR/node_modules"
+          (
+            cd "$BASELINE_DIR"
+            php artisan key:generate --force
+            php scripts/qa/export-runtime-route-inventory.php
+            php -l scripts/qa/export-inertia-page-route-inventory.php
+            php scripts/qa/export-inertia-page-route-inventory.php
+            test -s runtime-route-inventory.json
+            test -s runtime-page-route-inventory.json
+            set +e
+            npm run test:frontend:contracts > /tmp/industry-frontend-baseline.tap 2>&1
+            baseline_exit=$?
+            set -e
+            printf 'Development frontend baseline exit code: %s\n' "$baseline_exit"
+          )
+          node --input-type=module - <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const output = readFileSync('/tmp/industry-frontend-baseline.tap', 'utf8');
+          const lines = output.split(/\r?\n/);
+          const failures = [];
+          for (let index = 0; index < lines.length; index += 1) {
+            const match = lines[index].match(/^not ok \d+ - (.+)$/);
+            if (!match) continue;
+            const location = lines.slice(index, index + 18).join('\n').match(/location: ['"]([^'"]+)['"]/);
+            const absolutePath = location?.[1] ?? '';
+            const testPath = absolutePath.includes('/tests/') ? absolutePath.split('/tests/').pop() : '';
+            failures.push({ key: `${testPath}::${match[1]}`, testPath, title: match[1] });
+          }
+          const count = Number(output.match(/^# tests (\d+)$/m)?.[1] ?? 0);
+          if (count < 1) throw new Error('Development frontend baseline did not produce a complete TAP test summary.');
+          writeFileSync('/tmp/industry-frontend-baseline.json', JSON.stringify({ count, failures }, null, 2));
+          console.log(`Exact development baseline: ${count} tests, ${failures.length} pre-existing failures.`);
+          NODE
+
+      - name: Generate candidate route inventories and compare frontend contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          php scripts/qa/export-runtime-route-inventory.php
+          php -l scripts/qa/export-inertia-page-route-inventory.php
+          php scripts/qa/export-inertia-page-route-inventory.php
+          test -s runtime-route-inventory.json
+          test -s runtime-page-route-inventory.json
+          set +e
+          npm run test:frontend:contracts > /tmp/industry-frontend-candidate.tap 2>&1
+          candidate_exit=$?
+          set -e
+          CANDIDATE_EXIT="$candidate_exit" node --input-type=module - <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const baseline = JSON.parse(readFileSync('/tmp/industry-frontend-baseline.json', 'utf8'));
+          const output = readFileSync('/tmp/industry-frontend-candidate.tap', 'utf8');
+          const lines = output.split(/\r?\n/);
+          const failures = [];
+          for (let index = 0; index < lines.length; index += 1) {
+            const match = lines[index].match(/^not ok \d+ - (.+)$/);
+            if (!match) continue;
+            const location = lines.slice(index, index + 18).join('\n').match(/location: ['"]([^'"]+)['"]/);
+            const absolutePath = location?.[1] ?? '';
+            const testPath = absolutePath.includes('/tests/') ? absolutePath.split('/tests/').pop() : '';
+            failures.push({ key: `${testPath}::${match[1]}`, testPath, title: match[1] });
+          }
+          const count = Number(output.match(/^# tests (\d+)$/m)?.[1] ?? 0);
+          const candidateExit = Number(process.env.CANDIDATE_EXIT);
+          if (count < baseline.count) {
+            throw new Error(`Candidate ran fewer tests (${count}) than the development baseline (${baseline.count}).`);
+          }
+          if (count < 1 || (candidateExit !== 0 && failures.length === 0)) {
+            throw new Error('Candidate frontend contract runner did not produce a valid completed TAP result.');
+          }
+          const baselineKeys = new Set(baseline.failures.map((failure) => failure.key));
+          const introduced = failures.filter((failure) => !baselineKeys.has(failure.key));
+          console.log(`Candidate frontend contracts: ${count} tests, ${failures.length} failures; development baseline: ${baseline.count} tests, ${baseline.failures.length} failures.`);
+          console.log(`New failures introduced by Industry integration: ${introduced.length}.`);
+          if (introduced.length > 0) {
+            for (const failure of introduced) console.error(`NEW: ${failure.testPath} — ${failure.title}`);
+            process.exit(1);
+          }
+          console.log('No frontend contract regressions beyond the exact development baseline.');
+          NODE
+
+      - name: Run Industry Pack frontend report regression contract
+        run: node --test tests/Frontend/IndustryPacks/industry-reports-contract.test.mjs
+
+      - name: Run frontend static check and production build
+        run: |
+          npm run check -- --no-fmt
+          npm run build
+
+      - name: Check candidate patch and record tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --cached --check
+          printf 'candidate_tree=%s\n' "$(git write-tree)" | tee -a /tmp/merge-state.txt
+          git diff --cached --stat | tee /tmp/merge-stat.txt
+          git diff --cached --name-only > /tmp/merged-paths.txt
+          git status --short > /tmp/merge-status.txt
+          cat /tmp/merge-state.txt
+          cat /tmp/merge-stat.txt
+
+      - name: Push the validated two-parent merge to development
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -s /tmp/merge-state.txt
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          FEATURE_SHA="$(sed -n 's/^feature=//p' /tmp/merge-state.txt | head -n 1)"
+          MAIN_SHA="$(sed -n 's/^main=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          test -n "$FEATURE_SHA"
+          test -n "$MAIN_SHA"
+
+          git rm -f .github/workflows/industry-integration-once.yml
+          git diff --cached --check
+          TREE_SHA="$(git write-tree)"
+          printf 'candidate_tree=%s\\n' "$TREE_SHA" | tee -a /tmp/merge-state.txt
+
+          REMOTE_DEV_SHA="$(git ls-remote origin refs/heads/development | awk '{print $1}')"
+          REMOTE_FEATURE_SHA="$(git ls-remote origin refs/heads/feature/lenya-industry-pack-platform | awk '{print $1}')"
+          REMOTE_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+
+          if [[ "$REMOTE_DEV_SHA" != "$DEV_SHA" ]]; then
+            echo "development moved during validation; aborting without updating any ref."
+            exit 1
+          fi
+          if [[ "$REMOTE_FEATURE_SHA" != "$FEATURE_SHA" ]]; then
+            echo "The feature branch moved during validation; aborting without updating any ref."
+            exit 1
+          fi
+          if [[ "$REMOTE_MAIN_SHA" != "$MAIN_SHA" ]]; then
+            echo "main moved independently during validation; aborting without updating any ref."
+            exit 1
+          fi
+
+          MERGE_SHA="$(printf '%s\\n' "Merge pull request #174 from moeinmehrabanstarboy/feature/lenya-industry-pack-platform" | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$TREE_SHA" -p "$DEV_SHA" -p "$FEATURE_SHA")"
+          printf 'merge_commit=%s\\n' "$MERGE_SHA" | tee -a /tmp/merge-state.txt
+          printf 'main_unchanged=%s\\n' "$REMOTE_MAIN_SHA" | tee -a /tmp/merge-state.txt
+
+          BASIC_AUTH="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic $BASIC_AUTH" push origin "$MERGE_SHA:refs/heads/development"
+
+          VERIFY_DEV_SHA="$(git ls-remote origin refs/heads/development | awk '{print $1}')"
+          test "$VERIFY_DEV_SHA" = "$MERGE_SHA"
+          echo "Validated two-parent merge pushed to development: $MERGE_SHA"
+
+      - name: Upload validated candidate metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: industry-integration-candidate
+          path: |
+            /tmp/merge-state.txt
+            /tmp/conflict-resolution.txt
+            /tmp/merge-stat.txt
+            /tmp/merged-paths.txt
+            /tmp/merge-status.txt
+          if-no-files-found: warn
+          retention-days: 3
