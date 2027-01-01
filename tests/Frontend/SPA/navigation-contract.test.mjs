@@ -44,6 +44,7 @@ const [
     branchSetupDialog,
     workspaceNavigationStyles,
     workspaceSidebarStyles,
+    appNavigationStyles,
     routeTransitionStyles,
     pageMotion,
     operationsLive,
@@ -71,6 +72,7 @@ const [
     ),
     readSource('../../../resources/css/app-navigation.css'),
     readSource('../../../resources/css/app-workspace-sidebar.css'),
+    readSource('../../../resources/css/app-navigation.css'),
     readSource('../../../resources/css/route-transition.css'),
     readSource('../../../resources/js/lib/page-motion.ts'),
     readSource(
@@ -832,4 +834,34 @@ void test('Club routes mount exactly one breadcrumb-aware app layout', async () 
             'Expected exactly one AppLayout closing tag in ' + pageName + '.',
         );
     }
+});
+
+void test('dual navbar glass surfaces obscure scrolling content while keeping the outer header transparent', () => {
+    const fixedHeaderRule =
+        appNavigationStyles.match(
+            /\/\* Fixed dual-navbar shell[\s\S]*?\.lenya-app-nav\s*\{([^}]+)\}/,
+        )?.[1] ?? '';
+
+    assert.match(fixedHeaderRule, /background:\s*transparent !important/);
+    assert.match(fixedHeaderRule, /backdrop-filter:\s*none !important/);
+    assert.match(
+        appNavigationStyles,
+        /\.lenya-app-nav-main::before\s*\{[\s\S]*?color-mix\(in srgb, var\(--lenya-color-canvas\) 92%, transparent\)/,
+    );
+    assert.match(
+        appNavigationStyles,
+        /\.lenya-app-nav-context > div::before\s*\{[\s\S]*?color-mix\(in srgb, var\(--lenya-color-canvas\) 94%, transparent\)/,
+    );
+    assert.match(
+        appNavigationStyles,
+        /\.lenya-app-nav-main::after\s*\{[\s\S]*?backdrop-filter:\s*blur\(22px\) saturate\(1\.25\)/,
+    );
+    assert.match(
+        appNavigationStyles,
+        /\.lenya-app-nav-context > div::after\s*\{[\s\S]*?backdrop-filter:\s*blur\(18px\) saturate\(1\.2\)/,
+    );
+    assert.match(
+        appNavigationStyles,
+        /@media \(prefers-reduced-transparency:\s*reduce\)[\s\S]*?\.lenya-app-nav-main::before,[\s\S]*?background:\s*var\(--lenya-color-canvas\)/,
+    );
 });
