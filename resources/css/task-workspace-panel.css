@@ -357,6 +357,22 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
     min-width: 0;
 }
 
+.lenya-progressive-form__fields > * {
+    width: 100%;
+    min-width: 0;
+}
+
+.lenya-progressive-form__actions {
+    width: 100%;
+    min-width: 0;
+    grid-column: 1 / -1;
+}
+
+.lenya-progressive-form__actions[hidden] {
+    display: none !important;
+}
+
+
 .lenya-progressive-form__navigation {
     display: flex;
     min-width: 0;
