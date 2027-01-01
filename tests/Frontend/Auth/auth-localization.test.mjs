@@ -211,6 +211,12 @@ void test('entry-page heading contrast is enabled only for login and registratio
     assert.match(authPages.shell, /title === 'ورود به حساب کاربری'/);
     assert.match(authPages.shell, /title === 'ساخت حساب کاربری'/);
     assert.match(authPages.shell, /lenya-auth-panel--credentials/);
-    assert.match(authPages.authStyles, /\.lenya-auth-panel--credentials \.lenya-auth-heading h1/);
-    assert.match(authPages.authStyles, /\.dark \.lenya-auth-panel--credentials \.lenya-auth-heading h1/);
+    assert.match(
+        authPages.authStyles,
+        /\.lenya-auth-panel--credentials \.lenya-auth-heading h1/,
+    );
+    assert.match(
+        authPages.authStyles,
+        /\.dark \.lenya-auth-panel--credentials \.lenya-auth-heading h1/,
+    );
 });
