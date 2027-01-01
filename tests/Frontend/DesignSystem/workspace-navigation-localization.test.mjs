@@ -787,9 +787,9 @@ void test('collapsed rail has a slightly tighter top gap and a roomier bottom ga
         /\.lenya-app-nav\s*\{[\s\S]*?inset-block-start:\s*0;[\s\S]*?padding-block-start:\s*0\.7rem;/,
     );
     assert.match(finalClosedRailRule, /inset-block: 0;/);
-    assert.match(finalClosedRailRule, /translate3d\\(-0\\.75rem, -0\\.15rem, 0\\)/);
-    assert.match(finalClosedRailRule, /calc\\(\\(100dvh - 1\\.4rem\\) \\/ 100dvh\\)/);
-    assert.match(finalClosedRailRule, /0\\.55rem above, 0\\.85rem below/);
+    assert.match(finalClosedRailRule, /translate3d\(-0\.75rem, -0\.15rem, 0\)/);
+    assert.match(finalClosedRailRule, /calc\(\(100dvh - 1\.4rem\) \/ 100dvh\)/);
+    assert.match(finalClosedRailRule, /0\.55rem above, 0\.85rem below/);
     assert.match(
         finalClosedRailRule,
         /translate3d\(-0\.75rem, -0\.15rem, 0\)[\s\S]*?calc\(\(100dvh - 1\.4rem\) \/ 100dvh\)/,
