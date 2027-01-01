@@ -69,7 +69,6 @@ class ManualInventoryReservationTraceabilityTest extends TestCase
         ]);
 
         DB::table('operations_products')
-            ->where('tenant_id', app(CurrentTenant::class)->require()->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $productId)
             ->update([
