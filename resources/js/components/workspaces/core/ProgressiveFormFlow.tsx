@@ -339,7 +339,7 @@ function renderProgressiveChildren(
 ): ReactNode {
     if (!isValidElement(node)) {
         if (Array.isArray(node)) {
-            return node.map((child) =>
+            return Children.toArray(node).map((child) =>
                 renderProgressiveChildren(
                     child,
                     activeStep,
