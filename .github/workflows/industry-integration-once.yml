@@ -2429,120 +2429,6 @@ jobs:
               added.push(migrationPath);
             }
 
-            const productPolicyMigrationPath = 'database/migrations/2026_12_31_000080_add_product_traceability_policy_columns.php';
-            if (!fs.existsSync(productPolicyMigrationPath)) {
-              const productPolicyMigration = [
-                '<?php',
-                '',
-                'use Illuminate\\Database\\Migrations\\Migration;',
-                'use Illuminate\\Database\\Schema\\Blueprint;',
-                'use Illuminate\\Support\\Facades\\Schema;',
-                '',
-                'return new class extends Migration',
-                '{',
-                '    public function up(): void',
-                '    {',
-                "        $addTrackingMode = ! Schema::hasColumn('operations_products', 'tracking_mode');",
-                "        $addRequiresExpiryDate = ! Schema::hasColumn('operations_products', 'requires_expiry_date');",
-                '',
-                '        if ($addTrackingMode || $addRequiresExpiryDate) {',
-                "            Schema::table('operations_products', function (Blueprint $table) use (",
-                '                $addTrackingMode,',
-                '                $addRequiresExpiryDate,',
-                '            ): void {',
-                "                if ($addTrackingMode) {",
-                "                    $table->string('tracking_mode', 12)->default('none');",
-                '                }',
-                "                if ($addRequiresExpiryDate) {",
-                "                    $table->boolean('requires_expiry_date')->default(false);",
-                '                }',
-                '            });',
-                '        }',
-                '    }',
-                '',
-                '    public function down(): void',
-                '    {',
-                "        $dropTrackingMode = Schema::hasColumn('operations_products', 'tracking_mode');",
-                "        $dropRequiresExpiryDate = Schema::hasColumn('operations_products', 'requires_expiry_date');",
-                '',
-                '        if ($dropTrackingMode || $dropRequiresExpiryDate) {',
-                "            Schema::table('operations_products', function (Blueprint $table) use (",
-                '                $dropTrackingMode,',
-                '                $dropRequiresExpiryDate,',
-                '            ): void {',
-                '                $columns = [];',
-                '                if ($dropTrackingMode) {',
-                "                    $columns[] = 'tracking_mode';",
-                '                }',
-                '                if ($dropRequiresExpiryDate) {',
-                "                    $columns[] = 'requires_expiry_date';",
-                '                }',
-                '                $table->dropColumn($columns);',
-                '            });',
-                '        }',
-                '    }',
-                '};',
-                '',
-              ].join('\n');
-              fs.writeFileSync(productPolicyMigrationPath, productPolicyMigration);
-              execFileSync('git', ['add', productPolicyMigrationPath], { stdio: 'inherit' });
-              execFileSync('php', ['-l', productPolicyMigrationPath], { stdio: 'inherit' });
-              added.push(productPolicyMigrationPath);
-            }
-
-            const reservationTraceabilityMigrationPath = 'database/migrations/2026_12_31_000100_create_manual_inventory_reservation_traceability_allocations.php';
-            if (!fs.existsSync(reservationTraceabilityMigrationPath)) {
-              const legacyReservationMigrationPath = 'database/migrations/2026_12_21_100000_create_manual_inventory_reservation_traceability_allocations.php';
-              let reservationMigration = execFileSync(
-                'git',
-                ['show', featureRef + ':' + legacyReservationMigrationPath],
-                { encoding: 'utf8' }
-              );
-              const classAnchor = 'return new class extends Migration\n{\n';
-              if (reservationMigration.split(classAnchor).length - 1 !== 1) {
-                throw new Error('Manual reservation traceability migration class anchor is not unique.');
-              }
-              reservationMigration = reservationMigration.replace(
-                classAnchor,
-                classAnchor + "    private const TRACEABILITY_SCOPE_INDEX = 'ops_trace_units_workspace_id_unique';\n\n"
-              );
-              const upAnchor = [
-                '        // CREATE TABLE is atomic on the supported databases. If a previous',
-                '        // attempt completed it but failed while creating a trigger, keep the',
-                '        // immutable allocation records and only repair the trigger pair.',
-              ].join('\n');
-              if (reservationMigration.split(upAnchor).length - 1 !== 1) {
-                throw new Error('Manual reservation traceability migration up anchor is not unique.');
-              }
-              const scopeIndexSetup = [
-                "        if (! Schema::hasIndex('operations_inventory_traceability_units', self::TRACEABILITY_SCOPE_INDEX)) {",
-                "            Schema::table('operations_inventory_traceability_units', function (Blueprint $table): void {",
-                "                $table->unique(['tenant_id', 'workspace_id', 'id'], self::TRACEABILITY_SCOPE_INDEX);",
-                '            });',
-                '        }',
-                '',
-              ].join('\n');
-              reservationMigration = reservationMigration.replace(upAnchor, scopeIndexSetup + upAnchor);
-
-              const downAnchor = "        Schema::dropIfExists('operations_stock_reservation_traceability_allocations');";
-              if (reservationMigration.split(downAnchor).length - 1 !== 1) {
-                throw new Error('Manual reservation traceability migration down anchor is not unique.');
-              }
-              const dropScopeIndex = [
-                '',
-                "        if (Schema::hasTable('operations_inventory_traceability_units') && Schema::hasIndex('operations_inventory_traceability_units', self::TRACEABILITY_SCOPE_INDEX)) {",
-                "            Schema::table('operations_inventory_traceability_units', function (Blueprint $table): void {",
-                '                $table->dropUnique(self::TRACEABILITY_SCOPE_INDEX);',
-                '            });',
-                '        }',
-              ].join('\n');
-              reservationMigration = reservationMigration.replace(downAnchor, downAnchor + dropScopeIndex);
-              fs.writeFileSync(reservationTraceabilityMigrationPath, reservationMigration);
-              execFileSync('git', ['add', reservationTraceabilityMigrationPath], { stdio: 'inherit' });
-              execFileSync('php', ['-l', reservationTraceabilityMigrationPath], { stdio: 'inherit' });
-              added.push(reservationTraceabilityMigrationPath);
-            }
-
             const expectedMissing = featureMigrations.filter((migrationPath) => !supersededMigrations.has(migrationPath) && !fs.existsSync(migrationPath));
             if (expectedMissing.length > 0) {
               throw new Error('Feature-only migrations were not added: ' + expectedMissing.join(', '));
@@ -2687,7 +2573,8 @@ jobs:
           for path in \
             app/Services/DataExchange/InventoryTraceabilityExportAdapter.php \
             app/Services/DataExchange/InventoryTraceabilityEventExportAdapter.php \
-            tests/Feature/Workspaces/BranchOperationTransferTest.php
+            tests/Feature/Workspaces/BranchOperationTransferTest.php \
+            tests/Feature/Operations/ManualInventoryReservationTraceabilityTest.php
           do
             git show "$DEV_SHA:$path" > "$path"
             git add "$path"
@@ -2695,6 +2582,7 @@ jobs:
           php -l app/Services/DataExchange/InventoryTraceabilityExportAdapter.php
           php -l app/Services/DataExchange/InventoryTraceabilityEventExportAdapter.php
           php -l tests/Feature/Workspaces/BranchOperationTransferTest.php
+          php -l tests/Feature/Operations/ManualInventoryReservationTraceabilityTest.php
 
       - name: Preserve current development workspace ownership contracts
         shell: bash
@@ -2760,51 +2648,17 @@ jobs:
             exit 1
           }
           printf '%s\\n' "$lint_output"
-      - name: Preserve current development bootstrap and shared background configuration
+      - name: Preserve development bootstrap and Inertia contracts
         shell: bash
         run: |
           set -euo pipefail
           DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
           test -n "$DEV_SHA"
-          export DEV_SHA
           git show "$DEV_SHA:bootstrap/app.php" > bootstrap/app.php
+          git show "$DEV_SHA:app/Http/Middleware/HandleInertiaRequests.php" > app/Http/Middleware/HandleInertiaRequests.php
           php -l bootstrap/app.php
-          git add bootstrap/app.php
-          node <<'NODE'
-          const fs = require('node:fs');
-          const { execFileSync } = require('node:child_process');
-          const path = 'app/Http/Middleware/HandleInertiaRequests.php';
-          const development = execFileSync('git', ['show', process.env.DEV_SHA + ':' + path], { encoding: 'utf8' });
-          let candidate = fs.readFileSync(path, 'utf8');
-
-          const importLine = 'use App\\Support\\Backgrounds\\DashboardBackgroundConfiguration;';
-          const importPattern = /^\s*use\s+App\\Support\\Backgrounds\\DashboardBackgroundConfiguration(?:\s+as\s+[A-Za-z_][A-Za-z0-9_]*)?\s*;\s*$/;
-          candidate = candidate.split(/\r?\n/).filter((line) => !importPattern.test(line)).join('\n');
-          const imports = [...candidate.matchAll(/^use [^;]+;/gm)];
-          if (imports.length === 0) throw new Error('Cannot preserve background configuration without an import block.');
-          const last = imports[imports.length - 1];
-          const insertAt = last.index + last[0].length;
-          candidate = candidate.slice(0, insertAt) + '\n' + importLine + candidate.slice(insertAt);
-
-          const property = development.match(/^[ \t]*'dashboardBackground' => fn \(\) => \$user !== null\n[ \t]*\? DashboardBackgroundConfiguration::current\(\)\n[ \t]*: DashboardBackgroundConfiguration::defaults\(\),/m)?.[0];
-          if (!property) throw new Error('Current development dashboardBackground share was not found.');
-
-          const propertyPattern = /^[ \t]*'dashboardBackground'\s*=>[\s\S]*?^[ \t]*: DashboardBackgroundConfiguration::defaults\(\),/m;
-          if (propertyPattern.test(candidate)) {
-            candidate = candidate.replace(propertyPattern, property);
-          } else {
-            const anchor = "'name' => config('app.name'),";
-            const index = candidate.indexOf(anchor);
-            if (index < 0) throw new Error('Cannot preserve dashboardBackground share: app name share anchor is missing.');
-            const insertAt = index + anchor.length;
-            candidate = candidate.slice(0, insertAt) + '\n' + property + candidate.slice(insertAt);
-          }
-
-          fs.writeFileSync(path, candidate);
-          execFileSync('git', ['add', path], { stdio: 'inherit' });
-          execFileSync('php', ['-l', path], { stdio: 'inherit' });
-          console.log('Preserved one current dashboardBackground import and the exact development share.');
-          NODE
+          php -l app/Http/Middleware/HandleInertiaRequests.php
+          git add bootstrap/app.php app/Http/Middleware/HandleInertiaRequests.php
 
       - name: Install PHP and frontend dependencies
         run: |
