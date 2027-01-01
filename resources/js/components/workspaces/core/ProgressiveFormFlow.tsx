@@ -30,6 +30,8 @@ type ElementProps = {
     defaultValue?: unknown;
     placeholder?: string;
     label?: ReactNode;
+    role?: string;
+    'aria-label'?: string;
     asChild?: boolean;
     onChange?: unknown;
     displayName?: string;
@@ -129,7 +131,7 @@ function findLabel(node: ReactNode): string | null {
 
     const isLabel =
         (typeof node.type === 'string' &&
-            node.type.toLowerCase() === 'label') ||
+            ['label', 'legend'].includes(node.type.toLowerCase())) ||
         /^(Label|FormLabel)$/.test(name);
 
     if (isLabel) {
@@ -157,7 +159,7 @@ function countLabels(node: ReactNode): number {
     const name = componentName(node);
     const isLabel =
         (typeof node.type === 'string' &&
-            node.type.toLowerCase() === 'label') ||
+            ['label', 'legend'].includes(node.type.toLowerCase())) ||
         /^(Label|FormLabel)$/.test(name);
     const explicitLabel = plainText(propsOf(node).label).trim();
     if (explicitLabel) return 1;
@@ -209,10 +211,21 @@ function isFieldGroup(node: ReactNode): boolean {
             (propsOf(node).children !== undefined ||
                 propsOf(node).label !== undefined));
 
+    const isLegendGroup =
+        typeof node.type === 'string' &&
+        node.type.toLowerCase() === 'fieldset' &&
+        Boolean(findLabel(node));
+
+    const hasAccessibleGroupLabel =
+        typeof props['aria-label'] === 'string' ||
+        typeof props.label === 'string';
+
     return (
         isContainer &&
         countControls(node) >= 1 &&
-        countLabels(node) === 1 &&
+        (isLegendGroup ||
+            countLabels(node) === 1 ||
+            hasAccessibleGroupLabel) &&
         findLabel(node) !== null &&
         !containsSubmit(node)
     );
