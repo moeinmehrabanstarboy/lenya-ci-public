@@ -2575,7 +2575,7 @@ jobs:
             app/Services/DataExchange/InventoryTraceabilityExportAdapter.php \
             app/Services/DataExchange/InventoryTraceabilityEventExportAdapter.php \
             tests/Feature/Workspaces/BranchOperationTransferTest.php \
-            tests/Feature/Operations/ManualInventoryReservationTraceabilityTest.php
+            tests/Feature/Operations/ManualInventoryReservationTraceabilityTest.php \
             tests/Frontend/PlatformThemes/dashboard-theme.test.mjs \
             tests/Frontend/AI/ai-tool-prefetch-contract.test.mjs \
             tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs
