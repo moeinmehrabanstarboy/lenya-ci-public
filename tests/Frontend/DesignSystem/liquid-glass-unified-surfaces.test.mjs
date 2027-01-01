@@ -299,10 +299,12 @@ await test('all workspace category group sections stay unframed at every group p
 });
 
 await test('dashboard workspace grid wrappers are excluded from every generic glass-card selector', () => {
-    const genericCardSelectors = unifiedGlass.match(/div\\[class\\*='-card'\\]/g) ?? [];
-    const unexcludedWrappers = unifiedGlass.match(/div\\[class\\*='-card'\\](?!:not\\(\\.dashboard-workspace-card\\))/g) ?? [];
-    assert.equal(genericCardSelectors.length, 40, 'review the full set if generic card selectors change');
-    assert.equal(unexcludedWrappers.length, 0, 'grid wrappers must never enter the generic glass-card selector');
+    const selector = "div[class*='-card']";
+    const excludedSelector = "div[class*='-card']:not(.dashboard-workspace-card)";
+    const genericCardSelectors = unifiedGlass.split(selector).length - 1;
+    const excludedWrapperSelectors = unifiedGlass.split(excludedSelector).length - 1;
+    assert.equal(genericCardSelectors, 40, 'review the full set if generic card selectors change');
+    assert.equal(excludedWrapperSelectors, genericCardSelectors, 'every generic glass-card selector must exclude the grid wrapper');
 });
 
 await test('the workspace wrapper is neutral and the sole inner Card keeps one compact glass shell', () => {
