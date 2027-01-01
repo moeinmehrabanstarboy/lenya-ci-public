@@ -279,10 +279,21 @@ void test('progressive summaries discard removed fields and observe custom contr
 });
 
 void test('progressive summary counts only reached values and keeps future values pending', () => {
-    assert.match(progressiveFormFlow, /field\.index <= activeStep/);
+    assert.match(progressiveFormFlow, /field\.index <= highestVisitedStep/);
     assert.match(progressiveFormFlow, /Boolean\(values\[field\.index\]\?\.trim\(\)\)/);
     assert.match(progressiveFormFlow, /const complete = visited && Boolean\(value\.trim\(\)\)/);
     assert.match(progressiveFormFlow, /visited\s*\?\s*value \|\| copy\.empty\s*:\s*copy\.pending/);
+});
+
+void test('going back preserves every previously visited step and its entered value', () => {
+    assert.match(progressiveFormFlow, /const \[highestVisitedStep, setHighestVisitedStep\] = useState\(0\)/);
+    assert.match(progressiveFormFlow, /setHighestVisitedStep\(\(step\) => Math\.max\(step, activeStep\)\)/);
+    assert.match(progressiveFormFlow, /const visited = field\.index <= highestVisitedStep/);
+    assert.match(progressiveFormFlow, /disabled=\{!visited\}/);
+    assert.match(progressiveFormFlow, /setHighestVisitedStep\(0\)/);
+    assert.match(progressiveFormFlow, /previousFieldSignature\.current === fieldSignature/);
+    assert.match(progressiveFormFlow, /values\[field\.index\] \?\? ''/);
+    assert.match(progressiveFormFlow, /const progress = \(\(highestVisitedStep \+ 1\) \/ fields\.length\) \* 100/);
 });
 
 void test('unchanged server validation errors do not repeatedly force the current step backwards', () => {
