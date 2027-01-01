@@ -4,6 +4,7 @@ name: industry-integration-once
 # Re-run generation: preserve current platform-admin test and type-safe FormData handling.
 # Final retry generation: verify zero-warning static checks on corrected tests and forms.
 # TS generation retry: complete merged stocktake and dependency types.
+# UI generation: include the actual standalone lot/serial reservation panel on the workspace operations page.
 # Test generation: execute the movement-ledger manual reservation regression suite.
 
 on:
