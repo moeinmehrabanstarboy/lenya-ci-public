@@ -954,8 +954,7 @@
         clip-path: inset(0 round 12px 0 0 12px);
         transform: translateZ(0);
         backface-visibility: hidden;
-        contain: paint;
-        will-change: clip-path, inset-block, border-radius;
+        will-change: clip-path, top, bottom, border-radius;
         transition:
             clip-path 620ms cubic-bezier(0.16, 1, 0.3, 1),
             inset-block 620ms cubic-bezier(0.16, 1, 0.3, 1),
