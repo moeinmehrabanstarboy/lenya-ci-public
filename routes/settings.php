@@ -71,15 +71,6 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/profile', [ProfileController::class, 'update'])
         ->middleware('throttle:10,1')
         ->name('profile.update');
-    Route::delete('settings/profile', [ProfileController::class, 'destroy'])
-        ->middleware('throttle:6,1')
-        ->name('profile.destroy');
-    Route::post('settings/profile/deletion-request', [ProfileController::class, 'requestDeletionReview'])
-        ->middleware([RequirePassword::class, 'throttle:2,1'])
-        ->name('profile.deletion-request.store');
-    Route::delete('settings/profile/deletion-request', [ProfileController::class, 'cancelDeletionReview'])
-        ->middleware([RequirePassword::class, 'throttle:5,1'])
-        ->name('profile.deletion-request.cancel');
 });
 
 $verifiedSettingsMiddleware = ['auth'];

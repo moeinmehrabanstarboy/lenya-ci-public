@@ -2506,22 +2506,66 @@
 }
 
 .lenya-contextual-help-trigger--intro {
-    animation: lenya-contextual-help-intro 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    opacity: 0;
+    transform: translate3d(0, 0.9rem, 0) scale(0.92);
+    transition:
+        opacity 640ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
 }
 
-@keyframes lenya-contextual-help-intro {
-    from {
-        opacity: 0;
-        transform: translateY(0.8rem) scale(0.88);
-    }
-    to {
+.lenya-contextual-help-trigger--intro[data-visible='true'] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+.lenya-contextual-help-trigger--intro[data-visible='false'] {
+    opacity: 0;
+    transform: translate3d(0, 1.15rem, 0) scale(0.9);
+    pointer-events: none;
+}
+
+.lenya-contextual-help-trigger-countdown {
+    position: absolute;
+    inset-block-start: -0.34rem;
+    inset-inline-end: -0.34rem;
+    display: grid;
+    width: 1.35rem;
+    height: 1.35rem;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, white 72%, transparent);
+    border-radius: 999px;
+    background: var(--lenya-color-interactive);
+    color: white;
+    font-size: 0.65rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent),
+        0 4px 12px color-mix(in srgb, var(--lenya-color-interactive) 26%, transparent);
+    animation: lenya-contextual-help-countdown-blink 1s ease-in-out infinite;
+}
+
+@keyframes lenya-contextual-help-countdown-blink {
+    0%, 100% {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.52;
+        transform: scale(0.9);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .lenya-contextual-help-trigger--intro {
+        transition: none !important;
+        transform: none !important;
+        will-change: auto;
+    }
+
+    .lenya-contextual-help-trigger-countdown {
         animation: none !important;
     }
 }

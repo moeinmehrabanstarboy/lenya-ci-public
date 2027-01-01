@@ -1118,6 +1118,26 @@
     }
 
     .lenya-workspace-shell:not(.is-sidebar-collapsed)
+        .lenya-workspace-nav-panel
+        .lenya-workspace-nav-item:not(.is-active):not([aria-current='page'])
+        .lenya-workspace-nav-item-icon {
+        color: #0f172a !important;
+        stroke: currentColor;
+    }
+
+    .lenya-workspace-shell:not(.is-sidebar-collapsed)
+        .lenya-workspace-nav-panel
+        .lenya-workspace-nav-item.is-active
+        .lenya-workspace-nav-item-icon,
+    .lenya-workspace-shell:not(.is-sidebar-collapsed)
+        .lenya-workspace-nav-panel
+        .lenya-workspace-nav-item[aria-current='page']
+        .lenya-workspace-nav-item-icon {
+        color: #1d4ed8 !important;
+        stroke: currentColor;
+    }
+
+    .lenya-workspace-shell:not(.is-sidebar-collapsed)
         .lenya-workspace-admin-nav-item.is-active {
         border-color: color-mix(
             in srgb,

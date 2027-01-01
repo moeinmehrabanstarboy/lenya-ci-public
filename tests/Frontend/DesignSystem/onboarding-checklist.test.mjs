@@ -197,3 +197,11 @@ void test('all onboarding steps complete only after their real product actions',
         /if \(hasAuthenticatedUser\)[\s\S]*markOnboardingStepCompleted\('learning'\)/,
     );
 });
+
+
+void test('profile settings do not expose account deletion or deletion-review controls', () => {
+    assert.doesNotMatch(
+        profilePage,
+        /DeleteUser|canDeleteAccount|canRequestDeletionReview|accountDeletionRequest|deletion-request|security\.delete/,
+    );
+});

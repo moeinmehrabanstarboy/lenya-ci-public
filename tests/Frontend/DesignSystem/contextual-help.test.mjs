@@ -1758,35 +1758,36 @@ void test('Procurement request form gives localized, accessible inline guidance'
     );
 });
 
-void test('contextual guides provide an accessible short tour and remain manually discoverable', () => {
+void test('contextual guides provide a six-second discoverable intro with a blinking countdown and smooth exit', () => {
     assert.match(guide, /aria-valuenow=\{step \+ 1\}/);
     assert.match(guide, /aria-live="polite"/);
     assert.match(guide, /sessionStorage\.getItem/);
     assert.match(guide, /aria-label=\{commonText\('openAria'\)\}/);
     assert.match(guide, /href="\/docs"/);
+    assert.match(guide, /CONTEXTUAL_HELP_INTRO_DELAY_MS = 3000/);
+    assert.match(guide, /CONTEXTUAL_HELP_INTRO_VISIBLE_MS = 6000/);
+    assert.match(guide, /CONTEXTUAL_HELP_INTRO_COUNTDOWN_INTERVAL_MS = 200/);
+    assert.match(guide, /CONTEXTUAL_HELP_INTRO_EXIT_MS = 680/);
+    assert.match(guide, /setTriggerCountdown\(secondsRemaining\)/);
+    assert.match(guide, /setTriggerExiting\(true\)/);
+    assert.match(guide, /triggerCountdown/);
+    assert.match(guide, /data-visible=\{triggerVisible\}/);
+    assert.match(guide, /aria-hidden=\{!triggerVisible\}/);
     assert.match(
         guide,
-        /className="lenya-contextual-help-trigger[^"]*fixed right-auto bottom-24 left-4/,
+        /setTimeout\(\(\) => \{[\s\S]*?setTriggerMounted\(false\)[\s\S]*?\}, CONTEXTUAL_HELP_INTRO_EXIT_MS\)/,
     );
-    assert.match(
-        guide,
-        /setTimeout\(\(\) => setTriggerVisible\(true\), 3000\)/,
-    );
-    assert.match(
-        guide,
-        /setTimeout\(\(\) => setTriggerVisible\(false\), 6000\)/,
-    );
+    assert.match(navigationCss, /opacity 640ms[\s\S]*transform 760ms/);
+    assert.match(navigationCss, /lenya-contextual-help-trigger-countdown/);
+    assert.match(navigationCss, /@keyframes lenya-contextual-help-countdown-blink/);
+    assert.match(navigationCss, /prefers-reduced-motion:\s*reduce/);
     assert.match(guide, /setTriggerVisible\(false\);[\s\S]*?setOpen\(true\)/);
-    assert.doesNotMatch(guide, /setTimeout\([^\n]*setOpen\(true\)/);
-    assert.match(navigationCss, /@keyframes lenya-contextual-help-intro/);
-    assert.doesNotMatch(guide, /right-4/);
     assert.match(
         guide,
         /<span className="sr-only">\{commonText\('button'\)\}<\/span>/,
     );
     assert.match(guide, /dismissalInFlight\.current/);
 });
-
 void test('help dismissal is persisted with CSRF and account-scoped backend preferences', () => {
     assert.match(guide, /fetch\(\s*'\/settings\/preferences\/contextual-help'/);
     assert.match(guide, /X-CSRF-TOKEN/);

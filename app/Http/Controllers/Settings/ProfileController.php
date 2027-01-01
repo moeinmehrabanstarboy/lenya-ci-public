@@ -5,21 +5,13 @@ namespace App\Http\Controllers\Settings;
 use App\Ai\Flame\FlameAvatarCatalog;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\FlameAvatarPreferenceRequest;
-use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
-use App\Models\AccountDeletionRequest;
-use App\Models\User;
-use App\Services\Identity\AccountDeletionEligibility;
-use App\Services\Identity\CancelAccountDeletionRequest;
-use App\Services\Identity\RequestAccountDeletion;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\LenyaClub\PersonalizationUnlockRules;
 use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -28,27 +20,12 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request, AccountDeletionEligibility $eligibility): Response
+    public function edit(Request $request): Response
     {
-        $user = $request->user();
-        $canDeleteAccount = $eligibility->canPhysicallyDelete($user);
-        $deletionRequest = AccountDeletionRequest::query()
-            ->where('user_id', $user->getKey())
-            ->whereIn('status', ['pending', 'in_review', 'approved_for_manual_processing'])
-            ->orderByDesc('id')
-            ->first();
-
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => config('auth.email_verification_required', true)
                 && $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
-            'canDeleteAccount' => $canDeleteAccount,
-            'canRequestDeletionReview' => ! $canDeleteAccount && $deletionRequest === null,
-            'accountDeletionRequest' => $deletionRequest ? [
-                'id' => (int) $deletionRequest->getKey(),
-                'status' => (string) $deletionRequest->status,
-                'requestedAt' => $deletionRequest->requested_at?->toIso8601String(),
-            ] : null,
         ]);
     }
 
@@ -134,58 +111,4 @@ class ProfileController extends Controller
         return to_route('profile.edit');
     }
 
-    public function destroy(
-        ProfileDeleteRequest $request,
-        AccountDeletionEligibility $eligibility,
-    ): RedirectResponse {
-        $userId = (int) $request->user()->getKey();
-
-        // Serialize physical deletion with identity and membership changes. The
-        // restricted pivots/history must be checked while the account row is locked.
-        DB::transaction(function () use ($userId, $eligibility): void {
-            $user = User::query()
-                ->whereKey($userId)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (! $eligibility->canPhysicallyDelete($user)) {
-                throw ValidationException::withMessages([
-                    'account' => 'برای حفظ تاریخچه مالکیت و عضویت‌های حساب، ابتدا Tenant، فضای کاری و سوابق شعب باید تعیین تکلیف شوند. حذف فیزیکی این حساب در وضعیت فعلی امکان‌پذیر نیست.',
-                ]);
-            }
-
-            $user->delete();
-        }, 3);
-
-        Auth::logout();
-
-        Log::notice('security.identity.account_deleted', [
-            'user_id' => (string) $userId,
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent() ? Str::limit((string) $request->userAgent(), 240) : null,
-        ]);
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect('/');
-    }
-
-    public function requestDeletionReview(
-        Request $request,
-        RequestAccountDeletion $deletionRequests,
-    ): RedirectResponse {
-        $deletionRequests->execute($request->user());
-
-        return to_route('profile.edit')->with('status', 'account-deletion-requested');
-    }
-
-    public function cancelDeletionReview(
-        Request $request,
-        CancelAccountDeletionRequest $cancel,
-    ): RedirectResponse {
-        $cancel->execute($request->user());
-
-        return to_route('profile.edit')->with('status', 'account-deletion-request-cancelled');
-    }
 }

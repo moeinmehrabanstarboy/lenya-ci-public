@@ -918,3 +918,15 @@ void test('recent workspace shortcuts are capped at three and shown as a ranked 
         /\.lenya-workspace-shell\.is-sidebar-collapsed\s+\.lenya-workspace-recent-rank\s*\{\s*display:\s*none;/,
     );
 });
+
+
+void test('expanded workspace submenu icons have dark resting contrast and blue active contrast', () => {
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell:not\(\.is-sidebar-collapsed\)[\s\S]*?\.lenya-workspace-nav-panel[\s\S]*?\.lenya-workspace-nav-item:not\(\.is-active\):not\(\[aria-current='page'\]\)[\s\S]*?\.lenya-workspace-nav-item-icon[\s\S]*?color: #0f172a !important/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell:not\(\.is-sidebar-collapsed\)[\s\S]*?\.lenya-workspace-nav-panel[\s\S]*?\.lenya-workspace-nav-item\.is-active[\s\S]*?\.lenya-workspace-nav-item-icon[\s\S]*?color: #1d4ed8 !important/,
+    );
+});

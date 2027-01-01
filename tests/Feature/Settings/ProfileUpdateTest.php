@@ -22,20 +22,9 @@ class ProfileUpdateTest extends TestCase
 
         $response->assertOk()
             ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
-                ->where('canDeleteAccount', true),
-            );
-    }
-
-    public function test_profile_page_discloses_when_tenant_membership_blocks_account_deletion(): void
-    {
-        $user = User::factory()->create();
-        app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
-
-        $this->actingAs($user)
-            ->get(route('profile.edit'))
-            ->assertOk()
-            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
-                ->where('canDeleteAccount', false),
+                ->missing('canDeleteAccount')
+                ->missing('canRequestDeletionReview')
+                ->missing('accountDeletionRequest'),
             );
     }
 
@@ -119,131 +108,19 @@ class ProfileUpdateTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
-    public function test_user_can_delete_their_account()
+    public function test_users_have_no_self_service_account_deletion_routes(): void
     {
         $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->delete(route('profile.destroy'), [
-                'password' => 'password',
-            ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('home'));
-
-        $this->assertGuest();
-        $this->assertNull($user->fresh());
-    }
-
-    public function test_account_with_tenant_data_is_not_physically_deleted_or_logged_out(): void
-    {
-        $user = User::factory()->create();
-        $tenant = app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
 
         $this->actingAs($user)
-            ->from(route('profile.edit'))
-            ->delete(route('profile.destroy'), [
-                'password' => 'password',
-            ])
-            ->assertRedirect(route('profile.edit'))
-            ->assertSessionHasErrors('account');
+            ->delete('/settings/profile')
+            ->assertStatus(405);
+
+        $this->post('/settings/profile/deletion-request')->assertNotFound();
+        $this->delete('/settings/profile/deletion-request')->assertNotFound();
 
         $this->assertAuthenticatedAs($user);
         $this->assertDatabaseHas('users', ['id' => $user->getKey()]);
-        $this->assertDatabaseHas('tenants', ['id' => $tenant->getKey()]);
-        $this->assertDatabaseHas('tenant_user', [
-            'tenant_id' => $tenant->getKey(),
-            'user_id' => $user->getKey(),
-        ]);
-    }
-
-    public function test_unverified_user_can_delete_their_account(): void
-    {
-        $user = User::factory()->unverified()->create();
-
-        $response = $this->actingAs($user)
-            ->delete(route('profile.destroy'), [
-                'password' => 'password',
-            ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('home'));
-
-        $this->assertGuest();
-        $this->assertNull($user->fresh());
-    }
-
-    public function test_correct_password_must_be_provided_to_delete_account()
-    {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->from(route('profile.edit'))
-            ->delete(route('profile.destroy'), [
-                'password' => 'wrong-password',
-            ]);
-
-        $response
-            ->assertSessionHasErrors('password')
-            ->assertRedirect(route('profile.edit'));
-
-        $this->assertNotNull($user->fresh());
-    }
-
-    public function test_inactive_tenant_membership_history_still_blocks_physical_account_deletion(): void
-    {
-        $user = User::factory()->create();
-        $tenant = app(\App\Services\Tenancy\ProvisionPersonalTenant::class)->execute($user);
-
-        \Illuminate\Support\Facades\DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $user->getKey())
-            ->update(['status' => 'inactive']);
-
-        $this->actingAs($user)
-            ->from(route('profile.edit'))
-            ->delete(route('profile.destroy'), [
-                'password' => 'password',
-            ])
-            ->assertRedirect(route('profile.edit'))
-            ->assertSessionHasErrors('account');
-
-        $this->assertAuthenticatedAs($user);
-        $this->assertDatabaseHas('tenant_user', [
-            'tenant_id' => $tenant->getKey(),
-            'user_id' => $user->getKey(),
-            'status' => 'inactive',
-        ]);
-    }
-
-    public function test_personal_tenant_owner_reference_blocks_deletion_when_another_user_created_the_tenant(): void
-    {
-        $creator = User::factory()->create();
-        $personalOwner = User::factory()->create();
-        $tenant = \App\Models\Tenant::query()->create([
-            'name' => 'Personally owned Tenant retained for export subject',
-            'created_by' => $creator->getKey(),
-            'personal_owner_id' => $personalOwner->getKey(),
-        ]);
-
-        $this->actingAs($personalOwner)
-            ->from(route('profile.edit'))
-            ->delete(route('profile.destroy'), [
-                'password' => 'password',
-            ])
-            ->assertRedirect(route('profile.edit'))
-            ->assertSessionHasErrors('account');
-
-        $this->assertAuthenticatedAs($personalOwner);
-        $this->assertDatabaseHas('tenants', [
-            'id' => $tenant->getKey(),
-            'personal_owner_id' => $personalOwner->getKey(),
-        ]);
-        $this->assertDatabaseHas('users', ['id' => $personalOwner->getKey()]);
     }
 
 

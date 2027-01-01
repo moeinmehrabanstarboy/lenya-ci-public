@@ -1,6 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import DeleteUser from '@/components/delete-user';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { PageContextHeader } from '@/components/page-context-header';
@@ -10,7 +9,6 @@ import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 import { markOnboardingStepCompleted } from '@/lib/onboarding-progress';
 import {
-    formatLocaleDateTime,
     localeDirection,
     normalizeLocale,
     translate,
@@ -21,13 +19,6 @@ type PageProps = {
     auth: Auth;
     mustVerifyEmail: boolean;
     status?: string | null;
-    canDeleteAccount: boolean;
-    canRequestDeletionReview: boolean;
-    accountDeletionRequest: {
-        id: number;
-        status: string;
-        requestedAt: string | null;
-    } | null;
     locale?: string;
 };
 
@@ -36,37 +27,11 @@ export default function Profile() {
         auth,
         mustVerifyEmail,
         status,
-        canDeleteAccount,
-        canRequestDeletionReview,
-        accountDeletionRequest,
         locale: localePreference,
     } = usePage<PageProps>().props;
     const locale = normalizeLocale(localePreference);
     const direction = localeDirection(locale);
-    const accountDeletionStatusLabel = accountDeletionRequest
-        ? ((
-              {
-                  pending: translate(
-                      locale,
-                      'accountDeletion.review.status.pending',
-                  ),
-                  in_review: translate(
-                      locale,
-                      'accountDeletion.review.status.in_review',
-                  ),
-                  approved_for_manual_processing: translate(
-                      locale,
-                      'accountDeletion.review.status.approved',
-                  ),
-              } as Record<string, string>
-          )[accountDeletionRequest.status] ?? accountDeletionRequest.status)
-        : null;
     const verificationForm = useForm({});
-    const deletionRequestForm = useForm({});
-    const deletionRequestErrors = deletionRequestForm.errors as Record<
-        string,
-        string | undefined
-    >;
     const [initialFirstName = '', ...initialLastNameParts] = auth.user.name
         .trim()
         .split(/\s+/);
@@ -470,104 +435,6 @@ export default function Profile() {
                 </form>
             </div>
 
-            {(!canDeleteAccount || accountDeletionRequest) && (
-                <section
-                    className="space-y-3 rounded-lg border p-4"
-                    aria-labelledby="account-deletion-review-title"
-                >
-                    <div className="space-y-1">
-                        <h2
-                            id="account-deletion-review-title"
-                            className="font-medium"
-                        >
-                            {translate(locale, 'accountDeletion.review.title')}
-                        </h2>
-                        <p className="text-sm leading-6 text-muted-foreground">
-                            {translate(
-                                locale,
-                                'accountDeletion.review.description',
-                            )}
-                        </p>
-                    </div>
-                    {accountDeletionRequest ? (
-                        <div className="space-y-2 rounded-md bg-muted/40 p-3">
-                            <p className="text-sm font-medium">
-                                {translate(
-                                    locale,
-                                    'accountDeletion.review.status.label',
-                                )}
-                                : {accountDeletionStatusLabel}
-                            </p>
-                            {accountDeletionRequest.requestedAt && (
-                                <p className="text-xs text-muted-foreground">
-                                    {translate(
-                                        locale,
-                                        'accountDeletion.review.requestedAt',
-                                    )}
-                                    :{' '}
-                                    {formatLocaleDateTime(
-                                        accountDeletionRequest.requestedAt,
-                                        locale,
-                                    )}
-                                </p>
-                            )}
-                            {accountDeletionRequest.status === 'pending' && (
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={deletionRequestForm.processing}
-                                    onClick={() =>
-                                        deletionRequestForm.delete(
-                                            '/settings/profile/deletion-request',
-                                            {
-                                                preserveScroll: true,
-                                            },
-                                        )
-                                    }
-
-                                    className="min-h-11"
-                                >
-                                    {translate(
-                                        locale,
-                                        'accountDeletion.review.cancel',
-                                    )}
-                                </Button>
-                            )}
-                        </div>
-                    ) : canRequestDeletionReview ? (
-                        <Button
-                            type="button"
-                            disabled={deletionRequestForm.processing}
-                            onClick={() =>
-                                deletionRequestForm.post(
-                                    '/settings/profile/deletion-request',
-                                    {
-                                        preserveScroll: true,
-                                    },
-                                )
-                            }
-                        >
-                            {deletionRequestForm.processing
-                                ? translate(
-                                      locale,
-                                      'accountDeletion.review.submitting',
-                                  )
-                                : translate(
-                                      locale,
-                                      'accountDeletion.review.submit',
-                                  )}
-                        </Button>
-                    ) : null}
-                    {deletionRequestErrors.account && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {deletionRequestErrors.account}
-                        </p>
-                    )}
-                </section>
-            )}
-
-            <DeleteUser canDeleteAccount={canDeleteAccount} />
         </>
     );
 }

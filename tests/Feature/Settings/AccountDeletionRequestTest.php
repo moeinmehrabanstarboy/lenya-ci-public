@@ -6,6 +6,7 @@ use App\Models\AccountDeletionRequest;
 use App\Models\AccountDeletionRequestEvent;
 use App\Models\User;
 use App\Services\Identity\CancelAccountDeletionRequest;
+use App\Services\Identity\RequestAccountDeletion;
 use App\Services\Identity\ReviewAccountDeletionRequest;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -22,11 +23,7 @@ class AccountDeletionRequestTest extends TestCase
         $user = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($user);
 
-        $this->actingAs($user)
-            ->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('profile.deletion-request.store'))
-            ->assertRedirect(route('profile.edit'))
-            ->assertSessionHas('status', 'account-deletion-requested');
+        app(RequestAccountDeletion::class)->execute($user);
 
         $request = AccountDeletionRequest::query()
             ->where('user_id', $user->getKey())
@@ -56,14 +53,9 @@ class AccountDeletionRequestTest extends TestCase
         $user = User::factory()->create();
         app(ProvisionPersonalTenant::class)->execute($user);
 
-        $this->actingAs($user)
-            ->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('profile.deletion-request.store'))
-            ->assertRedirect(route('profile.edit'));
+        app(RequestAccountDeletion::class)->execute($user);
 
-        $this->delete(route('profile.deletion-request.cancel'))
-            ->assertRedirect(route('profile.edit'))
-            ->assertSessionHas('status', 'account-deletion-request-cancelled');
+        app(CancelAccountDeletionRequest::class)->execute($user);
 
         $request = AccountDeletionRequest::query()
             ->where('user_id', $user->getKey())
@@ -89,12 +81,12 @@ class AccountDeletionRequestTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)
-            ->withSession(['auth.password_confirmed_at' => time()])
-            ->from(route('profile.edit'))
-            ->post(route('profile.deletion-request.store'))
-            ->assertRedirect(route('profile.edit'))
-            ->assertSessionHasErrors('account');
+        try {
+            app(RequestAccountDeletion::class)->execute($user);
+            $this->fail('An unlinked account cannot request a deletion review.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('account', $exception->errors());
+        }
 
         $this->assertDatabaseHas('users', ['id' => $user->getKey()]);
         $this->assertDatabaseCount('account_deletion_requests', 0);
@@ -105,10 +97,7 @@ class AccountDeletionRequestTest extends TestCase
         $subject = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($subject);
 
-        $this->actingAs($subject)
-            ->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('profile.deletion-request.store'))
-            ->assertRedirect(route('profile.edit'));
+        app(RequestAccountDeletion::class)->execute($subject);
 
         $request = AccountDeletionRequest::query()
             ->where('user_id', $subject->getKey())
@@ -155,9 +144,7 @@ class AccountDeletionRequestTest extends TestCase
         $subject = User::factory()->create();
         app(ProvisionPersonalTenant::class)->execute($subject);
 
-        $this->actingAs($subject)
-            ->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('profile.deletion-request.store'));
+        app(RequestAccountDeletion::class)->execute($subject);
 
         $request = AccountDeletionRequest::query()
             ->where('user_id', $subject->getKey())
@@ -180,10 +167,7 @@ class AccountDeletionRequestTest extends TestCase
         $user = User::factory()->create();
         app(ProvisionPersonalTenant::class)->execute($user);
 
-        $this->actingAs($user)
-            ->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('profile.deletion-request.store'))
-            ->assertRedirect(route('profile.edit'));
+        app(RequestAccountDeletion::class)->execute($user);
 
         $event = AccountDeletionRequestEvent::query()
             ->whereHas('deletionRequest', fn ($query) => $query->where('user_id', $user->getKey()))
@@ -218,9 +202,7 @@ class AccountDeletionRequestTest extends TestCase
         $subject = User::factory()->create();
         app(ProvisionPersonalTenant::class)->execute($subject);
 
-        $this->actingAs($subject)
-            ->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('profile.deletion-request.store'));
+        app(RequestAccountDeletion::class)->execute($subject);
 
         $request = AccountDeletionRequest::query()
             ->where('user_id', $subject->getKey())
@@ -253,9 +235,7 @@ class AccountDeletionRequestTest extends TestCase
         $admin = User::factory()->create();
         app(ProvisionPersonalTenant::class)->execute($admin);
 
-        $this->actingAs($admin)
-            ->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('profile.deletion-request.store'));
+        app(RequestAccountDeletion::class)->execute($admin);
 
         $request = AccountDeletionRequest::query()
             ->where('user_id', $admin->getKey())

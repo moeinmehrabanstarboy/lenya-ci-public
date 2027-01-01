@@ -127,6 +127,11 @@ const GUIDE_SPOTLIGHT_TARGETS: Record<GuideId, string[]> = {
     announcements: ['announcements-overview', 'announcements-inbox'],
 };
 
+const CONTEXTUAL_HELP_INTRO_DELAY_MS = 3000;
+const CONTEXTUAL_HELP_INTRO_VISIBLE_MS = 6000;
+const CONTEXTUAL_HELP_INTRO_COUNTDOWN_INTERVAL_MS = 200;
+const CONTEXTUAL_HELP_INTRO_EXIT_MS = 680;
+
 export default function ContextualHelp() {
     const { url, props } = usePage<ContextualHelpPageProps>();
     const locale = normalizeLocale(props.locale);
@@ -260,26 +265,57 @@ export default function ContextualHelp() {
         : [];
     const [sessionDismissed, setSessionDismissed] = useState<string[]>([]);
     const [open, setOpen] = useState(false);
+    const [triggerMounted, setTriggerMounted] = useState(false);
     const [triggerVisible, setTriggerVisible] = useState(false);
+    const [triggerExiting, setTriggerExiting] = useState(false);
+    const [triggerCountdown, setTriggerCountdown] = useState(
+        CONTEXTUAL_HELP_INTRO_VISIBLE_MS / 1000,
+    );
     const [step, setStep] = useState(0);
     const [syncStatus, setSyncStatus] = useState<
         'saved' | 'local' | 'saving' | null
     >(null);
     useEffect(() => {
-        const showTimer = window.setTimeout(
-            () => setTriggerVisible(true),
-            3000,
-        );
-        const hideTimer = window.setTimeout(
-            () => setTriggerVisible(false),
-            6000,
-        );
+        const showTimer = window.setTimeout(() => {
+            setTriggerCountdown(CONTEXTUAL_HELP_INTRO_VISIBLE_MS / 1000);
+            setTriggerMounted(true);
+            window.requestAnimationFrame(() => setTriggerVisible(true));
+        }, CONTEXTUAL_HELP_INTRO_DELAY_MS);
 
-        return () => {
-            window.clearTimeout(showTimer);
-            window.clearTimeout(hideTimer);
-        };
+        return () => window.clearTimeout(showTimer);
     }, []);
+
+    useEffect(() => {
+        if (!triggerVisible) return;
+
+        const deadline = Date.now() + CONTEXTUAL_HELP_INTRO_VISIBLE_MS;
+        const countdownTimer = window.setInterval(() => {
+            const secondsRemaining = Math.max(
+                0,
+                Math.ceil((deadline - Date.now()) / 1000),
+            );
+            setTriggerCountdown(secondsRemaining);
+
+            if (secondsRemaining === 0) {
+                setTriggerVisible(false);
+                setTriggerExiting(true);
+                window.clearInterval(countdownTimer);
+            }
+        }, CONTEXTUAL_HELP_INTRO_COUNTDOWN_INTERVAL_MS);
+
+        return () => window.clearInterval(countdownTimer);
+    }, [triggerVisible]);
+
+    useEffect(() => {
+        if (!triggerMounted || !triggerExiting) return;
+
+        const removeTimer = window.setTimeout(() => {
+            setTriggerMounted(false);
+            setTriggerExiting(false);
+        }, CONTEXTUAL_HELP_INTRO_EXIT_MS);
+
+        return () => window.clearTimeout(removeTimer);
+    }, [triggerMounted, triggerExiting]);
     const dismissalInFlight = useRef(false);
     const spotlightTimer = useRef<number | null>(null);
     const spotlightElement = useRef<HTMLElement | null>(null);
@@ -483,18 +519,28 @@ export default function ContextualHelp() {
 
     return (
         <>
-            {triggerVisible ? (
+            {triggerMounted ? (
                 <Button
                     type="button"
                     variant="outline"
                     className="lenya-contextual-help-trigger lenya-contextual-help-trigger--intro fixed right-auto bottom-24 left-4 z-40 flex size-12 items-center justify-center rounded-2xl p-0 shadow-lg sm:bottom-6"
+                    data-visible={triggerVisible}
+                    aria-hidden={!triggerVisible}
+                    tabIndex={triggerVisible ? 0 : -1}
                     aria-label={commonText('openAria')}
                     onClick={() => {
                         setTriggerVisible(false);
+                        setTriggerExiting(true);
                         setOpen(true);
                     }}
                 >
                     <CircleHelp className="size-4" aria-hidden="true" />
+                    <span
+                        className="lenya-contextual-help-trigger-countdown"
+                        aria-hidden="true"
+                    >
+                        {numberFormatter.format(triggerCountdown)}
+                    </span>
                     <span className="sr-only">{commonText('button')}</span>
                 </Button>
             ) : null}
