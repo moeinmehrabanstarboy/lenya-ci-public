@@ -3,6 +3,7 @@ name: industry-integration-once
 # Re-run generation: eliminate existing frontend lint warnings in base development sources.
 # Re-run generation: preserve current platform-admin test and type-safe FormData handling.
 # Final retry generation: verify zero-warning static checks on corrected tests and forms.
+# TS generation retry: complete merged stocktake and dependency types.
 # Test generation: execute the movement-ledger manual reservation regression suite.
 
 on:
@@ -2679,8 +2680,39 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
           php artisan package:discover --ansi
+          php artisan wayfinder:generate --with-form
           npm ci
 
+      - name: Restore missing merged stocktake selection scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = 'resources/js/components/workspaces/operations/operations-live-page.tsx';
+          let source = fs.readFileSync(path, 'utf8');
+          const mapStart = source.indexOf('stocktakeLines.map(');
+          const choicesStart = source.indexOf('const choices = products.filter', mapStart);
+          const selectedStart = source.indexOf('const selectedProduct = products.find', choicesStart);
+          if (mapStart < 0 || choicesStart < 0 || selectedStart < 0) {
+            throw new Error('Merged stocktake product selection block was not found.');
+          }
+          const selectedEnd = source.indexOf(');', selectedStart);
+          if (selectedEnd < 0) throw new Error('Merged stocktake product selector is incomplete.');
+          const after = selectedEnd + 2;
+          const scope = source.slice(after, after + 320);
+          if (!scope.includes('const trackingMode =')) {
+            source = source.slice(0, after) + `
+                                    const trackingMode = selectedProduct?.tracking_mode ?? 'none';
+                                    const requiresExpiryDate =
+                                        selectedProduct?.requires_expiry_date === true ||
+                                        selectedProduct?.requires_expiry_date === 1 ||
+                                        selectedProduct?.requires_expiry_date === '1';
+          ` + source.slice(after);
+          }
+          fs.writeFileSync(path, source);
+          console.log('Merged stocktake selection now exposes tracking mode and expiry policy.');
+          NODE
       - name: Format and validate candidate PHP plus dependency security
         shell: bash
         run: |
