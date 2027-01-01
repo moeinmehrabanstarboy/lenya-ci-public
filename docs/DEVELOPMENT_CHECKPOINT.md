@@ -14987,3 +14987,15 @@ NaN
 - Validation limitation: local Node test execution, Vite build and authenticated WAMP/browser visual inspection were not run in this session. GitHub Actions for implementation/test commit `de67220ef6fecb30cb27347fbc8caa26976992ab`: Security Audit #53197475074 pending; Tests #53197475085 pending; Operations MySQL #53197475137 in progress. Do not claim runtime or visual success.
 - Branch comparison at implementation/test HEAD: `90` ahead / `56` behind `development` (development HEAD `75be1f3c63d6e6c84b3b884a48552b5be9778a83`), histories diverged. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched. No merge, rebase, cherry-pick, PR or main operation performed.
 - Next: check exact-head CI; locally pull the feature branch and run `node --test tests/Frontend/DesignSystem/ltr-navigation.test.mjs`, `npm run test:frontend:contracts` and `npm run build`; visually verify that both bars leave together on downward scroll and return together on upward scroll at desktop and mobile widths, including when menus are open and when keyboard focus is within the header.
+
+
+## Merge completed — personalized dashboard and dual-navbar UX — 2027-01-01
+
+- PR #215 (`feature/lenya-personalized-background-guide-nav` → `development`) merged successfully at 2027-01-01 21:00:17 UTC.
+- Merge commit: `27ccd09f344fcb4cf597549a4b60f83279108977`.
+- Integrated personalized dashboard themes, Liquid Glass surface ownership corrections, activity-stat wrapper and activity-calendar layout fixes, paired dual-navbar scroll hide/reveal, and the related frontend regression contracts.
+- The source branch was synchronized with the latest development history before the PR merge. The GitHub merge completed successfully; no force-push, rebase, or cherry-pick was used.
+- Validation limitation: security audit passed on an earlier implementation/test head; full SQLite and MySQL 8.4 tests and other PR validation workflows were pending/in progress at merge time. Local Node tests, frontend contracts, Vite build, and authenticated WAMP/browser visual checks were not run in this session. Pending/in-progress checks are not recorded as passing.
+- `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Development continued receiving independent inventory-scope commits after the merge. Continue from the actual latest `development` HEAD.
+- Next: poll CI associated with the merged development history; resolve only verified failures on `development`, then run local frontend contracts, targeted PHP tests, typecheck/build, and authenticated WAMP/browser verification.
