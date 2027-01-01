@@ -62,7 +62,7 @@ class RespondToWorkspaceOwnershipTransfer
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    $recipient,
+                    null,
                     'workspace.ownership_transfer.expired',
                     (int) $lockedTransfer->getKey(),
                 );
