@@ -4,6 +4,7 @@ import {
     isValidElement,
     useCallback,
     useEffect,
+    useMemo,
     useRef,
     useState,
     type FormEventHandler,
@@ -408,7 +409,7 @@ export default function ProgressiveFormFlow({
 }) {
     const locale = normalizeLocale(usePage<PageProps>().props.locale);
     const direction = localeDirection(locale);
-    const fields = collectFields(children);
+    const fields = useMemo(() => collectFields(children), [children]);
     const [activeStep, setActiveStep] = useState(0);
     const [values, setValues] = useState<Record<number, string>>({});
     const fieldRefs = useRef(new Map<number, HTMLDivElement>());
@@ -460,7 +461,7 @@ export default function ProgressiveFormFlow({
         });
 
         if (invalidStep) setActiveStep(invalidStep.index);
-    }, [children, fields.length]);
+    }, [fields]);
 
     useEffect(() => {
         setActiveStep((step) => Math.min(step, Math.max(fields.length - 1, 0)));
