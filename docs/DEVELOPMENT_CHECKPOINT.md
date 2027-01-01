@@ -14805,3 +14805,7 @@ NaN
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched. Sidebar stylesheet remains outside the changed-file set.
 - Validation limitation: repository source checks passed; local Node execution, Vite build and live WAMP/browser computed-style inspection were not available in this session. Do not claim a browser visual pass. Exact-head CI will be checked after checkpoint write.
 - Next: inspect exact-head GitHub Actions. Pull this feature branch locally and run `node --test tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`; inspect the supplied industrial group at `#workspaces > div.space-y-8 > section:nth-child(3)` and confirm only its direct `[data-slot="card"].dashboard-workspace-item` has the 12px glass shell.
+
+- Final verification refresh: branch HEAD was `3c0b07ebf571d0f8b92de70e5dc14f28942ac869`; `development` was `68fe15cabb1ef4dae572c5a17cdc7dfcfd9ded3f` (72 ahead / 30 behind, diverged); `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Re-read exact branch files: 40 generic `div[class*="-card"]` tokens, all 40 now use the wrapper exclusion, 0 unexcluded selectors. Dashboard-root wrapper reset, pseudo-element removal, retained direct inner Card and 12px radius assertions all pass. Focused contract count: 22.
+- Exact code/test commit CI: Security Audit #16451 succeeded; Tests #15975 pending; Operations MySQL #13258 in progress. Local Node execution, Vite build and authenticated browser computed styles remain unrun.
