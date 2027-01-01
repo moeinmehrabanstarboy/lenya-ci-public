@@ -5,6 +5,7 @@ namespace Tests\Unit\Ai;
 use App\Ai\Contracts\AiContextProvider;
 use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
+use App\Ai\Core\Orchestration\AiToolIntentMatcher;
 use App\Ai\Core\Gateway\ConversationAccess;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Ai\Flame\FlameExpressionToolProvider;
@@ -109,6 +110,157 @@ class AiExtensionRegistryTest extends TestCase
         for ($index = 1; $index <= 40; $index++) {
             $this->assertContains(sprintf('test.application.capability.%02d', $index), $keys);
         }
+    }
+
+
+    public function test_inventory_tool_is_selected_before_unrelated_tools_under_a_global_catalog_limit(): void
+    {
+        config(['ai.max_tool_definitions' => 1, 'ai.max_tool_definitions_bytes' => 20000]);
+        $provider = new class implements AiToolProvider {
+            public function definitions(array $context): array
+            {
+                $schema = ['type' => 'object', 'properties' => [], 'required' => []];
+
+                return [
+                    ['key' => 'finance.report.read', 'description' => 'Read finance.', 'operation' => 'read', 'requires_approval' => false, 'parameters' => $schema],
+                    ['key' => 'operations.inventory.adjust.create', 'description' => 'Prepare stock adjustment.', 'operation' => 'write', 'requires_approval' => true, 'parameters' => $schema],
+                    ['key' => 'store.inventory.balance.read', 'description' => 'Read authorized stock balances.', 'operation' => 'read', 'requires_approval' => false, 'parameters' => $schema],
+                ];
+            }
+
+            public function preview(string $key, array $arguments, array $context): array { return []; }
+        };
+        $this->app->instance('test.ai.inventory-priority-provider', $provider);
+        $this->app->tag('test.ai.inventory-priority-provider', 'lenya.ai.tool-providers');
+
+        $context = $this->trustedContext('private');
+        $context['user_message'] = 'گزارش موجودی انبار رو چک کن';
+        $definitions = app(AiExtensionRegistry::class)->toolDefinitions($context);
+
+        $this->assertSame(['store.inventory.balance.read'], array_column($definitions, 'key'));
+    }
+
+    public function test_form_draft_is_prioritized_for_explicit_write_intent_under_catalog_limit(): void
+    {
+        config(['ai.max_tool_definitions' => 1, 'ai.max_tool_definitions_bytes' => 20000]);
+        $provider = new class implements AiToolProvider {
+            public function definitions(array $context): array
+            {
+                $schema = ['type' => 'object', 'properties' => [], 'required' => []];
+
+                return [
+                    ['key' => 'operations.inventory.adjust.create', 'description' => 'Prepare stock adjustment.', 'operation' => 'write', 'requires_approval' => true, 'parameters' => $schema],
+                    ['key' => 'forms.draft.create', 'description' => 'Create non-executing form draft.', 'operation' => 'write', 'requires_approval' => false, 'parameters' => $schema],
+                ];
+            }
+
+            public function preview(string $key, array $arguments, array $context): array { return []; }
+        };
+        $this->app->instance('test.ai.form-priority-provider', $provider);
+        $this->app->tag('test.ai.form-priority-provider', 'lenya.ai.tool-providers');
+
+        $context = $this->trustedContext('private');
+        $context['user_message'] = 'برای انبار یک اصلاح موجودی آماده کن';
+        $definitions = app(AiExtensionRegistry::class)->toolDefinitions($context);
+
+        $this->assertSame(['forms.draft.create'], array_column($definitions, 'key'));
+    }
+
+    public function test_preview_reuses_the_current_request_tool_catalog(): void
+    {
+        $provider = new class implements AiToolProvider {
+            public int $definitionCalls = 0;
+
+            public function definitions(array $context): array
+            {
+                $this->definitionCalls++;
+
+                return [[
+                    'key' => 'test.inventory.read',
+                    'description' => 'Read test inventory.',
+                    'operation' => 'read',
+                    'requires_approval' => false,
+                    'parameters' => ['type' => 'object', 'properties' => [], 'required' => []],
+                ]];
+            }
+
+            public function preview(string $key, array $arguments, array $context): array
+            {
+                return ['ok' => true];
+            }
+        };
+        $this->app->instance('test.ai.cached-provider', $provider);
+        $this->app->tag('test.ai.cached-provider', 'lenya.ai.tool-providers');
+
+        $context = $this->trustedContext('private');
+        $context['user_message'] = 'inventory report';
+        $registry = app(AiExtensionRegistry::class);
+        $registry->toolDefinitions($context);
+        $result = $registry->preview('test.inventory.read', [], $context);
+
+        $this->assertSame(1, $provider->definitionCalls);
+        $this->assertTrue($result['result']['ok']);
+    }
+
+    public function test_intent_matcher_prioritizes_stock_read_and_excludes_write_tools_for_read_queries(): void
+    {
+        $matcher = new AiToolIntentMatcher;
+        $definition = static fn (string $key, string $operation, bool $approval = false): array => [
+            'key' => $key,
+            'description' => 'Test capability.',
+            'operation' => $operation,
+            'requires_approval' => $approval,
+            'parameters' => ['type' => 'object', 'properties' => [], 'required' => []],
+        ];
+        $catalog = [
+            $definition('finance.report.read', 'read'),
+            $definition('operations.inventory.adjust.create', 'write', true),
+            $definition('store.reports.read', 'read'),
+            $definition('store.inventory.read', 'read'),
+        ];
+
+        $prioritized = $matcher->prioritizeCatalog($catalog, 'گزارش موجودی انبار رو چک کن');
+        $this->assertSame(['store.inventory.read', 'store.reports.read', 'finance.report.read', 'operations.inventory.adjust.create'], array_keys($prioritized));
+        $selected = $matcher->selectRelevantToolDefinitions(array_values($prioritized), 'گزارش موجودی انبار رو چک کن');
+        $this->assertSame(['store.inventory.read', 'store.reports.read'], array_column($selected, 'key'));
+    }
+
+    public function test_persian_multi_domain_matching_includes_finance_and_inventory_tools(): void
+    {
+        $matcher = new AiToolIntentMatcher;
+        $definition = static fn (string $key): array => [
+            'key' => $key,
+            'description' => 'Test capability.',
+            'operation' => 'read',
+            'requires_approval' => false,
+            'parameters' => ['type' => 'object', 'properties' => [], 'required' => []],
+        ];
+        $selected = $matcher->selectRelevantToolDefinitions([
+            $definition('store.inventory.read'),
+            $definition('finance.report.read'),
+        ], 'درآمد و موجودی را با هم مقایسه کن');
+
+        $this->assertSame(['store.inventory.read', 'finance.report.read'], array_column($selected, 'key'));
+    }
+
+    public function test_write_tool_selection_keeps_the_non_executing_form_helper(): void
+    {
+        config(['ai.runtime.max_tools_per_request' => 2]);
+        $matcher = new AiToolIntentMatcher;
+        $definition = static fn (string $key, bool $approval): array => [
+            'key' => $key,
+            'description' => 'Test capability.',
+            'operation' => 'write',
+            'requires_approval' => $approval,
+            'parameters' => ['type' => 'object', 'properties' => [], 'required' => []],
+        ];
+        $selected = $matcher->selectRelevantToolDefinitions([
+            $definition('operations.inventory.adjust.create', true),
+            $definition('operations.inventory.transfer.create', true),
+            $definition('forms.draft.create', false),
+        ], 'برای انبار یک اصلاح موجودی آماده کن');
+
+        $this->assertSame(['operations.inventory.adjust.create', 'forms.draft.create'], array_column($selected, 'key'));
     }
 
     public function test_registered_tool_definitions_are_normalized_for_runtime_consumption(): void

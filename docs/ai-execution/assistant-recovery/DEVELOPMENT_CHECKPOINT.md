@@ -197,3 +197,35 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - Operations-MySQL run `53056140634`: queued at last check.
 - Security-audit run `53056140607`: in progress at last check.
 - Live Ollama/WAMP verification remains pending; no local pass is claimed.
+
+
+## Inventory tool discovery and local latency improvements — 2026-12-31
+
+**Starting branch HEAD:** \`a34ecc5447eb7ea6f951e108f1123b4856164598\`
+
+### Root cause and safety
+- The extension registry applied its global tool count/byte ceiling while walking providers, before request-intent selection in the Orchestrator. A late-registered inventory/report tool could therefore be omitted before the user request was considered.
+- The same ordering could omit the non-executing \`forms.draft.create\` helper. The latest CI SQLite log at implementation parent \`b7be48e...\` independently showed an AI form-draft request failing with \`unknown_tool\`; this aligns with the catalog-ordering defect.
+- The stock-report wording is ranked toward the read-only inventory balance tool first and its aggregate report tool second. It does not expose write tools to read-only turns.
+- No permissions were weakened. Providers still decide whether a tool is included for the authenticated workspace role and scope, and previews still validate through their existing provider/domain authorization.
+
+### Implemented
+- Added \`AiToolIntentMatcher\` so request intent is used both before the registry's global count/byte limit and again when selecting the model-visible request tools.
+- Prioritize inventory/stock/warehouse read schemas for stock queries; prioritize report schemas next; reserve a slot for form drafts on write-intent turns.
+- Expanded matching for Persian inventory, warehouse, sales/purchase and report phrasing. Persian multi-domain requests connected with «و» now receive multi-domain guidance.
+- Cache the exact permission-filtered tool/provider snapshot for the current request so the later preview does not call every provider's \`definitions()\` a second time.
+- Reduced local inference prefill defaults: history 20→10 messages; prompt budget 18,000→14,000 characters; provider context 8,000→5,000; context 16,000→10,000; history 24,000→8,000; output 1,024→512 tokens; request tool schemas 12→8.
+- Added Ollama \`keep_alive=10m\` to avoid unloading the local model between nearby requests.
+- Added privacy-safe timing diagnostics for context preparation, catalog building, prompt composition, first runtime chunk and read-tool preview. Logs include only durations/counts/tool key; they do not include prompts, audio, user content, arguments or business results.
+
+### Tests added/updated
+- Added tests for Persian inventory prioritization, read-only write-tool exclusion, multi-domain matching and form-draft retention.
+- Added registry regression coverage proving a relevant inventory read tool survives a global catalog limit of one, a form draft survives a small catalog on explicit write intent, and preview reuses the already built request catalog.
+- Added runtime payload assertion for the configured Ollama keep-alive value.
+- CI status for this new commit: pending; local WAMP latency and business-workspace permission behavior still require confirmation on the owner's machine.
+
+### WAMP handoff
+- Pull \`feature/lenya-assistant-recovery-experience\`, clear Laravel config, then test \`گزارش موجودی انبار رو چک کن\` in a workspace conversation.
+- Review privacy-safe timing lines \`ai.orchestration.prepared\`, \`ai.runtime.first_chunk\` and \`ai.tool_preview.completed\` to identify whether delay is provider preparation, model prefill/inference or tool execution.
+- A private-scope conversation still cannot read workspace stock; the active workspace and user role must grant the required \`store.view\` permission. No shortcut around this check is introduced.
+- \`main\` and \`development\` remain untouched; no PR or merge is authorized by this work.

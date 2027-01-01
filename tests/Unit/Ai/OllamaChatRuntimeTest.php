@@ -23,6 +23,7 @@ class OllamaChatRuntimeTest extends TestCase
             'ai.runtime.timeout' => 5,
             'ai.runtime.health_timeout' => 1,
             'ai.runtime.think' => null,
+            'ai.runtime.keep_alive' => '10m',
         ]);
     }
 
@@ -58,7 +59,8 @@ class OllamaChatRuntimeTest extends TestCase
             && $request->url() === 'http://127.0.0.1:11434/api/chat'
             && data_get($request->data(), 'model') === 'lenya-test-model'
             && data_get($request->data(), 'stream') === true
-            && data_get($request->data(), 'options.num_ctx') === 8192);
+            && data_get($request->data(), 'options.num_ctx') === 8192
+            && data_get($request->data(), 'keep_alive') === '10m');
     }
 
     public function test_streamed_body_read_timeout_tracks_the_effective_request_timeout(): void

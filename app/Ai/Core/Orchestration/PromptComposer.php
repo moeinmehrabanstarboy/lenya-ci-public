@@ -245,7 +245,7 @@ class PromptComposer
             $selected[15] = true;
         }
 
-        if (preg_match('/\b(?:and|both|across|compare)\b|هم‌زمان|همزمان|ترکیب|مقایسه/iu', $input) === 1) {
+        if (preg_match('/\b(?:and|both|across|compare)\b|هم‌زمان|همزمان|ترکیب|مقایسه| و /iu', $input) === 1) {
             $selected[37] = true;
         }
 

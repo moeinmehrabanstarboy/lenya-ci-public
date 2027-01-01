@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Ai\Core\Orchestration;
+
+final class AiToolIntentMatcher
+{
+    /** @var array<string, list<string>> */
+    private const GROUPS = [
+        '/knowledge|document|source|upload|file|دانش|سند|مدرک|فایل|بارگذاری|آپلود/iu' => ['workspace.knowledge.'],
+        '/workspace settings|organization|tenant|فضای کاری|فضای کسب|سازمان|مشخصات مجموعه|تنظیمات فضا|branch|شعبه/iu' => ['workspace.settings.', 'workspace.organization.', 'workspace.branch.', 'workspace.branches.', 'workspace.members.', 'workspace.audit.'],
+        '/subscription|billing|plan|اشتراک|صورتحساب|پلن|طرح تجاری/iu' => ['subscription.'],
+        '/invitation|invite|invites|دعوت|دعوت.?نامه|عضو جدید/iu' => ['workspace.invitations.'],
+        '/ownership|transfer owner|انتقال مالکیت|مالکیت فضای کاری/iu' => ['workspace.ownership.'],
+        '/finance|financial|accounting|ledger|payable|receivable|bank|reconcil|invoice|payment|transaction|income|revenue|profit|مالی|حسابداری|دفتر کل|تطبیق بانکی|بانک|فاکتور|تسویه|پرداخت|دریافت|درآمد|سود|هزینه|تراکنش|طلب|بدهی/iu' => ['finance.', 'workspace.finance.'],
+        '/cheque|checkbook|چک|دسته.?چک|سررسید چک|یادآوری چک/iu' => ['finance.cheques.'],
+        '/import|export|exchange|ورود اطلاعات|خروجی اطلاعات|درون.?ریزی|برون.?بری/iu' => ['data.exchange.'],
+        '/webhook|sms|text message|api token|توکن|وب.?هوک|پیامک|کلید api/iu' => ['integrations.'],
+        '/growth|campaign|lead|marketing|کمپین|سرنخ|بازاریابی|رشد کسب.?و.?کار/iu' => ['growth.'],
+        '/branch report|branch|شعبه|گزارش شعب/iu' => ['workspace.branch.'],
+        '/supplier|vendor|party|طرف حساب|تأمین.?کننده|مشتری/iu' => ['operations.party.'],
+        '/store|inventory|stock|product|warehouse|sales order|purchase order|فروشگاه|انبار|موجودی|کالا|محصول|سفارش خرید|سفارش فروش|فروش کالا|فروش|خرید|انبارگردانی/iu' => ['operations.inventory.', 'operations.product.', 'operations.purchase.', 'operations.sale.', 'operations.warehouse.', 'store.', 'workspace.inventory.'],
+        '/hotel|hospitality|room|folio|housekeeping|هتل|اتاق|مهمان|فولیو|خانه.?داری|پذیرش/iu' => ['hospitality.', 'vertical.'],
+        '/restaurant|table|menu|modifier|kitchen|رستوران|میز|منو|غذا|آشپزخانه|سفارش رستوران/iu' => ['restaurant.', 'vertical.'],
+        '/gaming|game center|station|waitlist|گیم|گیمینگ|بازی|کافینت|ایستگاه بازی|صف انتظار/iu' => ['gaming.', 'vertical.'],
+        '/project|پروژه|پیشرفت پروژه|برنامه زمان.?بندی پروژه/iu' => ['projects.'],
+        '/workflow|sequence|گردش.?کار|فرایند چندمرحله.?ای|مراحل وابسته/iu' => ['workflow.'],
+        '/manufactur|production|bom|work center|تولید|ساخت محصول|کارگاه|خط تولید|مواد اولیه|سفارش تولید/iu' => ['manufacturing.'],
+        '/payroll|salary|wage|employee|staff|attendance|hr|حقوق|دستمزد|فیش حقوق|کارمند|پرسنل|حضور و غیاب|مرخصی/iu' => ['workspace.payroll.'],
+        '/personal finance|personal account|budget|savings|recurring|مدیریت مالی شخصی|حساب شخصی|بودجه|پس.?انداز|هدف مالی|هزینه شخصی|درآمد شخصی|گردش مالی شخصی/iu' => ['personal.finance.', 'personal.profile.'],
+        '/memory|حافظه|یادآوری شخصی/iu' => ['personal.memory.', 'workspace.memory.'],
+        '/loyalty|rewards|points|باشگاه مشتریان|وفاداری|امتیاز مشتری/iu' => ['loyalty.'],
+        '/form|draft|فرم|پیش.?نویس/iu' => ['forms.'],
+        '/navigation|navigate|open page|go to|صفحه|باز کن|برو به|رفتن به/iu' => ['navigation.'],
+        '/tax|مؤدی|مودیان|اظهارنامه|مالیات|مالیاتی/iu' => ['workspace.tax.', 'finance.'],
+        '/flame|visi|فاکی|شعله|حس فاکی|حالت احساسی|حالت چهره/iu' => ['flame.'],
+    ];
+
+    /** @param array<int|string, array<string, mixed>> $definitions
+     * @return array<string, array<string, mixed>>
+     */
+    public function prioritizeCatalog(array $definitions, string $input): array
+    {
+        $write = $this->requestsWrite($input);
+        $prefixes = $this->prefixesFor($input, $write);
+        $inventory = preg_match('/inventory|stock|warehouse|product|انبار|موجودی|کالا|محصول|انبارگردانی/iu', $input) === 1;
+        $report = preg_match('/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu', $input) === 1;
+        $ranked = [];
+
+        foreach ($definitions as $definition) {
+            $key = (string) ($definition['key'] ?? '');
+            $isWrite = $this->isWrite($definition);
+            $matches = $this->matches($key, $prefixes);
+
+            if ($write && $key === 'forms.draft.create') {
+                $priority = -20;
+            } elseif ($matches && $write && $isWrite) {
+                $priority = -10;
+            } elseif ($matches && ! $isWrite && $inventory
+                && preg_match('/(^|\.)(inventory|stock|warehouse|product|catalog)(\.|$)/i', $key) === 1) {
+                $priority = 0;
+            } elseif ($matches && ! $isWrite && $report
+                && preg_match('/(^|\.)(reports?|dashboard|summary)(\.|$)/i', $key) === 1) {
+                $priority = 1;
+            } elseif ($matches && ! $isWrite) {
+                $priority = 5;
+            } elseif ($matches && $isWrite) {
+                $priority = 100;
+            } elseif (! $write && $isWrite) {
+                $priority = 100;
+            } else {
+                $priority = 50;
+            }
+
+            $ranked[] = ['definition' => $definition, 'priority' => $priority, 'order' => count($ranked)];
+        }
+
+        usort($ranked, static fn (array $a, array $b): int =>
+            ($a['priority'] <=> $b['priority']) ?: ($a['order'] <=> $b['order'])
+        );
+
+        $ordered = [];
+        foreach ($ranked as $item) {
+            $definition = $item['definition'];
+            $ordered[(string) ($definition['key'] ?? '')] = $definition;
+        }
+
+        return $ordered;
+    }
+
+    /** @param array<int, array<string, mixed>> $definitions
+     * @return array<int, array<string, mixed>>
+     */
+    public function selectRelevantToolDefinitions(array $definitions, string $input): array
+    {
+        $write = $this->requestsWrite($input);
+        $prefixes = $this->prefixesFor($input, $write);
+        $matched = [];
+        $forms = [];
+
+        foreach ($definitions as $definition) {
+            $key = (string) ($definition['key'] ?? '');
+            $prefixMatch = $this->matches($key, $prefixes);
+            $isWrite = $this->isWrite($definition);
+
+            if ($key === 'forms.draft.create' && $write) {
+                $forms[] = $definition;
+            } elseif ($prefixMatch && ($write || ! $isWrite)) {
+                $matched[] = $definition;
+            }
+        }
+
+        $maximum = max(1, min(24, (int) config('ai.runtime.max_tools_per_request', 8)));
+        if ($forms !== [] && count($matched) >= $maximum) {
+            $matched = array_slice($matched, 0, max(0, $maximum - 1));
+        }
+
+        return array_slice(array_merge($matched, $forms), 0, $maximum);
+    }
+
+    private function requestsWrite(string $input): bool
+    {
+        return preg_match('/create|update|delete|change|set|assign|transition|approve|record|prepare action|ایجاد|ثبت|تغییر|ویرایش|حذف|فعال.?سازی|غیرفعال.?سازی|تخصیص|تأیید|رزرو کن|بساز|آماده کن/iu', $input) === 1;
+    }
+
+    /** @param array<string, mixed> $definition */
+    private function isWrite(array $definition): bool
+    {
+        return ($definition['operation'] ?? null) === 'write'
+            || (bool) ($definition['requires_approval'] ?? false);
+    }
+
+    /** @param list<string> $prefixes */
+    private function matches(string $key, array $prefixes): bool
+    {
+        foreach ($prefixes as $prefix) {
+            if ($key === $prefix || str_starts_with($key, $prefix)) return true;
+        }
+
+        return false;
+    }
+
+    /** @return list<string> */
+    private function prefixesFor(string $input, bool $write): array
+    {
+        $prefixes = [];
+        $hasDomain = false;
+        if ($write) $prefixes[] = 'forms.';
+
+        foreach (self::GROUPS as $pattern => $groupPrefixes) {
+            if (preg_match($pattern, $input) === 1) {
+                array_push($prefixes, ...$groupPrefixes);
+                $hasDomain = true;
+            }
+        }
+
+        if (! $hasDomain && $write
+            && preg_match('/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu', $input) === 1) {
+            $prefixes[] = 'workspace.create_report';
+        }
+
+        return array_values(array_unique($prefixes));
+    }
+}

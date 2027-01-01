@@ -6,6 +6,7 @@ use App\Ai\Contracts\AiContextProvider;
 use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Contracts\AiVoiceProvider;
 use App\Ai\Core\Gateway\ConversationAccess;
+use App\Ai\Core\Orchestration\AiToolIntentMatcher;
 use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Models\Tenant;
 use App\Models\User;
@@ -15,6 +16,12 @@ use Throwable;
 
 class AiExtensionRegistry
 {
+    /** @var array<string, array<string, array{0: AiToolProvider, 1: array<string, mixed>}>> */
+    private array $toolProviderCacheByRequest = [];
+
+    /** @var array<string, array<string, bool>> */
+    private array $ambiguousToolKeysByRequest = [];
+
     public function __construct(
         private readonly ConversationAccess $conversationAccess,
     ) {}
@@ -89,58 +96,32 @@ class AiExtensionRegistry
     {
         $this->assertTrustedContext($trustedContext);
 
-        $definitions = [];
+        $candidates = [];
+        $seenKeys = [];
         $ambiguousKeys = [];
-        $definitionBytes = 0;
-        $omittedDefinitions = 0;
-        $maximumDefinitions = max(1, (int) config('ai.max_tool_definitions', 128));
-        $maximumDefinitionBytes = max(1024, (int) config('ai.max_tool_definitions_bytes', 96000));
 
         foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {
-            if (! $provider instanceof AiToolProvider) {
-                continue;
-            }
+            if (! $provider instanceof AiToolProvider) continue;
 
             try {
                 foreach ($provider->definitions($trustedContext) as $rawDefinition) {
                     $definition = $this->normalizeToolDefinition($rawDefinition);
-
-                    if ($definition === null) {
-                        continue;
-                    }
-
+                    if ($definition === null) continue;
                     $key = $definition['key'];
-                    $encodedDefinition = json_encode(
-                        $definition,
-                        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
-                    );
 
-                    if (isset($ambiguousKeys[$key])) {
-                        continue;
-                    }
-
-                    if (isset($definitions[$key])) {
-                        unset($definitions[$key]);
+                    if (isset($ambiguousKeys[$key])) continue;
+                    if (isset($seenKeys[$key])) {
+                        unset($candidates[$key]);
                         $ambiguousKeys[$key] = true;
-
                         Log::warning('ai.tool_definition.ambiguous', [
                             'tool_key' => $key,
                             'request_id' => $trustedContext['request_id'] ?? null,
                         ]);
-
                         continue;
                     }
 
-                    if (count($definitions) >= $maximumDefinitions
-                        || ! is_string($encodedDefinition)
-                        || $definitionBytes + strlen($encodedDefinition) > $maximumDefinitionBytes) {
-                        $omittedDefinitions++;
-
-                        continue;
-                    }
-
-                    $definitions[$key] = $definition;
-                    $definitionBytes += strlen($encodedDefinition);
+                    $seenKeys[$key] = true;
+                    $candidates[$key] = [$provider, $definition];
                 }
             } catch (Throwable $exception) {
                 Log::notice('ai.tool_provider.failed', [
@@ -151,13 +132,42 @@ class AiExtensionRegistry
             }
         }
 
+        $input = is_string($trustedContext['user_message'] ?? null) ? $trustedContext['user_message'] : '';
+        $definitionsByKey = [];
+        foreach ($candidates as $key => [, $definition]) $definitionsByKey[$key] = $definition;
+
+        $prioritized = (new AiToolIntentMatcher)->prioritizeCatalog($definitionsByKey, $input);
+        $definitions = [];
+        $previewCache = [];
+        $definitionBytes = 0;
+        $omittedDefinitions = 0;
+        $maximumDefinitions = max(1, (int) config('ai.max_tool_definitions', 192));
+        $maximumDefinitionBytes = max(1024, (int) config('ai.max_tool_definitions_bytes', 192000));
+
+        foreach ($prioritized as $key => $definition) {
+            $encodedDefinition = json_encode($definition, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            if (count($definitions) >= $maximumDefinitions || ! is_string($encodedDefinition)
+                || $definitionBytes + strlen($encodedDefinition) > $maximumDefinitionBytes) {
+                $omittedDefinitions++;
+                continue;
+            }
+
+            $definitions[$key] = $definition;
+            $previewCache[$key] = $candidates[$key];
+            $definitionBytes += strlen($encodedDefinition);
+        }
+
+        $requestId = (string) $trustedContext['request_id'];
+        $this->toolProviderCacheByRequest[$requestId] = $previewCache;
+        $this->ambiguousToolKeysByRequest[$requestId] = $ambiguousKeys;
+
         if ($omittedDefinitions > 0) {
             Log::notice('ai.tool_definition.catalog_limited', [
                 'included_count' => count($definitions),
                 'omitted_count' => $omittedDefinitions,
                 'definition_limit' => $maximumDefinitions,
                 'byte_limit' => $maximumDefinitionBytes,
-                'request_id' => $trustedContext['request_id'] ?? null,
+                'request_id' => $requestId,
             ]);
         }
 
@@ -176,26 +186,34 @@ class AiExtensionRegistry
         $this->assertTrustedContext($trustedContext);
 
         $matches = [];
+        $requestId = (string) $trustedContext['request_id'];
 
-        foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {
-            if (! $provider instanceof AiToolProvider) {
-                continue;
+        if (array_key_exists($requestId, $this->toolProviderCacheByRequest)) {
+            if (isset($this->ambiguousToolKeysByRequest[$requestId][$toolKey])) {
+                throw new RuntimeUnavailableException('ambiguous_tool');
             }
 
-            try {
-                foreach ($provider->definitions($trustedContext) as $rawDefinition) {
-                    $definition = $this->normalizeToolDefinition($rawDefinition);
+            if (isset($this->toolProviderCacheByRequest[$requestId][$toolKey])) {
+                $matches[] = $this->toolProviderCacheByRequest[$requestId][$toolKey];
+            }
+        } else {
+            foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {
+                if (! $provider instanceof AiToolProvider) continue;
 
-                    if ($definition !== null && $definition['key'] === $toolKey) {
-                        $matches[] = [$provider, $definition];
+                try {
+                    foreach ($provider->definitions($trustedContext) as $rawDefinition) {
+                        $definition = $this->normalizeToolDefinition($rawDefinition);
+                        if ($definition !== null && $definition['key'] === $toolKey) {
+                            $matches[] = [$provider, $definition];
+                        }
                     }
+                } catch (Throwable $exception) {
+                    Log::notice('ai.tool_provider.failed', [
+                        'provider' => $provider::class,
+                        'request_id' => $requestId,
+                        'exception' => $exception::class,
+                    ]);
                 }
-            } catch (Throwable $exception) {
-                Log::notice('ai.tool_provider.failed', [
-                    'provider' => $provider::class,
-                    'request_id' => $trustedContext['request_id'] ?? null,
-                    'exception' => $exception::class,
-                ]);
             }
         }
 

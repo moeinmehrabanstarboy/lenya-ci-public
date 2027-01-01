@@ -45,8 +45,10 @@ class Orchestrator
             ->values()
             ->all();
 
+        $contextStartedAt = hrtime(true);
         // Provider context is untrusted reference data; authority-bearing server context stays server-side.
         $extensionContext = $this->extensions->context($trustedContext);
+        $contextDurationMs = (hrtime(true) - $contextStartedAt) / 1_000_000;
         $promptContext = $extensionContext;
 
         foreach ($promptContext as &$providerContext) {
@@ -74,13 +76,17 @@ class Orchestrator
 
         unset($providerContext);
 
+        $catalogStartedAt = hrtime(true);
         $availableToolDefinitions = $this->extensions->toolDefinitions($trustedContext);
+        $catalogDurationMs = (hrtime(true) - $catalogStartedAt) / 1_000_000;
+        $promptStartedAt = hrtime(true);
         $messages = $this->promptComposer->compose(
             $history,
             $currentMessage->content,
             $promptContext,
             $availableToolDefinitions,
         );
+        $promptDurationMs = (hrtime(true) - $promptStartedAt) / 1_000_000;
 
         // Workspace Knowledge results become trusted-provenance Citation events.
         // Private conversations never receive Workspace RAG evidence.
@@ -110,7 +116,7 @@ class Orchestrator
                 }
             }
         }
-        $definitions = $this->selectRelevantToolDefinitions(
+        $definitions = (new AiToolIntentMatcher)->selectRelevantToolDefinitions(
             $availableToolDefinitions,
             $currentMessage->content,
         );
@@ -119,6 +125,25 @@ class Orchestrator
         foreach ($definitions as $definition) {
             $definitionByKey[$definition['key']] = $definition;
         }
+
+        $promptCharacters = array_sum(array_map(
+            static fn (array $message): int => is_string($message['content'] ?? null)
+                ? mb_strlen($message['content'], 'UTF-8')
+                : 0,
+            $messages,
+        ));
+
+        Log::debug('ai.orchestration.prepared', [
+            'request_id' => $trustedContext['request_id'] ?? null,
+            'context_ms' => round($contextDurationMs, 2),
+            'catalog_ms' => round($catalogDurationMs, 2),
+            'prompt_ms' => round($promptDurationMs, 2),
+            'history_count' => count($history),
+            'context_provider_count' => count($extensionContext),
+            'catalog_tool_count' => count($availableToolDefinitions),
+            'selected_tool_count' => count($definitions),
+            'prompt_characters' => $promptCharacters,
+        ]);
 
         $tools = array_map(static fn (array $definition): array => [
             'type' => 'function',
@@ -140,6 +165,8 @@ class Orchestrator
         while (true) {
             $toolCall = null;
             $attemptEmittedChunk = false;
+            $runtimeAttemptStartedAt = hrtime(true);
+            $firstRuntimeChunkLogged = false;
 
             try {
                 foreach ($this->runtime->stream($messages, ['tools' => $toolsEnabled ? $tools : []]) as $chunk) {
@@ -147,6 +174,16 @@ class Orchestrator
 
                     if (! $chunk instanceof RuntimeChunk) {
                         throw new RuntimeUnavailableException('runtime_invalid_chunk');
+                    }
+
+                    if (! $firstRuntimeChunkLogged) {
+                        $firstRuntimeChunkLogged = true;
+                        Log::debug('ai.runtime.first_chunk', [
+                            'request_id' => $trustedContext['request_id'] ?? null,
+                            'duration_ms' => round((hrtime(true) - $runtimeAttemptStartedAt) / 1_000_000, 2),
+                            'message_count' => count($messages),
+                            'tool_count' => $toolsEnabled ? count($tools) : 0,
+                        ]);
                     }
 
                     if ($chunk->type === 'text') {
@@ -276,7 +313,14 @@ class Orchestrator
                 $executedReadToolCalls[$signature] = true;
                 $readToolCalls++;
 
+                $toolPreviewStartedAt = hrtime(true);
                 $readPreview = $this->extensions->preview($toolKey, $toolCall->arguments, $trustedContext);
+                Log::debug('ai.tool_preview.completed', [
+                    'request_id' => $trustedContext['request_id'] ?? null,
+                    'tool_key' => $toolKey,
+                    'operation' => 'read',
+                    'duration_ms' => round((hrtime(true) - $toolPreviewStartedAt) / 1_000_000, 2),
+                ]);
                 $result = $readPreview['result'] ?? null;
 
                 if ($toolKey === FlameExpressionToolProvider::TOOL_KEY) {
@@ -444,116 +488,5 @@ class Orchestrator
      * @param  array<int, array{key: string, description: string, parameters: array<string, mixed>, requires_approval: bool, operation: string|null}>  $definitions
      * @return array<int, array{key: string, description: string, parameters: array<string, mixed>, requires_approval: bool, operation: string|null}>
      */
-    private function selectRelevantToolDefinitions(array $definitions, string $input): array
-    {
-        $requestsWrite = preg_match(
-            '/create|update|delete|change|set|assign|transition|approve|record|prepare action|ایجاد|ثبت|تغییر|ویرایش|حذف|فعال.?سازی|غیرفعال.?سازی|تخصیص|تأیید|رزرو کن|بساز|آماده کن/iu',
-            $input,
-        ) === 1;
-
-        $groups = [
-            '/knowledge|document|source|upload|file|دانش|سند|مدرک|فایل|بارگذاری|آپلود/iu' => ['workspace.knowledge.'],
-            '/workspace settings|organization|tenant|فضای کاری|فضای کسب|سازمان|مشخصات مجموعه|تنظیمات فضا|branch|شعبه/iu' => [
-                'workspace.settings.',
-                'workspace.organization.',
-                'workspace.branch.',
-                'workspace.branches.',
-                'workspace.members.',
-                'workspace.audit.',
-            ],
-            '/subscription|billing|plan|اشتراک|صورتحساب|پلن|طرح تجاری/iu' => ['subscription.'],
-            '/invitation|invite|invites|دعوت|دعوت.?نامه|عضو جدید/iu' => ['workspace.invitations.'],
-            '/ownership|transfer owner|انتقال مالکیت|مالکیت فضای کاری/iu' => ['workspace.ownership.'],
-            '/finance|financial|accounting|ledger|payable|receivable|bank|reconcil|invoice|payment|transaction|income|revenue|profit|مالی|حسابداری|دفتر کل|تطبیق بانکی|بانک|فاکتور|تسویه|پرداخت|دریافت|درآمد|سود|هزینه|تراکنش|طلب|بدهی/iu' => ['finance.', 'workspace.finance.'],
-            '/cheque|checkbook|چک|دسته.?چک|سررسید چک|یادآوری چک/iu' => ['finance.cheques.'],
-            '/import|export|exchange|ورود اطلاعات|خروجی اطلاعات|درون.?ریزی|برون.?بری/iu' => ['data.exchange.'],
-            '/webhook|sms|text message|api token|توکن|وب.?هوک|پیامک|کلید api/iu' => ['integrations.'],
-            '/growth|campaign|lead|marketing|کمپین|سرنخ|بازاریابی|رشد کسب.?و.?کار/iu' => ['growth.'],
-            '/branch report|branch|شعبه|گزارش شعب/iu' => ['workspace.branch.'],
-            '/supplier|vendor|party|طرف حساب|تأمین.?کننده|مشتری/iu' => ['operations.party.'],
-            '/store|inventory|stock|product|فروشگاه|انبار|موجودی|کالا|محصول|سفارش خرید|سفارش فروش|فروش کالا/iu' => [
-                'operations.inventory.',
-                'operations.product.',
-                'operations.purchase.',
-                'operations.sale.',
-                'operations.warehouse.',
-                'store.',
-                'workspace.inventory.',
-            ],
-            '/hotel|hospitality|room|folio|housekeeping|هتل|اتاق|مهمان|فولیو|خانه.?داری|پذیرش/iu' => ['hospitality.', 'vertical.'],
-            '/restaurant|table|menu|modifier|kitchen|رستوران|میز|منو|غذا|آشپزخانه|سفارش رستوران/iu' => ['restaurant.', 'vertical.'],
-            '/gaming|game center|station|waitlist|گیم|گیمینگ|بازی|کافینت|ایستگاه بازی|صف انتظار/iu' => ['gaming.', 'vertical.'],
-            '/project|پروژه|پیشرفت پروژه|برنامه زمان.?بندی پروژه/iu' => ['projects.'],
-            '/workflow|sequence|گردش.?کار|فرایند چندمرحله.?ای|مراحل وابسته/iu' => ['workflow.'],
-            '/manufactur|production|bom|work center|تولید|ساخت محصول|کارگاه|خط تولید|مواد اولیه|سفارش تولید/iu' => ['manufacturing.'],
-            '/payroll|salary|wage|employee|staff|attendance|hr|حقوق|دستمزد|فیش حقوق|کارمند|پرسنل|حضور و غیاب|مرخصی/iu' => ['workspace.payroll.'],
-            '/personal finance|personal account|budget|savings|recurring|مدیریت مالی شخصی|حساب شخصی|بودجه|پس.?انداز|هدف مالی|هزینه شخصی|درآمد شخصی|گردش مالی شخصی/iu' => [
-                'personal.finance.',
-                'personal.profile.',
-            ],
-            '/memory|حافظه|یادآوری شخصی/iu' => ['personal.memory.', 'workspace.memory.'],
-            '/loyalty|rewards|points|باشگاه مشتریان|وفاداری|امتیاز مشتری/iu' => ['loyalty.'],
-            '/form|draft|فرم|پیش.?نویس/iu' => ['forms.'],
-            '/navigation|navigate|open page|go to|صفحه|باز کن|برو به|رفتن به/iu' => ['navigation.'],
-            '/tax|مؤدی|مودیان|اظهارنامه|مالیات|مالیاتی/iu' => ['workspace.tax.', 'finance.'],
-            '/flame|visi|فاکی|شعله|حس فاکی|حالت احساسی|حالت چهره/iu' => ['flame.'],
-        ];
-
-        $prefixes = [];
-        $hasDomainIntent = false;
-
-        if ($requestsWrite) {
-            // Form drafts collect missing fields without executing a business operation.
-            $prefixes[] = 'forms.';
-        }
-
-        foreach ($groups as $pattern => $groupPrefixes) {
-            if (preg_match($pattern, $input) === 1) {
-                array_push($prefixes, ...$groupPrefixes);
-                $hasDomainIntent = true;
-            }
-        }
-
-        if (! $hasDomainIntent
-            && preg_match('/report|reports|گزارش|داشبورد|آمار|شاخص عملکرد/iu', $input) === 1) {
-            $prefixes[] = 'workspace.create_report';
-        }
-
-        $prefixes = array_values(array_unique($prefixes));
-        $matchedDefinitions = [];
-        $formDefinitions = [];
-
-        foreach ($definitions as $definition) {
-            $key = (string) ($definition['key'] ?? '');
-            $matchesPrefix = false;
-
-            foreach ($prefixes as $prefix) {
-                if ($key === $prefix || str_starts_with($key, $prefix)) {
-                    $matchesPrefix = true;
-                    break;
-                }
-            }
-
-            $isWriteDefinition = ($definition['operation'] ?? null) === 'write'
-                || (bool) ($definition['requires_approval'] ?? false);
-
-            if ($key === 'forms.draft.create' && $requestsWrite) {
-                $formDefinitions[] = $definition;
-            } elseif ($matchesPrefix && ($requestsWrite || ! $isWriteDefinition)) {
-                $matchedDefinitions[] = $definition;
-            }
-        }
-
-        // Never expose unrelated write schemas as a fallback. An unscoped write
-        // request must be clarified instead of giving the model arbitrary actions.
-        $selected = array_merge(
-            $matchedDefinitions,
-            $formDefinitions,
-        );
-
-        $maximum = max(1, min(24, (int) config('ai.runtime.max_tools_per_request', 12)));
-
-        return array_slice($selected, 0, $maximum);
-    }
 
 }
