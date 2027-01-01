@@ -4,14 +4,13 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use RuntimeException;
 
 return new class extends Migration
 {
     public function up(): void
     {
         if (! Schema::hasTable('operations_products')) {
-            throw new RuntimeException('The operations_products table must exist before traceability settings are added.');
+            throw new \\RuntimeException('The operations_products table must exist before traceability settings are added.');
         }
 
         $addTrackingMode = ! Schema::hasColumn('operations_products', 'tracking_mode');
@@ -60,7 +59,7 @@ return new class extends Migration
         }
 
         if ($configuredProducts->exists()) {
-            throw new RuntimeException(
+            throw new \\RuntimeException(
                 'Traceability settings are in use and cannot be dropped while configured products exist.',
             );
         }
