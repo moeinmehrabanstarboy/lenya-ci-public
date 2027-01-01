@@ -158,7 +158,7 @@ class DashboardThemeServiceTest extends TestCase
     public function test_personal_palette_overrides_keep_platform_shader_defaults_and_safety_controls(): void
     {
         $user = User::factory()->create();
-        \App\Models\PlatformBackgroundSetting::query()->updateOrCreate(
+        PlatformBackgroundSetting::query()->updateOrCreate(
             ['id' => 1],
             ['configuration' => [
                 'enabled' => true,
