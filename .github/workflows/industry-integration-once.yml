@@ -2849,6 +2849,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          php -l database/migrations/2027_01_01_230000_add_traceability_settings_to_operations_products.php
           lint_output="$(php -l tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php 2>&1)" || {
             printf '%s\\n' "$lint_output"
             error_line="$(printf '%s\\n' "$lint_output" | sed -n 's/.* on line \\([0-9][0-9]*\\)$/\\1/p' | tail -1)"
