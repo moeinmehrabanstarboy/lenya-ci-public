@@ -247,3 +247,41 @@ void test('Club hero is a compact data-backed command panel with high-contrast g
     assert.ok(styles.includes("@media (prefers-contrast: more)"));
     assert.ok(styles.includes("@media (prefers-reduced-motion: reduce)"));
 });
+
+void test('Club level cards share the unlocked and locked icon-tile Liquid Glass material', () => {
+    const styles = read('resources/css/lenya-club.css');
+    const levelCardStart = styles.lastIndexOf(
+        '.lenya-club-page .lenya-club-level-card {',
+    );
+    const levelCardEnd = styles.indexOf('\n}', levelCardStart);
+    const levelCardStyles = styles.slice(levelCardStart, levelCardEnd);
+
+    assert.ok(levelCardStart >= 0, 'The shared level-card material must exist.');
+    assert.ok(
+        levelCardStyles.includes(
+            'linear-gradient(145deg, var(--lenya-glass-highlight), transparent 58%)',
+        ),
+        'Level cards must use the same layered highlight as unlocked icon tiles.',
+    );
+    assert.ok(
+        levelCardStyles.includes(
+            'color-mix(\n            in srgb,\n            var(--lenya-glass-control) 88%,\n            var(--lenya-glass-reflection)\n        )',
+        ),
+        'Level cards must use the same translucent control tint as icon tiles.',
+    );
+    assert.ok(
+        levelCardStyles.includes('backdrop-filter: blur(16px) saturate(1.22)'),
+        'Level cards must use the same glass blur as icon tiles.',
+    );
+    assert.ok(
+        styles.includes('.lenya-club-page .lenya-club-level-card.is-current {') &&
+            styles.includes('.lenya-club-page .lenya-club-level-card.is-locked {'),
+        'Current and locked levels must retain their semantic glass states.',
+    );
+    assert.ok(
+        styles.includes('.dark .lenya-club-page .lenya-club-level-card.is-current {') &&
+            styles.includes('.dark .lenya-club-page .lenya-club-level-card.is-locked {'),
+        'Dark mode must preserve the current and locked level treatments.',
+    );
+});
+
