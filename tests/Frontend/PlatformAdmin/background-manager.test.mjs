@@ -49,8 +49,8 @@ void test('the admin editor exposes presets, live preview, colors, shader parame
     ]) assert.ok(page.includes(key), 'missing editor control ' + key);
 
     assert.match(page, /form\.patch\('\/admin\/growth\/backgrounds'/);
-    assert.match(controller, /public function update\\(Request \\$request\\): RedirectResponse/);
-    assert.match(controller, /PlatformBackgroundSetting::query\\(\\)->updateOrCreate\\(/);
+    assert.match(controller, /public function update\(Request \$request\): RedirectResponse/);
+    assert.match(controller, /PlatformBackgroundSetting::query\(\)->updateOrCreate\(/);
     assert.match(page, /<DashboardMeshGradient settings=\{form\.data\} \/>/);
     assert.match(page, /aria-pressed=\{form\.data\.preset === preset\}/);
     assert.match(page, /type="color"/);
