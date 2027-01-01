@@ -6015,7 +6015,11 @@ export default function OperationsLivePage({
                                                         );
                                                         set(
                                                             'requires_expiry_date',
-                                                            row.requires_expiry_date ? '1' : '0',
+                                                            row.requires_expiry_date === true ||
+                                                            row.requires_expiry_date === 1 ||
+                                                            row.requires_expiry_date === '1'
+                                                                ? '1'
+                                                                : '0',
                                                         );
                                                     }}
                                                 >
