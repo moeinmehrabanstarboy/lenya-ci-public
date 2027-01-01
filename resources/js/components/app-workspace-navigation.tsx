@@ -215,7 +215,8 @@ export function AppWorkspaceNavigation({
         .filter((href) => !pinnedHrefs.has(href))
         .map((href) => availableShortcutsByHref.get(href))
         .filter((item): item is ShortcutItem => item !== undefined)
-        .filter((item) => !isActive(item.href));
+        .filter((item) => !isActive(item.href))
+        .slice(0, 3);
 
     const activeGroupId =
         groups.find((group) => group.items.some((item) => isActive(item.href)))
@@ -678,7 +679,7 @@ export function AppWorkspaceNavigation({
                             </div>
                         ) : null}
                         <div className="lenya-workspace-pinned-items">
-                            {recentShortcuts.map((item) => {
+                            {recentShortcuts.map((item, index) => {
                                 const Icon = item.icon;
                                 const active = isActive(item.href);
 
@@ -722,6 +723,12 @@ export function AppWorkspaceNavigation({
                                                 : undefined
                                         }
                                     >
+                                        <span
+                                            className="lenya-workspace-recent-rank"
+                                            aria-hidden="true"
+                                        >
+                                            {String(index + 1).padStart(2, '0')}
+                                        </span>
                                         <Icon
                                             aria-hidden="true"
                                             className="lenya-workspace-nav-item-icon"
