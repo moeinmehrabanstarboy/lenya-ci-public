@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Settings;
 
-use App\Models\User;
 use App\Ai\Flame\FlameAvatarCatalog;
+use App\Models\User;
 use App\Services\LenyaClub\LenyaClubExperienceService;
 use App\Services\LenyaClub\PersonalizationUnlockRules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
