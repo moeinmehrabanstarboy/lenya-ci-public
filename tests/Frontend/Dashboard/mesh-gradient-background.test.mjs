@@ -21,7 +21,7 @@ void test('the same persisted mesh is shared by every authenticated header-layou
     );
     assert.match(
         middleware,
-        /'dashboardThemeStore'\s*=>\s*fn \(\)\s*=>\s*\$user !== null\s*\?\s*app\(DashboardThemeService::class\)->storeFor\(\$user\)/,
+        /'dashboardThemeStore'\s*=>\s*fn \(\)\s*=>\s*\$user !== null && \$request->routeIs\('appearance\.edit'\)\s*\?\s*app\(DashboardThemeService::class\)->storeFor\(\$user\)/,
     );
     assert.doesNotMatch(middleware, /DashboardBackgroundConfiguration::current\(\)/);
     assert.match(
