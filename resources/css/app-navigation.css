@@ -2482,3 +2482,73 @@
         transition: none !important;
     }
 }
+
+
+/* The fixed header wrapper must stay visually inert; only its two nav surfaces
+   render glass. This prevents a third pale strip beneath the paired bars. */
+.lenya-app-nav,
+.lenya-app-nav-context {
+    border: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+}
+
+.lenya-app-nav::before,
+.lenya-app-nav::after,
+.lenya-app-nav-context::before,
+.lenya-app-nav-context::after {
+    display: none !important;
+    content: none !important;
+}
+
+.lenya-contextual-help-trigger--intro {
+    animation: lenya-contextual-help-intro 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes lenya-contextual-help-intro {
+    from {
+        opacity: 0;
+        transform: translateY(0.8rem) scale(0.88);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-contextual-help-trigger--intro {
+        animation: none !important;
+    }
+}
+
+/* Scroll-aware paired navigation: both glass rows move as one surface. */
+.lenya-app-nav {
+    transition:
+        inset-inline-start 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lenya-app-nav[data-scroll-hidden='true'] {
+    transform: translate3d(0, calc(-100% - 1.5rem), 0);
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-nav {
+        transition: none !important;
+    }
+
+    .lenya-app-nav[data-scroll-hidden='true'] {
+        transform: none !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+}
+

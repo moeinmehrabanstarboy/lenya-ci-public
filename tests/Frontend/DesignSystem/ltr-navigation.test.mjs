@@ -350,3 +350,37 @@ void test('branch setup shortcuts identify their controlled dialog to assistive 
     assert.match(branchSetupDialog, /<DialogTitle/);
     assert.match(branchSetupDialog, /<DialogDescription/);
 });
+
+void test('dual navigation bars hide on downward scroll and return on upward scroll', () => {
+    assert.match(
+        topNavigation,
+        /window\.addEventListener\('scroll', handleNavigationScroll, \{\s*passive:\s*true,\s*\}\)/,
+    );
+    assert.match(
+        topNavigation,
+        /window\.requestAnimationFrame\(\s*updateNavigationVisibility/,
+    );
+    assert.match(topNavigation, /accumulatedDelta >= 14/);
+    assert.match(topNavigation, /accumulatedDelta <= -10/);
+    assert.match(topNavigation, /currentScrollY <= 48/);
+    assert.match(topNavigation, /header\.inert = true/);
+    assert.match(topNavigation, /header\.inert = false/);
+    assert.match(topNavigation, /header\.contains\(document\.activeElement\)/);
+    assert.match(topNavigation, /header\.querySelector\('\[aria-expanded="true"\]'\)/);
+    assert.match(topNavigation, /motionPreference\.matches/);
+    assert.match(topNavigation, /\}, \[currentUrl\]\);/);
+
+    assert.match(
+        navigationCss,
+        /\.lenya-app-nav\[data-scroll-hidden='true'\]\s*\{[\s\S]*?transform:\s*translate3d\(0, calc\(-100% - 1\.5rem\), 0\);[\s\S]*?opacity:\s*0;[\s\S]*?pointer-events:\s*none;/,
+    );
+    assert.match(
+        navigationCss,
+        /transform 520ms cubic-bezier\(0\.16, 1, 0\.3, 1\)/,
+    );
+    assert.match(
+        navigationCss,
+        /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.lenya-app-nav\[data-scroll-hidden='true'\][\s\S]*?opacity:\s*1 !important/,
+    );
+});
+

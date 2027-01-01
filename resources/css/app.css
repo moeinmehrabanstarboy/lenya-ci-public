@@ -25,6 +25,7 @@
 @import './liquid-glass-specialist.css';
 @import './liquid-glass-marketing.css';
 @import './calendar-liquid-glass.css';
+@import './liquid-glass-unified-surfaces.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

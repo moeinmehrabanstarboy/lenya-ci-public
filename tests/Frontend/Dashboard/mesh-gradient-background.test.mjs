@@ -17,7 +17,16 @@ const packageLock = JSON.parse(read('package-lock.json'));
 void test('the same persisted mesh is shared by every authenticated header-layout page', () => {
     assert.match(
         middleware,
-        /'dashboardBackground'\s*=>\s*fn \(\)\s*=>\s*\$user !== null\s*\?\s*DashboardBackgroundConfiguration::current\(\)/,
+        /'dashboardBackground'\s*=>\s*fn \(\)\s*=>\s*\$user !== null\s*\?\s*app\(DashboardThemeService::class\)->configurationFor\(\$user\)/,
+    );
+    assert.match(
+        middleware,
+        /'dashboardThemeStore'\s*=>\s*fn \(\)\s*=>\s*\$user !== null && \$request->routeIs\('appearance\.edit'\)\s*\?\s*app\(DashboardThemeService::class\)->storeFor\(\$user\)/,
+    );
+    assert.doesNotMatch(middleware, /DashboardBackgroundConfiguration::current\(\)/);
+    assert.match(
+        middleware,
+        /use App\\Services\\Backgrounds\\DashboardThemeService;/,
     );
     assert.match(
         middleware,
