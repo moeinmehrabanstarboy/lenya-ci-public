@@ -156,7 +156,8 @@ void test('workspace native forms are enhanced with a progressive one-field-at-a
     assert.match(taskCard, /node\.type\.toLowerCase\(\) === 'form'/);
     assert.match(taskCard, /<ProgressiveFormFlow>/);
     assert.match(progressiveFormFlow, /function isFieldGroup\(/);
-    assert.match(progressiveFormFlow, /countControls\(node\) === 1/);
+    assert.match(progressiveFormFlow, /countControls\(node\) >= 1/);
+    assert.match(progressiveFormFlow, /countLabels\(node\) === 1/);
     assert.match(progressiveFormFlow, /findLabel\(node\) !== null/);
     assert.match(progressiveFormFlow, /data-progressive-field=\{step\}/);
     assert.match(progressiveFormFlow, /hidden=\{step !== activeStep\}/);
@@ -164,6 +165,18 @@ void test('workspace native forms are enhanced with a progressive one-field-at-a
     assert.match(progressiveFormFlow, /مرحله قبل/);
     assert.match(progressiveFormFlow, /setActiveStep\(field\.index\)/);
     assert.match(progressiveFormFlow, /disabled=\{!visited\}/);
+});
+
+void test('progressive flow supports composite and custom controls without splitting a single labeled field', () => {
+    assert.match(progressiveFormFlow, /PersianDateInput/);
+    assert.match(progressiveFormFlow, /CurrencyInput/);
+    assert.match(progressiveFormFlow, /typeof props\.onChange === 'function'/);
+    assert.match(progressiveFormFlow, /countLabels\(node\) === 1/);
+    assert.match(progressiveFormFlow, /type === 'checkbox' \|\| control\.type === 'radio'/);
+    assert.match(progressiveFormFlow, /aria-checked/);
+    assert.match(progressiveFormFlow, /handleEnterKey/);
+    assert.match(progressiveFormFlow, /event\.preventDefault\(\)/);
+    assert.match(progressiveFormFlow, /activeStep >= lastStep/);
 });
 
 void test('progressive form shows live values beside the current field and preserves the original submit flow', () => {
