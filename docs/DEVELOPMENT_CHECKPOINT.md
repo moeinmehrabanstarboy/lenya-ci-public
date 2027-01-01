@@ -14725,3 +14725,6 @@ NaN
 - CSS commit: `2a4b1f454533413752bf457d66e10e315fe4fe72`; test commit: `c3c798ad75361ecb36d98380053855282c544521`.
 - Local Node suite, TypeScript/Vite build and WAMP/browser inspection have not run in this session. Next: pull this branch and run focused contracts/build, then inspect filters, fields, pickers, nested sections and errors in RTL/LTR and light/dark.
 - main remains unchanged; no merge, PR, rebase or cherry-pick.
+
+- Contract refinement: action-state tests now assert that primary and destructive button variants are excluded from the neutral-glass override; the test checks their selector absence rather than expecting the class names to occur in the neutral rule. This guards semantic primary/destructive fills.
+- Test commit: `825272b05148340524c6635adb7390e8d885dcd6`. Focused contract count remains 15. Sidebar blob at this checkpoint: `c04fbe05b46fdf1a2675d9dbf8fac7c23bcca5b7`.
