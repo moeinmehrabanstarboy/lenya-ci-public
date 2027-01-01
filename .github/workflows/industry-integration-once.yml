@@ -1605,7 +1605,7 @@ jobs:
             "                        'reservation_id' => $reservationId,",
             "                        'traceability_unit_id' => $allocation['unit_id'],",
             "                        'quantity' => $allocation['quantity'],",
-          ].join('\\n');
+          ].join('\n');
           const industryAllocationInsertNew2027 = industryAllocationInsertOld2027.replace(
             "                        'workspace_id' => $workspace->getKey(),",
             "                        'workspace_id' => $workspace->getKey(),\n                        'product_id' => (int) $productId,"
