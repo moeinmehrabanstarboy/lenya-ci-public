@@ -38,7 +38,13 @@ final class EnsureWorkspaceProfileFamily
             ->whereKey($workspaceId)
             ->firstOrFail();
 
-        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+        // Archived workspaces must remain indistinguishable from missing
+        // workspaces on module routes; do not expose them via a 403 response.
+        if ($workspace->isArchived()) {
+            abort(404);
+        }
+
+        if (! $workspace->isBusiness()) {
             throw new AuthorizationException('This module requires an active business workspace.');
         }
 
