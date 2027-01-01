@@ -14705,3 +14705,9 @@ NaN
 - CSS commit: `9601d8b024b1769fede8f53211207ba9bc0e520c`; regression-test commit: `6504153e98bf1305d158b0aea6bdd4e82e33fc34`.
 - Validation: source-level selectors and values will be checked after the update. Local WAMP/Node/browser rendering is still required to verify the visual result in the user's actual theme and viewport.
 - Next: pull this branch, run the focused frontend contract and inspect the dashboard's active-workspace card in light/dark and RTL/LTR.
+
+
+- Final verification for nested dashboard card controls: 13/13 source-level checks passed. Verified the `.dashboard-active-workspace-link`, `.dashboard-profile-edit`, and `.dashboard-achievements-empty` selectors use the 10% white translucent fill, no legacy background image, 20% border, 8px radius, 8px blur, soft control shadow, hover/focus fill and visible focus ring. Regression test count is now 11.
+- `resources/css/liquid-glass-dashboard.css` blob remains `f5806bee000ee0d947cf5fc6bfa7d419ad91a955`; `resources/css/app-workspace-sidebar-glass.css` remains `c04fbe05b46fdf1a2675d9dbf8fac7c23bcca5b7`. Neither file was modified.
+- Exact implementation/test commit: `6504153e98bf1305d158b0aea6bdd4e82e33fc34`; latest branch HEAD before this checkpoint refresh: `9b0f11c4d90609ed6de331ace94e0e48d5507660`. CI: tests #15932 pending, Operations MySQL #13228 in progress, Security Audit #16383 in progress. No CI pass is claimed yet.
+- Branch comparison: 42 commits ahead of `development`, 0 behind. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Local Node test execution and authenticated WAMP/browser rendering have not been performed here.
