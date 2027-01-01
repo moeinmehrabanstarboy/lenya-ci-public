@@ -13,14 +13,12 @@ import {
     Command,
     FileText,
     FlaskConical,
-    GitBranch,
     Image,
     Layers3,
     LayoutDashboard,
     Megaphone,
     PanelRightClose,
     PanelRightOpen,
-    Palette,
     Pin,
     Search,
     ShieldCheck,
@@ -61,11 +59,6 @@ const PLATFORM_ADMIN_LINKS = [
         icon: LayoutDashboard,
     },
     { href: '/admin/growth', title: 'navigation.adminGrowth', icon: Activity },
-    {
-        href: '/admin/growth/backgrounds',
-        title: 'navigation.adminBackgrounds',
-        icon: Palette,
-    },
     {
         href: '/admin/growth/missions',
         title: 'navigation.adminMissions',
@@ -144,7 +137,6 @@ export function AppWorkspaceNavigation({
         announcements,
         growth,
         locale: localePreference,
-        workspaceBrand,
         uxPreferences,
     } = usePage<{
         tenancy?: Tenancy | null;
@@ -154,14 +146,6 @@ export function AppWorkspaceNavigation({
         uxPreferences?: {
             navigation?: NavigationShortcutPreferences;
         };
-        workspaceBrand?: {
-            displayName: string;
-            logoUrl: string | null;
-            lightLogoUrl: string | null;
-            darkLogoUrl: string | null;
-            symbolLogoUrl: string | null;
-            slogan: string | null;
-        } | null;
     }>().props;
     const locale = normalizeLocale(localePreference);
     const sidebarToggleLabel =
@@ -386,103 +370,6 @@ export function AppWorkspaceNavigation({
                         {sidebarToggleLabel}
                     </span>
                 </button>
-            </div>
-
-            <div className="lenya-workspace-context">
-                <span
-                    className="lenya-workspace-context-mark"
-                    aria-hidden="true"
-                >
-                    {workspaceBrand?.logoUrl ||
-                    workspaceBrand?.lightLogoUrl ||
-                    workspaceBrand?.darkLogoUrl ||
-                    workspaceBrand?.symbolLogoUrl ? (
-                        <>
-                            <img
-                                src={
-                                    collapsed
-                                        ? (workspaceBrand.symbolLogoUrl ??
-                                          workspaceBrand.darkLogoUrl ??
-                                          workspaceBrand.lightLogoUrl ??
-                                          workspaceBrand.logoUrl ??
-                                          '')
-                                        : (workspaceBrand.darkLogoUrl ??
-                                          workspaceBrand.logoUrl ??
-                                          workspaceBrand.lightLogoUrl ??
-                                          '')
-                                }
-                                alt=""
-                                className="block size-full rounded-lg object-contain dark:hidden"
-                            />
-                            <img
-                                src={
-                                    collapsed
-                                        ? (workspaceBrand.symbolLogoUrl ??
-                                          workspaceBrand.lightLogoUrl ??
-                                          workspaceBrand.darkLogoUrl ??
-                                          workspaceBrand.logoUrl ??
-                                          '')
-                                        : (workspaceBrand.lightLogoUrl ??
-                                          workspaceBrand.logoUrl ??
-                                          workspaceBrand.darkLogoUrl ??
-                                          '')
-                                }
-                                alt=""
-                                className="hidden size-full rounded-lg object-contain dark:block"
-                            />
-                        </>
-                    ) : (
-                        <Building2 />
-                    )}
-                </span>
-                {!collapsed && (
-                    <span className="lenya-workspace-context-copy">
-                        <small>
-                            {growth.isPlatformAdmin
-                                ? translate(
-                                      locale,
-                                      'navigation.platformManagement',
-                                  )
-                                : translate(
-                                      locale,
-                                      'navigation.activeWorkspace',
-                                  )}
-                        </small>
-                        <strong
-                            title={
-                                workspaceBrand?.displayName ??
-                                activeWorkspace?.name ??
-                                translate(locale, 'navigation.adminPanel')
-                            }
-                        >
-                            {growth.isPlatformAdmin && !activeWorkspace
-                                ? translate(
-                                      locale,
-                                      'navigation.platformManagement',
-                                  )
-                                : (workspaceBrand?.displayName ??
-                                  activeWorkspace?.name ??
-                                  translate(locale, 'navigation.adminPanel'))}
-                        </strong>
-                        {workspaceBrand?.slogan && (
-                            <small className="truncate">
-                                {workspaceBrand.slogan}
-                            </small>
-                        )}
-                    </span>
-                )}
-                {!collapsed && (
-                    <span
-                        className="lenya-workspace-context-state"
-                        role="img"
-                        aria-label={translate(
-                            locale,
-                            'navigation.selectedWorkspace',
-                        )}
-                    >
-                        <span />
-                    </span>
-                )}
             </div>
 
             <div className="lenya-workspace-nav-overview">
@@ -1063,39 +950,6 @@ export function AppWorkspaceNavigation({
                     );
                 })}
             </nav>
-
-            <footer className="lenya-workspace-sidebar-footer">
-                <div className="lenya-workspace-footer-status">
-                    <span
-                        className="lenya-workspace-footer-icon"
-                        aria-hidden="true"
-                    >
-                        <GitBranch />
-                    </span>
-                    {!collapsed && (
-                        <span className="lenya-workspace-footer-copy">
-                            <strong>
-                                {translate(locale, 'navigation.activeBranches')}
-                            </strong>
-                            <small>
-                                {activeWorkspace
-                                    ? activeWorkspace.active_branches_count.toLocaleString(
-                                          locale,
-                                      )
-                                    : translate(
-                                          locale,
-                                          'navigation.managerWorkspace',
-                                      )}
-                            </small>
-                        </span>
-                    )}
-                </div>
-                {!collapsed && (
-                    <span className="lenya-workspace-footer-caption">
-                        {translate(locale, 'navigation.platformTagline')}
-                    </span>
-                )}
-            </footer>
 
             <WorkspaceBranchSetupDialog
                 open={branchGuideOpen}

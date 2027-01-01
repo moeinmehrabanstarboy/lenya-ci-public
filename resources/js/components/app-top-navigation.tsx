@@ -1657,6 +1657,133 @@ export function AppTopNavigation({
         };
     }, []);
 
+
+    useEffect(() => {
+        const header = navigationHeaderRef.current;
+
+        if (!header) return;
+
+        const motionPreference = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+        );
+        let previousScrollY = window.scrollY;
+        let accumulatedDelta = 0;
+        let animationFrame = 0;
+        let hidden = false;
+
+        const setNavigationHidden = (nextHidden: boolean) => {
+            if (
+                nextHidden &&
+                (header.contains(document.activeElement) ||
+                    header.querySelector('[aria-expanded="true"]'))
+            ) {
+                return;
+            }
+
+            if (hidden === nextHidden) return;
+
+            hidden = nextHidden;
+
+            if (hidden) {
+                header.dataset.scrollHidden = 'true';
+                header.inert = true;
+            } else {
+                header.removeAttribute('data-scroll-hidden');
+                header.inert = false;
+            }
+        };
+
+        const updateNavigationVisibility = () => {
+            animationFrame = 0;
+
+            const currentScrollY = Math.max(0, window.scrollY);
+            const delta = currentScrollY - previousScrollY;
+            previousScrollY = currentScrollY;
+
+            if (currentScrollY <= 48) {
+                accumulatedDelta = 0;
+                setNavigationHidden(false);
+
+                return;
+            }
+
+            if (
+                header.contains(document.activeElement) ||
+                header.querySelector('[aria-expanded="true"]')
+            ) {
+                accumulatedDelta = 0;
+                setNavigationHidden(false);
+
+                return;
+            }
+
+            accumulatedDelta += delta;
+
+            if (accumulatedDelta >= 14) {
+                setNavigationHidden(true);
+                accumulatedDelta = 0;
+            } else if (accumulatedDelta <= -10) {
+                setNavigationHidden(false);
+                accumulatedDelta = 0;
+            }
+        };
+
+        const handleNavigationScroll = () => {
+            if (motionPreference.matches || animationFrame !== 0) return;
+
+            animationFrame = window.requestAnimationFrame(
+                updateNavigationVisibility,
+            );
+        };
+
+        const revealNavigationOnFocus = (event: FocusEvent) => {
+            if (
+                event.target instanceof Node &&
+                header.contains(event.target)
+            ) {
+                accumulatedDelta = 0;
+                setNavigationHidden(false);
+            }
+        };
+
+        const handleMotionPreferenceChange = () => {
+            accumulatedDelta = 0;
+            previousScrollY = window.scrollY;
+
+            if (motionPreference.matches) {
+                setNavigationHidden(false);
+            }
+        };
+
+        header.removeAttribute('data-scroll-hidden');
+        header.inert = false;
+
+        window.addEventListener('scroll', handleNavigationScroll, {
+            passive: true,
+        });
+        document.addEventListener('focusin', revealNavigationOnFocus);
+        motionPreference.addEventListener(
+            'change',
+            handleMotionPreferenceChange,
+        );
+
+        return () => {
+            if (animationFrame !== 0) {
+                window.cancelAnimationFrame(animationFrame);
+            }
+
+            window.removeEventListener('scroll', handleNavigationScroll);
+            document.removeEventListener('focusin', revealNavigationOnFocus);
+            motionPreference.removeEventListener(
+                'change',
+                handleMotionPreferenceChange,
+            );
+
+            header.removeAttribute('data-scroll-hidden');
+            header.inert = false;
+        };
+    }, [currentUrl]);
+
     useEffect(() => {
         if (lastObservedNavigationPath.current !== currentUrl) {
             lastObservedNavigationPath.current = currentUrl;

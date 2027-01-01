@@ -1,0 +1,2970 @@
+/* Standalone Liquid Glass card system.
+ * This stylesheet owns page cards/sections only; it does not style or depend on the sidebar.
+ * Geometry/content layout remain component-owned. Surface layers follow the supplied SVG sample.
+ */
+
+:root {
+    --lenya-liquid-glass-card-radius: 28px;
+    --lenya-liquid-glass-card-blur: 18px;
+    --lenya-liquid-glass-card-shadow: 0 0 21px -8px rgba(255, 255, 255, 0.3);
+    --lenya-liquid-glass-card-inner-shadow: inset 0 0 6px -3px rgba(255, 255, 255, 0.7);
+    --lenya-liquid-glass-card-tint: rgba(255, 255, 255, 0);
+
+    /* Text hierarchy: primary → secondary → tertiary → quiet metadata. */
+    --lenya-liquid-glass-text-primary: rgba(255, 255, 255, 1);
+    --lenya-liquid-glass-text-secondary: rgba(255, 255, 255, 0.86);
+    --lenya-liquid-glass-text-tertiary: rgba(255, 255, 255, 0.68);
+    --lenya-liquid-glass-text-muted: rgba(255, 255, 255, 0.48);
+
+    /* Nested glass controls mirror the supplied translucent button treatment. */
+    --lenya-liquid-glass-control-background: rgba(255, 255, 255, 0.1);
+    --lenya-liquid-glass-control-border: rgba(255, 255, 255, 0.2);
+    --lenya-liquid-glass-control-hover: rgba(255, 255, 255, 0.2);
+    --lenya-liquid-glass-control-radius: 12px;
+    --lenya-liquid-glass-control-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* SVG filter definitions are mounted once by the root Inertia app. */
+.lenya-page-glass-filter-defs {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Card shell: transparent tint, 28px radius and the sample's outer highlight. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) {
+    position: relative;
+    isolation: isolate;
+    border: 0;
+    border-radius: var(--lenya-liquid-glass-card-radius);
+    background-color: var(--lenya-liquid-glass-card-tint);
+    color: var(--lenya-liquid-glass-text-secondary);
+    box-shadow: var(--lenya-liquid-glass-card-shadow);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Independent tint/inner-highlight layer. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: var(--lenya-liquid-glass-card-radius);
+    box-shadow: var(--lenya-liquid-glass-card-inner-shadow);
+    background-color: var(--lenya-liquid-glass-card-tint);
+    pointer-events: none;
+}
+
+/* Independent 18px backdrop blur + SVG displacement layer. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--lenya-liquid-glass-card-radius);
+    backdrop-filter: blur(var(--lenya-liquid-glass-card-blur));
+    -webkit-backdrop-filter: blur(var(--lenya-liquid-glass-card-blur));
+    filter: none;
+    -webkit-filter: none;
+    isolation: isolate;
+    pointer-events: none;
+}
+
+@supports (filter: url(#lenya-page-glass-distortion)) {
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::after {
+        filter: url(#lenya-page-glass-distortion);
+        -webkit-filter: url(#lenya-page-glass-distortion);
+    }
+}
+
+/* Preserve each component's own layout while keeping its content above the glass. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) > * {
+    position: relative;
+    z-index: 10;
+}
+
+/* Nested stats, quick links and compact sections use the sample's glass-control material. */
+.lenya-app-content :is(
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
+    article[class*='-stat']:not([class*='-card']),
+    li[class*='-stat'],
+    a[class*='-quick-link'],
+    div[class*='-tile'],
+    article[class*='-tile'],
+    .dashboard-workspace-item,
+    .dashboard-active-workspace,
+    .dashboard-quick-link,
+    .dashboard-achievement,
+    .dashboard-achievement-detail,
+    .dashboard-period-label,
+    .workspace-profile-picker__category,
+    .workspace-profile-picker__profile,
+    .uac-stat,
+    .uac-range-picker,
+    .uac-calendar-scroll,
+    .uac-detail,
+    .uac-state,
+    .uac-empty-note
+) {
+    border: 1px solid var(--lenya-liquid-glass-control-border);
+    border-radius: var(--lenya-liquid-glass-control-radius);
+    background: var(--lenya-liquid-glass-control-background);
+    color: var(--lenya-liquid-glass-text-secondary);
+    box-shadow: var(--lenya-liquid-glass-control-shadow);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.lenya-app-content :is(
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
+    article[class*='-stat']:not([class*='-card']),
+    li[class*='-stat'],
+    a[class*='-quick-link'],
+    div[class*='-tile'],
+    article[class*='-tile'],
+    .dashboard-workspace-item,
+    .dashboard-active-workspace,
+    .dashboard-quick-link,
+    .dashboard-achievement,
+    .dashboard-achievement-detail,
+    .dashboard-period-label,
+    .workspace-profile-picker__category,
+    .workspace-profile-picker__profile,
+    .uac-stat,
+    .uac-range-picker,
+    .uac-calendar-scroll,
+    .uac-detail,
+    .uac-state,
+    .uac-empty-note
+):is(:hover, :focus-within) {
+    background: var(--lenya-liquid-glass-control-hover);
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+/* Priority 1 — titles, headings and key figures. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    h1, h2, h3, h4, h5, h6,
+    [data-slot='card-title'],
+    .card-title,
+    strong,
+    b,
+    .dashboard-stat-value,
+    .uac-stat strong
+) {
+    color: var(--lenya-liquid-glass-text-primary);
+}
+
+/* Priority 2 — descriptive copy and the main reading text. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    p,
+    [data-slot='card-description'],
+    .card-description,
+    .uac-heading p,
+    .uac-toolbar p,
+    .uac-footnote
+) {
+    color: var(--lenya-liquid-glass-text-secondary);
+}
+
+/* Priority 3 — labels, field names and supporting section captions. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    label,
+    dt,
+    .uac-kicker,
+    .dashboard-section-eyebrow,
+    .section-eyebrow,
+    .text-muted-foreground,
+    [data-slot='label']
+) {
+    color: var(--lenya-liquid-glass-text-tertiary);
+}
+
+/* Priority 4 — timestamps, compact metadata and low-emphasis helper text. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    small,
+    time,
+    .text-xs,
+    .text-2xs,
+    .uac-month-label,
+    .uac-weekday-labels,
+    .uac-legend,
+    .card-tip,
+    .form-hint,
+    .field-hint
+) {
+    color: var(--lenya-liquid-glass-text-muted);
+}
+
+/* Keep readable contrast for interactive text inside glass surfaces. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(a, button, [role='button'], [role='tab']) {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(a, button, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.9);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18);
+}
+
+/* Table overflow remains owned by each table component. */
+
+/* UAC day intensities remain data-driven; only the surrounding shell is glass. */
+.lenya-app-content .uac-day {
+    text-shadow: none;
+}
+
+@media (max-width: 48rem) {
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) {
+        border-radius: 22px;
+    }
+
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::before,
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::after {
+        border-radius: 22px;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) {
+        background-color: rgba(255, 255, 255, 0.16);
+    }
+
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::after {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        filter: none;
+        -webkit-filter: none;
+    }
+
+    .lenya-app-content :is(
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
+    article[class*='-stat']:not([class*='-card']),
+    li[class*='-stat'],
+    a[class*='-quick-link'],
+    div[class*='-tile'],
+    article[class*='-tile'],
+    .dashboard-workspace-item,
+    .dashboard-active-workspace,
+    .dashboard-quick-link,
+    .dashboard-achievement,
+    .dashboard-achievement-detail,
+    .dashboard-period-label,
+    .workspace-profile-picker__category,
+    .workspace-profile-picker__profile,
+    .uac-stat,
+    .uac-range-picker,
+    .uac-calendar-scroll,
+    .uac-detail,
+    .uac-state,
+    .uac-empty-note
+) {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: rgba(255, 255, 255, 0.2);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-content :is(
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
+    article[class*='-stat']:not([class*='-card']),
+    li[class*='-stat'],
+    a[class*='-quick-link'],
+    div[class*='-tile'],
+    article[class*='-tile'],
+    .dashboard-workspace-item,
+    .dashboard-active-workspace,
+    .dashboard-quick-link,
+    .dashboard-achievement,
+    .dashboard-achievement-detail,
+    .dashboard-period-label,
+    .workspace-profile-picker__category,
+    .workspace-profile-picker__profile,
+    .uac-stat,
+    .uac-range-picker,
+    .uac-calendar-scroll,
+    .uac-detail,
+    .uac-state,
+    .uac-empty-note
+) {
+        transition-duration: 1ms;
+    }
+}
+
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) {
+        background-color: rgba(255, 255, 255, 0.18);
+    }
+
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::after {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        filter: none;
+        -webkit-filter: none;
+    }
+
+    .lenya-app-content :is(
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
+    article[class*='-stat']:not([class*='-card']),
+    li[class*='-stat'],
+    a[class*='-quick-link'],
+    div[class*='-tile'],
+    article[class*='-tile'],
+    .dashboard-workspace-item,
+    .dashboard-active-workspace,
+    .dashboard-quick-link,
+    .dashboard-achievement,
+    .dashboard-achievement-detail,
+    .dashboard-period-label,
+    .workspace-profile-picker__category,
+    .workspace-profile-picker__profile,
+    .uac-stat,
+    .uac-range-picker,
+    .uac-calendar-scroll,
+    .uac-detail,
+    .uac-state,
+    .uac-empty-note
+) {
+        background: rgba(255, 255, 255, 0.2);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+/* Final sample parity: page cards only. The sidebar stylesheet is intentionally
+   outside this system. This last layer removes legacy card paints and keeps the
+   exact three-layer composition from the supplied Liquid Glass sample. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) {
+    position: relative;
+    isolation: isolate;
+    border: 0;
+    border-radius: 28px;
+    background: transparent;
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow: 0 0 21px -8px rgba(255, 255, 255, 0.3);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Exact tint + inset highlight layer from the sample. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 28px;
+    box-shadow: inset 0 0 6px -3px rgba(255, 255, 255, 0.7);
+    background-color: rgba(255, 255, 255, 0);
+    pointer-events: none;
+}
+
+/* Exact independent blur + SVG displacement layer from the sample. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 28px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    filter: url(#lenya-page-glass-distortion);
+    -webkit-filter: url(#lenya-page-glass-distortion);
+    isolation: isolate;
+    pointer-events: none;
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) > * {
+    position: relative;
+    z-index: 10;
+}
+
+/* Keep all ordinary copy white-based; hierarchy rules below lower emphasis. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    p,
+    a,
+    li,
+    td,
+    dd,
+    figcaption,
+    output,
+    code
+) {
+    color: var(--lenya-liquid-glass-text-secondary);
+}
+
+/* Priority 1 — white: section titles, card titles, key figures and primary actions. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    [data-slot='card-title'],
+    .card-title,
+    .user-name,
+    .metric-value,
+    .stat-value,
+    .dashboard-stat-value,
+    .uac-stat strong,
+    .value,
+    .font-bold,
+    .font-semibold,
+    strong,
+    b,
+    button,
+    [role='button'],
+    [data-priority='primary']
+) {
+    color: var(--lenya-liquid-glass-text-primary);
+}
+
+/* Priority 2 — 86% white: descriptions, normal copy and links. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    p,
+    [data-slot='card-description'],
+    .card-description,
+    .user-role,
+    .description,
+    .summary,
+    .subtitle,
+    li,
+    td,
+    dd,
+    a,
+    [data-priority='secondary']
+) {
+    color: var(--lenya-liquid-glass-text-secondary);
+}
+
+/* Priority 3 — 68% white: labels, table headings and section eyebrows. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    label,
+    dt,
+    th,
+    caption,
+    .uac-kicker,
+    .dashboard-section-eyebrow,
+    .section-eyebrow,
+    .text-muted-foreground,
+    .field-label,
+    .table-caption,
+    [data-slot='label'],
+    [data-priority='tertiary']
+) {
+    color: var(--lenya-liquid-glass-text-tertiary);
+}
+
+/* Priority 4 — 48% white: timestamps and helper/quiet metadata. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    small,
+    time,
+    .text-xs,
+    .text-2xs,
+    .timestamp,
+    .metadata,
+    .helper-text,
+    .uac-month-label,
+    .uac-weekday-labels,
+    .uac-legend,
+    .card-tip,
+    .form-hint,
+    .field-hint,
+    [data-priority='muted']
+) {
+    color: var(--lenya-liquid-glass-text-muted);
+}
+
+/* Field values stay white; placeholders use a lower-priority white. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(input, select, textarea) {
+    color: var(--lenya-liquid-glass-text-primary);
+    caret-color: var(--lenya-liquid-glass-text-primary);
+}
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(input, textarea)::placeholder {
+    color: var(--lenya-liquid-glass-text-tertiary);
+    opacity: 1;
+}
+
+/* Nested tiles, metrics and buttons follow the sample's translucent control. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    div[class*='-stat']:not([class*='-card']):not(.uac-stats),
+    article[class*='-stat']:not([class*='-card']),
+    li[class*='-stat'],
+    a[class*='-quick-link'],
+    div[class*='-tile'],
+    article[class*='-tile'],
+    .dashboard-workspace-item,
+    .dashboard-active-workspace,
+    .dashboard-quick-link,
+    .dashboard-achievement,
+    .dashboard-achievement-detail,
+    .dashboard-period-label,
+    .workspace-profile-picker__category,
+    .workspace-profile-picker__profile,
+    .uac-stat,
+    .uac-range-picker,
+    .uac-calendar-scroll,
+    .uac-detail,
+    .uac-state,
+    .uac-empty-note,
+    button,
+    [role='button'],
+    [role='tab']
+) {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition:
+        background-color 200ms ease,
+        border-color 200ms ease,
+        box-shadow 200ms ease;
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    a[class*='-quick-link'],
+    .dashboard-quick-link,
+    button,
+    [role='button'],
+    [role='tab']
+):is(:hover, :focus-visible) {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+    button,
+    [role='button'],
+    [role='tab']
+):focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.9);
+    outline-offset: 3px;
+}
+
+/* Keep the supplied 28px card shape at every viewport size. */
+@media (max-width: 48rem) {
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+),
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::before,
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::after {
+        border-radius: 28px;
+    }
+}
+
+/* One material owner for card shells.
+   Shared component and dashboard styles previously left their gradient paint and
+   backdrop blur active underneath this stylesheet's ::before rim and ::after
+   distortion layer. Clear those legacy paints so each card renders one surface. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) [data-slot='card'] {
+    border: 0;
+    background: transparent;
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* Keep legacy hover selectors from painting a second inset rim on workspace cards.
+   The dashboard may still move the card, but the unified outer shell remains the
+   single owner of its shadow while the ::before pseudo-element owns the rim. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) [data-slot='card'].dashboard-workspace-item:is(
+    :hover,
+    :focus-within,
+    :has(a:hover, button:hover)
+) {
+    box-shadow: var(--lenya-liquid-glass-card-shadow);
+}
+
+/* Accessibility fallbacks: solid translucent shells when transparency is reduced
+   or backdrop filtering is unavailable. */
+@media (prefers-reduced-transparency: reduce) {
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) {
+        background: rgba(255, 255, 255, 0.16);
+        background-image: none;
+    }
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::after {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        filter: none;
+        -webkit-filter: none;
+    }
+}
+
+@supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) {
+        background: rgba(255, 255, 255, 0.18);
+        background-image: none;
+    }
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+)::after {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        filter: none;
+        -webkit-filter: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
+    aside[class*='-card'],
+    form[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel'],
+    form[class*='-panel'],
+    [class*='-empty-state'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell'],
+    [data-slot='table-container'],
+    .dashboard-most-active,
+    .dashboard-quick-access,
+    .dashboard-account-switcher,
+    .dashboard-plan-summary,
+    .operations-data-table-desktop,
+    .operations-data-table-mobile,
+    .operations-empty-state,
+    .admin-console-metric,
+    .intelligence-empty-state,
+    .personal-finance-brand,
+    .personal-finance-page-header,
+    .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
+    .financial-command-page > section:not([class*='grid']),
+    .workspace-command-page > :is(
+        [data-slot='card'],
+        article.rounded-xl,
+        section.rounded-xl,
+        form.rounded-xl,
+        div.rounded-xl
+    )
+) :is(
+        a[class*='-quick-link'],
+        .dashboard-quick-link,
+        button,
+        [role='button'],
+        [role='tab']
+    ) {
+        transition-duration: 1ms;
+    }
+}
+
+/* Nested dashboard actions that still inherited the legacy opaque surface.
+   Keep their geometry and motion, but replace the white theme fill with the
+   same translucent control material used by the surrounding Liquid Glass card. */
+.lenya-app-content :is(
+    .dashboard-active-workspace-link,
+    .dashboard-profile-edit,
+    .dashboard-achievements-empty
+) {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.lenya-app-content :is(
+    .dashboard-active-workspace-link,
+    .dashboard-profile-edit,
+    .dashboard-achievements-empty
+):is(:hover, :focus-visible) {
+    border-color: rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.2);
+    background-image: none;
+}
+
+.lenya-app-content :is(
+    .dashboard-active-workspace-link,
+    .dashboard-profile-edit,
+    .dashboard-achievements-empty
+):focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.9);
+    outline-offset: 3px;
+}
+
+/* Full glass treatment for form surfaces and the controls inside all page sections.
+   Layout, grid, sizing and validation behavior remain component-owned. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) form:not([class*='-card']):not([class*='-panel']):is(
+    [class*='rounded-'],
+    [class*='border'],
+    [data-glass-surface]
+),
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) fieldset:is([class*='rounded-'], [class*='border'], [data-glass-surface]),
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) [role='group'][data-glass-surface] {
+    border-color: rgba(255, 255, 255, 0.18);
+    background-color: rgba(255, 255, 255, 0.06);
+    background-image: none;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 8px 24px -18px rgba(0, 0, 0, 0.32);
+    -webkit-backdrop-filter: blur(14px) saturate(1.08);
+    backdrop-filter: blur(14px) saturate(1.08);
+}
+
+/* Inputs, date fields, select triggers and textareas share one translucent field. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']),
+    textarea,
+    select,
+    [data-slot='select-trigger'],
+    [data-slot='input']
+) {
+    border-color: rgba(255, 255, 255, 0.2);
+    background-color: rgba(255, 255, 255, 0.08);
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 4px 12px -10px rgba(0, 0, 0, 0.42);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color-scheme: dark;
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']),
+    textarea,
+    select,
+    [data-slot='select-trigger'],
+    [data-slot='input']
+)::placeholder {
+    color: var(--lenya-liquid-glass-text-tertiary);
+    opacity: 1;
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(input, textarea, select, [data-slot='select-trigger']):hover:not(:disabled):not([aria-disabled='true']):not([data-disabled]) {
+    border-color: rgba(255, 255, 255, 0.36);
+    background-color: rgba(255, 255, 255, 0.11);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(input, textarea, select, [data-slot='select-trigger']):focus-visible {
+    border-color: rgba(255, 255, 255, 0.52);
+    outline: 2px solid rgba(255, 255, 255, 0.2);
+    outline-offset: 2px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(input, textarea, select)[aria-invalid='true'],
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) [data-slot='select-trigger'][aria-invalid='true'] {
+    border-color: color-mix(in srgb, var(--destructive) 78%, white);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--destructive) 20%, transparent);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(input[type='checkbox'], input[type='radio'], input[type='range'], [role='switch'], [data-slot='switch']) {
+    accent-color: var(--lenya-color-interactive);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) select option {
+    background-color: #17212f;
+    color: #f8fafc;
+}
+
+/* Replace theme-white backgrounds on nested section surfaces, not the outer cards. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(div, section, article, aside, fieldset, [role='group']):not([data-slot='card']):not([class*='-card']):not([class*='-panel']):is(
+    [class~='bg-white'],
+    [class*='bg-white/'],
+    [class~='bg-background'],
+    [class~='bg-card'],
+    [class~='bg-popover']
+) {
+    border-color: rgba(255, 255, 255, 0.18);
+    background-color: rgba(255, 255, 255, 0.07);
+    background-image: none;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 6px 18px -16px rgba(0, 0, 0, 0.34);
+    -webkit-backdrop-filter: blur(14px) saturate(1.08);
+    backdrop-filter: blur(14px) saturate(1.08);
+}
+
+/* Floating calendars, dropdowns, popovers and dialogs are also glass surfaces. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'],
+    [data-slot='calendar'],
+    [role='dialog']
+) {
+    border-color: rgba(255, 255, 255, 0.22);
+    background-color: rgba(20, 29, 43, 0.82);
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 18px 48px -20px rgba(0, 0, 0, 0.56);
+    -webkit-backdrop-filter: blur(22px) saturate(1.16);
+    backdrop-filter: blur(22px) saturate(1.16);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'],
+    [data-slot='calendar'],
+    [role='dialog']
+) :is(label, p, span, button, [role='option'], [role='menuitem']) {
+    color: var(--lenya-liquid-glass-text-secondary);
+}
+
+/* Neutral actions, calendar launchers and tabs use the same inner glass control. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='button'][class*='bg-background'],
+    [data-slot='button'][class*='border-input'],
+    button[aria-haspopup='dialog'],
+    button[aria-label*='تقویم'],
+    [role='tab'],
+    [data-slot='select-trigger'],
+    [data-slot='toggle']
+):not(:disabled):not([aria-disabled='true']) {
+    border-color: rgba(255, 255, 255, 0.2);
+    background-color: rgba(255, 255, 255, 0.1);
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='button'][class*='bg-background'],
+    [data-slot='button'][class*='border-input'],
+    button[aria-haspopup='dialog'],
+    button[aria-label*='تقویم'],
+    [role='tab'],
+    [data-slot='select-trigger'],
+    [data-slot='toggle']
+):is(:hover, [data-state='active'], [aria-selected='true']):not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.36);
+    background-color: rgba(255, 255, 255, 0.2);
+    background-image: none;
+}
+
+/* Disabled controls remain visibly disabled; primary and error semantics are kept. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(input, textarea, select, button, [data-slot='select-trigger']):disabled,
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) [aria-disabled='true'] {
+    cursor: not-allowed;
+}
+
+/* Explicit outline/neutral Button variants rendered as anchors or buttons.
+   These links often carry bg-background + border-input utilities from CVA;
+   keep them glass across every workspace page rather than letting the theme's
+   solid light background show through. Primary/destructive variants are excluded. */
+.lenya-app-content :is(
+    a[data-slot='button'].bg-background,
+    a[data-slot='button'].border-input,
+    button[data-slot='button'].bg-background,
+    button[data-slot='button'].border-input,
+    a[data-slot='button'].bg-secondary,
+    button[data-slot='button'].bg-secondary
+):not(.bg-primary):not(.bg-destructive) {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.1);
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 4px 10px rgba(0, 0, 0, 0.12);
+    -webkit-backdrop-filter: blur(10px) saturate(1.08);
+    backdrop-filter: blur(10px) saturate(1.08);
+    text-decoration: none;
+    transition:
+        color 180ms ease,
+        background-color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        transform 180ms ease;
+}
+
+.lenya-app-content :is(
+    a[data-slot='button'].bg-background,
+    a[data-slot='button'].border-input,
+    button[data-slot='button'].bg-background,
+    button[data-slot='button'].border-input,
+    a[data-slot='button'].bg-secondary,
+    button[data-slot='button'].bg-secondary
+):not(.bg-primary):not(.bg-destructive):is(:hover, :focus-visible, [aria-current='page'], [data-state='active']) {
+    border-color: rgba(255, 255, 255, 0.42);
+    background: rgba(255, 255, 255, 0.2);
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        0 8px 18px -12px rgba(0, 0, 0, 0.32);
+    text-decoration: none;
+}
+
+.lenya-app-content :is(
+    a[data-slot='button'].bg-background,
+    a[data-slot='button'].border-input,
+    button[data-slot='button'].bg-background,
+    button[data-slot='button'].border-input,
+    a[data-slot='button'].bg-secondary,
+    button[data-slot='button'].bg-secondary
+):not(.bg-primary):not(.bg-destructive):focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.76);
+    outline-offset: 3px;
+}
+
+/* The grid wrapper is layout-only and is excluded from every broad
+   div[class*="-card"] glass selector above. Only the direct Card child owns
+   the visual surface. Keep this scoped to the dashboard root, not app-shell
+   wrappers whose presence varies between layouts. */
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
+    text-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    filter: none;
+    -webkit-filter: none;
+}
+
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card::before,
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* The one retained inner Card uses its component's compact 12px corner. */
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card > [data-slot='card'].dashboard-workspace-item {
+    border-radius: 12px;
+}
+
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card > [data-slot='card'].dashboard-workspace-item::before,
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card > [data-slot='card'].dashboard-workspace-item::after {
+    border-radius: inherit;
+}
+/* Workspace category sections are structural group wrappers, not glass cards.
+   The workspace cards inside their grid keep their own glass surface; all
+   dashboard-workspace-section instances (including later/filtered groups) stay
+   visually unframed regardless of their current nth-child position. */
+.lenya-app-content .dashboard-workspace-section {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
+    text-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    filter: none;
+    -webkit-filter: none;
+}
+
+.lenya-app-content .dashboard-workspace-section::before,
+.lenya-app-content .dashboard-workspace-section::after {
+    content: none;
+    display: none;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    filter: none;
+    -webkit-filter: none;
+}
+
+/* Workspace filters and group wrappers are utility/layout regions, not glass surfaces.
+   Keep search, sorting and filtering usable with the dashboard's ordinary controls. */
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar {
+    border: 1px solid var(--lenya-color-border) !important;
+    border-radius: var(--lenya-radius-card) !important;
+    background: var(--lenya-color-surface) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar::before,
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* Clear glass-only effects from every nested toolbar element without changing
+   dimensions, spacing, typography, control behavior or keyboard focus. */
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :where(*) {
+    border-color: var(--lenya-color-border) !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :where(*::before, *::after) {
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :is(.dashboard-search-field, .dashboard-sort-field) {
+    border-color: var(--lenya-color-border) !important;
+    background-color: var(--lenya-color-surface-secondary) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :is(.dashboard-search-field, .dashboard-sort-field):focus-within {
+    border-color: var(--lenya-color-interactive) !important;
+    box-shadow: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar .dashboard-filter-button {
+    border-color: var(--lenya-color-border) !important;
+    border-radius: 999px !important;
+    background-color: var(--lenya-color-surface) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar .dashboard-filter-button > span {
+    background-color: var(--lenya-color-surface-secondary) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar .dashboard-filter-button:hover {
+    border-color: var(--lenya-color-border) !important;
+    background-color: var(--lenya-color-surface-secondary) !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar .dashboard-filter-button[aria-pressed='true'] {
+    border-color: var(--lenya-color-interactive) !important;
+    background-color: var(--lenya-color-interactive-soft) !important;
+    color: var(--lenya-color-interactive) !important;
+}
+
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :is(.dashboard-reset-filters, button[data-slot='button'], a[data-slot='button']) {
+    border-color: transparent !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :is(.dashboard-reset-filters, button[data-slot='button'], a[data-slot='button']):is(:hover, :focus-visible) {
+    background-color: var(--lenya-color-surface-secondary) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+/* The first and every following workspace group remain structural sections. */
+:is(.lenya-app-content, .dashboard-experience) .dashboard-workspace-section {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+:is(.lenya-app-content, .dashboard-experience) .dashboard-workspace-section::before,
+:is(.lenya-app-content, .dashboard-experience) .dashboard-workspace-section::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* Activity statistics wrapper is layout-only; each direct .uac-stat owns its glass surface. */
+.dashboard-experience .uac-card > .uac-stats {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+.dashboard-experience .uac-card > .uac-stats::before,
+.dashboard-experience .uac-card > .uac-stats::after {
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+

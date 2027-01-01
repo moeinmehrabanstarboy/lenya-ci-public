@@ -174,6 +174,8 @@
 
 .uac-week {
     display: grid;
+    min-width: 24px;
+    grid-template-columns: 24px;
     grid-template-rows: 1rem auto;
     gap: 0.22rem;
 }
@@ -189,7 +191,11 @@
 
 .uac-week-days {
     display: grid;
+    width: 24px;
+    min-width: 24px;
+    grid-template-columns: 24px;
     grid-template-rows: repeat(7, 24px);
+    grid-auto-flow: row;
     gap: 0.22rem;
 }
 
