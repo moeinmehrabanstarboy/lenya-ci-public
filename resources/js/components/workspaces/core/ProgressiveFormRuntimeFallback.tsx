@@ -77,6 +77,7 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
  const rootRef=useRef<HTMLDivElement>(null);
  const [form,setForm]=useState<HTMLFormElement|null>(null),[fields,setFields]=useState<RuntimeField[]>([]);
  const [active,setActive]=useState(0),[furthest,setFurthest]=useState(0),[values,setValues]=useState<Record<number,string>>({});
+ const [transitionDirection,setTransitionDirection]=useState<'forward'|'backward'>('forward');
  const activeRef=useRef(0),furthestRef=useRef(0),previousSignature=useRef('');
  const fa=/^fa(?:[-_]|$)/i.test(locale),number=new Intl.NumberFormat(locale);
  const copy=fa?{heading:'اطلاعات را مرحله‌به‌مرحله وارد کنید',instruction:'هر بار فقط یک مقدار را تکمیل کنید؛ مقادیر قبلی کنار فرم می‌مانند و قابل ویرایش هستند.',step:'مرحله',of:'از',progress:'پیشرفت تکمیل فرم',nextValue:'مقدار بعدی',previous:'مرحله قبل',next:'ثبت مقدار و ادامه',ready:'همه مقادیر آماده ثبت هستند',submit:'ثبت اطلاعات',summary:'مقادیر واردشده',empty:'هنوز مقداری وارد نشده',pending:'در انتظار تکمیل',hint:'برای اصلاح هر مقدار، آن را از فهرست انتخاب کنید.'}:{heading:'Add information one step at a time',instruction:'Complete one value at a time. Previous entries stay beside the form and can be edited.',step:'Step',of:'of',progress:'Form completion progress',nextValue:'Next value',previous:'Previous step',next:'Save value and continue',ready:'All values are ready to submit',submit:'Submit information',summary:'Entered values',empty:'No value entered yet',pending:'Waiting to be completed',hint:'Select any previous item to review or edit its value.'};
@@ -101,7 +102,13 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
  useEffect(()=>{
   if(!form||fields.length<2)return;
   const previousNoValidate=form.noValidate;form.noValidate=true;
-  const onValue=()=>refresh();
+  const onValue=(event:Event)=>{
+   const target=event.target;
+   const field=fields.find(candidate=>target instanceof Node&&candidate.element.contains(target));
+   if(!field)return;
+   const value=valueOf(field);
+   setValues(current=>current[field.index]===value?current:{...current,[field.index]:value});
+  };
   const onSubmit=(event:Event)=>{
    const submitter=(event as SubmitEvent).submitter;
    const skipValidation=(submitter instanceof HTMLButtonElement||submitter instanceof HTMLInputElement)&&submitter.formNoValidate;
@@ -109,12 +116,17 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
    const unvisited=fields.find(field=>field.index>visited),sequential=fields.find(field=>field.index>current);
    const target=invalid&&invalid.index<=visited?invalid:(unvisited??(current<fields.length-1?sequential:invalid));
    if(!target)return;
-   event.preventDefault();event.stopPropagation();setActive(target.index);
+   event.preventDefault();event.stopPropagation();setTransitionDirection(target.index<current?'backward':'forward');setActive(target.index);
   };
   form.addEventListener('input',onValue);form.addEventListener('change',onValue);form.addEventListener('submit',onSubmit,true);
-  const observer=new MutationObserver(onValue);observer.observe(form,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-invalid','aria-checked','aria-valuetext','data-state','data-value','value','checked']});
+  let refreshFrame:number|null=null;
+  const scheduleRefresh=()=>{
+   if(refreshFrame!==null)return;
+   refreshFrame=window.requestAnimationFrame(()=>{refreshFrame=null;refresh();});
+  };
+  const observer=new MutationObserver(scheduleRefresh);observer.observe(form,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-invalid','aria-checked','aria-valuetext','data-state','data-value','value','checked']});
   refresh();
-  return()=>{form.removeEventListener('input',onValue);form.removeEventListener('change',onValue);form.removeEventListener('submit',onSubmit,true);observer.disconnect();form.noValidate=previousNoValidate;};
+  return()=>{form.removeEventListener('input',onValue);form.removeEventListener('change',onValue);form.removeEventListener('submit',onSubmit,true);observer.disconnect();if(refreshFrame!==null)window.cancelAnimationFrame(refreshFrame);form.noValidate=previousNoValidate;};
  },[form,fields,refresh]);
  useEffect(()=>{if(!form)return;setActive(0);setFurthest(0);setValues({});},[form]);
  const fieldSignature=fields.map(field=>field.index+':'+field.label+':'+field.identity).join('|');
@@ -126,9 +138,9 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
  useEffect(()=>{if(fields.length<2)return;const target=fields[active]?.controls.find(el=>!el.hasAttribute('disabled')&&el.getAttribute('aria-disabled')!=='true');target?.focus({preventScroll:true});},[active,fields]);
  const enhanced=fields.length>=2,last=fields.length-1,progress=enhanced?((furthest+1)/fields.length)*100:0;
  function validate():boolean{const invalid=fields[active]?invalidOf(fields[active]):null;if(!invalid)return true;invalid.focus();if(invalid instanceof HTMLInputElement||invalid instanceof HTMLSelectElement||invalid instanceof HTMLTextAreaElement)invalid.reportValidity();return false;}
- function next(){refresh();if(!validate())return;setActive(step=>Math.min(step+1,last));}
- function previous(){refresh();setActive(step=>Math.max(step-1,0));}
- return <div ref={rootRef} dir={direction} className={enhanced?'lenya-progressive-form':undefined} data-progressive-runtime-host>
+ function next(){refresh();if(!validate())return;setTransitionDirection('forward');setActive(step=>Math.min(step+1,last));}
+ function previous(){refresh();setTransitionDirection('backward');setActive(step=>Math.max(step-1,0));}
+ return <div ref={rootRef} dir={direction} className={enhanced?'lenya-progressive-form':undefined} data-transition-direction={transitionDirection} data-progressive-runtime-host>
   <section className={enhanced?'lenya-progressive-form__main':undefined}>
    <header className={enhanced?'lenya-progressive-form__header':undefined} hidden={!enhanced}>
     <div className="lenya-progressive-form__heading"><span className="lenya-progressive-form__eyebrow">{copy.step} {number.format(active+1)} {copy.of} {number.format(fields.length)}</span><h3>{copy.heading}</h3><p>{copy.instruction}</p></div>
@@ -143,7 +155,7 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
   </section>
   <aside className={enhanced?'lenya-progressive-form__summary':undefined} hidden={!enhanced}>
    <header className="lenya-progressive-form__summary-header"><span className="lenya-progressive-form__summary-icon"><ListChecks aria-hidden="true" className="size-4"/></span><div><h4>{copy.summary}</h4><p aria-live="polite" aria-atomic="true">{number.format(fields.filter(field=>field.index<=furthest&&Boolean(values[field.index]?.trim())).length)} {copy.of} {number.format(fields.length)}</p></div></header>
-   <ol className="lenya-progressive-form__summary-list">{fields.map(field=>{const value=values[field.index]??'',visited=field.index<=furthest,complete=visited&&Boolean(value.trim());return <li key={field.identity||field.index} className={['lenya-progressive-form__summary-item',field.index===active&&'is-current',complete&&'is-complete',!visited&&'is-pending'].filter(Boolean).join(' ')}><button type="button" disabled={!visited} onClick={()=>{refresh();setActive(field.index);}} aria-current={field.index===active?'step':undefined}><span className="lenya-progressive-form__summary-index">{complete?<Check aria-hidden="true" className="size-3"/>:number.format(field.index+1)}</span><span className="lenya-progressive-form__summary-copy"><strong>{field.label}</strong><span>{visited?value||copy.empty:copy.pending}</span></span></button></li>;})}</ol>
+   <ol className="lenya-progressive-form__summary-list">{fields.map(field=>{const value=values[field.index]??'',visited=field.index<=furthest,complete=visited&&Boolean(value.trim());return <li key={field.identity||field.index} className={['lenya-progressive-form__summary-item',field.index===active&&'is-current',complete&&'is-complete',!visited&&'is-pending'].filter(Boolean).join(' ')}><button type="button" disabled={!visited} onClick={()=>{refresh();setTransitionDirection(field.index<active?'backward':'forward');setActive(field.index);}} aria-current={field.index===active?'step':undefined}><span className="lenya-progressive-form__summary-index">{complete?<Check aria-hidden="true" className="size-3"/>:number.format(field.index+1)}</span><span className="lenya-progressive-form__summary-copy"><strong>{field.label}</strong><span>{visited?value||copy.empty:copy.pending}</span></span></button></li>;})}</ol>
    <p className="lenya-progressive-form__summary-hint">{copy.hint}</p>
   </aside>
  </div>;
