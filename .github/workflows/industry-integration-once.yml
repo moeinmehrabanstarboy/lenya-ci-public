@@ -1608,14 +1608,14 @@ jobs:
           ].join('\\n');
           const industryAllocationInsertNew2027 = industryAllocationInsertOld2027.replace(
             "                        'workspace_id' => $workspace->getKey(),",
-            "                        'workspace_id' => $workspace->getKey(),\\n                        'product_id' => (int) $productId,"
+            "                        'workspace_id' => $workspace->getKey(),\n                        'product_id' => (int) $productId,"
           );
           if (industryReservationSource2027.includes(industryAllocationInsertOld2027)) {
             industryReservationSource2027 = industryReservationSource2027.replace(
               industryAllocationInsertOld2027,
               industryAllocationInsertNew2027
             );
-          } else if (!industryReservationSource2027.includes("'product_id' => (int) $productId,\\n                        'reservation_id' => $reservationId")) {
+          } else if (!industryReservationSource2027.includes("'product_id' => (int) $productId,\n                        'reservation_id' => $reservationId")) {
             throw new Error('Manual reservation traceability insert is missing its product scope.');
           }
           fs.writeFileSync(industryReservationPath2027, industryReservationSource2027);
@@ -2684,9 +2684,9 @@ jobs:
           set -euo pipefail
           DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
           test -n "$DEV_SHA"
-          for path in \\
-            app/Services/DataExchange/InventoryTraceabilityExportAdapter.php \\
-            app/Services/DataExchange/InventoryTraceabilityEventExportAdapter.php \\
+          for path in \
+            app/Services/DataExchange/InventoryTraceabilityExportAdapter.php \
+            app/Services/DataExchange/InventoryTraceabilityEventExportAdapter.php \
             tests/Feature/Workspaces/BranchOperationTransferTest.php
           do
             git show "$DEV_SHA:$path" > "$path"
