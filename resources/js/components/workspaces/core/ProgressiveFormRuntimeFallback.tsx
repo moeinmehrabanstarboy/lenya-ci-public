@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode } from 'react';
 import { ArrowLeft,ArrowRight,Check,ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { attachProgressiveFormSuccessToast } from '@/lib/progressive-form-success-toast';
 
 type RuntimeField={index:number;label:string;identity:string;element:HTMLElement;controls:HTMLElement[]};
 const selector='input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),select,textarea,[role="combobox"],[role="checkbox"],[role="radio"],[role="switch"]';
@@ -123,6 +124,7 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
    event.preventDefault();event.stopPropagation();setTransitionDirection(target<current?'backward':'forward');setActive(target);
   };
   form.addEventListener('input',onValue);form.addEventListener('change',onValue);form.addEventListener('submit',onSubmit,true);
+  const detachSuccessToast=attachProgressiveFormSuccessToast(form);
   let refreshFrame:number|null=null;
   const scheduleRefresh=()=>{
    if(refreshFrame!==null)return;
@@ -130,7 +132,7 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
   };
   const observer=new MutationObserver(scheduleRefresh);observer.observe(form,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-invalid','aria-checked','aria-valuetext','data-state','data-value','value','checked']});
   refresh();
-  return()=>{form.removeEventListener('input',onValue);form.removeEventListener('change',onValue);form.removeEventListener('submit',onSubmit,true);observer.disconnect();if(refreshFrame!==null)window.cancelAnimationFrame(refreshFrame);form.noValidate=previousNoValidate;};
+  return()=>{detachSuccessToast();form.removeEventListener('input',onValue);form.removeEventListener('change',onValue);form.removeEventListener('submit',onSubmit,true);observer.disconnect();if(refreshFrame!==null)window.cancelAnimationFrame(refreshFrame);form.noValidate=previousNoValidate;};
  },[form,fields,refresh,stepCount]);
  useEffect(()=>{if(!form)return;setActive(0);setFurthest(0);setValues({});},[form]);
  const fieldSignature=fields.map(field=>field.index+':'+field.label+':'+field.identity).join('|');
