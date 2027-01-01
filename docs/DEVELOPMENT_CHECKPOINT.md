@@ -15074,3 +15074,15 @@ NaN
 
 - Formatting follow-up: repository Oxfmt normalized the Club navigation/page/styles/tests in commit `d9a3b2b78760e6f8a604e5f472c4551c4a9e70fa` on `development`; the standalone Club link, stat grid nesting, and glass selectors remain present after formatting.
 - CI snapshot for that formatted HEAD: dependency vulnerability audit `53209202335` completed successfully; MySQL suite `53209199818` is in progress after application dependency installation; full test workflow `53209196936` is pending without an assigned job yet. Exact-head runtime test results and WAMP visual inspection are still pending.
+
+## Lenya Club hero and page-wide sidebar-matched glass redesign — 2027-01-01
+
+- Active branch: \`development\`; starting HEAD for this work: \`ff5be94516e471bd4e1b7339a82b6bf3da9bc374\`; \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\` and untouched.
+- Rebuilt the sparse Club hero as a compact two-column command panel: clear title and description, enabled/paused status, existing missions/guide/avatar actions, current-level/next-level panel, accessible XP progress meter, and live summary tiles for completed missions, earned badges, today's XP and activity streak. All values come from existing server props; no new endpoint, field or database state was added.
+- Standardized Club cards and inner mission/activity/tool/history surfaces against the workspace sidebar's light expanded and translucent dark/glass materials. Improved borders, inner highlights, shadows and foreground contrast while retaining the accent treatment for the current level and unlocked/locked icons.
+- Added mobile stacking, clear keyboard focus, reduced-motion, reduced-transparency and increased-contrast fallbacks.
+- Added a frontend source contract for the data-backed hero and its visual/accessibility safeguards.
+- Changed files: \`resources/js/pages/club/index.tsx\`, \`resources/css/lenya-club.css\`, \`tests/Frontend/LenyaClub/game-engine-contract.test.mjs\`, and this checkpoint.
+- No route, permission, workspace/sidebar behavior, user data or database state was changed. \`main\` and all feature branches remain untouched; no merge/rebase/cherry-pick or PR operation.
+- Commits for this change: hero \`b35ab92bbbc3932a8420e78ca3506506da51ba39\`; glass system \`5b2f3d5f7e6dfec6df14f560fab6fd3e084f4bf7\`; regression test \`10d5246032a163e415acd09f54ff98fe3fa62035\`.
+- Next: run \`node --test tests/Frontend/LenyaClub/game-engine-contract.test.mjs\`, the frontend contract suite, \`npm run types:check\`, and \`npm run build\`; visually inspect \`/club\` on desktop/mobile and in light/dark themes in WAMP.
