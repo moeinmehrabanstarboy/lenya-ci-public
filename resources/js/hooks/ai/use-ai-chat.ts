@@ -424,7 +424,7 @@ function assistantMessage(
     };
 }
 
-export function useAiChat() {
+export function useAiChat(initialScope: AiScope = 'private') {
     const [conversations, setConversations] = useState<AiConversation[]>([]);
     const [conversationSearch, setConversationSearch] = useState('');
     const [activeConversationId, setActiveConversationId] = useState<
@@ -434,7 +434,7 @@ export function useAiChat() {
     const [forms, setForms] = useState<AiFormCatalogItem[]>([]);
     const [formsLoading, setFormsLoading] = useState(false);
     const [formsError, setFormsError] = useState<string | null>(null);
-    const [scope, setScope] = useState<AiScope>('private');
+    const [scope, setScope] = useState<AiScope>(initialScope);
     const [loading, setLoading] = useState(false);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);

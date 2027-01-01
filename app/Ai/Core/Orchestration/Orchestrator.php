@@ -135,6 +135,13 @@ class Orchestrator
 
         Log::debug('ai.orchestration.prepared', [
             'request_id' => $trustedContext['request_id'] ?? null,
+            'conversation_scope' => $trustedContext['conversation_scope'] ?? null,
+            'has_workspace_context' => is_numeric($trustedContext['workspace_id'] ?? null)
+                && (int) $trustedContext['workspace_id'] > 0,
+            'selected_tool_keys' => array_values(array_map(
+                static fn (array $definition): string => (string) ($definition['key'] ?? ''),
+                $definitions,
+            )),
             'context_ms' => round($contextDurationMs, 2),
             'catalog_ms' => round($catalogDurationMs, 2),
             'prompt_ms' => round($promptDurationMs, 2),

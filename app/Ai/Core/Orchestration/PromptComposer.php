@@ -217,7 +217,7 @@ class PromptComposer
             '/invitation|invite|invites|دعوت|دعوت.?نامه|عضو جدید/iu' => [17],
             '/ownership|transfer owner|انتقال مالکیت|مالکیت فضای کاری/iu' => [18],
             '/finance|financial|accounting|ledger|payable|receivable|bank|reconcil|invoice|payment|transaction|مالی|حسابداری|دفتر کل|تطبیق بانکی|بانک|فاکتور|تسویه|پرداخت|دریافت|تراکنش|طلب|بدهی/iu' => [19, 20, 21, 24, 25, 26],
-            '/cheque|checkbook|چک|دسته.?چک|سررسید چک|یادآوری چک/iu' => [22, 23],
+            '/cheque|checkbook|دسته.?چک|سررسید چک|یادآوری چک|چک صیادی|چک دریافتی|چک پرداختی|چک برگشتی|برگه چک/iu' => [22, 23],
             '/import|export|exchange|ورود اطلاعات|خروجی اطلاعات|درون.?ریزی|برون.?بری/iu' => [27],
             '/webhook|sms|text message|api token|توکن|وب.?هوک|پیامک|کلید api/iu' => [28, 29, 30],
             '/growth|campaign|lead|marketing|کمپین|سرنخ|بازاریابی|رشد کسب.?و.?کار/iu' => [31],

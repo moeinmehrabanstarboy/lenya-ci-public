@@ -93,12 +93,12 @@ export default function AssistantChat({
         expression: AiFlameExpression | null,
     ) => void;
 }) {
-    const chat = useAiChat();
     const page = usePage<SharedProps>();
     const { tenancy } = page.props;
     const currentWorkspace = lockPrivateScope
         ? null
         : (tenancy?.currentWorkspace ?? null);
+    const chat = useAiChat(currentWorkspace ? 'workspace' : 'private');
     const handledPromptRequestRef = useRef<string | null>(null);
     const handledInitialConversationRef = useRef<string | null>(null);
     const handledFixedConversationRef = useRef<string | null>(null);

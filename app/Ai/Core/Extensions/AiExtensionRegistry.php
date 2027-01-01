@@ -161,6 +161,17 @@ class AiExtensionRegistry
         $this->toolProviderCacheByRequest[$requestId] = $previewCache;
         $this->ambiguousToolKeysByRequest[$requestId] = $ambiguousKeys;
 
+        if (count($this->toolProviderCacheByRequest) > 16) {
+            $oldestRequestId = array_key_first($this->toolProviderCacheByRequest);
+
+            if ($oldestRequestId !== null) {
+                unset(
+                    $this->toolProviderCacheByRequest[$oldestRequestId],
+                    $this->ambiguousToolKeysByRequest[$oldestRequestId],
+                );
+            }
+        }
+
         if ($omittedDefinitions > 0) {
             Log::notice('ai.tool_definition.catalog_limited', [
                 'included_count' => count($definitions),

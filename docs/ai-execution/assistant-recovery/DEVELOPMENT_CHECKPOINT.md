@@ -229,3 +229,30 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - Review privacy-safe timing lines \`ai.orchestration.prepared\`, \`ai.runtime.first_chunk\` and \`ai.tool_preview.completed\` to identify whether delay is provider preparation, model prefill/inference or tool execution.
 - A private-scope conversation still cannot read workspace stock; the active workspace and user role must grant the required \`store.view\` permission. No shortcut around this check is introduced.
 - \`main\` and \`development\` remain untouched; no PR or merge is authorized by this work.
+
+
+## Workspace tool availability and intent hardening — 2027-01-01
+
+### Access root cause
+- The AI chat hook initialized every new conversation with `private` scope. The server correctly returns no business Workspace tool definitions for a private conversation, even if the user has an active Workspace.
+- The full assistant page and floating panel both display the scope selector; existing private conversations remain private and are never silently upgraded. New conversations now initialize to the current Workspace when one is active and the instance is not private-locked. The private choice remains manually selectable; no-workspace and private-locked instances remain private.
+- Actual tool availability continues to require active Tenant and Workspace membership, Workspace profile access, and each tool's declared permissions (for inventory, `store.view`). No permission check is bypassed.
+
+### Matching fixes
+- Persian `چک کن` no longer activates cheque-management tools or cheque-specific prompt guidance. Cheque intent requires a cheque-specific term such as `سررسید چک`, `چک صیادی` or `چک برگشتی`.
+- Exact `store.inventory.read` is ranked ahead of other inventory reads for inventory-balance questions.
+- The per-request provider snapshot cache is bounded to the latest 16 request IDs.
+
+### Diagnostics
+- The safe orchestration log now includes conversation scope, a boolean for active Workspace context, and the selected tool keys alongside preparation timings. It does not record IDs, prompts, user content, arguments or business result data.
+
+### Tests
+- Added PHP regression coverage for Persian stock-query tool ordering, cheque-vs-verb disambiguation and global catalog limits.
+- Added frontend contract coverage for workspace-default new chats, private fallback and continued scope selection.
+- Commit 9c77b4e CI: security audit succeeded; SQLite quality reported 2,472 tests with 1 unrelated Payroll error and 2 unrelated Payroll/BranchOperationTransfer failures; live Qwen/Piper tests were skipped. Operations-MySQL was still running when this checkpoint was prepared.
+
+### Manual WAMP validation
+- Create a new conversation after updating the branch; with an active Workspace it should default to Workspace. Existing private conversations stay private.
+- Test: `گزارش موجودی انبار رو چک کن`.
+- Check `ai.orchestration.prepared` for `conversation_scope=workspace`, `has_workspace_context=true`, and the selected `store.inventory.read` tool. If it is absent despite Workspace scope, verify the current user's Store profile access and `store.view` permission.
+- Inspect `ai.runtime.first_chunk` and `ai.tool_preview.completed` to distinguish local model latency from domain service latency.

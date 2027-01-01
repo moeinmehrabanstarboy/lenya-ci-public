@@ -301,6 +301,141 @@ class AiExtensionRegistryTest extends TestCase
         $this->assertTrue($preview['requires_approval']);
     }
 
+
+    public function test_persian_stock_check_prioritizes_inventory_and_does_not_select_cheque_tools(): void
+    {
+        $definition = static fn (string $key, string $operation, bool $approval = false): array => [
+            'key' => $key,
+            'description' => 'A bounded test capability.',
+            'operation' => $operation,
+            'requires_approval' => $approval,
+            'parameters' => [
+                'type' => 'object',
+                'properties' => [],
+                'required' => [],
+                'additionalProperties' => false,
+            ],
+        ];
+
+        $catalog = [
+            $definition('finance.report.read', 'read'),
+            $definition('finance.cheques.aging.summary.read', 'read'),
+            $definition('operations.inventory.read', 'read'),
+            $definition('operations.inventory.adjust.create', 'write', true),
+            $definition('store.reports.read', 'read'),
+            $definition('store.inventory.read', 'read'),
+        ];
+
+        $matcher = new AiToolIntentMatcher;
+        $input = 'گزارش موجودی انبار رو چک کن';
+        $prioritized = $matcher->prioritizeCatalog($catalog, $input);
+
+        $this->assertSame([
+            'store.inventory.read',
+            'operations.inventory.read',
+            'store.reports.read',
+            'finance.report.read',
+            'finance.cheques.aging.summary.read',
+            'operations.inventory.adjust.create',
+        ], array_keys($prioritized));
+
+        $selected = $matcher->selectRelevantToolDefinitions(array_values($prioritized), $input);
+        $selectedKeys = array_column($selected, 'key');
+
+        $this->assertSame([
+            'store.inventory.read',
+            'operations.inventory.read',
+            'store.reports.read',
+        ], $selectedKeys);
+        $this->assertNotContains('finance.cheques.aging.summary.read', $selectedKeys);
+        $this->assertNotContains('operations.inventory.adjust.create', $selectedKeys);
+    }
+
+    public function test_cheque_intent_requires_a_cheque_specific_phrase(): void
+    {
+        $definition = static fn (string $key): array => [
+            'key' => $key,
+            'description' => 'A bounded test capability.',
+            'operation' => 'read',
+            'requires_approval' => false,
+            'parameters' => ['type' => 'object', 'properties' => [], 'required' => []],
+        ];
+
+        $matcher = new AiToolIntentMatcher;
+        $catalog = [
+            $definition('finance.cheques.aging.summary.read'),
+            $definition('store.inventory.read'),
+        ];
+
+        $this->assertSame(
+            ['store.inventory.read'],
+            array_column($matcher->selectRelevantToolDefinitions($catalog, 'موجودی انبار رو چک کن'), 'key'),
+        );
+        $this->assertSame(
+            ['finance.cheques.aging.summary.read'],
+            array_column($matcher->selectRelevantToolDefinitions($catalog, 'سررسید چک‌های دریافتی را بررسی کن'), 'key'),
+        );
+    }
+
+    public function test_inventory_tool_is_selected_before_unrelated_tools_under_a_global_catalog_limit(): void
+    {
+        config([
+            'ai.max_tool_definitions' => 1,
+            'ai.max_tool_definitions_bytes' => 20000,
+        ]);
+
+        $provider = new class implements AiToolProvider {
+            public function definitions(array $trustedContext): array
+            {
+                $schema = [
+                    'type' => 'object',
+                    'properties' => [],
+                    'required' => [],
+                    'additionalProperties' => false,
+                ];
+
+                return [
+                    [
+                        'key' => 'finance.report.read',
+                        'description' => 'Read a safe finance summary.',
+                        'operation' => 'read',
+                        'requires_approval' => false,
+                        'parameters' => $schema,
+                    ],
+                    [
+                        'key' => 'operations.inventory.adjust.create',
+                        'description' => 'Prepare an inventory adjustment.',
+                        'operation' => 'write',
+                        'requires_approval' => true,
+                        'parameters' => $schema,
+                    ],
+                    [
+                        'key' => 'store.inventory.read',
+                        'description' => 'Read authorized stock balances.',
+                        'operation' => 'read',
+                        'requires_approval' => false,
+                        'parameters' => $schema,
+                    ],
+                ];
+            }
+
+            public function preview(string $toolKey, array $arguments, array $trustedContext): array
+            {
+                return [];
+            }
+        };
+
+        $this->app->instance('test.ai.inventory-priority-provider', $provider);
+        $this->app->tag('test.ai.inventory-priority-provider', 'lenya.ai.tool-providers');
+
+        $trustedContext = $this->trustedContext('private');
+        $trustedContext['user_message'] = 'گزارش موجودی انبار رو چک کن';
+
+        $definitions = app(AiExtensionRegistry::class)->toolDefinitions($trustedContext);
+
+        $this->assertSame(['store.inventory.read'], array_column($definitions, 'key'));
+    }
+
     public function test_unknown_tool_preview_is_rejected(): void
     {
         $trustedContext = $this->trustedContext();

@@ -12,7 +12,7 @@ final class AiToolIntentMatcher
         '/invitation|invite|invites|دعوت|دعوت.?نامه|عضو جدید/iu' => ['workspace.invitations.'],
         '/ownership|transfer owner|انتقال مالکیت|مالکیت فضای کاری/iu' => ['workspace.ownership.'],
         '/finance|financial|accounting|ledger|payable|receivable|bank|reconcil|invoice|payment|transaction|income|revenue|profit|مالی|حسابداری|دفتر کل|تطبیق بانکی|بانک|فاکتور|تسویه|پرداخت|دریافت|درآمد|سود|هزینه|تراکنش|طلب|بدهی/iu' => ['finance.', 'workspace.finance.'],
-        '/cheque|checkbook|چک|دسته.?چک|سررسید چک|یادآوری چک/iu' => ['finance.cheques.'],
+        '/cheque|checkbook|دسته.?چک|سررسید چک|یادآوری چک|چک صیادی|چک دریافتی|چک پرداختی|چک برگشتی|برگه چک/iu' => ['finance.cheques.'],
         '/import|export|exchange|ورود اطلاعات|خروجی اطلاعات|درون.?ریزی|برون.?بری/iu' => ['data.exchange.'],
         '/webhook|sms|text message|api token|توکن|وب.?هوک|پیامک|کلید api/iu' => ['integrations.'],
         '/growth|campaign|lead|marketing|کمپین|سرنخ|بازاریابی|رشد کسب.?و.?کار/iu' => ['growth.'],
@@ -54,6 +54,8 @@ final class AiToolIntentMatcher
             if ($write && $key === 'forms.draft.create') {
                 $priority = -20;
             } elseif ($matches && $write && $isWrite) {
+                $priority = -10;
+            } elseif ($matches && ! $isWrite && $inventory && $key === 'store.inventory.read') {
                 $priority = -10;
             } elseif ($matches && ! $isWrite && $inventory
                 && preg_match('/(^|\.)(inventory|stock|warehouse|product|catalog)(\.|$)/i', $key) === 1) {

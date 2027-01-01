@@ -360,3 +360,13 @@ void test('floating welcome content and quick-start suggestions share a valid Re
     );
     assert.match(panelWelcome, /<>[\s\S]*lenya-ai-experience__welcome[\s\S]*assistant-floating-suggestions[\s\S]*<\/>/);
 });
+
+
+void test('assistant starts new conversations in the active workspace while preserving private mode without a workspace', () => {
+    assert.match(chat, /const chat = useAiChat\(currentWorkspace \? 'workspace' : 'private'\)/);
+    assert.match(chatHook, /export function useAiChat\(initialScope: AiScope = 'private'\)/);
+    assert.match(chatHook, /useState<AiScope>\(initialScope\)/);
+    assert.match(chat, /const currentWorkspace = lockPrivateScope\s*\? null/);
+    assert.match(chat, /value=\{chat\.scope\}/);
+    assert.match(chat, /changeScope\(event\.target\.value as AiScope\)/);
+});
