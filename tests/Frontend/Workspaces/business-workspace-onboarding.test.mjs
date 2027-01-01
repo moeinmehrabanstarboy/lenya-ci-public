@@ -73,12 +73,12 @@ await test('onboarding surfaces keep keyboard focus, reduced motion and sidebar 
     assert.match(styles, /overflow-y: scroll/);
     assert.doesNotMatch(
         styles,
-        /\\.lenya-workspace-shell:has\\(\\.workspace-onboarding-page\\)\\s+\\.lenya-workspace-sidebar\\s*\\{[^}]*width:\\s*100%/s,
+        /\.lenya-workspace-shell:has\(\.workspace-onboarding-page\)\s+\.lenya-workspace-sidebar\s*\{[^}]*width:\s*100%/s,
         'The onboarding route must not expand the fixed sidebar to the viewport width.',
     );
     assert.match(
         sidebarStyles,
-        /@media \\(min-width: 1280px\\)[\\s\\S]*?\\.lenya-workspace-sidebar\\s*\\{[\\s\\S]*?width:\\s*17\\.5rem;/,
+        /@media \(min-width: 1280px\)[\s\S]*?\.lenya-workspace-sidebar\s*\{[\s\S]*?width:\s*17\.5rem;/,
     );
     assert.match(appCss, /business-workspace-onboarding\.css/);
 });
