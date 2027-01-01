@@ -36,8 +36,26 @@ class StagedStocktakeTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
+    private function gtin13For(string $seed): string
+    {
+        $body = sprintf('%012d', hexdec(substr(hash('sha256', $seed), 0, 10)) % 1_000_000_000_000);
+        $sum = 0;
+        $weight = 3;
+
+        for ($index = 11; $index >= 0; $index--) {
+            $sum += ((int) $body[$index]) * $weight;
+            $weight = $weight === 3 ? 1 : 3;
+        }
+
+        return $body.(string) ((10 - ($sum % 10)) % 10);
+    }
+
     private function product(User $owner, Workspace $workspace, string $sku, ?string $barcode = null, string $trackingMode = 'none', bool $requiresExpiryDate = false): int
     {
+        if ($trackingMode !== 'none' && $barcode === null) {
+            $barcode = $this->gtin13For($sku);
+        }
+
         return app(SharedOperationsService::class)->storeProduct($workspace->getKey(), $owner, [
             'idempotency_key' => 'staged-stocktake-product-'.$sku,
             'sku' => $sku,
