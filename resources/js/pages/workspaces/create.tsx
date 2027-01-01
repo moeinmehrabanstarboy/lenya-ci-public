@@ -28,6 +28,12 @@ type BusinessForm = {
     name: string;
     workspace_profile: string;
     optional_modules: string[];
+    dependencies: {
+        id: string;
+        version?: string;
+        minimum_version?: string;
+        maximum_version?: string;
+    }[];
     organization: {
         name: string;
         legal_name: string;
