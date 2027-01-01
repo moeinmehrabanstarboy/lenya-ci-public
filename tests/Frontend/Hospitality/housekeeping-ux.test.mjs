@@ -88,11 +88,15 @@ void test('hospitality room type setup opts into the shared progressive form flo
     const page = read(
         'resources/js/pages/verticals/hospitality/live/index.tsx',
     );
+    const flow = read(
+        'resources/js/components/workspaces/core/ProgressiveFormFlow.tsx',
+    );
 
     assert.match(disclosure, /progressiveForm\\?: boolean/);
     assert.match(disclosure, /import ProgressiveFormFlow from '@\\/components\\/workspaces\\/core\\/ProgressiveFormFlow'/);
     assert.match(disclosure, /progressiveForm \? \([\\s\\S]*<ProgressiveFormFlow>\\{children\\}<\\/ProgressiveFormFlow>/);
     assert.match(page, /<TaskDisclosure\\s+progressiveForm\\s+title="تعریف نوع اتاق"/);
+    assert.match(flow, /\}, \[fields, highestVisitedStep, activeStep\]\);/);
     assert.match(page, /<form\\s+onSubmit=\\{createRoomType\\}/);
     assert.match(page, /نام نوع اتاق[\\s\\S]*?ظرفیت نفر[\\s\\S]*?چیدمان تخت[\\s\\S]*?امکانات \\(با ویرگول جدا کنید\\)[\\s\\S]*?توضیحات/);
 });

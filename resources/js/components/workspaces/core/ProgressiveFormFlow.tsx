@@ -680,7 +680,7 @@ export default function ProgressiveFormFlow({
             form.removeEventListener('submit', handleSubmit, true);
             form.noValidate = previousNoValidate;
         };
-    }, [fields]);
+    }, [fields, highestVisitedStep, activeStep]);
 
     useEffect(() => {
         if (fields.length === 0) return;
