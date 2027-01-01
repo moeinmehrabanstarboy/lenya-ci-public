@@ -13335,7 +13335,7 @@ NaN
 
 ## Dashboard production-build syntax correction (2026-12-30)
 
-- Reported local validation: `npm run build` failed in `resources/js/pages/dashboard.tsx:252` because the `transform` keyframe used an escaped template literal (`\` and `\\${...}`) outside a string, which is invalid TypeScript/JavaScript syntax.
+- Reported local validation: `npm run build` failed in `resources/js/pages/dashboard.tsx:252` because the `transform` keyframe used an escaped template literal (`` and `\\${...}`) outside a string, which is invalid TypeScript/JavaScript syntax.
 - Confirmed the malformed expression was present on `development` before this fix; the issue was not caused by the financial-account layout/toast merge.
 - Corrected only the malformed transform expression to a normal template literal: `translate3d(${deltaX}px, ${deltaY}px, 0)`.
 - Source commit on `development`: `489c4d7d36d4cbfd61f75b2f24f7811ccd608bd5`.
