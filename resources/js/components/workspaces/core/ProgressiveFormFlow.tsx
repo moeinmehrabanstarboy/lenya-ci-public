@@ -8,6 +8,7 @@ import {
     useMemo,
     useRef,
     useState,
+    type FormEvent,
     type FormEventHandler,
     type KeyboardEvent as ReactKeyboardEvent,
     type ReactElement,
@@ -568,6 +569,7 @@ export default function ProgressiveFormFlow({
         .join('|');
     const previousFieldSignature = useRef(fieldSignature);
     const [activeStep, setActiveStep] = useState(0);
+    const [transitionDirection, setTransitionDirection] = useState<'forward' | 'backward'>('forward');
     const [highestVisitedStep, setHighestVisitedStep] = useState(0);
     const [pendingInvalidStep, setPendingInvalidStep] = useState<number | null>(
         null,
@@ -605,6 +607,24 @@ export default function ProgressiveFormFlow({
             return next;
         });
     }, [fields]);
+
+    // Read only the field that changed; a keystroke must not query every field
+    // or rebuild the entire form subtree.
+    const handleFieldValueChange = useCallback(
+        (event: FormEvent<HTMLDivElement>) => {
+            const step = Number(event.currentTarget.dataset.progressiveField);
+            const field = fields[step];
+            if (!Number.isInteger(step) || !field) return;
+
+            const nextValue = readFieldValue(event.currentTarget, field.label);
+            setValues((current) =>
+                current[step] === nextValue
+                    ? current
+                    : { ...current, [step]: nextValue },
+            );
+        },
+        [fields],
+    );
 
     useLayoutEffect(() => {
         if (fields.length < 2) return;
@@ -685,7 +705,15 @@ export default function ProgressiveFormFlow({
     useEffect(() => {
         if (fields.length === 0) return;
 
-        const observer = new MutationObserver(refreshValues);
+        let refreshFrame: number | null = null;
+        const scheduleRefresh = () => {
+            if (refreshFrame !== null) return;
+            refreshFrame = window.requestAnimationFrame(() => {
+                refreshFrame = null;
+                refreshValues();
+            });
+        };
+        const observer = new MutationObserver(scheduleRefresh);
         fieldRefs.current.forEach((element) => {
             observer.observe(element, {
                 childList: true,
@@ -706,7 +734,12 @@ export default function ProgressiveFormFlow({
         });
         refreshValues();
 
-        return () => observer.disconnect();
+        return () => {
+            observer.disconnect();
+            if (refreshFrame !== null) {
+                window.cancelAnimationFrame(refreshFrame);
+            }
+        };
     }, [fields, refreshValues]);
 
     useEffect(() => {
@@ -802,6 +835,19 @@ export default function ProgressiveFormFlow({
         setPendingInvalidStep(null);
     }, [activeStep, pendingInvalidStep]);
 
+    const renderedChildren = useMemo(() => {
+        if (fields.length < 2) return children;
+        return renderProgressiveChildren(
+            children,
+            activeStep,
+            fields.length,
+            { value: 0 },
+            handleFieldValueChange,
+            setFieldRef,
+        );
+    }, [children, activeStep, fields, handleFieldValueChange, setFieldRef]);
+    const hasSubmitAction = useMemo(() => containsSubmit(children), [children]);
+
     if (fields.length < 2) {
         return (
             <ProgressiveFormRuntimeFallback
@@ -815,7 +861,6 @@ export default function ProgressiveFormFlow({
 
     const lastStep = fields.length - 1;
     const progress = ((highestVisitedStep + 1) / fields.length) * 100;
-    const hasSubmitAction = containsSubmit(children);
 
     function validateCurrentStep(): boolean {
         const current = fieldRefs.current.get(activeStep);
@@ -854,11 +899,13 @@ export default function ProgressiveFormFlow({
     function goNext() {
         refreshValues();
         if (!validateCurrentStep()) return;
+        setTransitionDirection('forward');
         setActiveStep((step) => Math.min(step + 1, lastStep));
     }
 
     function goPrevious() {
         refreshValues();
+        setTransitionDirection('backward');
         setActiveStep((step) => Math.max(step - 1, 0));
     }
 
@@ -878,19 +925,11 @@ export default function ProgressiveFormFlow({
         goNext();
     }
 
-    const renderedChildren = renderProgressiveChildren(
-        children,
-        activeStep,
-        fields.length,
-        { value: 0 },
-        refreshValues as FormEventHandler<HTMLDivElement>,
-        setFieldRef,
-    );
-
     return (
         <div
             dir={direction}
             className="lenya-progressive-form"
+            data-transition-direction={transitionDirection}
             data-progressive-form
             onKeyDown={handleEnterKey}
         >
@@ -912,7 +951,7 @@ export default function ProgressiveFormFlow({
                         aria-valuenow={highestVisitedStep + 1}
                         aria-label={copy.progress}
                     >
-                        <span style={{ width: `${progress}%` }} />
+                        <span style={{ transform: `scaleX(${progress / 100})` }} />
                     </div>
                     <div className="lenya-progressive-form__step-label">
                         <span>{copy.nextValue}</span>
@@ -1005,6 +1044,9 @@ export default function ProgressiveFormFlow({
                                     disabled={!visited}
                                     onClick={() => {
                                         refreshValues();
+                                        setTransitionDirection(
+                                            field.index < activeStep ? 'backward' : 'forward',
+                                        );
                                         setActiveStep(field.index);
                                     }}
                                     aria-current={
