@@ -1333,49 +1333,52 @@ export default function AssistantChat({
                                     variant === 'panel' ? (
                                         <>
                                             <div className="lenya-ai-experience__welcome">
-                                            <div className="lenya-ai-experience__welcome-avatar">
-                                                <Sparkles
-                                                    aria-hidden="true"
-                                                    className="size-5"
-                                                />
+                                                <div className="lenya-ai-experience__welcome-avatar">
+                                                    <Sparkles
+                                                        aria-hidden="true"
+                                                        className="size-5"
+                                                    />
+                                                </div>
+                                                <div className="lenya-ai-experience__welcome-bubble">
+                                                    {experienceMode ===
+                                                    'text' ? (
+                                                        <>
+                                                            <p className="font-bold">
+                                                                سلام، خوش اومدی
+                                                                به فاکی!
+                                                            </p>
+                                                            <p className="mt-2">
+                                                                من اینجا هستم تا
+                                                                کمکت کنم.
+                                                            </p>
+                                                        </>
+                                                    ) : experienceMode ===
+                                                      'voice-message' ? (
+                                                        <>
+                                                            <p className="font-bold">
+                                                                پیام صوتی آماده
+                                                                است.
+                                                            </p>
+                                                            <p className="mt-2">
+                                                                دکمه میکروفون را
+                                                                نگه دار و صحبت
+                                                                کن.
+                                                            </p>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <p className="font-bold">
+                                                                آماده‌ای با هم
+                                                                صحبت کنیم؟
+                                                            </p>
+                                                            <p className="mt-2">
+                                                                جلسه مکالمه زنده
+                                                                را شروع کن.
+                                                            </p>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </div>
-                                            <div className="lenya-ai-experience__welcome-bubble">
-                                                {experienceMode === 'text' ? (
-                                                    <>
-                                                        <p className="font-bold">
-                                                            سلام، خوش اومدی به
-                                                            فاکی!
-                                                        </p>
-                                                        <p className="mt-2">
-                                                            من اینجا هستم تا
-                                                            کمکت کنم.
-                                                        </p>
-                                                    </>
-                                                ) : experienceMode ===
-                                                  'voice-message' ? (
-                                                    <>
-                                                        <p className="font-bold">
-                                                            پیام صوتی آماده است.
-                                                        </p>
-                                                        <p className="mt-2">
-                                                            دکمه میکروفون را نگه
-                                                            دار و صحبت کن.
-                                                        </p>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <p className="font-bold">
-                                                            آماده‌ای با هم صحبت
-                                                            کنیم؟
-                                                        </p>
-                                                        <p className="mt-2">
-                                                            جلسه مکالمه زنده را
-                                                            شروع کن.
-                                                        </p>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
                                             {experienceMode === 'text' ? (
                                                 <div
                                                     className="assistant-floating-suggestions"
@@ -1389,8 +1392,14 @@ export default function AssistantChat({
                                                         <button
                                                             key={suggestion}
                                                             type="button"
-                                                            onClick={() => void handleSend(suggestion)}
-                                                            disabled={chat.sending}
+                                                            onClick={() =>
+                                                                void handleSend(
+                                                                    suggestion,
+                                                                )
+                                                            }
+                                                            disabled={
+                                                                chat.sending
+                                                            }
                                                             className="assistant-floating-suggestion"
                                                         >
                                                             {suggestion}
@@ -1474,11 +1483,23 @@ export default function AssistantChat({
                                     data-ai-error-state="true"
                                 >
                                     <div className="assistant-floating-error__copy">
-                                        <span className="assistant-floating-error__mark" aria-hidden="true">!</span>
+                                        <span
+                                            className="assistant-floating-error__mark"
+                                            aria-hidden="true"
+                                        >
+                                            !
+                                        </span>
                                         <div className="min-w-0">
-                                            <p className="assistant-floating-error__title">پاسخ کامل دریافت نشد</p>
-                                            <p className="assistant-floating-error__message">{chat.error}</p>
-                                            <p className="assistant-floating-error__hint">می‌توانید بدون بستن پنجره دوباره تلاش کنید.</p>
+                                            <p className="assistant-floating-error__title">
+                                                پاسخ کامل دریافت نشد
+                                            </p>
+                                            <p className="assistant-floating-error__message">
+                                                {chat.error}
+                                            </p>
+                                            <p className="assistant-floating-error__hint">
+                                                می‌توانید بدون بستن پنجره دوباره
+                                                تلاش کنید.
+                                            </p>
                                         </div>
                                     </div>
                                     <button
@@ -1487,7 +1508,10 @@ export default function AssistantChat({
                                         disabled={chat.sending}
                                         className="assistant-floating-error__retry"
                                     >
-                                        <RefreshCw aria-hidden="true" className="size-4" />
+                                        <RefreshCw
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
                                         تلاش دوباره
                                     </button>
                                 </div>

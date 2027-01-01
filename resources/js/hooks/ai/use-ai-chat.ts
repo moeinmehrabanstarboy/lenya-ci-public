@@ -1173,7 +1173,8 @@ export function useAiChat(initialScope: AiScope = 'private') {
 
     const sendMessage = useCallback(
         async (content: string, prefetchId?: string): Promise<boolean> =>
-            (await submitMessage(content, undefined, undefined, prefetchId)) !== null,
+            (await submitMessage(content, undefined, undefined, prefetchId)) !==
+            null,
         [submitMessage],
     );
 

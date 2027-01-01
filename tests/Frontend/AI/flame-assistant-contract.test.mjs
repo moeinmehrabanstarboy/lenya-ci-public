@@ -131,9 +131,7 @@ void test('floating modal uses a persistent accessible portal and transitions wi
     assert.ok(panel.includes("role={open ? 'dialog' : undefined}"));
     assert.ok(panel.includes('aria-modal={open ? true : undefined}'));
     assert.ok(
-        panel.includes(
-            "aria-label={open ? 'پنل شناور Lenya AI' : undefined}",
-        ),
+        panel.includes("aria-label={open ? 'پنل شناور Lenya AI' : undefined}"),
     );
     assert.doesNotMatch(panel, /aria-label="پنل شناور Lenya AI"/);
     assert.ok(panel.includes('aria-hidden={!open}'));
@@ -340,7 +338,6 @@ void test('failed or interrupted streams rotate idempotency identity unless the 
     );
 });
 
-
 void test('floating assistant exposes actionable recovery and polished quick-start prompts', () => {
     assert.match(chat, /assistant-floating-error/);
     assert.match(chat, /data-ai-error-state="true"/);
@@ -352,19 +349,29 @@ void test('floating assistant exposes actionable recovery and polished quick-sta
     assert.match(panelStyles, /prefers-reduced-motion:\s*reduce/);
 });
 
-
 void test('floating welcome content and quick-start suggestions share a valid React fragment', () => {
     const panelWelcome = chat.slice(
-        chat.indexOf("variant === 'panel' ? (", chat.indexOf('data-chat-messages')),
+        chat.indexOf(
+            "variant === 'panel' ? (",
+            chat.indexOf('data-chat-messages'),
+        ),
         chat.indexOf('<div className="mx-auto flex min-h-full max-w-xl'),
     );
-    assert.match(panelWelcome, /<>[\s\S]*lenya-ai-experience__welcome[\s\S]*assistant-floating-suggestions[\s\S]*<\/>/);
+    assert.match(
+        panelWelcome,
+        /<>[\s\S]*lenya-ai-experience__welcome[\s\S]*assistant-floating-suggestions[\s\S]*<\/>/,
+    );
 });
 
-
 void test('assistant starts new conversations in the active workspace while preserving private mode without a workspace', () => {
-    assert.match(chat, /const chat = useAiChat\(currentWorkspace \? 'workspace' : 'private'\)/);
-    assert.match(chatHook, /export function useAiChat\(initialScope: AiScope = 'private'\)/);
+    assert.match(
+        chat,
+        /const chat = useAiChat\(currentWorkspace \? 'workspace' : 'private'\)/,
+    );
+    assert.match(
+        chatHook,
+        /export function useAiChat\(initialScope: AiScope = 'private'\)/,
+    );
     assert.match(chatHook, /useState<AiScope>\(initialScope\)/);
     assert.match(chat, /const currentWorkspace = lockPrivateScope\s*\? null/);
     assert.match(chat, /value=\{chat\.scope\}/);

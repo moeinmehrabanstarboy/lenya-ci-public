@@ -107,7 +107,9 @@ export default function AssistantComposer({
                     if (
                         !controller.signal.aborted &&
                         typeof token === 'string' &&
-                        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)
+                        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+                            token,
+                        )
                     ) {
                         prefetchRef.current = { content, token };
                     }
@@ -322,7 +324,8 @@ export default function AssistantComposer({
         }
 
         const prefetched = prefetchRef.current;
-        const prefetchId = prefetched?.content === content ? prefetched.token : undefined;
+        const prefetchId =
+            prefetched?.content === content ? prefetched.token : undefined;
         prefetchRef.current = null;
         const sent = await onSubmit(content, prefetchId);
         if (sent) {

@@ -470,7 +470,7 @@ export default function ContextualHelp() {
             <Button
                 type="button"
                 variant="outline"
-                className="lenya-contextual-help-trigger fixed left-4 right-auto bottom-24 z-40 flex size-12 items-center justify-center rounded-2xl p-0 shadow-lg sm:bottom-6"
+                className="lenya-contextual-help-trigger fixed right-auto bottom-24 left-4 z-40 flex size-12 items-center justify-center rounded-2xl p-0 shadow-lg sm:bottom-6"
                 aria-label={commonText('openAria')}
                 onClick={() => setOpen(true)}
             >
