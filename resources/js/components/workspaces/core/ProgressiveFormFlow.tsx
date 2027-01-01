@@ -129,6 +129,9 @@ function findLabel(node: ReactNode): string | null {
         .trim();
     if (explicitLabel) return explicitLabel;
 
+    const ariaLabel = propsOf(node)['aria-label']?.trim();
+    if (ariaLabel) return ariaLabel;
+
     const isLabel =
         (typeof node.type === 'string' &&
             ['label', 'legend'].includes(node.type.toLowerCase())) ||
@@ -162,7 +165,8 @@ function countLabels(node: ReactNode): number {
             ['label', 'legend'].includes(node.type.toLowerCase())) ||
         /^(Label|FormLabel)$/.test(name);
     const explicitLabel = plainText(propsOf(node).label).trim();
-    if (explicitLabel) return 1;
+    const ariaLabel = propsOf(node)['aria-label']?.trim();
+    if (explicitLabel || ariaLabel) return 1;
 
     return (
         (isLabel ? 1 : 0) +
@@ -207,6 +211,7 @@ function isFieldGroup(node: ReactNode): boolean {
                 node.type.toLowerCase(),
             )) ||
         /FormField/.test(componentName(node)) ||
+        ['group', 'radiogroup'].includes(props.role ?? '') ||
         (typeof node.type === 'function' &&
             (propsOf(node).children !== undefined ||
                 propsOf(node).label !== undefined));
