@@ -250,8 +250,12 @@ void test('Club hero is a compact data-backed command panel with high-contrast g
 
 void test('Club level cards share the unlocked and locked icon-tile Liquid Glass material', () => {
     const styles = read('resources/css/lenya-club.css');
-    const levelCardStart = styles.lastIndexOf(
+    const materialMarker = styles.indexOf(
+        '/* Level cards share the exact Liquid Glass material used by their icon tiles. */',
+    );
+    const levelCardStart = styles.indexOf(
         '.lenya-club-page .lenya-club-level-card {',
+        materialMarker,
     );
     const levelCardEnd = styles.indexOf('\n}', levelCardStart);
     const levelCardStyles = styles.slice(levelCardStart, levelCardEnd);
