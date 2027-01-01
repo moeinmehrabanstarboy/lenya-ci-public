@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\\Unit\\Ai\\Core\\Orchestration;
+namespace Tests\Unit\Ai\Core\Orchestration;
 
-use App\\Ai\\Core\\Orchestration\\AiQuickResponseMatcher;
-use Tests\\TestCase;
+use App\Ai\Core\Orchestration\AiQuickResponseMatcher;
+use Tests\TestCase;
 
 class AiQuickResponseMatcherTest extends TestCase
 {

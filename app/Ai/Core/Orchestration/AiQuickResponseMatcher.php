@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Ai\\Core\\Orchestration;
+namespace App\Ai\Core\Orchestration;
 
 final class AiQuickResponseMatcher
 {
