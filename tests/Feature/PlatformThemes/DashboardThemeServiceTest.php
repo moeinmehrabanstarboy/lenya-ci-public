@@ -4,6 +4,7 @@ namespace Tests\Feature\PlatformThemes;
 
 use App\Ai\Flame\FlameAvatarCatalog;
 use App\Models\PlatformMission;
+use App\Models\PlatformBackgroundSetting;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserPointsLedger;
@@ -152,6 +153,43 @@ class DashboardThemeServiceTest extends TestCase
             ['#0f172a', '#1e293b', '#334155', '#64748b'],
             $themes->configurationFor($owner)['colors'],
         );
+    }
+
+    public function test_personal_palette_overrides_keep_platform_shader_defaults_and_safety_controls(): void
+    {
+        $user = User::factory()->create();
+        \App\Models\PlatformBackgroundSetting::query()->updateOrCreate(
+            ['id' => 1],
+            ['configuration' => [
+                'enabled' => true,
+                'preset' => 'custom',
+                'colors' => ['#102030', '#405060', '#708090'],
+                'speed' => 0.73,
+                'scale' => 1.25,
+                'distortion' => 0.41,
+            ]],
+        );
+
+        $themes = app(DashboardThemeService::class);
+        $globalConfiguration = $themes->configurationFor($user);
+        $this->assertSame(['#102030', '#405060', '#708090'], $globalConfiguration['colors']);
+        $this->assertSame(0.73, $globalConfiguration['speed']);
+
+        app(PointsLedgerService::class)->credit(
+            $user,
+            100,
+            'اعتبار آزمایشی',
+            'theme-test:credit:preserve-admin-defaults',
+            'test',
+        );
+        $themes->unlock($user, 'ink');
+
+        $personalConfiguration = $themes->configurationFor($user);
+        $this->assertSame(['#0f172a', '#1e293b', '#334155', '#64748b'], $personalConfiguration['colors']);
+        $this->assertSame(0.73, $personalConfiguration['speed']);
+        $this->assertSame(1.25, $personalConfiguration['scale']);
+        $this->assertSame(0.41, $personalConfiguration['distortion']);
+        $this->assertTrue($personalConfiguration['enabled']);
     }
 
     public function test_selecting_a_locked_theme_is_rejected_without_changing_the_current_theme(): void
