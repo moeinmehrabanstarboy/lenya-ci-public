@@ -713,7 +713,6 @@ export default function ProgressiveFormFlow({
 
         return () => {
             detachSuccessToast();
-            detachSuccessToast();
             form.removeEventListener('submit', handleSubmit, true);
             form.noValidate = previousNoValidate;
         };
