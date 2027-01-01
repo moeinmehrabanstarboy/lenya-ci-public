@@ -15100,3 +15100,5 @@ NaN
 - Validation at commit time: pending; results will be appended after exact-head CI/local availability is checked. No browser screenshot or WAMP visual verification is claimed.
 - `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; untouched. `development` remains the base branch and was not changed by this feature work.
 - Next: run `node --test tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, `npm run test:frontend:contracts`, `npm run types:check`, and `npm run build`; inspect `/club` in WAMP for both themes and desktop/mobile widths.
+
+- Test-source review before CI: corrected escaped regular-expression delimiters in the new three-edge contract so the Node test inspects the declared CSS custom property and detects an accidental physical-left inset. No runtime CSS changed in this follow-up.

@@ -205,7 +205,7 @@ void test('Lenya Club cards and dashboard sections use the sidebar-matched three
         progressCardStart,
     );
     const edgeShadow = styles.match(
-        /--club-glass-edge-shadow:\\s*([\\s\\S]*?);/,
+        /--club-glass-edge-shadow:\s*([\s\S]*?);/,
     )?.[1] ?? '';
 
     assert.ok(progressCardStart >= 0, 'The Club progress card must exist.');
@@ -229,7 +229,7 @@ void test('Lenya Club cards and dashboard sections use the sidebar-matched three
     assert.ok(edgeShadow.includes('inset 0 -1px 0 var(--club-glass-edge-color)'));
     assert.ok(edgeShadow.includes('inset -1px 0 0 var(--club-glass-edge-color)'));
     assert.ok(
-        !/inset\\s+1px\\s+0\\s+0\\s+var\\(--club-glass-edge-color\\)/.test(
+        !/inset\s+1px\s+0\s+0\s+var\(--club-glass-edge-color\)/.test(
             edgeShadow,
         ),
         'The physical left edge must remain borderless.',
