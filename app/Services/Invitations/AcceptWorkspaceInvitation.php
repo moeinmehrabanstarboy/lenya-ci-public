@@ -119,9 +119,7 @@ class AcceptWorkspaceInvitation
                     ->first(['status']);
 
                 if ($existingTenantMembership && $existingTenantMembership->status !== 'active') {
-                    throw ValidationException::withMessages([
-                        'invitation' => 'An inactive Tenant member cannot accept a Workspace invitation.',
-                    ]);
+                    throw new AuthorizationException('An inactive Tenant member cannot accept a Workspace invitation.');
                 }
 
                 // A pending invitation cannot increase membership in a read-only workspace.
