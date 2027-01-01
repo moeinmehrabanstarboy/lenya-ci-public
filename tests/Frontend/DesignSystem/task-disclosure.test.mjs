@@ -480,16 +480,24 @@ void test('progressive renderer recursion matches its declared argument contract
         'function renderProgressiveChildren(',
     );
     const rendererEnd = progressiveFormFlow.indexOf(
-        '\\nfunction readFieldValue',
+        '\nfunction readFieldValue',
         rendererStart,
     );
     assert.notEqual(rendererStart, -1);
     assert.notEqual(rendererEnd, -1);
 
     const renderer = progressiveFormFlow.slice(rendererStart, rendererEnd);
-    assert.match(
-        renderer,
-        /renderProgressiveChildren\\(\\s*children,\\s*activeStep,\\s*fieldsPerStep,\\s*stepCount,\\s*index,\\s*onValueChange,\\s*setRef,\\s*\\)/,
-    );
-    assert.doesNotMatch(renderer, /\\bfieldCount\\b/);
+    const recursiveCall = [
+        'renderProgressiveChildren(',
+        '            children,',
+        '            activeStep,',
+        '            fieldsPerStep,',
+        '            stepCount,',
+        '            index,',
+        '            onValueChange,',
+        '            setRef,',
+        '        )',
+    ].join('\n');
+    assert.ok(renderer.includes(recursiveCall));
+    assert.equal(renderer.includes('fieldCount'), false);
 });
