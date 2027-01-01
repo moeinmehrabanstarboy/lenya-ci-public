@@ -366,26 +366,26 @@ void test('onboarding organization sections remain inline inside the parent form
 
 
 void test('progressive form runtime discovers forms rendered inside nested child components', () => {
-    assert.match(taskCard, /<ProgressiveFormFlow>\\{body\\}<\\/ProgressiveFormFlow>/);
-    assert.match(progressiveRuntimeFallback, /root\\.querySelectorAll<HTMLFormElement>\\('form'\\)/);
-    assert.match(progressiveRuntimeFallback, /new MutationObserver\\(scan\\)/);
-    assert.match(progressiveRuntimeFallback, /collectFields\\(candidate\\)/);
+    assert.match(taskCard, /<ProgressiveFormFlow>\{body\}<\/ProgressiveFormFlow>/);
+    assert.match(progressiveRuntimeFallback, /root\.querySelectorAll<HTMLFormElement>\('form'\)/);
+    assert.match(progressiveRuntimeFallback, /new MutationObserver\(scan\)/);
+    assert.match(progressiveRuntimeFallback, /collectFields\(candidate\)/);
     assert.match(progressiveRuntimeFallback, /data-progressive-runtime-host/);
 });
 
 void test('runtime form flow hides inactive DOM fields without unmounting their form controls', () => {
-    assert.match(progressiveRuntimeFallback, /field\\.element\\.hidden=index!==active/);
+    assert.match(progressiveRuntimeFallback, /field\.element\.hidden=index!==active/);
     assert.match(progressiveRuntimeFallback, /lenya-progressive-form__field/);
-    assert.match(progressiveRuntimeFallback, /setActive\\(step=>Math\\.min\\(step\\+1,last\\)\\)/);
-    assert.match(progressiveRuntimeFallback, /setActive\\(field\\.index\\)/);
+    assert.match(progressiveRuntimeFallback, /setActive\(step=>Math\.min\(step\+1,last\)\)/);
+    assert.match(progressiveRuntimeFallback, /setActive\(field\.index\)/);
     assert.match(progressiveRuntimeFallback, /furthest/);
-    assert.match(progressiveRuntimeFallback, /form\\.addEventListener\\('submit',onSubmit,true\\)/);
+    assert.match(progressiveRuntimeFallback, /form\.addEventListener\('submit',onSubmit,true\)/);
 });
 
 void test('runtime progressive summary masks sensitive values and keeps the original form validation gate', () => {
     assert.match(progressiveRuntimeFallback, /sensitive=/);
-    assert.match(progressiveRuntimeFallback, /return values\\.length\\?\\(secret\\?'••••••'/);
-    assert.match(progressiveRuntimeFallback, /form\\.noValidate=true/);
-    assert.match(progressiveRuntimeFallback, /invalid\\.reportValidity\\(\\)/);
+    assert.match(progressiveRuntimeFallback, /return values\.length\?\(secret\?'••••••'/);
+    assert.match(progressiveRuntimeFallback, /form\.noValidate=true/);
+    assert.match(progressiveRuntimeFallback, /invalid\.reportValidity\(\)/);
     assert.match(progressiveRuntimeFallback, /aria-live="polite"/);
 });
