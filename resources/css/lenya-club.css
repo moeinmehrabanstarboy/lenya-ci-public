@@ -1026,3 +1026,65 @@
 }
 
 /* End of Club-specific sidebar-matched glass overrides. */
+
+/* Keep non-card Club rows in the same translucent family as the sidebar. */
+.lenya-club-mission,
+.lenya-club-activity,
+.lenya-club-history-row,
+.lenya-club-tool-link {
+    border-color: #dbe4ee;
+    background:
+        linear-gradient(
+            138deg,
+            rgb(255 255 255 / 82%),
+            rgb(248 250 252 / 70%) 58%,
+            rgb(255 255 255 / 76%)
+        ),
+        rgb(255 255 255 / 58%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 94%),
+        0 10px 24px -20px rgb(15 23 42 / 28%);
+    color: #334155;
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.lenya-club-mission:has(a:hover),
+.lenya-club-tool-link:hover {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 38%,
+        #dbe4ee
+    );
+    background:
+        linear-gradient(
+            138deg,
+            rgb(255 255 255 / 94%),
+            rgb(248 250 252 / 82%) 58%,
+            rgb(255 255 255 / 88%)
+        ),
+        rgb(255 255 255 / 70%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 98%),
+        0 16px 28px -22px
+            color-mix(in srgb, var(--lenya-color-interactive) 24%, transparent);
+}
+
+.dark .lenya-club-mission,
+.dark .lenya-club-activity,
+.dark .lenya-club-history-row,
+.dark .lenya-club-tool-link {
+    border-color: rgb(255 255 255 / 16%);
+    background:
+        linear-gradient(
+            136deg,
+            rgb(255 255 255 / 12%),
+            transparent 48%,
+            color-mix(in srgb, var(--lenya-color-interactive) 15%, transparent)
+        ),
+        rgb(15 23 42 / 48%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 16%),
+        0 12px 28px -24px rgb(0 0 0 / 72%);
+    color: var(--lenya-color-content);
+}
