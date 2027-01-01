@@ -14627,3 +14627,16 @@ NaN
 
 
 - Follow-up polish: removed a forced overflow clip from generic table glass wrappers so pre-existing responsive table scrolling and anchored menus retain their component-specific overflow behavior.
+
+
+## Exact collapsed-sidebar glass parity for page cards — 2027-01-01
+
+- Active branch: feature/lenya-personalized-background-guide-nav. Parent: 7afc6cde3162c7c6649d0d966efe312b0ca15774. Development was 27 commits ahead and 0 behind at start; no merge/rebase/cherry-pick performed and main was not touched.
+- Root cause of the previous mismatch: the global page layer redefined shared --lenya-glass-* tokens and gave cards opaque 78%-fill backgrounds, broad chromatic radial gradients and 22px surface blur. The collapsed sidebar instead uses a transparent rail, 12px radius, a 6px backdrop blur, a soft inset glass rim/glow, and 8px/1.12-saturation nav-item tiles.
+- Replaced the general card material in resources/css/liquid-glass-unified-surfaces.css with the collapsed sidebar rail's transparent material (12px, transparent fill, 6px blur, 21px outer glow and inset white rim/highlight). Nested stat/tile/quick-link controls now copy the sidebar nav-item's 14% border, exact white gradient layers, subtle 3px/9px shadow and 8px blur at 1.12 saturation.
+- Removed the custom chromatic radial panel treatment from the UAC activity card; it now uses the same collapsed sidebar rail. UAC metrics, range controls and calendar shell use the inner navigation-tile material. Day-level activity colors remain unchanged. Text continues to use semantic foreground/secondary colors.
+- Crucially, the stylesheet no longer changes global --lenya-glass-* variables, preventing page-card styling from changing the sidebar itself. Table shells retain native scrolling; reduced-transparency, reduced-motion, mobile, focus and no-backdrop-filter behavior are covered.
+- Updated tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs to compare the page styles against the actual app-workspace-sidebar-glass.css reference rules.
+- Validation: focused source-level CSS structure and contract checks to be run after commit; local Node/TypeScript/Vite and WAMP visual verification are not available in this session.
+- Changed files: resources/css/liquid-glass-unified-surfaces.css; tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs; docs/DEVELOPMENT_CHECKPOINT.md.
+- Next: run the focused Node contract and full frontend/type/build checks in the local checkout, then verify RTL/LTR, light/dark and collapsed-rail-like cards on dashboard, workspace, settings, admin and specialist pages. Keep main untouched and do not merge without explicit permission.
