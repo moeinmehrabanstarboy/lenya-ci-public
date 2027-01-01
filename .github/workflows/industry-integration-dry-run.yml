@@ -2641,6 +2641,18 @@ jobs:
           execFileSync('git', ['add', path], { stdio: 'inherit' });
           execFileSync('php', ['-l', path], { stdio: 'inherit' });
           console.log('Preserved current development movement-ledger implementations: ' + methods.join(', '));
+
+          const traceabilityPath = 'app/Services/Operations/InventoryTraceabilityService.php';
+          const modernTraceability = execFileSync('git', ['show', process.env.DEV_SHA + ':' + traceabilityPath], { encoding: 'utf8' });
+          if (!modernTraceability.includes('public function prepareStocktakeCounts(')
+            || !modernTraceability.includes('public function recordStocktakeSnapshot(')
+            || !modernTraceability.includes('public function hasProductTraceabilityHistory(')) {
+            throw new Error('The exact development inventory traceability service is missing required movement-ledger APIs.');
+          }
+          fs.writeFileSync(traceabilityPath, modernTraceability);
+          execFileSync('git', ['add', traceabilityPath], { stdio: 'inherit' });
+          execFileSync('php', ['-l', traceabilityPath], { stdio: 'inherit' });
+          console.log('Preserved the exact development movement-ledger traceability service.');
           NODE
 
       - name: Preserve current development workspace ownership contracts
