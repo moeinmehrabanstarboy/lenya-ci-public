@@ -139,10 +139,7 @@ function renderDisclosureBody(node: ReactNode): ReactNode {
     if (!isValidElement(node)) return node;
 
     const contentProps = propsOf(node);
-    if (
-        typeof node.type === 'string' &&
-        node.type.toLowerCase() === 'form'
-    ) {
+    if (typeof node.type === 'string' && node.type.toLowerCase() === 'form') {
         return cloneElement(
             node,
             undefined,
