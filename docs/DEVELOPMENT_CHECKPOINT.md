@@ -14706,3 +14706,12 @@ NaN
 ### Next
 - Poll the exact-code-head Actions and fix only demonstrated failures.
 - Run locally: targeted PHPUnit files listed above, `npm run test:frontend:contracts`, `npm run types:check`, and `npm run build`; then verify one Points-only mission through the purchase flow with two accounts, and confirm the subscription-reward redemption path still behaves as before.
+
+## Follow-up validation and latest development head — 2027-01-01
+
+- Latest code/UI commit after the reward-track correction: `1c1aaf084ccc608c75b5dd9fd6b2f4cabec7138a` (clarifies the theme-store CTA copy).
+- Exact-head workflow lookup for `1c1aaf084ccc608c75b5dd9fd6b2f4cabec7138a` returned no associated push runs or status checks at the time of this update.
+- Previous formatter run `53196398413` checked out code head `2536db0ce442b3517ff5bb29b85fb605cfb1926c`. Its `vp fmt` and `vp fmt --check` commands both completed successfully, but the workflow then refused to push its formatter commit because `development` had advanced from `2536db0` to checkpoint commit `afc60075be45cc193c3d8533d9a12d7e7e1fd14a`. This was a safe non-fast-forward guard, not a formatter-check failure.
+- The tests run `53196398451` and browser acceptance run `53196398386` for code head `2536db0` were cancelled before execution. Security audit `53196398372` completed successfully. These results do not validate the later UI-copy commit.
+- `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; no changes or merges were made to it.
+- No local test/build results are available from this connector session. Next validation must run the targeted PHPUnit tests, frontend contracts, TypeScript and build on the current development head; do not infer a pass from the formatter's local check.
