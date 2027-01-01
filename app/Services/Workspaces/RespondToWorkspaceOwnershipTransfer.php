@@ -53,26 +53,16 @@ class RespondToWorkspaceOwnershipTransfer
                 ]);
             }
 
-            // Refresh the recipient under a row lock after Workspace + transfer
-            // locks, because the request's authenticated User object can be stale.
-            $recipient = User::query()
-                ->whereKey($recipient->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
             if (! $lockedTransfer->expires_at->isFuture()) {
                 $lockedTransfer->forceFill([
                     'status' => 'expired',
                     'expired_at' => now(),
                 ])->save();
 
-                // Expiry is a system state transition, not an action by the
-                // recipient. Keep it independent of the recipient's current
-                // Tenant membership so revoked users cannot strand stale requests.
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    null,
+                    $recipient,
                     'workspace.ownership_transfer.expired',
                     (int) $lockedTransfer->getKey(),
                 );
@@ -80,8 +70,33 @@ class RespondToWorkspaceOwnershipTransfer
                 return false;
             }
 
-            if ($recipient->disabled_at !== null) {
-                throw new AuthorizationException('An active account is required to respond to Workspace ownership transfer.');
+            // Serialize account disablement and Tenant suspension with both
+            // accepting and declining the transfer.
+            $accounts = User::query()
+                ->whereIn('id', [$lockedTransfer->from_user_id, $recipient->getKey()])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $tenantMemberships = DB::table('tenant_user')
+                ->where('tenant_id', $tenant->getKey())
+                ->whereIn('user_id', [$lockedTransfer->from_user_id, $recipient->getKey()])
+                ->orderBy('user_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('user_id');
+
+            $recipientAccount = $accounts->get($recipient->getKey());
+            $recipientTenantMembership = $tenantMemberships->get($recipient->getKey());
+
+            if (
+                ! $recipientAccount
+                || $recipientAccount->disabled_at !== null
+                || ! $recipientTenantMembership
+                || $recipientTenantMembership->status !== 'active'
+            ) {
+                throw new AuthorizationException('An enabled account with active Tenant membership is required to respond to an ownership transfer.');
             }
 
             if (! $accept) {
@@ -93,7 +108,7 @@ class RespondToWorkspaceOwnershipTransfer
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    $recipient,
+                    $recipientAccount,
                     'workspace.ownership_transfer.declined',
                     (int) $lockedTransfer->getKey(),
                 );
@@ -110,7 +125,7 @@ class RespondToWorkspaceOwnershipTransfer
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    $recipient,
+                    $recipientAccount,
                     'workspace.ownership_transfer.cancelled',
                     (int) $lockedTransfer->getKey(),
                 );
@@ -119,6 +134,29 @@ class RespondToWorkspaceOwnershipTransfer
             }
 
             $this->entitlements->assertCanWriteBusinessWorkspace($tenant, $workspace);
+
+            $senderAccount = $accounts->get($lockedTransfer->from_user_id);
+            $senderTenantMembership = $tenantMemberships->get($lockedTransfer->from_user_id);
+
+            if (
+                ! $senderAccount || $senderAccount->disabled_at !== null
+                || ! $senderTenantMembership || $senderTenantMembership->status !== 'active'
+            ) {
+                $lockedTransfer->forceFill([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                ])->save();
+
+                $this->auditEvents->execute(
+                    $tenant,
+                    $workspace,
+                    $recipientAccount,
+                    'workspace.ownership_transfer.cancelled',
+                    (int) $lockedTransfer->getKey(),
+                );
+
+                return false;
+            }
 
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
@@ -132,19 +170,6 @@ class RespondToWorkspaceOwnershipTransfer
             $currentOwner = $memberships->get($lockedTransfer->from_user_id);
             $newOwner = $memberships->get($recipient->getKey());
 
-            $tenantMemberIds = DB::table('tenant_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('status', 'active')
-                ->whereIn('user_id', [$lockedTransfer->from_user_id, $recipient->getKey()])
-                ->orderBy('user_id')
-                ->lockForUpdate()
-                ->pluck('user_id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
-
-            $senderStillBelongsToTenant = in_array((int) $lockedTransfer->from_user_id, $tenantMemberIds, true);
-            $recipientStillBelongsToTenant = in_array((int) $recipient->getKey(), $tenantMemberIds, true);
-
             $ownerCount = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -153,9 +178,7 @@ class RespondToWorkspaceOwnershipTransfer
                 ->count();
 
             if (
-                ! $senderStillBelongsToTenant
-                || ! $recipientStillBelongsToTenant
-                || ! $currentOwner
+                ! $currentOwner
                 || $currentOwner->role !== 'owner'
                 || $currentOwner->status !== 'active'
                 || ! $newOwner
@@ -168,14 +191,10 @@ class RespondToWorkspaceOwnershipTransfer
                     'cancelled_at' => now(),
                 ])->save();
 
-                // This is a system cancellation caused by a stale membership or
-                // ownership invariant, not an authorized response by the recipient.
-                // Keep the append-only audit event, but do not attribute it to a
-                // Tenant member whose access has already been revoked.
                 $this->auditEvents->execute(
                     $tenant,
                     $workspace,
-                    null,
+                    $recipientAccount,
                     'workspace.ownership_transfer.cancelled',
                     (int) $lockedTransfer->getKey(),
                 );
@@ -191,21 +210,21 @@ class RespondToWorkspaceOwnershipTransfer
                 ->where('workspace_id', $workspace->getKey())
                 ->update(['role' => 'owner', 'updated_at' => $timestamp]);
 
+            $lockedTransfer->forceFill([
+                'status' => 'accepted',
+                'accepted_at' => $timestamp,
+            ])->save();
+
             DB::table('workspace_user')
                 ->where('id', $currentOwner->id)
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->update(['role' => 'manager', 'updated_at' => $timestamp]);
 
-            $lockedTransfer->forceFill([
-                'status' => 'accepted',
-                'accepted_at' => $timestamp,
-            ])->save();
-
             $this->auditEvents->execute(
                 $tenant,
                 $workspace,
-                $recipient,
+                $recipientAccount,
                 'workspace.member.updated',
                 (int) $recipient->getKey(),
                 [
@@ -216,7 +235,7 @@ class RespondToWorkspaceOwnershipTransfer
             $this->auditEvents->execute(
                 $tenant,
                 $workspace,
-                $recipient,
+                $recipientAccount,
                 'workspace.member.updated',
                 (int) $lockedTransfer->from_user_id,
                 [
@@ -227,13 +246,13 @@ class RespondToWorkspaceOwnershipTransfer
             $this->auditEvents->execute(
                 $tenant,
                 $workspace,
-                $recipient,
+                $recipientAccount,
                 'workspace.ownership_transfer.accepted',
                 (int) $lockedTransfer->getKey(),
             );
 
             return true;
-        });
+        }, 3);
 
         if (! $completed) {
             throw ValidationException::withMessages([
