@@ -14774,3 +14774,17 @@ NaN
 - Validation: source assertions cover wrapper reset, pseudo-layer removal, and inherited radius on the retained card. Node test execution, Vite build and WAMP/browser visual confirmation have not been run in this environment.
 - Existing main SHA at start: `0339f608ea3055254128e7008210a1311838a14d`; do not merge or modify main. Keep this fix on the active feature branch.
 - Next: re-fetch latest branch/checkpoint, confirm the wrapper-only reset is the final CSS layer and inspect exact-head Actions; after local pull run `node --test tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs` and visually confirm only the inner compact glass card remains.
+
+## Remove excess glass from workspace category sections — 2027-01-01
+
+- Active branch: `feature/lenya-personalized-background-guide-nav`. Starting branch HEAD: `c1cad00115471eacff635f081569a3899fd1f49f`.
+- The selectors `#workspaces > div.space-y-8 > section:nth-child(4)` and `nth-child(5)` resolve to instances of the same React component: `section.dashboard-workspace-section`. Their position varies with visible groups/filters, so no positional CSS was added.
+- Root cause: the initial card-shell selector had excluded `.dashboard-workspace-section`, but the later "Final sample parity" layer reintroduced the broad `section[class*="-section"]:not([class*="-heading"])` selector for the 28px shell, `::before` inset rim, and `::after` blur/distortion. Its later responsive/accessibility layers also continued to apply group-section presentation.
+- Added a final semantic reset for every `.dashboard-workspace-section`: no border, corner radius, background, shadow, text-shadow or backdrop/filter effects; both pseudo-elements are disabled. This covers all group sections (including 4th/5th and similar sections) regardless of their runtime position. Actual `.dashboard-workspace-item` cards inside the grid retain their own glass surface; existing grid layout/spacing and typography rules are preserved.
+- Added a focused frontend contract asserting the semantic selector, removal of all glass materials and pseudo layers, no `:nth-child()` dependency, and continued presence of actual inner workspace cards. Focused contract count: 20.
+- Changed files: `resources/css/liquid-glass-unified-surfaces.css`, `tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`, and this checkpoint. No JSX, dashboard layout, sidebar or workspace action behavior changed.
+- CSS commit: `06df1596a569668557bff347002f40d2610cb059`; regression test commit: `1bcb5fde76d056d11be94c45d3a684127a070784`.
+- Branch reconciliation at start: feature branch was 64 ahead and 6 behind the concurrently advanced `development` branch (development HEAD `c4c55eaacd665a5278a9d8f412a31611d02d880f`). The histories are diverged; no merge/rebase/cherry-pick was performed. Keep the current task isolated on this feature branch until a separately authorized integration plan.
+- `main` remained `0339f608ea3055254128e7008210a1311838a14d`; untouched. No merge or PR action.
+- Validation: focused source assertions and regression contract added; local Node execution, Vite build and WAMP/browser visual rendering have not been run in this environment. Exact-head CI should be checked before making any pass claim.
+- Next: verify the exact feature branch HEAD/checkpoint and CI; locally run `node --test tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`, then check all workspace group sections (including 4th/5th) remain transparent while only their inner workspace cards stay glass.
