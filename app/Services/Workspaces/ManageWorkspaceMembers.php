@@ -78,8 +78,7 @@ class ManageWorkspaceMembers
                 ]);
             }
 
-            app(\App\Services\Subscriptions\EntitlementService::class)
-                ->assertCanAddWorkspaceMember($tenant, $lockedWorkspace);
+            $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
 
             if ($existingMembership) {
                 DB::table('workspace_user')
@@ -213,8 +212,7 @@ class ManageWorkspaceMembers
             }
 
             if ($status === 'active' && $membership->status !== 'active') {
-                app(\App\Services\Subscriptions\EntitlementService::class)
-                ->assertCanAddWorkspaceMember($tenant, $lockedWorkspace);
+                $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
             }
 
             DB::table('workspace_user')
