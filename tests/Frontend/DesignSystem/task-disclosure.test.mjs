@@ -178,6 +178,7 @@ void test('progressive flow supports composite and custom controls without split
     assert.match(progressiveFormFlow, /label\?: ReactNode/);
     assert.match(progressiveFormFlow, /isSelfContainedLabeledControl/);
     assert.match(progressiveFormFlow, /props\.placeholder !== undefined/);
+    assert.match(progressiveFormFlow, /props\['aria-label'\] !== undefined/);
     assert.match(progressiveFormFlow, /countLabels\(node\) === 0 && findPlaceholder\(node\) !== null/);
     assert.match(progressiveFormFlow, /!propsOf\(node\)\.asChild/);
     assert.match(progressiveFormFlow, /focusable\.focus\(\{ preventScroll: true \}\)/);
