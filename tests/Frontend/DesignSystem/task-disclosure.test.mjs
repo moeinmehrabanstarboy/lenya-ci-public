@@ -421,4 +421,22 @@ void test('progressive form motion stays compositor-friendly and respects reduce
     assert.match(workspacePanelCss, /form\[aria-busy='true'\]/);
     assert.match(workspacePanelCss, /lenya-progressive-spinner 720ms linear infinite/);
     assert.match(workspacePanelCss, /@media \(prefers-reduced-motion: reduce\)/);
+
+void test('runtime progressive form updates only the changed field and batches DOM observation', () => {
+    assert.match(progressiveRuntimeFallback, /const onValue=\(event:Event\)=>/);
+    assert.match(progressiveRuntimeFallback, /fields\.find\(candidate=>target instanceof Node&&candidate\.element\.contains\(target\)\)/);
+    assert.match(progressiveRuntimeFallback, /setValues\(current=>current\[field\.index\]===value/);
+    assert.match(progressiveRuntimeFallback, /new MutationObserver\(scheduleRefresh\)/);
+    assert.match(progressiveRuntimeFallback, /window\.requestAnimationFrame\(/);
+    assert.match(progressiveRuntimeFallback, /window\.cancelAnimationFrame\(refreshFrame\)/);
+});
+
+void test('runtime progressive form uses directional transitions for next, back, summary and submit recovery', () => {
+    assert.match(progressiveRuntimeFallback, /data-transition-direction=\{transitionDirection\}/);
+    assert.match(progressiveRuntimeFallback, /setTransitionDirection\('forward'\)/);
+    assert.match(progressiveRuntimeFallback, /setTransitionDirection\('backward'\)/);
+    assert.match(progressiveRuntimeFallback, /target\.index<current\?'backward':'forward'/);
+    assert.match(progressiveRuntimeFallback, /field\.index<active\?'backward':'forward'/);
+});
+
 });
