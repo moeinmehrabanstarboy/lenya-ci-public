@@ -14788,3 +14788,20 @@ NaN
 - `main` remained `0339f608ea3055254128e7008210a1311838a14d`; untouched. No merge or PR action.
 - Validation: focused source assertions and regression contract added; local Node execution, Vite build and WAMP/browser visual rendering have not been run in this environment. Exact-head CI should be checked before making any pass claim.
 - Next: verify the exact feature branch HEAD/checkpoint and CI; locally run `node --test tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`, then check all workspace group sections (including 4th/5th) remain transparent while only their inner workspace cards stay glass.
+
+## Definitive workspace grid wrapper exclusion — 2027-01-01
+
+- Active branch: `feature/lenya-personalized-background-guide-nav`. Starting HEAD: `a5d40e39fd72c40cc36375d21cdc48eeb5710c89`.
+- Inspected the complete user-supplied live DOM. Confirmed each grid item is `div.dashboard-workspace-card > div[data-slot="card"].dashboard-workspace-item`; the outer div is a reveal/layout wrapper and carries no card-surface classes of its own.
+- The previous wrapper-only reset was insufficient because the broad unified surface stylesheet still contained 40 generic `div[class*="-card"]` selectors across the shell, pseudo-elements, blur/distortion, stacking, text hierarchy, responsive and accessibility layers. Those selectors continued to treat the wrapper as a card, so a late visual reset was not a reliable ownership boundary.
+- Corrected all 40 generic selectors to `div[class*="-card"]:not(.dashboard-workspace-card)`. The wrapper is now excluded at the source from every generic surface/text/pseudo-element rule, rather than only being reset afterward.
+- Replaced the previous `.lenya-app-content`-scoped wrapper override with an explicit `.dashboard-experience`-scoped contract, matching the verified dashboard root. The outer `.dashboard-workspace-card` has no border, radius, background, image, shadow, text-shadow, backdrop filter or filter; both pseudo-elements are disabled.
+- The one glass owner is only the direct child `[data-slot="card"].dashboard-workspace-item`. Its visual radius is set to 12px, with both internal pseudo-layers inheriting that radius. Grid sizing, gap, reveal animation, card content, buttons, links and functionality remain unchanged.
+- Regression contracts now verify all 40 generic wrapper-capable selectors exclude the wrapper and the inner direct Card remains the only glass surface. Focused test count: 22.
+- Changed files: `resources/css/liquid-glass-unified-surfaces.css`, `tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`, and this checkpoint.
+- CSS commit: `b5b9b0c755ffbf133d47988dfd0718e2098025f4`; test follow-up commit: `d71f176fb0288351f45761f06482bfdd18bbde8b`.
+- Exact source assertions: 40/40 generic selectors exclude `.dashboard-workspace-card`; no unexcluded generic selector remains; dashboard-root reset is present; outer pseudo-elements are disabled; inner `[data-slot="card"]` remains glass at 12px; regression contract count is 22.
+- Branch comparison at checkpoint: 71 ahead / 26 behind `development` (development HEAD `143a1aba0f7a80d121f2f4490fcde5278e801d38`), histories diverged from merge-base `bdcb2081b535894f482b61bf638831cbd21dec85`. No merge, rebase or cherry-pick performed. Do not integrate without explicit authorization.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched. Sidebar stylesheet remains outside the changed-file set.
+- Validation limitation: repository source checks passed; local Node execution, Vite build and live WAMP/browser computed-style inspection were not available in this session. Do not claim a browser visual pass. Exact-head CI will be checked after checkpoint write.
+- Next: inspect exact-head GitHub Actions. Pull this feature branch locally and run `node --test tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs`; inspect the supplied industrial group at `#workspaces > div.space-y-8 > section:nth-child(3)` and confirm only its direct `[data-slot="card"].dashboard-workspace-item` has the 12px glass shell.
