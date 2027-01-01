@@ -25,9 +25,7 @@ class TransferWorkspaceOwnership
         User $newOwner,
     ): WorkspaceOwnershipTransfer {
         if ($newOwner->disabled_at !== null) {
-            throw ValidationException::withMessages([
-                'owner' => 'مالک جدید باید حساب فعالی داشته باشد.',
-            ]);
+            throw new AuthorizationException('An active account is required to receive Workspace ownership.');
         }
 
         if ((int) $actor->getKey() === (int) $newOwner->getKey()) {
@@ -53,10 +51,8 @@ class TransferWorkspaceOwnership
                 ->firstOrFail();
 
             if ($newOwner->disabled_at !== null) {
-                throw ValidationException::withMessages([
-                    'owner' => 'مالک جدید باید حساب فعالی داشته باشد.',
-                ]);
-            }
+            throw new AuthorizationException('An active account is required to receive Workspace ownership.');
+        }
 
             $memberships = DB::table('workspace_user')
                 ->where('tenant_id', $tenant->getKey())
