@@ -2823,3 +2823,32 @@
 .lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card > .dashboard-workspace-item::after {
     border-radius: inherit;
 }
+/* Workspace category sections are structural group wrappers, not glass cards.
+   The workspace cards inside their grid keep their own glass surface; all
+   dashboard-workspace-section instances (including later/filtered groups) stay
+   visually unframed regardless of their current nth-child position. */
+.lenya-app-content .dashboard-workspace-section {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
+    text-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    filter: none;
+    -webkit-filter: none;
+}
+
+.lenya-app-content .dashboard-workspace-section::before,
+.lenya-app-content .dashboard-workspace-section::after {
+    content: none;
+    display: none;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    filter: none;
+    -webkit-filter: none;
+}
