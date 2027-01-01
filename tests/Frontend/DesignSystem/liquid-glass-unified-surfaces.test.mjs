@@ -332,3 +332,52 @@ await test('the workspace wrapper is neutral and the sole inner Card keeps one c
     }
 });
 
+await test('workspace toolbar and all nested controls are free of page-level glass', () => {
+    const toolbarGlassSelectors = unifiedGlass.match(/^\\s*\\.dashboard-workspace-toolbar,\\s*$/gm) || [];
+    assert.equal(toolbarGlassSelectors.length, 0, 'the toolbar must not be a glass shell candidate');
+
+    const toolbarLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Workspace filters and group wrappers are utility/layout regions'));
+    for (const declaration of [
+        '.dashboard-experience #workspaces > .dashboard-workspace-toolbar',
+        'border: 1px solid var(--lenya-color-border) !important;',
+        'background: var(--lenya-color-surface) !important;',
+        'background-image: none !important;',
+        'box-shadow: none !important;',
+        'backdrop-filter: none !important;',
+        '.dashboard-workspace-toolbar::before',
+        '.dashboard-workspace-toolbar::after',
+        ':where(*)',
+        '.dashboard-search-field, .dashboard-sort-field',
+        '.dashboard-filter-button',
+        '.dashboard-reset-filters',
+        'button[data-slot=\'button\']',
+        'background-color: var(--lenya-color-surface-secondary) !important;',
+        'background-color: var(--lenya-color-interactive-soft) !important;',
+    ]) {
+        assert.ok(toolbarLayer.includes(declaration), 'missing toolbar glass reset: ' + declaration);
+    }
+    assert.ok(!toolbarLayer.includes('lenya-workspace-sidebar'));
+});
+
+await test('generic glass section layers exclude every workspace group wrapper', () => {
+    const unexcludedGroupSections = unifiedGlass.match(
+        /section\\[class\\*='-section'\\]:not\\(\\[class\\*='-heading'\\]\\)(?!:not\\(\\.dashboard-workspace-section\\))/g,
+    ) || [];
+    assert.equal(unexcludedGroupSections.length, 0, 'workspace group sections must be excluded at selector source');
+
+    const groupLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* The first and every following workspace group remain structural sections.'));
+    for (const declaration of [
+        '.dashboard-workspace-section',
+        'border: 0 !important;',
+        'background: transparent !important;',
+        'box-shadow: none !important;',
+        'backdrop-filter: none !important;',
+        '.dashboard-workspace-section::before',
+        '.dashboard-workspace-section::after',
+        'content: none !important;',
+        'display: none !important;',
+    ]) {
+        assert.ok(groupLayer.includes(declaration), 'missing workspace group reset: ' + declaration);
+    }
+});
+
