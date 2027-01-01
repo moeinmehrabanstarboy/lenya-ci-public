@@ -4,6 +4,7 @@ import {
     isValidElement,
     useCallback,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -516,6 +517,9 @@ export default function ProgressiveFormFlow({
           };
     const fields = useMemo(() => collectFields(children), [children]);
     const [activeStep, setActiveStep] = useState(0);
+    const [pendingInvalidStep, setPendingInvalidStep] = useState<number | null>(
+        null,
+    );
     const [values, setValues] = useState<Record<number, string>>({});
     const fieldRefs = useRef(new Map<number, HTMLDivElement>());
 
@@ -536,6 +540,56 @@ export default function ProgressiveFormFlow({
             return next;
         });
     }, []);
+
+    useLayoutEffect(() => {
+        if (fields.length < 2) return;
+
+        const form = fieldRefs.current.get(0)?.closest('form');
+        if (!form) return;
+
+        const previousNoValidate = form.noValidate;
+        form.noValidate = true;
+
+        const handleSubmit = (event: Event) => {
+            const invalidField = fields.find((field) => {
+                const element = fieldRefs.current.get(field.index);
+                if (!element) return false;
+
+                if (
+                    element.querySelector(
+                        '[aria-invalid="true"], [data-invalid="true"]',
+                    )
+                ) {
+                    return true;
+                }
+
+                const controls = Array.from(
+                    element.querySelectorAll<
+                        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+                    >('input:not([type="hidden"]), select, textarea'),
+                );
+
+                return controls.some(
+                    (control) => !control.disabled && !control.checkValidity(),
+                );
+            });
+
+            if (!invalidField) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            setPendingInvalidStep(invalidField.index);
+            setActiveStep(invalidField.index);
+        };
+
+        form.addEventListener('submit', handleSubmit, true);
+
+        return () => {
+            form.removeEventListener('submit', handleSubmit, true);
+            form.noValidate = previousNoValidate;
+        };
+    }, [fields]);
 
     useEffect(() => {
         if (fields.length === 0) return;
@@ -575,13 +629,47 @@ export default function ProgressiveFormFlow({
     useEffect(() => {
         const current = fieldRefs.current.get(activeStep);
         const focusable = current?.querySelector<HTMLElement>(
-            'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"], [role="checkbox"]',
+            'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"], [role="checkbox"], [role="radio"]',
         );
 
         if (focusable && !focusable.hasAttribute('disabled')) {
             focusable.focus({ preventScroll: true });
         }
     }, [activeStep, fields.length]);
+
+    useEffect(() => {
+        if (pendingInvalidStep === null || pendingInvalidStep !== activeStep) {
+            return;
+        }
+
+        const current = fieldRefs.current.get(activeStep);
+        if (!current) return;
+
+        const nativeInvalid = current.querySelector<
+            HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+        >('input:invalid, select:invalid, textarea:invalid');
+        const customInvalid = current.querySelector<HTMLElement>(
+            '[aria-invalid="true"], [data-invalid="true"]',
+        );
+
+        const customFocusTarget =
+            customInvalid?.matches(
+                'input, select, textarea, button, [tabindex], [role="combobox"], [role="checkbox"], [role="radio"]',
+            )
+                ? customInvalid
+                : customInvalid?.querySelector<HTMLElement>(
+                      'input, select, textarea, button, [tabindex], [role="combobox"], [role="checkbox"], [role="radio"]',
+                  );
+
+        if (nativeInvalid) {
+            nativeInvalid.focus();
+            nativeInvalid.reportValidity();
+        } else {
+            customFocusTarget?.focus();
+        }
+
+        setPendingInvalidStep(null);
+    }, [activeStep, pendingInvalidStep]);
 
     if (fields.length < 2) return <>{children}</>;
 
