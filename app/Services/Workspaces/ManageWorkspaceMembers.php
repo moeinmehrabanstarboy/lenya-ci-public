@@ -60,7 +60,9 @@ class ManageWorkspaceMembers
             }
 
             if ($member->disabled_at !== null) {
-                throw new AuthorizationException('A disabled account cannot be added to an active Workspace membership.');
+                throw ValidationException::withMessages([
+                    'email' => 'A disabled account cannot be added to an active Workspace membership.',
+                ]);
             }
 
             $existingMembership = DB::table('workspace_user')
@@ -76,7 +78,8 @@ class ManageWorkspaceMembers
                 ]);
             }
 
-            $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
+            app(\App\Services\Subscriptions\EntitlementService::class)
+                ->assertCanAddWorkspaceMember($tenant, $lockedWorkspace);
 
             if ($existingMembership) {
                 DB::table('workspace_user')
@@ -195,7 +198,9 @@ class ManageWorkspaceMembers
                     || ($status === 'active' && $membership->status !== 'active')
                 )
             ) {
-                throw new AuthorizationException('A disabled account cannot receive active membership or additional Workspace permissions.');
+                throw ValidationException::withMessages([
+                    'status' => 'A disabled account cannot receive active membership or additional Workspace permissions.',
+                ]);
             }
 
             // Downgrades and deactivations stay available in read-only workspaces.
@@ -208,7 +213,8 @@ class ManageWorkspaceMembers
             }
 
             if ($status === 'active' && $membership->status !== 'active') {
-                $this->authorization->assertCanAddMember($lockedWorkspace, $tenant);
+                app(\App\Services\Subscriptions\EntitlementService::class)
+                ->assertCanAddWorkspaceMember($tenant, $lockedWorkspace);
             }
 
             DB::table('workspace_user')
