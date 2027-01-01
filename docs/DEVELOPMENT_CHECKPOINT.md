@@ -14426,3 +14426,36 @@ NaN
 - Exact-code-head workflows for `19ac4934658686c034cfe07f1168fbbd3a99c266`: Tests run `53059945202` pending; Security Audit `53059945228` queued; Operations MySQL `53059945248` in progress. No green CI result claimed at this point.
 - Local Node/TypeScript/build and authenticated WAMP/browser visual review were not available in this remote editing session. Verify the narrow 4.75rem rail, workspace switcher, announcements badge, pinned/recent entries, admin links, RTL, reduced-motion and long-list scrolling in the local browser.
 - Next: finish CI on the latest branch head, fix only evidence-backed failures, then provide the isolated branch for review. Do not merge without explicit authorization.
+
+
+## Workspace sidebar edge fit, navigation routing and motion refinement — 2026-12-31
+
+- Dedicated branch: `feature/lenya-sidebar-fluid-expand-redesign`.
+- Base `development` remains `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`; branch has no commits behind development.
+- Implementation/test head before this checkpoint: `160621e63445a9bb50c1f77c2cfabbbcd49a07ea`.
+- `main` last observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged. `development` also unchanged. No PR or merge was created.
+
+### Delivered in this refinement
+- Collapsed desktop rail now has 12px rounded corners on all four sides and a 0.75rem vertical gutter at top and bottom.
+- Expanded desktop sidebar is flush with the viewport's top and bottom edges. RTL keeps only the physical left corners rounded; LTR mirrors the edge treatment so the viewport-attached edge remains square.
+- Reveal transition increased from 440ms to 620ms with a smoother ease-out curve; expanded content uses five interpolation keyframes (0/22/46/72/100%).
+- Reduced the SVG glass turbulence workload (base frequency 0.012, one octave, blur 1.25, displacement scale 28) while retaining the translucent blur/glass rail.
+- Expanded group header now lays out icon, title, and chevron as one compact centered row with a 0.46rem gap; child destinations remain intact.
+- Current route, active group, platform-admin destination, and selected workspace use `--lenya-color-interactive` / `--lenya-color-interactive-soft`, so they track the selected theme palette rather than fixed blue.
+- Fixed collapsed group clicks: clicking a collapsed group navigates to its current route if one exists, otherwise the first destination not requiring branch setup; where every destination requires branch setup, the existing branch guide is opened. Expanded mode continues to toggle its group normally.
+- Collapsed hidden panels now expose `aria-expanded=false`, `aria-hidden=true`, and remove descendants from keyboard Tab order.
+- No destination, sidebar item, permission check, or backend behavior was removed or replaced.
+
+### Files changed in this branch
+- `resources/js/components/app-workspace-navigation.tsx`
+- `resources/css/app-workspace-sidebar.css`
+- `resources/css/app-workspace-sidebar-glass.css`
+- `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`
+- This checkpoint.
+
+### Validation and known CI blockers
+- Structural source assertions passed: CSS brace balance; collapsed default-route selection and branch-setup fallback; ARIA/Tab behavior; top/bottom gutter; RTL/LTR edge radii; compact centered group row; palette-token selected state; 620ms transition and all five keyframe points.
+- Exact-head workflows currently associated with implementation/test commit `160621e63445a9bb50c1f77c2cfabbbcd49a07ea`: Security Audit run `53063789280` in progress; Tests run `53063789299` pending; Operations MySQL run `53063789282` in progress. No green CI result is claimed.
+- The preceding full test attempt on earlier branch head `19ac4934658686c034cfe07f1168fbbd3a99c266` reached PHPUnit but failed unrelated server-side tests in Payroll contract revision and branch-transfer lot allocation. Its MySQL run also failed PlatformBackgroundSettingsTest (`dashboardBackground.speed`: actual 0.16 vs expected 0.73) plus payroll and branch-transfer assertions; MySQL migrations and rollback/reapply completed successfully. The frontend contract/build steps were skipped after the earlier PHP test failure, so the new frontend contract has not yet been executed by CI.
+- Local WAMP/browser verification remains pending. Check collapsed 4.75rem rail spacing, all icon targets, announcement count, pinned/recent links, workspace switching, admin navigation, active route colors, group default-route clicks, RTL/LTR edge fit, long-list scrolling, and reduced-motion behavior.
+- Next: finish exact-head CI, resolve only branch-related findings, and obtain local visual acceptance. Keep the branch isolated; do not merge without explicit authorization.
