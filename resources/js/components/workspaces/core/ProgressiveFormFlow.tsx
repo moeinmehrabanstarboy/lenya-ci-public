@@ -29,6 +29,8 @@ type ElementProps = {
     value?: unknown;
     defaultValue?: unknown;
     placeholder?: string;
+    label?: ReactNode;
+    asChild?: boolean;
     onChange?: unknown;
     displayName?: string;
 };
@@ -116,6 +118,9 @@ function findLabel(node: ReactNode): string | null {
     if (!isValidElement(node)) return null;
 
     const name = componentName(node);
+    const explicitLabel = plainText(propsOf(node).label).trim();
+    if (explicitLabel) return explicitLabel;
+
     const isLabel =
         (typeof node.type === 'string' &&
             node.type.toLowerCase() === 'label') ||
@@ -148,9 +153,10 @@ function countLabels(node: ReactNode): number {
         (typeof node.type === 'string' &&
             node.type.toLowerCase() === 'label') ||
         /^(Label|FormLabel)$/.test(name);
+    const explicitLabel = plainText(propsOf(node).label).trim();
 
     return (
-        (isLabel ? 1 : 0) +
+        (isLabel || explicitLabel ? 1 : 0) +
         Children.toArray(propsOf(node).children).reduce(
             (total, child) => total + countLabels(child),
             0,
@@ -183,7 +189,11 @@ function isFieldGroup(node: ReactNode): boolean {
         (typeof node.type === 'string' &&
             ['div', 'fieldset', 'section', 'label'].includes(
                 node.type.toLowerCase(),
-            )) || /FormField/.test(componentName(node));
+            )) ||
+        /FormField/.test(componentName(node)) ||
+        (typeof node.type === 'function' &&
+            (propsOf(node).children !== undefined ||
+                propsOf(node).label !== undefined));
 
     return (
         isContainer &&
@@ -203,7 +213,11 @@ function isSubmitButton(node: ReactNode): boolean {
         return type === 'submit' || type === undefined;
     }
 
-    return name === 'Button' && (type === 'submit' || type === undefined);
+    return (
+        name === 'Button' &&
+        !propsOf(node).asChild &&
+        (type === 'submit' || type === undefined)
+    );
 }
 
 function containsSubmit(node: ReactNode): boolean {
