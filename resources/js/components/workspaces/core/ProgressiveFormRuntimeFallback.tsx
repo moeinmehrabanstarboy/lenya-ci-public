@@ -77,9 +77,9 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
  const rootRef=useRef<HTMLDivElement>(null);
  const [form,setForm]=useState<HTMLFormElement|null>(null),[fields,setFields]=useState<RuntimeField[]>([]);
  const [active,setActive]=useState(0),[furthest,setFurthest]=useState(0),[values,setValues]=useState<Record<number,string>>({});
- const activeRef=useRef(0),furthestRef=useRef(0);
+ const activeRef=useRef(0),furthestRef=useRef(0),previousSignature=useRef('');
  const fa=/^fa(?:[-_]|$)/i.test(locale),number=new Intl.NumberFormat(locale);
- const copy=fa?{heading:'اطلاعات را مرحله‌به‌مرحله وارد کنید',instruction:'هر بار فقط یک مقدار را تکمیل کنید؛ مقادیر قبلی کنار فرم می‌مانند و قابل ویرایش هستند.',step:'مرحله',of:'از',progress:'پیشرفت تکمیل فرم',nextValue:'مقدار بعدی',previous:'مرحله قبل',next:'ثبت مقدار و ادامه',ready:'همه مقادیر آماده ثبت هستند',summary:'مقادیر واردشده',empty:'هنوز مقداری وارد نشده',pending:'در انتظار تکمیل',hint:'برای اصلاح هر مقدار، آن را از فهرست انتخاب کنید.'}:{heading:'Add information one step at a time',instruction:'Complete one value at a time. Previous entries stay beside the form and can be edited.',step:'Step',of:'of',progress:'Form completion progress',nextValue:'Next value',previous:'Previous step',next:'Save value and continue',ready:'All values are ready to submit',summary:'Entered values',empty:'No value entered yet',pending:'Waiting to be completed',hint:'Select any previous item to review or edit its value.'};
+ const copy=fa?{heading:'اطلاعات را مرحله‌به‌مرحله وارد کنید',instruction:'هر بار فقط یک مقدار را تکمیل کنید؛ مقادیر قبلی کنار فرم می‌مانند و قابل ویرایش هستند.',step:'مرحله',of:'از',progress:'پیشرفت تکمیل فرم',nextValue:'مقدار بعدی',previous:'مرحله قبل',next:'ثبت مقدار و ادامه',ready:'همه مقادیر آماده ثبت هستند',submit:'ثبت اطلاعات',summary:'مقادیر واردشده',empty:'هنوز مقداری وارد نشده',pending:'در انتظار تکمیل',hint:'برای اصلاح هر مقدار، آن را از فهرست انتخاب کنید.'}:{heading:'Add information one step at a time',instruction:'Complete one value at a time. Previous entries stay beside the form and can be edited.',step:'Step',of:'of',progress:'Form completion progress',nextValue:'Next value',previous:'Previous step',next:'Save value and continue',ready:'All values are ready to submit',submit:'Submit information',summary:'Entered values',empty:'No value entered yet',pending:'Waiting to be completed',hint:'Select any previous item to review or edit its value.'};
  const scan=useCallback(()=>{
   const root=rootRef.current;if(!root)return;
   const candidates=Array.from(root.querySelectorAll<HTMLFormElement>('form')).filter(form=>!form.querySelector('[data-progressive-form]'));
@@ -95,7 +95,7 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
  useLayoutEffect(()=>{
   if(fields.length<2)return;
   fields.forEach((field,index)=>{field.element.classList.add('lenya-progressive-form__field');field.element.hidden=index!==active;});
-  const actions=Array.from(form?.querySelectorAll<HTMLElement>('button[type="submit"],input[type="submit"],button:not([type])')??[]);
+  const actions=Array.from(form?.querySelectorAll<HTMLElement>('button[type="submit"],input[type="submit"],button:not([type]):not([aria-haspopup]):not([aria-expanded])')??[]);
   actions.forEach(action=>{const parent=action.parentElement;const target=parent&&parent!==form&&controls(parent).length===0?parent:action;target.classList.add('lenya-progressive-form__actions');target.hidden=active!==fields.length-1;});
  },[active,fields,form]);
  useEffect(()=>{
@@ -104,8 +104,8 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
   const onValue=()=>refresh();
   const onSubmit=(event:Event)=>{
    const submitter=(event as SubmitEvent).submitter;
-   if((submitter instanceof HTMLButtonElement||submitter instanceof HTMLInputElement)&&submitter.formNoValidate)return;
-   const invalid=fields.find(field=>invalidOf(field)),current=activeRef.current,visited=furthestRef.current;
+   const skipValidation=(submitter instanceof HTMLButtonElement||submitter instanceof HTMLInputElement)&&submitter.formNoValidate;
+   const invalid=skipValidation?undefined:fields.find(field=>invalidOf(field)),current=activeRef.current,visited=furthestRef.current;
    const unvisited=fields.find(field=>field.index>visited),sequential=fields.find(field=>field.index>current);
    const target=invalid&&invalid.index<=visited?invalid:(unvisited??(current<fields.length-1?sequential:invalid));
    if(!target)return;
@@ -117,6 +117,12 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
   return()=>{form.removeEventListener('input',onValue);form.removeEventListener('change',onValue);form.removeEventListener('submit',onSubmit,true);observer.disconnect();form.noValidate=previousNoValidate;};
  },[form,fields,refresh]);
  useEffect(()=>{if(!form)return;setActive(0);setFurthest(0);setValues({});},[form]);
+ const fieldSignature=fields.map(field=>field.index+':'+field.label+':'+field.identity).join('|');
+ useEffect(()=>{
+  if(!fieldSignature)return;
+  if(previousSignature.current&&previousSignature.current!==fieldSignature){setActive(0);setFurthest(0);setValues({});}
+  previousSignature.current=fieldSignature;
+ },[fieldSignature]);
  useEffect(()=>{if(fields.length<2)return;const target=fields[active]?.controls.find(el=>!el.hasAttribute('disabled')&&el.getAttribute('aria-disabled')!=='true');target?.focus({preventScroll:true});},[active,fields]);
  const enhanced=fields.length>=2,last=fields.length-1,progress=enhanced?((furthest+1)/fields.length)*100:0;
  function validate():boolean{const invalid=fields[active]?invalidOf(fields[active]):null;if(!invalid)return true;invalid.focus();if(invalid instanceof HTMLInputElement||invalid instanceof HTMLSelectElement||invalid instanceof HTMLTextAreaElement)invalid.reportValidity();return false;}
@@ -132,7 +138,7 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
    <div className={enhanced?'lenya-progressive-form__fields':undefined}>{children}</div>
    <footer className={enhanced?'lenya-progressive-form__navigation':undefined} hidden={!enhanced}>
     <Button type="button" variant="ghost" disabled={active===0} onClick={previous} className="lenya-progressive-form__back"><ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180"/>{copy.previous}</Button>
-    {active<last?<Button type="button" onClick={next} className="lenya-progressive-form__next">{copy.next}<ArrowLeft aria-hidden="true" className="size-4 rtl:rotate-180"/></Button>:<div className="lenya-progressive-form__ready" role="status"><Check aria-hidden="true" className="size-4"/>{copy.ready}</div>}
+    {active<last?<Button type="button" onClick={next} className="lenya-progressive-form__next">{copy.next}<ArrowLeft aria-hidden="true" className="size-4 rtl:rotate-180"/></Button>:<div className="lenya-progressive-form__ready" role="status"><Check aria-hidden="true" className="size-4"/>{copy.ready}{form&&!form.querySelector('button[type="submit"],input[type="submit"],button:not([type]):not([aria-haspopup]):not([aria-expanded])')?<Button type="button" onClick={()=>form.requestSubmit()}>{copy.submit}</Button>:null}</div>}
    </footer>
   </section>
   <aside className={enhanced?'lenya-progressive-form__summary':undefined} hidden={!enhanced}>
