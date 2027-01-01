@@ -101,6 +101,9 @@ export default function LenyaClub({
     stats,
     personalSpace,
 }: Props) {
+    const earnedBadgeCount = badges.filter((badge) => badge.earned).length;
+    const heroProgressPercent = Math.min(100, Math.max(0, profile.progressPercent));
+
     return (
         <AppLayout breadcrumbs={[{ title: 'Lenya Club', href: '/club' }]}>
             <Head title="Lenya Club" />
@@ -118,65 +121,77 @@ export default function LenyaClub({
                         </>
                     }
                 >
-                    <section className="lenya-club-hero relative overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-card p-6 shadow-sm sm:p-8">
-                        {
-                            <>
-                                <div className="pointer-events-none absolute -top-20 -left-16 size-64 rounded-full bg-primary/10 blur-3xl" />
-                                <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
-                                    <div className="max-w-2xl">
-                                        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-background/70 px-3 py-1.5 text-xs font-bold text-primary">
-                                            <Sparkles className="size-4" /> فضای
-                                            شخصی رشد و تجربه
-                                        </div>
-
-                                        <div className="mt-5 flex flex-wrap gap-3">
-                                            <Link
-                                                href="/club/missions"
-                                                className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                            >
-                                                مشاهده مأموریت‌ها{' '}
-                                                <ArrowLeft className="size-4" />
-                                            </Link>
-                                            <Link
-                                                href="/club/guide"
-                                                className="inline-flex h-11 items-center gap-2 rounded-xl border bg-background/80 px-4 text-sm font-semibold transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                            >
-                                                راهنمای تعاملی
-                                                <Sparkles className="size-4" />
-                                            </Link>
-                                            <Link
-                                                href="/settings/avatar"
-                                                className="inline-flex h-11 items-center gap-2 rounded-xl border bg-background/80 px-4 text-sm font-semibold transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                            >
-                                                شخصیت شعله{' '}
-                                                <Flame className="size-4" />
-                                            </Link>
-                                        </div>
+                    <section className="lenya-club-hero" aria-labelledby="lenya-club-hero-title">
+                        <div className="lenya-club-hero-layout">
+                            <div className="lenya-club-hero-copy">
+                                <div className="lenya-club-hero-kicker">
+                                    <span className="lenya-club-hero-mark"><Sparkles aria-hidden="true" className="size-4" /></span>
+                                    <span>فضای شخصی رشد و تجربه</span>
+                                    <span className="lenya-club-hero-status" data-state={enabled ? 'active' : 'paused'}>
+                                        <span aria-hidden="true" />
+                                        {enabled ? 'باشگاه فعال' : 'موقتاً غیرفعال'}
+                                    </span>
+                                </div>
+                                <h2 id="lenya-club-hero-title" className="lenya-club-hero-title">
+                                    رشدت را به دستاورد تبدیل کن
+                                </h2>
+                                <p className="lenya-club-hero-description">
+                                    مأموریت انجام بده، XP جمع کن، سطح بعدی را باز کن و مسیر پیشرفت شخصی‌ات را قدم‌به‌قدم بساز.
+                                </p>
+                                <div className="lenya-club-hero-actions">
+                                    <Link href="/club/missions" className="lenya-club-hero-action lenya-club-hero-action--primary">
+                                        مشاهده مأموریت‌ها <ArrowLeft aria-hidden="true" className="size-4" />
+                                    </Link>
+                                    <Link href="/club/guide" className="lenya-club-hero-action">
+                                        راهنمای تعاملی <Sparkles aria-hidden="true" className="size-4" />
+                                    </Link>
+                                    <Link href="/settings/avatar" className="lenya-club-hero-action">
+                                        شخصیت شعله <Flame aria-hidden="true" className="size-4" />
+                                    </Link>
+                                </div>
+                            </div>
+                            <div className="lenya-club-hero-overview">
+                                <div className="lenya-club-hero-level-panel">
+                                    <div className="lenya-club-hero-level-heading">
+                                        <span className="lenya-club-hero-level-icon"><Trophy aria-hidden="true" className="size-5" /></span>
+                                        <span className="lenya-club-hero-level-copy">
+                                            <span>سطح فعلی</span>
+                                            <strong>{profile.currentLevel?.title ?? 'جوانه'}</strong>
+                                        </span>
+                                        <span className="lenya-club-hero-next-level">
+                                            {profile.nextLevel ? 'هدف بعدی: ' + profile.nextLevel.title : 'تمام سطح‌های فعلی باز شده‌اند'}
+                                        </span>
                                     </div>
-                                    <div className="grid min-w-0 grid-cols-2 gap-3 sm:min-w-[280px]">
-                                        <div className="lenya-club-hero-stat rounded-2xl border bg-background/75 p-4 backdrop-blur">
-                                            <Trophy className="mb-3 size-5 text-amber-500" />
-                                            <p className="text-xs text-muted-foreground">
-                                                سطح فعلی
-                                            </p>
-                                            <p className="mt-1 text-xl font-black">
-                                                {profile.currentLevel?.title ??
-                                                    'جوانه'}
-                                            </p>
-                                        </div>
-                                        <div className="lenya-club-hero-stat rounded-2xl border bg-background/75 p-4 backdrop-blur">
-                                            <Zap className="mb-3 size-5 text-primary" />
-                                            <p className="text-xs text-muted-foreground">
-                                                XP کل
-                                            </p>
-                                            <p className="mt-1 text-xl font-black tabular-nums">
-                                                {number(profile.totalXp)}
-                                            </p>
-                                        </div>
+                                    <div className="lenya-club-hero-progress-meta">
+                                        <span>پیشرفت تا سطح بعد</span>
+                                        <strong>{number(heroProgressPercent)}٪</strong>
+                                    </div>
+                                    <div className="lenya-club-hero-progress-track" role="progressbar" aria-label="پیشرفت باشگاه تا سطح بعد" aria-valuemin={0} aria-valuemax={100} aria-valuenow={heroProgressPercent}>
+                                        <span style={{ width: heroProgressPercent + '%' }} />
+                                    </div>
+                                    <div className="lenya-club-hero-progress-foot">
+                                        <span>{profile.nextLevel ? number(profile.remainingXp) + ' XP تا سطح بعد' : 'به بالاترین سطح فعلی رسیده‌ای'}</span>
+                                        <span>{profile.nextLevel ? number(profile.nextLevel.minXp) + ' XP' : 'MAX'}</span>
                                     </div>
                                 </div>
-                            </>
-                        }
+                                <div className="lenya-club-hero-metrics">
+                                    {[
+                                        { label: 'مأموریت تکمیل‌شده', value: number(stats.completedMissions) + ' / ' + number(stats.totalMissions), icon: <Target aria-hidden="true" className="size-4" /> },
+                                        { label: 'نشان دریافت‌شده', value: number(earnedBadgeCount) + ' / ' + number(badges.length), icon: <BadgeCheck aria-hidden="true" className="size-4" /> },
+                                        { label: 'XP امروز', value: number(profile.dailyXp), icon: <Zap aria-hidden="true" className="size-4" /> },
+                                        { label: 'روزهای پیاپی', value: number(profile.activityStreakDays) + ' روز', icon: <Flame aria-hidden="true" className="size-4" /> },
+                                    ].map((item) => (
+                                        <div key={item.label} className="lenya-club-hero-stat">
+                                            <span className="lenya-club-hero-stat-icon">{item.icon}</span>
+                                            <span className="lenya-club-hero-stat-copy">
+                                                <span>{item.label}</span>
+                                                <strong dir="auto">{item.value}</strong>
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
                     </section>
                 </PageContextHeader>
                 {!enabled && (
