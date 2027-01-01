@@ -45,7 +45,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -102,7 +102,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -158,7 +158,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -217,7 +217,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -268,7 +268,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -380,7 +380,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -437,7 +437,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -493,7 +493,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -550,7 +550,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -610,7 +610,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -658,7 +658,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -716,7 +716,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -764,7 +764,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -809,7 +809,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -859,7 +859,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -907,7 +907,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1016,7 +1016,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1064,7 +1064,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1146,7 +1146,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1204,7 +1204,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1261,7 +1261,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1320,7 +1320,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1371,7 +1371,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1430,7 +1430,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1502,7 +1502,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1565,7 +1565,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1628,7 +1628,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1693,7 +1693,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1742,7 +1742,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1793,7 +1793,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1876,7 +1876,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1931,7 +1931,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -1987,7 +1987,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -2033,7 +2033,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -2079,7 +2079,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -2167,7 +2167,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -2216,7 +2216,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -2272,7 +2272,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -2321,7 +2321,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -2375,7 +2375,7 @@
     [data-slot='card'],
     article[class*='-card'],
     section[class*='-card'],
-    div[class*='-card'],
+    div[class*='-card']:not(.dashboard-workspace-card),
     aside[class*='-card'],
     form[class*='-card'],
     article[class*='-panel'],
@@ -2795,13 +2795,11 @@
     outline-offset: 3px;
 }
 
-/* Workspace grid items are layout wrappers, not a second card surface.
-   The actual Card component is the direct child .dashboard-workspace-item;
-   keep its compact 12px control radius and remove the wrapper's larger 28px
-   shell, highlight and distortion layers. */
-.lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card {
-    position: static;
-    isolation: auto;
+/* The grid wrapper is layout-only and is excluded from every broad
+   div[class*="-card"] glass selector above. Only the direct Card child owns
+   the visual surface. Keep this scoped to the dashboard root, not app-shell
+   wrappers whose presence varies between layouts. */
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card {
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -2810,17 +2808,23 @@
     text-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    filter: none;
+    -webkit-filter: none;
 }
 
-.lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card::before,
-.lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card::after {
-    content: none;
-    display: none;
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card::before,
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card::after {
+    content: none !important;
+    display: none !important;
 }
 
-/* Match the retained pseudo-glass layers to the real card's compact radius. */
-.lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card > .dashboard-workspace-item::before,
-.lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card > .dashboard-workspace-item::after {
+/* The one retained inner Card uses its component's compact 12px corner. */
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card > [data-slot='card'].dashboard-workspace-item {
+    border-radius: 12px;
+}
+
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card > [data-slot='card'].dashboard-workspace-item::before,
+.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card > [data-slot='card'].dashboard-workspace-item::after {
     border-radius: inherit;
 }
 /* Workspace category sections are structural group wrappers, not glass cards.
