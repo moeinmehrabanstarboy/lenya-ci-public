@@ -363,13 +363,23 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
 }
 
 .lenya-progressive-form__actions {
+    display: flex;
     width: 100%;
     min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.6rem;
     grid-column: 1 / -1;
+    padding-block-start: 0.25rem;
 }
 
-.lenya-progressive-form__actions[hidden] {
-    display: none !important;
+.lenya-progressive-form__actions [data-slot='button'] {
+    min-height: 2.5rem !important;
+    height: 2.5rem !important;
+    border-radius: 0.75rem !important;
+    padding-inline: 0.9rem !important;
+    font-size: 0.8rem;
 }
 
 
