@@ -737,11 +737,11 @@ void test('sidebar expansion respects edge radii, collapsed edge spacing, compac
     assert.match(finalClosedRailRule, /inset-block: 0;/);
     assert.match(
         finalClosedRailRule,
-        /transform:\s*translate3d\(-0\.75rem, 0, 0\) scale3d\(1, 1, 1\)/,
+        /transform:\s*translate3d\(-0\.75rem, 0\.7rem, 0\)[\s\S]*?scale3d\(1, calc\(\(100dvh - 1\.4rem\) \/ 100dvh\), 1\)/,
     );
     assert.match(
         finalClosedRailRule,
-        /transform:\s*translate3d\(0\.75rem, 0, 0\) scale3d\(1, 1, 1\)/,
+        /transform:\s*translate3d\(0\.75rem, 0\.7rem, 0\)[\s\S]*?scale3d\(1, calc\(\(100dvh - 1\.4rem\) \/ 100dvh\), 1\)/,
     );
     assert.doesNotMatch(finalClosedRailRule, /scale3d\(1, 0\.98, 1\)/);
     assert.match(
@@ -774,6 +774,36 @@ void test('sidebar expansion respects edge radii, collapsed edge spacing, compac
     );
 });
 
+
+
+void test('collapsed rail aligns with the first navbar glass surface and preserves equal top and bottom clearance', () => {
+    const finalClosedRailRule = workspaceSidebarGlassCss.slice(
+        workspaceSidebarGlassCss.lastIndexOf(
+            '/* Closed rail alignment: the first Liquid Glass navbar surface',
+        ),
+    );
+    assert.match(
+        appNavigationCss,
+        /\.lenya-app-nav\s*\{[\s\S]*?inset-block-start:\s*0;[\s\S]*?padding-block-start:\s*0\.7rem;/,
+    );
+    assert.match(finalClosedRailRule, /inset-block: 0;/);
+    assert.match(
+        finalClosedRailRule,
+        /translate3d\(-0\.75rem, 0\.7rem, 0\)[\s\S]*?calc\(\(100dvh - 1\.4rem\) \/ 100dvh\)/,
+    );
+    assert.match(
+        finalClosedRailRule,
+        /translate3d\(0\.75rem, 0\.7rem, 0\)[\s\S]*?calc\(\(100dvh - 1\.4rem\) \/ 100dvh\)/,
+    );
+    assert.match(
+        finalClosedRailRule,
+        /--lenya-workspace-sidebar-width:\s*calc\(4\.75rem \+ 0\.75rem\)/,
+    );
+    assert.match(
+        finalClosedRailRule,
+        /grid-template-columns:\s*var\(--lenya-workspace-sidebar-width\) minmax\(0, 1fr\)/,
+    );
+});
 
 void test('active group, route, admin and workspace selection use the current system accent', () => {
     for (const selector of [
@@ -849,7 +879,7 @@ void test('sidebar animation uses compositor transforms and removes the SVG disp
     );
     assert.match(
         finalClosedRailRule,
-        /transform:\s*translate3d\(-0\.75rem, 0, 0\) scale3d\(1, 1, 1\)/,
+        /transform:\s*translate3d\(-0\.75rem, 0\.7rem, 0\)[\s\S]*?scale3d\(1, calc\(\(100dvh - 1\.4rem\) \/ 100dvh\), 1\)/,
     );
     assert.doesNotMatch(
         workspaceSidebarGlassCss,
