@@ -419,7 +419,7 @@ function readFieldValue(element: HTMLDivElement | null): string {
 
     const customValues = Array.from(
         element.querySelectorAll<HTMLElement>(
-            '[role="combobox"], [role="checkbox"], [role="switch"]',
+            '[role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]',
         ),
     )
         .map((control) => {
