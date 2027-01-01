@@ -326,3 +326,41 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - The direct snapshot shortcut is also disabled for transfer/adjustment/stocktake history language; such questions stay on the normal read/tool path rather than returning a current snapshot that answers a different question.
 - Added a regression test that a historical transfer mention selects the read-only stock tool and never selects a transfer write tool or the direct snapshot path.
 - Latest known status before this commit: security audit for 06d8a08 passed; the tests workflow remained queued behind the previous quality job; MySQL was running. No local Ollama/WAMP timing claim is made.
+
+
+## Performance optimization audit — 2026-12-31
+
+**Inspected branch HEAD:** `57287f34435244324d760b7a78fb56d7f2ad1730`  
+**Base refs rechecked:** `development` = `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. Both remained unchanged. The feature branch was 53 commits ahead of development and 0 behind at audit time.
+
+### Existing optimizations confirmed in source
+- Request-scoped tool intent matcher and ordering; only up to the configured eight relevant tool definitions are passed to a normal model request.
+- Tool provider snapshot is reused within the request for preview, with the selected provider's current definitions revalidated before execution.
+- Single-domain inventory snapshots use a deterministic, authorized direct-read response without model inference.
+- The single-domain inventory path skips history, Memory, Knowledge/RAG and other context providers.
+- Prompt/history/context limits are configured; runtime uses a 512-token output cap, 8,192-token context, configurable thinking, streaming, and a 10-minute model keep-alive.
+- SSE is already wired end-to-end: the runtime streams Ollama chunks, the gateway emits SSE frames and flushes them, and response headers include no-cache/no-transform and X-Accel-Buffering=no. There is no obvious intentional wait-for-complete-response layer in this path.
+
+### Remaining measured-risk areas (not yet benchmarked on owner WAMP)
+1. **Context providers run for almost every non-inventory request.** The registry invokes all tagged context providers. Workspace turns can trigger Memory database reads, lexical Knowledge retrieval (querying up to 250 candidate chunks and scoring them), Application Capability/navigation generation plus an organization query, and the form catalog. Greetings and simple conversational messages do not need all of these. Introduce a request-aware context policy; do not skip Knowledge for genuine document questions or bypass workspace/memory authorization.
+2. **All tagged tool providers are asked for definitions before tool intent filtering.** The registry walks the full provider list and calls each provider's `definitions()`, then ranks/caps the returned catalog. This can create avoidable database/permission-query work. Add an optional provider capability/intent declaration and invoke only matching providers plus mandatory core providers. Keep authorization checks inside each provider and revalidate the selected provider before preview; do not cache permission decisions across requests.
+3. **No final Ollama performance telemetry is recorded.** The runtime currently parses response text/tool calls but ignores Ollama's terminal usage metrics: total/load duration, prompt token count/evaluation duration, cached prompt token count, output token count and generation duration. Capture these as privacy-safe numeric metrics and calculate prompt-eval and generation tokens/second. This is the first change recommended because it identifies whether time is spent loading, prefill, or token generation.
+4. **Tool loops can require multiple full inference passes.** A tool call is followed by another model pass with the collected result in the conversation. Keep deterministic fast paths for common, well-defined read questions, and improve provider outputs so one tool can answer a well-scoped query; do not combine dependent writes or skip explicit approval.
+5. **Tool schemas and context still contribute to prompt prefill.** Keep schemas minimal but precise, retain only request-relevant definitions, reduce history/context by intent, and avoid unnecessary context-window increases. Lower output limits only for response classes with a tested completeness bound.
+6. **Hardware/model fit remains unverified.** Run `ollama ps` during inference and record processor split, context allocation and whether the model is already loaded. A/B test the current 4B model against a smaller model on the same Persian prompts, tool-selection cases and factual tasks before changing the default. Do not assume the Intel integrated GPU accelerates inference; use observed Ollama processor data.
+7. **Concurrency needs a deliberate local policy.** Ollama's parallel requests consume additional context/memory and may queue on constrained hardware. Benchmark one in-flight model request first; do not raise parallelism merely because the application request limit is high.
+
+### Recommended implementation order
+- P0: add terminal Ollama metrics and stage timing, without logging prompts, user content, audio, arguments or business data.
+- P1: add intent-aware context-provider selection, with dedicated tests for greetings, workspace data queries, memory questions and knowledge/document requests.
+- P1: add intent-aware tool-provider discovery to avoid calling irrelevant providers; preserve permission revalidation and ambiguity rejection.
+- P2: expand direct deterministic read paths only for high-frequency, exact, read-only requests that already have a safe authorized provider result.
+- P2: benchmark model sizes, keep-alive and local concurrency on the owner's hardware; make any default change only from measured quality/latency results.
+- P3: inspect actual browser first-token rendering and WAMP/Apache buffering only if server-side first-token metrics are fast but the UI still appears delayed.
+
+### Evidence and status
+- No performance benchmark was available in this session; no speedup is claimed.
+- Latest CI associated with inspected HEAD `57287f34435244324d760b7a78fb56d7f2ad1730`: `security-audit` succeeded; `tests` was pending with no job allocated at inspection time; `operations-mysql` was in progress.
+- No application source was modified by this audit.
+- Next step: implement P0 telemetry, then P1 provider/context short-circuiting on this feature branch and compare timings using identical WAMP requests.
+- No PR or merge was created. `main` and `development` remain untouched.
