@@ -104,7 +104,7 @@ final class DataExchangeModulePolicy
             return;
         }
 
-        if ($permission === 'finance.view') {
+        if (in_array($permission, ['finance.view', 'cheques.view'], true)) {
             $modules = self::FINANCIAL_EXPORT_MODULES[$resourceKey] ?? null;
 
             if ($modules === null) {
