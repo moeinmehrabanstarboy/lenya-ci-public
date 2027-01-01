@@ -147,7 +147,6 @@
     [class*='-table-wrapper'],
     [class*='-table-shell']
 ) {
-    overflow: hidden;
     border: 1px solid var(--lenya-glass-border);
     border-radius: var(--lenya-glass-surface-radius);
     background: var(--lenya-glass-panel);

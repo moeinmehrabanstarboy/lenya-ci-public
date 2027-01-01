@@ -14624,3 +14624,6 @@ NaN
 - Validation from this session: source-contract coverage added only. PHP, Node suite, TypeScript, Vite build, and authenticated visual review on WAMP have not been run in this session.
 - Changed files: resources/css/liquid-glass-unified-surfaces.css (new); resources/css/app.css; package.json; tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs (new); docs/DEVELOPMENT_CHECKPOINT.md.
 - Next: fetch this commit on the local branch, run the new contract and full build/type checks, then inspect cards across dashboard, workspace, settings, admin, and specialist pages in light/dark and RTL/LTR. Keep main untouched and do not merge without explicit permission.
+
+
+- Follow-up polish: removed a forced overflow clip from generic table glass wrappers so pre-existing responsive table scrolling and anchored menus retain their component-specific overflow behavior.
