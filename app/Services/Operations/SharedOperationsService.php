@@ -8063,8 +8063,11 @@ class SharedOperationsService
                 $difference = Decimal::add($countedQuantity, '-'.$systemQuantity);
 
                 $traceability = $this->normalizeStocktakeTraceability(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
                     $lockedProducts[$productId],
-                    $difference,
+                    $systemQuantity,
+                    $countedQuantity,
                     $item,
                 );
                 $this->inventoryTraceability->assertBalance(
