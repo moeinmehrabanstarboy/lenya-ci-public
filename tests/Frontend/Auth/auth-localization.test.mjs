@@ -20,6 +20,8 @@ const authPages = {
     passwordInput: read('../../../resources/js/components/password-input.tsx'),
     locale: read('../../../resources/js/lib/locale.ts'),
     passkeyVerify: read('../../../resources/js/components/passkey-verify.tsx'),
+    authStyles: read('../../../resources/css/auth-experience.css'),
+    appStyles: read('../../../resources/css/app.css'),
 };
 
 void test('authentication shell declares Persian RTL and an accessible Lenya brand', () => {
@@ -136,4 +138,35 @@ void test('password visibility controls use locale-aware translated accessible n
     assert.match(authPages.passwordInput, /aria-pressed=\{showPassword\}/);
     assert.doesNotMatch(authPages.passwordInput, /tabIndex=\{-1\}/);
     assert.match(authPages.passwordInput, /type="button"/);
+});
+
+void test('shared authentication shell uses the spacious dual-column Liquid Glass design', () => {
+    for (const token of [
+        'lenya-auth-shell--immersive',
+        'lenya-auth-topbar',
+        'lenya-auth-grid',
+        'lenya-auth-showcase',
+        'lenya-auth-visual',
+        'lenya-auth-benefits',
+        'aria-hidden="true"',
+    ]) {
+        assert.ok(authPages.shell.includes(token), `Missing authentication shell element: ${token}`);
+    }
+
+    assert.match(authPages.appStyles, /@import '\.\/auth-experience\.css';/);
+    assert.match(authPages.authStyles, /grid-template-columns:\s*minmax\(0, 0\.88fr\) minmax\(0, 1\.12fr\)/);
+    assert.match(authPages.authStyles, /@media \(max-width:\s*880px\)/);
+    assert.match(authPages.authStyles, /@media \(max-width:\s*560px\)/);
+    assert.match(authPages.authStyles, /prefers-reduced-motion:\s*reduce/);
+    assert.match(authPages.authStyles, /:focus-visible/);
+    assert.match(authPages.authStyles, /backdrop-filter:\s*blur/);
+});
+
+void test('login and registration preserve their server form contracts inside the redesigned shared shell', () => {
+    assert.match(authPages.login, /store\.form\(\)/);
+    assert.match(authPages.login, /PasskeyVerify/);
+    assert.match(authPages.login, /data-test="login-button"/);
+    assert.match(authPages.register, /store\.form\(\)/);
+    assert.match(authPages.register, /resetOnSuccess=\{\['password', 'password_confirmation'\]\}/);
+    assert.match(authPages.register, /data-test="register-user-button"/);
 });

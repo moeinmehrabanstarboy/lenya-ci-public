@@ -14999,3 +14999,16 @@ NaN
 - `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
 - Development continued receiving independent inventory-scope commits after the merge. Continue from the actual latest `development` HEAD.
 - Next: poll CI associated with the merged development history; resolve only verified failures on `development`, then run local frontend contracts, targeted PHP tests, typecheck/build, and authenticated WAMP/browser verification.
+
+
+## Spacious Liquid Glass authentication redesign — 2027-01-01
+
+- Active branch: `development`. Starting HEAD: `1ee5cf4c943ec9727063c8cacfbb70d890aa6b36`.
+- Reworked the shared `resources/js/layouts/auth/auth-simple-layout.tsx` used by login, registration, password recovery/reset, email verification, password confirmation and two-factor challenge. Added a spacious RTL two-column composition: focused glass form panel, supporting workspace showcase, mini workspace visual, restrained feature notes and a compact branded top bar.
+- Added `resources/css/auth-experience.css` and imported it after the unified glass stylesheet. Reuses Lenya's existing Liquid Glass variables and page surfaces, with fluid desktop layout, mobile stacking, safe-area spacing, keyboard focus states, reduced-motion support and a non-backdrop-filter fallback.
+- Login/registration page components, Fortify/Inertia form actions, field names, validation errors, passkey, remember-me, password reset and registration semantics were not changed.
+- Updated `tests/Frontend/Auth/auth-localization.test.mjs` with layout, responsive, reduced-motion, focus, stylesheet import and existing login/register form contract assertions. This file is already included in `npm run test:frontend:contracts`; no package script change was needed.
+- Changed files: `resources/js/layouts/auth/auth-simple-layout.tsx`, `resources/css/auth-experience.css` (new), `resources/css/app.css`, `tests/Frontend/Auth/auth-localization.test.mjs`, and this checkpoint.
+- Source-level assertions will be re-read after commit. Local Node test execution, `npm run test:frontend:contracts`, TypeScript, production build and authenticated WAMP/browser visual inspection are not yet run in this session.
+- `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; untouched. No merge or PR operation.
+- Next: verify the latest source and exact-head CI; locally run `node --test tests/Frontend/Auth/auth-localization.test.mjs`, `npm run test:frontend:contracts`, `npm run types:check` and `npm run build`, then inspect login, registration and long-form recovery/two-factor pages at desktop and narrow mobile widths.
