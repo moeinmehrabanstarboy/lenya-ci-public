@@ -4584,3 +4584,14 @@ Industry Pack Platform checkpoint refresh — 2026-12-20:
 - Files changed for this repair: `.github/workflows/industry-integration-dry-run.yml`; this checkpoint and `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`.
 - Next: inspect run `53045256654` to completion; fix any next failing test on this feature branch; require successful MySQL migration lifecycle, Operations/Procurement/Data Exchange/Branch tests, frontend contracts/build and Security Audit; review the large divergent candidate before any merge discussion.
 - No push, merge, rebase or direct update to `development` or `main` was performed. Historical checkpoint text authorizing an earlier integration attempt is superseded for this work: the current request did not authorize a merge, and the validation workflow no longer has a development-write step.
+
+
+## Industry Pack integration checkpoint — 2027-01-01
+
+- Active feature branch: `feature/lenya-industry-pack-platform`; PR #174 remains Draft/open/unmerged.
+- Development advanced independently after PR #213 (workspace sidebar redesign) merged at `96ec9f39d1be2ba3aaab3985d8c4e87147fe97e3`; latest observed development is `27969df32a1927b0be2df31f6de5fe28b8c8ad91`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d` and has not been modified.
+- Feature head when recorded: `0bdd0cd3eed8069f2c18eb9b04e9b406fc71333d`; the in-progress candidate run `53067959289` predates the development sidebar merge and is stale. It must not be used for integration.
+- The previous candidate had passed Industry unit/schema/feature gates and the Operations/Procurement/Data Exchange/Branch suite; MySQL rollback/reapply and frontend/build remained under validation at the last observation. A Data Exchange decimal-format assertion and a PHP namespace escaping issue were fixed on the feature branch.
+- The latest history comparison was 2,477 ahead / 7,731 behind, diverged from `5025b7206f11cd52b054680de421aea2e1bd0200`. Do not attempt a blind GitHub PR merge or rebase.
+- Next: recreate and validate the candidate against the latest `development` SHA, then perform a guarded non-force two-parent integration to `development` only if all checks pass and both refs remain unchanged. `main` is out of scope.
