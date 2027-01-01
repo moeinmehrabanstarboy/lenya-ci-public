@@ -15059,3 +15059,15 @@ NaN
 - Next: run focused `ProfileUpdateTest` and `AccountDeletionRequestTest`, the three focused Node frontend contracts (`contextual-help`, `workspace-navigation-localization`, `onboarding-checklist`), then `npm run test:frontend:contracts`, `npm run types:check` and `npm run build`; visually verify the expanded/collapsed sidebar and countdown/exit at desktop and mobile widths.
 
 - Exit-timing refinement: the 840ms unmount delay now exceeds the 760ms transform transition, preventing the final part of the exit animation from being cut off.
+
+## Separate Lenya Club navigation and centralize Club dashboard glass surfaces — 2027-01-01
+
+- Active branch: `development`; starting HEAD: `f562fa48db8de9e2673b55c7b1fef9975ff4ac9b`; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
+- Moved `/club` out of the Core/Dashboard navigation group into a dedicated top-level group rendered as a direct sidebar link. It is independently visible in expanded and collapsed states, highlights the active route, and has no submenu chevron or disclosure panel.
+- Moved the Club summary metric grid into `lenya-club-progress-card`, below the XP progress indicator. The former side-by-side layout is now one full-width progress card containing both progress and summary metrics.
+- Redesigned the current-level card as a distinct layered translucent-glass surface with a stronger accent halo and deeper blur. Replaced muted/white icon tiles for level and badge cards with semantic glass tiles and explicit readable unlocked/locked foreground colors.
+- Refined Club mission/activity rows and XP history rows with translucent glass backgrounds, soft borders, blur/saturation and restrained inner highlights; hover keeps the same glass treatment.
+- Added regression coverage for standalone sidebar placement, summary-grid nesting, current-level glass, icon contrast, and activity/history glass rows.
+- Changed files: `resources/js/components/app-top-navigation.tsx`, `resources/js/components/app-workspace-navigation.tsx`, `resources/js/pages/club/index.tsx`, `resources/css/lenya-club.css`, `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`, `tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, and this checkpoint.
+- No data, routes, permissions, database state, feature branches, or `main` were changed; no merge/rebase/cherry-pick or PR operation.
+- Next: run `node --test tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, `npm run test:frontend:contracts`, `npm run types:check`, and `npm run build`; inspect `/club` and sidebar in desktop/mobile and light/dark modes.

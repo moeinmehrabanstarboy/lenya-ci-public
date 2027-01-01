@@ -816,6 +816,47 @@ export function AppWorkspaceNavigation({
                     const expanded = openGroupId === group.id;
                     const panelId = 'lenya-workspace-group-' + group.id;
 
+                    if (group.id === 'club') {
+                        const item = group.items[0];
+
+                        if (!item) return null;
+
+                        const ClubIcon = item.icon;
+
+                        return (
+                            <section
+                                key={group.id}
+                                className={
+                                    'lenya-workspace-nav-group lenya-workspace-nav-group--standalone' +
+                                    (activeGroup ? ' is-current' : '')
+                                }
+                            >
+                                <Link
+                                    href={item.href}
+                                    aria-current={
+                                        activeGroup ? 'page' : undefined
+                                    }
+                                    aria-label={
+                                        collapsed ? group.title : undefined
+                                    }
+                                    title={collapsed ? group.title : undefined}
+                                    data-active={activeGroup}
+                                    className="lenya-workspace-nav-group-trigger lenya-workspace-nav-group-standalone-link"
+                                >
+                                    <span className="lenya-workspace-nav-group-icon">
+                                        <ClubIcon aria-hidden="true" />
+                                    </span>
+                                    <span
+                                        className="lenya-workspace-nav-group-label"
+                                        aria-hidden={collapsed}
+                                    >
+                                        <strong>{group.title}</strong>
+                                    </span>
+                                </Link>
+                            </section>
+                        );
+                    }
+
                     return (
                         <section
                             key={group.id}

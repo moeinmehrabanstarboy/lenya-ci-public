@@ -257,19 +257,27 @@ export function buildShortcutGroups(
                     'ماموریت جایزه امتیاز',
                     'workspace.item.007.description',
                 ),
-                shortcut(
-                    locale,
-                    'club.navigation.title',
-                    'باشگاه شخصی لنیا برای سطح‌ها، مأموریت‌ها و نشان‌ها',
-                    '/club',
-                    Sparkles,
-                    'باشگاه تجربه امتیاز سطح دستاورد نشان',
-                    'club.navigation.description',
-                    true,
-                ),
             ],
         },
     ];
+
+    groups.push({
+        id: 'club',
+        title: translate(locale, 'club.navigation.title'),
+        description: translate(locale, 'club.navigation.description'),
+        items: [
+            shortcut(
+                locale,
+                'club.navigation.title',
+                'باشگاه شخصی لنیا برای سطح‌ها، مأموریت‌ها و نشان‌ها',
+                '/club',
+                Sparkles,
+                'باشگاه تجربه امتیاز سطح دستاورد نشان',
+                'club.navigation.description',
+                true,
+            ),
+        ],
+    });
 
     groups.push({
         id: 'account',

@@ -918,3 +918,33 @@ void test('expanded workspace submenu icons have dark resting contrast and blue 
         /\.lenya-workspace-shell:not\(\.is-sidebar-collapsed\)[\s\S]*?\.lenya-workspace-nav-panel[\s\S]*?\.lenya-workspace-nav-item\.is-active[\s\S]*?\.lenya-workspace-nav-item-icon[\s\S]*?color: #1d4ed8 !important/,
     );
 });
+
+
+
+void test('Lenya Club is a standalone top-level workspace sidebar destination', () => {
+    const coreStart = topNav.indexOf("id: 'core'");
+    const coreEnd = topNav.indexOf('\n    ];', coreStart);
+    const clubStart = topNav.indexOf("id: 'club'");
+    const accountStart = topNav.indexOf("id: 'account'");
+    const coreGroup = topNav.slice(coreStart, coreEnd);
+    const clubGroup = topNav.slice(clubStart, accountStart);
+    const clubBranchStart = workspaceNav.indexOf("if (group.id === 'club')");
+    const generalGroupStart = workspaceNav.indexOf(
+        '\n                    return (\n                        <section',
+        clubBranchStart,
+    );
+    const clubBranch = workspaceNav.slice(clubBranchStart, generalGroupStart);
+
+    assert.ok(coreStart >= 0 && coreEnd > coreStart);
+    assert.doesNotMatch(coreGroup, /'\/club'/);
+    assert.ok(clubStart > coreEnd && accountStart > clubStart);
+    assert.ok(clubGroup.includes("title: translate(locale, 'club.navigation.title')"));
+    assert.ok(clubGroup.includes("'/club'"));
+    assert.ok(clubBranch.includes('lenya-workspace-nav-group--standalone'));
+    assert.ok(clubBranch.includes('lenya-workspace-nav-group-standalone-link'));
+    assert.ok(clubBranch.includes('<Link'));
+    assert.ok(clubBranch.includes('href={item.href}'));
+    assert.ok(clubBranch.includes('aria-current='));
+    assert.ok(!clubBranch.includes('ChevronDown'));
+    assert.ok(!clubBranch.includes('aria-expanded'));
+});

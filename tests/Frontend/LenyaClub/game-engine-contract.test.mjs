@@ -189,3 +189,37 @@ void test('admin scenario edits increment versions and expose validated multi-st
     assert.ok(!page.includes('disabled={hasAttempts}'));
     assert.ok(scenarios.includes("'steps' => 'array'"));
 });
+
+
+
+void test('Lenya Club summary metrics live inside the progress card with distinct glass level and activity surfaces', () => {
+    const page = read('resources/js/pages/club/index.tsx');
+    const styles = read('resources/css/lenya-club.css');
+    const progressCardStart = page.indexOf(
+        '<Card className="lenya-club-progress-card overflow-hidden">',
+    );
+    const progressCardEnd = page.indexOf('\n                    </Card>', progressCardStart);
+    const statGridStart = page.indexOf(
+        'mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3',
+        progressCardStart,
+    );
+    const levelIcon = 'lenya-club-icon-tile flex size-10';
+    const badgeIcon = 'lenya-club-icon-tile flex size-11';
+
+    assert.ok(progressCardStart >= 0, 'The Club progress card must exist.');
+    assert.ok(
+        progressCardEnd > progressCardStart &&
+            statGridStart > progressCardStart &&
+            statGridStart < progressCardEnd,
+        'The summary metric grid must be nested inside the progress card.',
+    );
+    assert.ok(page.includes(levelIcon));
+    assert.ok(page.includes(badgeIcon));
+    assert.ok(page.includes('lenya-club-history-row'));
+    assert.ok(styles.includes('.lenya-club-level-card.is-current'));
+    assert.ok(styles.includes('var(--lenya-glass-surface)'));
+    assert.ok(styles.includes('backdrop-filter: blur(26px)'));
+    assert.ok(styles.includes('.lenya-club-icon-tile.is-locked'));
+    assert.ok(styles.includes('.lenya-club-activity,'));
+    assert.ok(styles.includes('.lenya-club-history-row'));
+});

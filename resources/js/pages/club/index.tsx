@@ -188,7 +188,7 @@ export default function LenyaClub({
                         اطلاعات پیشرفت قبلی تو حفظ شده‌اند.
                     </div>
                 )}
-                <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+                <section className="grid gap-4">
                     <Card className="lenya-club-progress-card overflow-hidden">
                         <CardHeader className="pb-2">
                             <CardTitle className="flex items-center justify-between gap-3">
@@ -249,60 +249,60 @@ export default function LenyaClub({
                                         : 'MAX'}
                                 </span>
                             </div>
+                            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                {[
+                                    {
+                                        label: 'مأموریت‌های تکمیل‌شده',
+                                        value: stats.completedMissions,
+                                        icon: <Target className="size-5" />,
+                                    },
+                                    {
+                                        label: 'XP امروز',
+                                        value: profile.dailyXp,
+                                        icon: <Zap className="size-5" />,
+                                    },
+                                    {
+                                        label: 'XP این هفته',
+                                        value: profile.weeklyXp,
+                                        icon: <Sparkles className="size-5" />,
+                                    },
+                                    {
+                                        label: 'روزهای پیاپی کسب XP',
+                                        value: profile.activityStreakDays + ' روز',
+                                        icon: <Flame className="size-5" />,
+                                    },
+                                    {
+                                        label: 'فضای شخصی',
+                                        value: personalSpace.exists
+                                            ? 'فعال'
+                                            : 'در انتظار ایجاد',
+                                        icon: <Flame className="size-5" />,
+                                    },
+                                ].map((item) => (
+                                    <Card
+                                        key={item.label}
+                                        className="lenya-club-stat-card"
+                                    >
+                                        <CardContent className="flex h-full min-h-28 flex-col justify-between p-4">
+                                            <span className="text-primary">
+                                                {item.icon}
+                                            </span>
+                                            <div>
+                                                <p className="text-lg font-black tabular-nums">
+                                                    {typeof item.value === 'number'
+                                                        ? number(item.value)
+                                                        : item.value}
+                                                </p>
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    {item.label}
+                                                </p>
+                                            </div>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
                         </CardContent>
                     </Card>
-                    <div className="grid grid-cols-2 gap-3">
-                        {[
-                            {
-                                label: 'مأموریت‌های تکمیل‌شده',
-                                value: stats.completedMissions,
-                                icon: <Target className="size-5" />,
-                            },
-                            {
-                                label: 'XP امروز',
-                                value: profile.dailyXp,
-                                icon: <Zap className="size-5" />,
-                            },
-                            {
-                                label: 'XP این هفته',
-                                value: profile.weeklyXp,
-                                icon: <Sparkles className="size-5" />,
-                            },
-                            {
-                                label: 'روزهای پیاپی کسب XP',
-                                value: profile.activityStreakDays + ' روز',
-                                icon: <Flame className="size-5" />,
-                            },
-                            {
-                                label: 'فضای شخصی',
-                                value: personalSpace.exists
-                                    ? 'فعال'
-                                    : 'در انتظار ایجاد',
-                                icon: <Flame className="size-5" />,
-                            },
-                        ].map((item) => (
-                            <Card
-                                key={item.label}
-                                className="lenya-club-stat-card"
-                            >
-                                <CardContent className="flex h-full min-h-28 flex-col justify-between p-4">
-                                    <span className="text-primary">
-                                        {item.icon}
-                                    </span>
-                                    <div>
-                                        <p className="text-lg font-black tabular-nums">
-                                            {typeof item.value === 'number'
-                                                ? number(item.value)
-                                                : item.value}
-                                        </p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            {item.label}
-                                        </p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
                 </section>
                 <section className="space-y-3">
                     <div className="flex items-end justify-between gap-3">
@@ -335,10 +335,10 @@ export default function LenyaClub({
                                     <div className="flex items-center justify-between gap-2">
                                         <span
                                             className={
-                                                'flex size-10 items-center justify-center rounded-xl ' +
+                                                'lenya-club-icon-tile flex size-10 items-center justify-center rounded-xl ' +
                                                 (level.isUnlocked
-                                                    ? 'bg-primary/10 text-primary'
-                                                    : 'bg-muted text-muted-foreground')
+                                                    ? 'is-unlocked'
+                                                    : 'is-locked')
                                             }
                                         >
                                             <Trophy className="size-5" />
@@ -591,10 +591,10 @@ export default function LenyaClub({
                                     <CardContent className="flex min-h-32 gap-3 p-4">
                                         <span
                                             className={
-                                                'flex size-11 shrink-0 items-center justify-center rounded-xl ' +
+                                                'lenya-club-icon-tile flex size-11 shrink-0 items-center justify-center rounded-xl ' +
                                                 (badge.earned
-                                                    ? 'bg-primary/10 text-primary'
-                                                    : 'bg-muted text-muted-foreground')
+                                                    ? 'is-unlocked'
+                                                    : 'is-locked')
                                             }
                                         >
                                             <Icon className="size-5" />
@@ -634,7 +634,7 @@ export default function LenyaClub({
                             history.map((entry) => (
                                 <div
                                     key={entry.id}
-                                    className="flex items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0"
+                                    className="lenya-club-history-row flex items-center justify-between gap-3 border-b pb-3 last:border-0 last:pb-0"
                                 >
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-semibold">
