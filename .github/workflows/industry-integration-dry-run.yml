@@ -1563,6 +1563,30 @@ jobs:
 
           mergeEvolvedIndustryWorkflowMethods();
 
+          function mergeInventoryTraceabilityDependency() {
+            const path = 'app/Services/Operations/SharedOperationsService.php';
+            let target = fs.readFileSync(path, 'utf8');
+            const dependency = '        private readonly InventoryTraceabilityService $inventoryTraceability,';
+            if (target.includes(dependency)) {
+              console.log('SharedOperationsService already has its traceability dependency.');
+              return;
+            }
+
+            const anchor = '        private readonly ManufacturingCostingLedgerService $manufacturingCostingLedger,';
+            if (target.split(anchor).length !== 2) {
+              throw new Error('SharedOperationsService constructor traceability dependency anchor is not unique.');
+            }
+
+            target = target.replace(anchor, anchor + '\\n' + dependency);
+            fs.writeFileSync(path, target);
+            execFileSync('git', ['add', path], { stdio: 'inherit' });
+            execFileSync('php', ['-l', path], { stdio: 'inherit' });
+            console.log('Merged the missing InventoryTraceabilityService constructor dependency.');
+          }
+
+          mergeInventoryTraceabilityDependency();
+
+
           function mergeProcurementDecisionRetries() {
             const path = 'app/Services/Procurement/WorkspaceProcurementService.php';
             let target = fs.readFileSync(path, 'utf8');
