@@ -252,6 +252,23 @@ void test('progressive form shows live values beside the current field and prese
     assert.match(progressiveFormFlow, /\[role="combobox"\], \[role="checkbox"\], \[role="radio"\]/);
 });
 
+void test('progressive summaries discard removed fields and observe custom control value changes', () => {
+    assert.match(progressiveFormFlow, /const next: Record<number, string> = \{\}/);
+    assert.match(progressiveFormFlow, /fieldRefs\.current\.forEach\(\(element, step\) =>/);
+    assert.match(progressiveFormFlow, /'aria-checked'/);
+    assert.match(progressiveFormFlow, /'aria-valuetext'/);
+    assert.match(progressiveFormFlow, /'data-placeholder'/);
+    assert.match(progressiveFormFlow, /\}, \[fields, refreshValues\]\)/);
+    assert.match(progressiveFormFlow, /\}, \[activeStep, fields\]\)/);
+});
+
+void test('unchanged server validation errors do not repeatedly force the current step backwards', () => {
+    assert.match(progressiveFormFlow, /const invalidFieldSignature = useRef\(''\)/);
+    assert.match(progressiveFormFlow, /const signature = invalidSteps\.join\(','\)/);
+    assert.match(progressiveFormFlow, /if \(signature === invalidFieldSignature\.current\) return/);
+    assert.match(progressiveFormFlow, /invalidFieldSignature\.current = signature/);
+});
+
 void test('progressive form keeps a single entry point, a side-by-side summary and a mobile fallback', () => {
     assert.match(workspacePanelCss, /form:has\(> \.lenya-progressive-form\)/);
     assert.match(workspacePanelCss, /\.lenya-progressive-form\s*\{[\s\S]*grid-template-columns: minmax\(0, 1\.25fr\) minmax\(15rem, 0\.75fr\)/);
