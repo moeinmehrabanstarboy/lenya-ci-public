@@ -37,15 +37,18 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->update(['status' => 'inactive']);
         $member->forceFill(['disabled_at' => now()])->save();
 
-        $this->expectException(AuthorizationException::class);
-
-        app(ManageWorkspaceMembers::class)->add(
-            $workspace,
-            $tenant,
-            $owner,
-            (string) $member->email,
-            'member',
-        );
+        try {
+            app(ManageWorkspaceMembers::class)->add(
+                $workspace,
+                $tenant,
+                $owner,
+                (string) $member->email,
+                'member',
+            );
+            $this->fail('A disabled account must not be added or reactivated in a Workspace.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('email', $exception->errors());
+        }
     }
 
     public function test_disabled_workspace_member_cannot_be_reactivated_or_promoted(): void
@@ -63,16 +66,19 @@ class WorkspaceMembershipLifecycleTest extends TestCase
             ->update(['status' => 'inactive']);
 
         $this->assertNull($member->disabled_at, 'The fixture intentionally retains a stale route-model User instance.');
-        $this->expectException(AuthorizationException::class);
-
-        app(ManageWorkspaceMembers::class)->update(
-            $workspace,
-            $tenant,
-            $owner,
-            $member,
-            'manager',
-            'active',
-        );
+        try {
+            app(ManageWorkspaceMembers::class)->update(
+                $workspace,
+                $tenant,
+                $owner,
+                $member,
+                'manager',
+                'active',
+            );
+            $this->fail('A disabled account must not regain Workspace access or additional permissions.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
     }
 
     public function test_inactive_tenant_member_cannot_be_reactivated_in_workspace(): void
