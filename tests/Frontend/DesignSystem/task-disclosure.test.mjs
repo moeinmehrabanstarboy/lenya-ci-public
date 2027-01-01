@@ -179,6 +179,7 @@ void test('progressive flow supports composite and custom controls without split
     assert.match(progressiveFormFlow, /isSelfContainedLabeledControl/);
     assert.match(progressiveFormFlow, /props\.placeholder !== undefined/);
     assert.match(progressiveFormFlow, /propsOf\(node\)\.placeholder !== undefined/);
+    assert.match(progressiveFormFlow, /const isSelfContainedLabeledControl =\s*isControl\(node\)/);
     assert.match(progressiveFormFlow, /props\['aria-label'\] !== undefined/);
     assert.match(progressiveFormFlow, /countLabels\(node\) === 0 && findPlaceholder\(node\) !== null/);
     assert.match(progressiveFormFlow, /!propsOf\(node\)\.asChild/);
