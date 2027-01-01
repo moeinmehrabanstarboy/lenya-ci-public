@@ -413,7 +413,6 @@ function renderProgressiveChildren(
         renderProgressiveChildren(
             children,
             activeStep,
-            fieldCount,
             fieldsPerStep,
             stepCount,
             index,
