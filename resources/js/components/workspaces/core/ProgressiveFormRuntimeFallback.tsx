@@ -132,7 +132,7 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
   <section className={enhanced?'lenya-progressive-form__main':undefined}>
    <header className={enhanced?'lenya-progressive-form__header':undefined} hidden={!enhanced}>
     <div className="lenya-progressive-form__heading"><span className="lenya-progressive-form__eyebrow">{copy.step} {number.format(active+1)} {copy.of} {number.format(fields.length)}</span><h3>{copy.heading}</h3><p>{copy.instruction}</p></div>
-    <div className="lenya-progressive-form__progress" role="progressbar" aria-valuemin={1} aria-valuemax={fields.length} aria-valuenow={furthest+1} aria-label={copy.progress}><span style={{width:String(progress)+'%'}}/></div>
+    <div className="lenya-progressive-form__progress" role="progressbar" aria-valuemin={1} aria-valuemax={fields.length} aria-valuenow={furthest+1} aria-label={copy.progress}><span style={{transform:'scaleX('+String(progress/100)+')'}}/></div>
     <div className="lenya-progressive-form__step-label"><span>{copy.nextValue}</span><strong>{fields[active]?.label}</strong></div>
    </header>
    <div className={enhanced?'lenya-progressive-form__fields':undefined}>{children}</div>
