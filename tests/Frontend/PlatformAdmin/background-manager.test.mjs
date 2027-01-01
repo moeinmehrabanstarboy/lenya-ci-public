@@ -6,6 +6,9 @@ import test from 'node:test';
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
 const read = (path) => readFileSync(fromRoot(path), 'utf8');
 const routes = read('../../../routes/growth.php');
+const settingsRoutes = read('../../../routes/settings.php');
+const middleware = read('../../../app/Http/Middleware/HandleInertiaRequests.php');
+const themeService = read('../../../app/Services/Backgrounds/DashboardThemeService.php');
 const navigation = read('../../../resources/js/components/app-workspace-navigation.tsx');
 const page = read('../../../resources/js/pages/admin/growth/backgrounds/index.tsx');
 const mesh = read('../../../resources/js/components/dashboard/mesh-gradient-background.tsx');
@@ -14,13 +17,16 @@ const controller = read('../../../app/Http/Controllers/PlatformAdmin/PlatformBac
 const locale = read('../../../resources/js/lib/locale.ts');
 const packageJson = JSON.parse(read('../../../package.json'));
 
-void test('background manager is linked only inside the platform-admin navigation catalog', () => {
-    assert.match(navigation, /href: '\/admin\/growth\/backgrounds'/);
-    assert.match(navigation, /title: 'navigation\.adminBackgrounds'/);
-    assert.match(navigation, /\{growth\.isPlatformAdmin && \(/);
+void test('background themes are user-managed and the legacy admin entry redirects to appearance', () => {
+    assert.doesNotMatch(navigation, /href: '\/admin\/growth\/backgrounds'/);
     assert.match(routes, /Route::prefix\('admin\/growth'\)[\s\S]*EnsureGrowthPlatformAdmin::class/);
-    assert.match(routes, /Route::get\('\/backgrounds',[\s\S]*PlatformBackgroundController::class/);
-    assert.match(routes, /Route::patch\('\/backgrounds',[\s\S]*PlatformBackgroundController::class/);
+    assert.match(routes, /Route::redirect\('\/backgrounds', '\/settings\/appearance'\)/);
+    assert.doesNotMatch(routes, /Route::patch\('\/backgrounds'/);
+    assert.match(settingsRoutes, /DashboardThemePreferenceController::class, 'update'/);
+    assert.match(settingsRoutes, /DashboardThemePreferenceController::class, 'unlock'/);
+    assert.match(middleware, /DashboardThemeService::class\)->configurationFor\(\$user\)/);
+    assert.match(themeService, /private const THEMES/);
+    assert.match(themeService, /dashboard-theme-unlock:/);
 });
 
 void test('the admin editor exposes presets, live preview, colors, shader parameters, grain and transforms', () => {
@@ -40,10 +46,14 @@ void test('the admin editor exposes presets, live preview, colors, shader parame
     assert.match(page, /setupRequired/);
 });
 
-void test('saved global settings feed the dashboard shader rather than remaining admin-only preview state', () => {
+void test('the personal theme catalog drives the shared dashboard shader independently of subscription state', () => {
     assert.match(dashboard, /dashboardBackground:\s*DashboardBackgroundSettings/);
     assert.match(dashboard, /<DashboardMeshGradient settings=\{dashboardBackground\} \/>/);
-    assert.match(controller, /PlatformBackgroundSetting::query\(\)->updateOrCreate/);
+    assert.match(middleware, /DashboardThemeService::class\)->configurationFor\(\$user\)/);
+    assert.match(themeService, /\$this->points->debit\(/);
+    assert.match(themeService, /'dashboard_themes_unlocked'/);
+    assert.match(themeService, /'dashboard_theme'/);
+    assert.doesNotMatch(routes, /backgrounds\.update/);
     for (const prop of ['colors', 'speed', 'scale', 'distortion', 'swirl', 'grainMixer', 'grainOverlay', 'offsetX', 'offsetY', 'rotation']) {
         assert.match(mesh, new RegExp(prop + '=\\{settings\\.' + prop + '\\}'));
     }
