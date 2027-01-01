@@ -15086,3 +15086,17 @@ NaN
 - No route, permission, workspace/sidebar behavior, user data or database state was changed. \`main\` and all feature branches remain untouched; no merge/rebase/cherry-pick or PR operation.
 - Commits for this change: hero \`b35ab92bbbc3932a8420e78ca3506506da51ba39\`; glass system \`5b2f3d5f7e6dfec6df14f560fab6fd3e084f4bf7\`; regression test \`10d5246032a163e415acd09f54ff98fe3fa62035\`.
 - Next: run \`node --test tests/Frontend/LenyaClub/game-engine-contract.test.mjs\`, the frontend contract suite, \`npm run types:check\`, and \`npm run build\`; visually inspect \`/club\` on desktop/mobile and in light/dark themes in WAMP.
+
+## Complete Lenya Club dashboard — sidebar-matched Liquid Glass — 2027-01-01
+
+- Active branch: `feature/lenya-club-full-liquid-glass`; created from latest `development` HEAD `fb4606b2cecac1f243fecac9580ebdf5ab9ad396`. The branch is independent; no PR, merge, rebase or cherry-pick was performed.
+- Scope: the complete `/club` dashboard page only. Existing server props, links, XP calculations, missions, levels, badges, game/lab destinations and interaction behavior remain unchanged.
+- Replaced the previous stacked/overlapping Club CSS overrides with one coherent material system in `resources/css/lenya-club.css`.
+- Shared glass surface now follows the collapsed workspace sidebar: 6px backdrop blur; transparent layered tint; the soft sidebar-like outer glow; 12px standard corner radius; and three inner edges only (top, bottom and physical right). The physical left edge is intentionally absent on the hero, cards, mini-cards, mission/activity rows, tools and XP-history surfaces.
+- Applied the material consistently to the hero and its overview, progress/summary cards, level cards, badges, mission rows, activity panels, QR/poster links, and XP history. Current-level and primary-action accents remain distinct without changing data meaning.
+- Unified light/dark treatment and retained responsive stacking, keyboard focus, increased-contrast, reduced-transparency, reduced-motion and no-backdrop-filter fallbacks.
+- Updated `tests/Frontend/LenyaClub/game-engine-contract.test.mjs` to assert the 3-edge geometry (including the missing left edge), 6px blur, material coverage and existing Club data/layout contracts.
+- Changed files: `resources/css/lenya-club.css`, `tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, and this checkpoint.
+- Validation at commit time: pending; results will be appended after exact-head CI/local availability is checked. No browser screenshot or WAMP visual verification is claimed.
+- `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; untouched. `development` remains the base branch and was not changed by this feature work.
+- Next: run `node --test tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, `npm run test:frontend:contracts`, `npm run types:check`, and `npm run build`; inspect `/club` in WAMP for both themes and desktop/mobile widths.

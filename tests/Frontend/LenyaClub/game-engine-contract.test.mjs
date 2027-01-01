@@ -190,7 +190,7 @@ void test('admin scenario edits increment versions and expose validated multi-st
     assert.ok(scenarios.includes("'steps' => 'array'"));
 });
 
-void test('Lenya Club summary metrics live inside the progress card with distinct glass level and activity surfaces', () => {
+void test('Lenya Club cards and dashboard sections use the sidebar-matched three-edge Liquid Glass material', () => {
     const page = read('resources/js/pages/club/index.tsx');
     const styles = read('resources/css/lenya-club.css');
     const progressCardStart = page.indexOf(
@@ -204,28 +204,42 @@ void test('Lenya Club summary metrics live inside the progress card with distinc
         'mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3',
         progressCardStart,
     );
-    const levelIcon = 'lenya-club-icon-tile flex size-10';
-    const badgeIcon = 'lenya-club-icon-tile flex size-11';
+    const edgeShadow = styles.match(
+        /--club-glass-edge-shadow:\\s*([\\s\\S]*?);/,
+    )?.[1] ?? '';
 
     assert.ok(progressCardStart >= 0, 'The Club progress card must exist.');
     assert.ok(
         progressCardEnd > progressCardStart &&
             statGridStart > progressCardStart &&
             statGridStart < progressCardEnd,
-        'The summary metric grid must be nested inside the progress card.',
+        'The summary metric grid must remain inside the progress card.',
     );
-    assert.ok(page.includes(levelIcon));
-    assert.ok(page.includes(badgeIcon));
+    assert.ok(page.includes('lenya-club-icon-tile flex size-10'));
+    assert.ok(page.includes('lenya-club-icon-tile flex size-11'));
     assert.ok(page.includes('lenya-club-history-row'));
+    assert.ok(styles.includes('.lenya-club-page [data-slot=\'card\']'));
     assert.ok(styles.includes('.lenya-club-level-card.is-current'));
-    assert.ok(styles.includes('var(--lenya-glass-surface)'));
-    assert.ok(styles.includes('backdrop-filter: blur(26px)'));
     assert.ok(styles.includes('.lenya-club-icon-tile.is-locked'));
+    assert.ok(styles.includes('.lenya-club-mission,'));
     assert.ok(styles.includes('.lenya-club-activity,'));
-    assert.ok(styles.includes('.lenya-club-history-row'));
+    assert.ok(styles.includes('.lenya-club-tool-link,'));
+    assert.ok(styles.includes('.lenya-club-history-row,'));
+    assert.ok(edgeShadow.includes('inset 0 1px 0 var(--club-glass-edge-color)'));
+    assert.ok(edgeShadow.includes('inset 0 -1px 0 var(--club-glass-edge-color)'));
+    assert.ok(edgeShadow.includes('inset -1px 0 0 var(--club-glass-edge-color)'));
+    assert.ok(
+        !/inset\\s+1px\\s+0\\s+0\\s+var\\(--club-glass-edge-color\\)/.test(
+            edgeShadow,
+        ),
+        'The physical left edge must remain borderless.',
+    );
+    assert.ok(styles.includes('--club-glass-blur: 6px;'));
+    assert.ok(styles.includes('backdrop-filter: blur(var(--club-glass-blur))'));
+    assert.ok(styles.includes('--club-glass-elevation:'));
 });
 
-void test('Club hero is a compact data-backed command panel with high-contrast glass actions and metrics', () => {
+void test('Club hero keeps data-backed content, contrast, responsive and accessibility safeguards', () => {
     const page = read('resources/js/pages/club/index.tsx');
     const styles = read('resources/css/lenya-club.css');
 
@@ -241,9 +255,10 @@ void test('Club hero is a compact data-backed command panel with high-contrast g
     assert.ok(styles.includes('.lenya-club-hero-layout'));
     assert.ok(styles.includes('.lenya-club-hero-metrics'));
     assert.ok(styles.includes('.lenya-club-hero-action:focus-visible'));
+    assert.ok(styles.includes('.dark .lenya-club-page'));
     assert.ok(styles.includes('.dark .lenya-club-hero'));
-    assert.ok(styles.includes(".dark .lenya-club-page [data-slot='card']"));
     assert.ok(styles.includes("@media (prefers-reduced-transparency: reduce)"));
     assert.ok(styles.includes("@media (prefers-contrast: more)"));
     assert.ok(styles.includes("@media (prefers-reduced-motion: reduce)"));
+    assert.ok(styles.includes('@media (max-width: 639px)'));
 });
