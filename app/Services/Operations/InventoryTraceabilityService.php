@@ -1237,7 +1237,8 @@ class InventoryTraceabilityService
             ->join('operations_stock_reservations as reservations', function ($join): void {
                 $join->on('reservations.id', '=', 'allocations.reservation_id')
                     ->on('reservations.tenant_id', '=', 'allocations.tenant_id')
-                    ->on('reservations.workspace_id', '=', 'allocations.workspace_id');
+                    ->on('reservations.workspace_id', '=', 'allocations.workspace_id')
+                    ->on('reservations.product_id', '=', 'allocations.product_id');
             })
             ->where('allocations.tenant_id', $tenantId)
             ->where('allocations.workspace_id', $workspaceId)
