@@ -118,7 +118,9 @@ function findLabel(node: ReactNode): string | null {
     if (!isValidElement(node)) return null;
 
     const name = componentName(node);
-    const explicitLabel = plainText(propsOf(node).label).trim();
+    const explicitLabel = plainText(propsOf(node).label)
+        .replace(/\\s*[*＊]\\s*$/, '')
+        .trim();
     if (explicitLabel) return explicitLabel;
 
     const isLabel =
@@ -154,9 +156,10 @@ function countLabels(node: ReactNode): number {
             node.type.toLowerCase() === 'label') ||
         /^(Label|FormLabel)$/.test(name);
     const explicitLabel = plainText(propsOf(node).label).trim();
+    if (explicitLabel) return 1;
 
     return (
-        (isLabel || explicitLabel ? 1 : 0) +
+        (isLabel ? 1 : 0) +
         Children.toArray(propsOf(node).children).reduce(
             (total, child) => total + countLabels(child),
             0,
@@ -181,7 +184,14 @@ function findPlaceholder(node: ReactNode): string | null {
 }
 
 function isFieldGroup(node: ReactNode): boolean {
-    if (!isValidElement(node) || propsOf(node).children === undefined) {
+    if (!isValidElement(node)) return false;
+
+    const props = propsOf(node);
+    const isSelfContainedLabeledControl =
+        typeof node.type === 'function' &&
+        props.label !== undefined &&
+        isControl(node);
+    if (props.children === undefined && !isSelfContainedLabeledControl) {
         return false;
     }
 
