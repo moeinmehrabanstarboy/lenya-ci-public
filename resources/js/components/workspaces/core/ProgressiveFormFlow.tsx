@@ -82,11 +82,15 @@ function isControl(node: ReactNode): boolean {
 
     if (typeof node.type !== 'string') {
         const props = propsOf(node);
+        const hasValueBinding =
+            typeof props.onChange === 'function' ||
+            props.value !== undefined ||
+            props.defaultValue !== undefined;
         return (
-            typeof props.id === 'string' &&
-            (typeof props.onChange === 'function' ||
-                props.value !== undefined ||
-                props.defaultValue !== undefined)
+            hasValueBinding &&
+            (typeof props.id === 'string' ||
+                typeof props.name === 'string' ||
+                props.label !== undefined)
         );
     }
     const type = node.type.toLowerCase();
@@ -219,14 +223,21 @@ function isSubmitButton(node: ReactNode): boolean {
 
     const name = componentName(node);
     const type = propsOf(node).type;
-    if (typeof node.type === 'string' && node.type.toLowerCase() === 'button') {
-        return type === 'submit' || type === undefined;
+    if (typeof node.type === 'string') {
+        const tag = node.type.toLowerCase();
+        if (tag === 'button') return type === 'submit' || type === undefined;
+        if (tag === 'input') {
+            return ['submit', 'image'].includes(
+                (type ?? '').toLowerCase(),
+            );
+        }
+        return false;
     }
 
     return (
-        name === 'Button' &&
         !propsOf(node).asChild &&
-        (type === 'submit' || type === undefined)
+        (type === 'submit' ||
+            (type === undefined && /^(Button|SubmitButton)$/.test(name)))
     );
 }
 
