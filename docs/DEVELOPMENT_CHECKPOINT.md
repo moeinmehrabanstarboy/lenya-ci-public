@@ -14643,3 +14643,8 @@ NaN
 
 
 - Specificity correction: elevated the four page-shell selectors from :where() to :is() so the shared rail material wins against earlier page-local dashboard/specialist card selectors with equal or lower specificity. Added a regression contract for the global layer's selector priority.
+
+
+- Validation checkpoint for exact implementation HEAD 768696fae5169df030587a551ad778e40581cf58: 18/18 source-level structural checks passed. Checked the compact rail's transparent fill, 12px radius, 6px blur, inset rim and outer glow; the inner navigation item's exact white gradient, border and 8px/1.12 blur; global glass-token isolation; selector priority; UAC material; CSS delimiter/string balance; import and test registration. These checks are structural assertions, not a substitute for running Node/PHP/build/browser tests.
+- GitHub Actions at this checkpoint: Security Audit run #16375 completed successfully. Tests run #15924 is in progress; the quality job has started runner setup and PHP setup, but the PHPUnit suite and frontend checks have not started yet. Operations MySQL run #13222 is in progress. No test/build failure has been reported at this point.
+- Local WAMP visual comparison, Node test execution, TypeScript and Vite build remain unverified from this session. The code remains on this feature branch only; main remains untouched and no merge has been performed.
