@@ -775,7 +775,7 @@ void test('active group, route, admin and workspace selection use the current sy
     );
     assert.match(
         workspaceSidebarGlassCss,
-        /@keyframes lenya-sidebar-open-content\s*\{\s*0%[\s\S]*?22%[\s\S]*?46%[\s\S]*?72%[\s\S]*?100%/,
+        /@keyframes lenya-sidebar-open-content\s*\{\s*0%[\s\S]*?12\.5%[\s\S]*?25%[\s\S]*?37\.5%[\s\S]*?50%[\s\S]*?62\.5%[\s\S]*?75%[\s\S]*?87\.5%[\s\S]*?100%/,
     );
     assert.match(
         workspaceSidebarGlassCss,
