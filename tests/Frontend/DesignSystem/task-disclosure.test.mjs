@@ -121,7 +121,7 @@ void test('focused workspace is visually centered on laptop screens without over
     assert.match(workspacePanelCss, /\.lenya-task-workspace-panel__legacy-content[\s\S]*padding-inline: 0 !important/);
     assert.match(workspacePanelCss, /height: min\(46rem, 100%\)/);
     assert.match(workspacePanelCss, /border-radius: 1\.5rem/);
-    assert.match(workspacePanelCss, /backdrop-filter: blur\(26px\) saturate\(150%\)/);
+    assert.match(workspacePanelCss, /backdrop-filter: blur\(12px\) saturate\(128%\)/);
     assert.match(workspacePanelCss, /box-shadow:[\s\S]*inset 0 1px 0/);
     assert.match(workspacePanelCss, /padding-block: 6rem/);
     assert.match(workspacePanelCss, /safe-area-inset-bottom/);
@@ -212,7 +212,7 @@ void test('progressive form localizes its guidance and protects sensitive values
     assert.match(progressiveFormFlow, /رمز\(\?: عبور\)/);
     assert.match(progressiveFormFlow, /customValues\.length && maskLabel/);
     assert.match(progressiveFormFlow, /data-placeholder/);
-    assert.match(progressiveFormFlow, /fields\.length < 2\) return <>\{children\}<\/>/);
+    assert.match(progressiveFormFlow, /if \(fields\.length < 2\) \{[\s\S]*?<ProgressiveFormRuntimeFallback/);
     assert.match(progressiveFormFlow, /focusable\.focus\(\{ preventScroll: true \}\)/);
 });
 
@@ -263,7 +263,7 @@ void test('progressive form shows live values beside the current field and prese
     assert.match(progressiveFormFlow, /hasSubmitAction/);
     assert.match(progressiveFormFlow, /type="submit"/);
     assert.match(progressiveFormFlow, /nativeInvalid\.reportValidity\(\)/);
-    assert.match(progressiveFormFlow, /fields\.length < 2\) return <>\{children\}<\/>/);
+    assert.match(progressiveFormFlow, /if \(fields\.length < 2\) \{[\s\S]*?<ProgressiveFormRuntimeFallback/);
     assert.match(progressiveFormFlow, /<p aria-live="polite" aria-atomic="true">/);
     assert.doesNotMatch(progressiveFormFlow, /<ol[\s\S]*aria-live=/);
     assert.match(progressiveFormFlow, /\[role="combobox"\], \[role="checkbox"\], \[role="radio"\]/);
@@ -281,7 +281,7 @@ void test('progressive summaries skip redundant rerenders and mask labeled custo
 
 void test('progressive summaries discard removed fields and observe custom control value changes', () => {
     assert.match(progressiveFormFlow, /const next: Record<number, string> = \{\}/);
-    assert.match(progressiveFormFlow, /fieldRefs\.current\.forEach\(\(element, step\) =>/);
+    assert.match(progressiveFormFlow, /fieldRefs\.current\.forEach\(\(element\) =>/);
     assert.match(progressiveFormFlow, /'aria-checked'/);
     assert.match(progressiveFormFlow, /'aria-valuetext'/);
     assert.match(progressiveFormFlow, /'data-placeholder'/);
