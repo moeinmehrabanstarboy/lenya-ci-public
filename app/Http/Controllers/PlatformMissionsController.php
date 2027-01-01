@@ -100,7 +100,7 @@ final class PlatformMissionsController extends Controller
             'wallet' => [
                 'balance' => $balance,
                 'earned' => (int) $user->pointsLedger()->where('points_delta', '>', 0)->sum('points_delta'),
-                'spent' => abs((int) $user->pointsLedger()->whereIn('entry_type', ['reward_redemption', 'manual_debit'])->sum('points_delta')),
+                'spent' => abs((int) $user->pointsLedger()->whereIn('entry_type', ['reward_redemption', 'manual_debit', 'dashboard_theme_unlock'])->sum('points_delta')),
                 'expired' => abs((int) $user->pointsLedger()->where('entry_type', 'expiry')->sum('points_delta')),
                 'expiring' => (int) $expiringLots->sum(
                     static fn (UserPointsLedger $lot): int => max(
