@@ -380,10 +380,18 @@ function readFieldValue(element: HTMLDivElement | null): string {
                 return '';
             }
 
-            if (control.hasAttribute('data-placeholder')) return '';
+            const valueSlot = control.querySelector<HTMLElement>(
+                '[data-slot="select-value"]',
+            );
+            if (
+                control.hasAttribute('data-placeholder') ||
+                valueSlot?.hasAttribute('data-placeholder')
+            ) {
+                return '';
+            }
             return (
-                control.querySelector('[data-slot="select-value"]')
-                    ?.textContent?.trim() ||
+                valueSlot?.textContent?.trim() ||
+                control.getAttribute('aria-label') ||
                 control.textContent?.trim() ||
                 ''
             );
@@ -627,7 +635,11 @@ export default function ProgressiveFormFlow({
                         </p>
                     </div>
                 </header>
-                <ol className="lenya-progressive-form__summary-list">
+                <ol
+                    className="lenya-progressive-form__summary-list"
+                    aria-live="polite"
+                    aria-relevant="additions text"
+                >
                     {fields.map((field) => {
                         const value = values[field.index] ?? '';
                         const visited = field.index <= activeStep;
