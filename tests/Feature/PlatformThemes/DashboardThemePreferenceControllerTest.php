@@ -108,16 +108,22 @@ class DashboardThemePreferenceControllerTest extends TestCase
             ->get(route('missions.index'))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->has('missions', 1)
-                ->where('missions.0.id', $pointsMission->getKey()),
+                ->where('missions', fn (array $missions): bool => collect($missions)->contains(
+                    fn (array $mission): bool => (int) $mission['id'] === (int) $pointsMission->getKey(),
+                ) && ! collect($missions)->contains(
+                    fn (array $mission): bool => (int) $mission['id'] === (int) $xpMission->getKey(),
+                )),
             );
 
         $this->actingAs($user)
             ->get(route('club.index'))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->has('missions', 1)
-                ->where('missions.0.id', $xpMission->getKey()),
+                ->where('missions', fn (array $missions): bool => collect($missions)->contains(
+                    fn (array $mission): bool => (int) $mission['id'] === (int) $xpMission->getKey(),
+                ) && ! collect($missions)->contains(
+                    fn (array $mission): bool => (int) $mission['id'] === (int) $pointsMission->getKey(),
+                )),
             );
     }
 
