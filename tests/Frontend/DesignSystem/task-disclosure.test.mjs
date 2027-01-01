@@ -208,6 +208,29 @@ void test('progressive form localizes its guidance and protects sensitive values
     assert.match(progressiveFormFlow, /focusable\.focus\(\{ preventScroll: true \}\)/);
 });
 
+void test('progressive forms validate hidden steps before allowing the original submit event', () => {
+    assert.match(progressiveFormFlow, /useLayoutEffect\(\(\) => \{/);
+    assert.match(progressiveFormFlow, /const previousNoValidate = form\.noValidate/);
+    assert.match(progressiveFormFlow, /form\.noValidate = true/);
+    assert.match(progressiveFormFlow, /form\.addEventListener\('submit', handleSubmit, true\)/);
+    assert.match(progressiveFormFlow, /form\.removeEventListener\('submit', handleSubmit, true\)/);
+    assert.match(progressiveFormFlow, /form\.noValidate = previousNoValidate/);
+    assert.match(progressiveFormFlow, /control\.matches\(':disabled'\)/);
+    assert.match(progressiveFormFlow, /control\.checkValidity\(\)/);
+    assert.match(progressiveFormFlow, /event\.preventDefault\(\)/);
+    assert.match(progressiveFormFlow, /event\.stopImmediatePropagation\(\)/);
+    assert.match(progressiveFormFlow, /setPendingInvalidStep\(invalidField\.index\)/);
+    assert.match(progressiveFormFlow, /nativeInvalid\.reportValidity\(\)/);
+});
+
+void test('every submit control stays hidden until the last progressive step', () => {
+    assert.match(progressiveFormFlow, /if \(isSubmitButton\(node\)\)/);
+    assert.match(progressiveFormFlow, /key=\{node\.key \?\? 'progressive-form-submit'\}/);
+    assert.match(progressiveFormFlow, /data-progressive-actions/);
+    assert.match(progressiveFormFlow, /hidden=\{activeStep !== fieldCount - 1\}/);
+    assert.match(progressiveFormFlow, /if \(containsSubmit\(node\) && countControls\(node\) === 0\)/);
+});
+
 void test('progressive form shows live values beside the current field and preserves the original submit flow', () => {
     assert.match(progressiveFormFlow, /lenya-progressive-form__summary/);
     assert.match(progressiveFormFlow, /مقادیر ثبت‌شده/);
