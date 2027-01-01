@@ -72,11 +72,14 @@ export function attachProgressiveFormSuccessToast(
         if (flash?.toast) return;
 
         if (typeof flash?.success === 'string' && flash.success.trim()) {
-            toast.success(flash.success);
+            toast.success('موفقیت', {
+                description: flash.success,
+                duration: 4200,
+            });
             return;
         }
 
-        toast.success('ثبت با موفقیت انجام شد', {
+        toast.success('موفقیت', {
             description: 'اطلاعات شما با موفقیت ذخیره شد.',
             duration: 4200,
         });
