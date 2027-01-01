@@ -108,6 +108,20 @@ final class DataExchangeModulePolicy
             $modules = self::FINANCIAL_EXPORT_MODULES[$resourceKey] ?? null;
 
             if ($modules === null) {
+                $registeredFinanceAdapter = false;
+
+                foreach ($this->exportAdapters->all() as $adapter) {
+                    if ($adapter->key() === $resourceKey && $adapter->permission() === 'finance.view') {
+                        $registeredFinanceAdapter = true;
+
+                        break;
+                    }
+                }
+
+                $modules = $registeredFinanceAdapter ? ['finance'] : null;
+            }
+
+            if ($modules === null) {
                 throw new AuthorizationException('This financial export resource has no Finance module mapping.');
             }
 
