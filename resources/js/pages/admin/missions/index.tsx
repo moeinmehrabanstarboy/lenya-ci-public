@@ -358,7 +358,7 @@ function MissionRow({ item }: { item: Mission }) {
                     <p className="mt-1 text-xs text-muted-foreground">
                         {item.code} · {item.progress_count} مشارکت ·{' '}
                         {item.submitted_count} در انتظار · {item.points_reward}{' '}
-                        امتیاز
+                        امتیاز قابل‌خرج · {item.xp_reward} XP
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
