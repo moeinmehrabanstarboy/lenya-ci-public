@@ -409,7 +409,7 @@ function MissionRow({ item }: { item: Mission }) {
                         <span>امتیاز قابل‌خرج</span>
                         <input
                             type="number"
-                            min="1"
+                            min="0"
                             className="h-11 w-full rounded-lg border bg-background px-3"
                             value={form.data.points_reward}
                             onChange={(e) =>
@@ -421,7 +421,7 @@ function MissionRow({ item }: { item: Mission }) {
                         </small>
                     </label>
                     <label className="space-y-1 text-sm">
-                        <span>XP دستیار و پیشرفت (صفر = برابر امتیاز مأموریت)</span>
+                        <span>XP دستیار و پیشرفت (مستقل از امتیاز)</span>
                         <input
                             type="number"
                             min="0"
@@ -433,7 +433,7 @@ function MissionRow({ item }: { item: Mission }) {
                             }
                         />
                         <small className="text-muted-foreground">
-                            XP پیشرفت مصرف نمی‌شود؛ با صفر گذاشتن، همین فعالیت به اندازه امتیاز مأموریت XP هم می‌دهد.
+                            صفر یعنی این مأموریت XP ندارد؛ برای مأموریت امتیازی فقط همین فیلد را صفر بگذارید.
                         </small>
                     </label>
                     <label className="space-y-1 text-sm sm:col-span-2">
@@ -923,7 +923,7 @@ export default function MissionsAdminIndex({
         verification_method: 'manual',
         event_key: '',
         points_reward: '100',
-        xp_reward: '50',
+        xp_reward: '0',
         recurrence: 'once',
         cooldown_hours: '0',
         per_user_limit: '1',
@@ -1078,10 +1078,10 @@ export default function MissionsAdminIndex({
                                 </label>
 
                                 <label className="space-y-1 text-sm">
-                                    <span>امتیاز</span>
+                                    <span>امتیاز قابل‌خرج</span>
                                     <input
                                         type="number"
-                                        min="1"
+                                        min="0"
                                         className="h-11 w-full rounded-xl border bg-background px-3"
                                         value={mission.data.points_reward}
                                         onChange={(e) =>
@@ -1094,7 +1094,7 @@ export default function MissionsAdminIndex({
                                 </label>
                                 <label className="space-y-1 text-sm">
                                     <span>
-                                        XP پیشرفت (مستقل از امتیاز قابل‌مصرف)
+                                        XP دستیار (مستقل از امتیاز قابل‌خرج)
                                     </span>
                                     <input
                                         type="number"
@@ -1109,6 +1109,9 @@ export default function MissionsAdminIndex({
                                             )
                                         }
                                     />
+                                    <small className="text-muted-foreground">
+                                        صفر یعنی بدون XP. مأموریت فقط XP باید رویداد خودکار باشد و امتیاز قابل‌خرج آن صفر بماند.
+                                    </small>
                                 </label>
                                 <label className="space-y-1 text-sm">
                                     <span>دسته</span>
