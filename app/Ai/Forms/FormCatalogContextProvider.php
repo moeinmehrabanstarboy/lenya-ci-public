@@ -3,9 +3,26 @@
 namespace App\Ai\Forms;
 
 use App\Ai\Contracts\AiContextProvider;
+use App\Ai\Contracts\IntentAwareAiContextProvider;
 
-final class FormCatalogContextProvider implements AiContextProvider
+final class FormCatalogContextProvider implements AiContextProvider, IntentAwareAiContextProvider
 {
+    public function supportsContext(string $userMessage, string $conversationScope): bool
+    {
+        if ($conversationScope !== 'workspace') {
+            return false;
+        }
+
+        return preg_match(
+            '/form|draft|form field|template|فرم|پیش.?نویس|قالب فرم|فیلدهای فرم|تکمیل فرم|پر کردن فرم|ثبت درخواست|آماده‌سازی فرم/iu',
+            $userMessage,
+        ) === 1
+            || preg_match(
+                '/create|update|delete|approve|record|assign|ایجاد|ثبت|تغییر|ویرایش|حذف|تأیید|تخصیص|بساز|آماده کن|ذخیره کن/iu',
+                $userMessage,
+            ) === 1;
+    }
+
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */

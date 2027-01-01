@@ -3,6 +3,7 @@
 namespace App\Ai\Memory;
 
 use App\Ai\Contracts\AiContextProvider;
+use App\Ai\Contracts\IntentAwareAiContextProvider;
 use App\Ai\Knowledge\AiWorkspaceAccess;
 use App\Ai\Memory\Models\AiPrivateMemory;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
@@ -10,13 +11,21 @@ use App\Models\User;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 
-final class MemoryContextProvider implements AiContextProvider
+final class MemoryContextProvider implements AiContextProvider, IntentAwareAiContextProvider
 {
     public function __construct(
         private readonly CurrentTenant $tenantContext,
         private readonly CurrentWorkspace $workspaceContext,
         private readonly AiWorkspaceAccess $access,
     ) {}
+
+    public function supportsContext(string $userMessage, string $conversationScope): bool
+    {
+        return preg_match(
+            '/memory|remember|recall|what did i tell you|what do you remember|save this for later|یادت هست|یادت می‌آید|یادم هست|حافظه|به خاطر بسپار|یادآوری کن|اطلاعاتی که بهت گفتم|چیزی که قبلاً گفتم/iu',
+            $userMessage,
+        ) === 1;
+    }
 
     public function buildContext(array $trustedContext): array
     {

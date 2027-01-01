@@ -371,3 +371,15 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - Those two commits touch progressive form UI/styles and frontend test contracts; they do not overlap the AI runtime/orchestration files inspected in this performance audit.
 - The feature branch remains based on `bf6b51e` and is now 55 commits ahead / 2 commits behind current `development`. It is therefore diverged. No merge, rebase, cherry-pick or sync was performed. Resolve this divergence only under a separate explicit instruction.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+## Intent-aware context provider routing — 2027-01-01
+
+- Added \`IntentAwareAiContextProvider\` as an opt-in contract; legacy context providers remain enabled by default unless they explicitly opt into intent selection.
+- \`ApplicationCapabilityContextProvider\` now runs only for capability, page-map, navigation and menu questions.
+- \`KnowledgeContextProvider\` now runs only for document, attachment, file, PDF, spreadsheet and knowledge retrieval questions in Workspace scope.
+- \`MemoryContextProvider\` now runs only when the user explicitly asks to recall or save memory/past information.
+- \`FormCatalogContextProvider\` now runs only for Workspace form/draft/template requests or explicit write-intent turns.
+- Registry logs aggregate provider/selected/skipped counts and does not log the request text.
+- Added a registry test proving an unrelated greeting skips an intent-aware memory provider, while a memory recall query selects it.
+- Earlier security audit for commit \`57287f3\` succeeded. New source changes will trigger fresh security and quality workflows after this commit.
