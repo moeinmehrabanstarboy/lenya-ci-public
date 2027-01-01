@@ -458,6 +458,17 @@ export default function ProgressiveFormFlow({
         setActiveStep((step) => Math.min(step, Math.max(fields.length - 1, 0)));
     }, [fields.length]);
 
+    useEffect(() => {
+        const current = fieldRefs.current.get(activeStep);
+        const focusable = current?.querySelector<HTMLElement>(
+            'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"], [role="checkbox"]',
+        );
+
+        if (focusable && !focusable.hasAttribute('disabled')) {
+            focusable.focus({ preventScroll: true });
+        }
+    }, [activeStep, fields.length]);
+
     if (fields.length < 2) return <>{children}</>;
 
     const lastStep = fields.length - 1;
@@ -503,7 +514,9 @@ export default function ProgressiveFormFlow({
         const target = event.target;
         if (
             !(target instanceof HTMLInputElement) ||
-            ['checkbox', 'radio', 'button', 'submit'].includes(target.type)
+            ['checkbox', 'radio', 'button', 'submit', 'search'].includes(target.type) ||
+            target.getAttribute('role') === 'combobox' ||
+            target.getAttribute('aria-expanded') === 'true'
         ) {
             return;
         }
