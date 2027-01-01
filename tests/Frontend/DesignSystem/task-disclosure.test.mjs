@@ -171,6 +171,10 @@ void test('progressive flow supports composite and custom controls without split
     assert.match(progressiveFormFlow, /PersianDateInput/);
     assert.match(progressiveFormFlow, /CurrencyInput/);
     assert.match(progressiveFormFlow, /typeof props\.onChange === 'function'/);
+    assert.match(progressiveFormFlow, /label\?: ReactNode/);
+    assert.match(progressiveFormFlow, /isSelfContainedLabeledControl/);
+    assert.match(progressiveFormFlow, /!propsOf\(node\)\.asChild/);
+    assert.match(progressiveFormFlow, /focusable\.focus\(\{ preventScroll: true \}\)/);
     assert.match(progressiveFormFlow, /countLabels\(node\) === 1/);
     assert.match(progressiveFormFlow, /type === 'checkbox' \|\| control\.type === 'radio'/);
     assert.match(progressiveFormFlow, /aria-checked/);
