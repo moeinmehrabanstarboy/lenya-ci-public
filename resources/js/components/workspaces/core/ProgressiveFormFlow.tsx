@@ -895,7 +895,7 @@ export default function ProgressiveFormFlow({
                     </span>
                     <div>
                         <h4>{copy.summary}</h4>
-                        <p>
+                        <p aria-live="polite" aria-atomic="true">
                             {number.format(
                                 fields.filter(
                                     (field) =>
