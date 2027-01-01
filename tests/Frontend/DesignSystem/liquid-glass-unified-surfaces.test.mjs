@@ -65,8 +65,8 @@ await test('the new page-card system is independent from the sidebar', () => {
 });
 
 await test('existing table scrolling and UAC intensity colors are preserved', () => {
-    assert.match(unifiedGlass, /overflow-x:\s*auto/);
-    assert.match(unifiedGlass, /overscroll-behavior-inline:\s*contain/);
+    assert.doesNotMatch(unifiedGlass, /overflow(?:-x)?:\s*hidden/);
+    assert.doesNotMatch(unifiedGlass, /overflow-x:\s*auto/);
     assert.match(unifiedGlass, /\.uac-day\s*\{\s*text-shadow:\s*none;/);
 });
 

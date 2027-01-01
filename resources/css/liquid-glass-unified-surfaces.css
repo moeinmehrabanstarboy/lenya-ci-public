@@ -71,6 +71,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
+    section[class*='-section']:not([class*='-heading']),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -474,7 +475,6 @@
     p,
     [data-slot='card-description'],
     .card-description,
-    .text-muted-foreground,
     .uac-heading p,
     .uac-toolbar p,
     .uac-footnote
@@ -533,6 +533,7 @@
     .uac-kicker,
     .dashboard-section-eyebrow,
     .section-eyebrow,
+    .text-muted-foreground,
     [data-slot='label']
 ) {
     color: var(--lenya-liquid-glass-text-tertiary);
@@ -697,16 +698,7 @@
     box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18);
 }
 
-/* Table wrappers keep their native horizontal scrolling behavior. */
-.lenya-app-content :is(
-    [data-slot='table-container'],
-    [class*='-table-wrap'],
-    [class*='-table-wrapper'],
-    [class*='-table-shell']
-) {
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-}
+/* Table overflow remains owned by each table component. */
 
 /* UAC day intensities remain data-driven; only the surrounding shell is glass. */
 .lenya-app-content .uac-day {
