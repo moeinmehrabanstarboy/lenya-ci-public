@@ -121,3 +121,45 @@ await test('dashboard workspace action surfaces use translucent glass instead of
     assert.match(actionLayer, /backdrop-filter:\\s*blur\\(8px\\)/);
     assert.match(actionLayer, /:is\\(:hover, :focus-visible\\)[\\s\\S]*?background:\\s*rgba\\(255, 255, 255, 0\\.2\\)/);
 });
+
+await test('filter forms and grouped form surfaces use a translucent glass panel', () => {
+    const formLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Full glass treatment for form surfaces'));
+    assert.match(formLayer, /form:not\(\[class\*='-card'\]\):not\(\[class\*='-panel'\]\)/);
+    assert.match(formLayer, /\[class\*='rounded-'\]/);
+    assert.match(formLayer, /background-color:\s*rgba\(255, 255, 255, 0\.06\)/);
+    assert.match(formLayer, /backdrop-filter:\s*blur\(14px\) saturate\(1\.08\)/);
+    assert.match(formLayer, /fieldset/);
+});
+
+await test('text, date, select and textarea fields use consistent translucent controls', () => {
+    const formLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Full glass treatment for form surfaces'));
+    assert.match(formLayer, /input:not\(\[type='checkbox'\]\)/);
+    assert.match(formLayer, /textarea/);
+    assert.match(formLayer, /select/);
+    assert.match(formLayer, /background-color:\s*rgba\(255, 255, 255, 0\.08\)/);
+    assert.match(formLayer, /color:\s*var\(--lenya-liquid-glass-text-primary\)/);
+    assert.match(formLayer, /::placeholder/);
+    assert.match(formLayer, /\[aria-invalid='true'\]/);
+    assert.match(formLayer, /:focus-visible/);
+});
+
+await test('nested white utility surfaces and floating pickers are converted to glass', () => {
+    const formLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Full glass treatment for form surfaces'));
+    assert.match(formLayer, /bg-white/);
+    assert.match(formLayer, /bg-background/);
+    assert.match(formLayer, /bg-card/);
+    assert.match(formLayer, /data-slot='popover-content'/);
+    assert.match(formLayer, /data-slot='calendar'/);
+    assert.match(formLayer, /data-slot='dialog-content'/);
+    assert.match(formLayer, /backdrop-filter:\s*blur\(22px\) saturate\(1\.16\)/);
+});
+
+await test('neutral calendar and tab controls are glass while semantic action states are preserved', () => {
+    const formLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Full glass treatment for form surfaces'));
+    assert.match(formLayer, /button\[aria-haspopup='dialog'\]/);
+    assert.match(formLayer, /button\[aria-label\*='تقویم'\]/);
+    assert.match(formLayer, /\[role='tab'\]/);
+    assert.match(formLayer, /bg-primary/);
+    assert.match(formLayer, /bg-destructive/);
+    assert.match(formLayer, /\[aria-invalid='true'\]/);
+});
