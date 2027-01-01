@@ -14398,3 +14398,133 @@ NaN
 - Frontend Format run `53036681006` در وضعیت نهایی failure قرار گرفت، اما لاگ نشان می‌دهد Oxfmt تعداد ۲۲ مسیر را فرمت کرد و `vp fmt --check` صریحاً اعلام کرد همهٔ فایل‌های بررسی‌شده قالب‌بندی درست دارند. Runner commit محلی `eb9dd3f87` (دو فایل، یک درج و دو حذف) ساخت، ولی چون شاخه در حین اجرا از `518868fc` به Checkpoint commit `5c7122ed` جلو رفته بود، guard امنیتی workflow از push غیر fast-forward جلوگیری کرد. هیچ تغییر فرمت خودکاری به شاخه remote اضافه نشد.
 - Tests run `53036681009`: job کیفیت در صف و دو job مرورگر/صوت در حال اجرا؛ UX 131-page run `53036681022` و workspace browser run `53036681055` در حال اجرا؛ Settings Browser run `53036681091` در انتظار و هنوز jobی گزارش نکرده بود.
 - نتیجهٔ تست کامل، مرورگر، PHP و build نهایی هنوز قطعی نیست. فقط Security Audit موفق و مرحلهٔ بررسی قالب‌بندی (نه push خودکار آن) تأیید شده‌اند.
+
+
+## Workspace sidebar centered expansion redesign — 2026-12-31
+
+- Dedicated branch: `feature/lenya-sidebar-fluid-expand-redesign`.
+- Branch base: `development` at `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`; this was the latest development SHA when the new branch was created. Current observed `development` still points to this SHA.
+- Implementation before this checkpoint: `19ac4934658686c034cfe07f1168fbbd3a99c266`.
+- `main` last observed at `0339f608ea3055254128e7008210a1311838a14d`; untouched. No PR was created and no branch was merged.
+
+### Delivered
+- Reduced the workspace rail's outer and clipped corner radius from 28px to 12px while preserving the existing translucent Liquid Glass appearance in collapsed mode.
+- Extended the desktop reveal transition to 440ms with a restrained ease-out curve; the revealed content settles with a short, subtle entrance animation.
+- Fixed collapsed-width sizing by applying border-box sizing and constraining first-level sections, margins, nested controls, and icon sizing to the 4.75rem rail. Announcement, admin, workspace access, pinned/recent, and footer areas remain present.
+- Expanded mode now uses a white surface with dark readable foregrounds, centered navigation controls and labels, and light neutral control surfaces. Existing active-state colors and navigation behavior remain.
+- The reduced-motion path disables motion while preserving the correct collapsed clip width in both LTR and RTL.
+- No navigation destinations, permission logic, component markup, server behavior, or existing UI items were removed or added.
+
+### Changed files
+- `resources/css/app-workspace-sidebar.css`
+- `resources/css/app-workspace-sidebar-glass.css`
+- `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`
+- This checkpoint file.
+
+### Validation at checkpoint
+- Updated the existing sidebar geometry contract and added focused assertions for the collapsed rail fit, expanded white/centered state, transition, and reduced-motion behavior.
+- Exact-code-head workflows for `19ac4934658686c034cfe07f1168fbbd3a99c266`: Tests run `53059945202` pending; Security Audit `53059945228` queued; Operations MySQL `53059945248` in progress. No green CI result claimed at this point.
+- Local Node/TypeScript/build and authenticated WAMP/browser visual review were not available in this remote editing session. Verify the narrow 4.75rem rail, workspace switcher, announcements badge, pinned/recent entries, admin links, RTL, reduced-motion and long-list scrolling in the local browser.
+- Next: finish CI on the latest branch head, fix only evidence-backed failures, then provide the isolated branch for review. Do not merge without explicit authorization.
+
+
+## Workspace sidebar edge fit, navigation routing and motion refinement — 2026-12-31
+
+- Dedicated branch: `feature/lenya-sidebar-fluid-expand-redesign`.
+- Base `development` remains `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`; branch has no commits behind development.
+- Implementation/test head before this checkpoint: `160621e63445a9bb50c1f77c2cfabbbcd49a07ea`.
+- `main` last observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged. `development` also unchanged. No PR or merge was created.
+
+### Delivered in this refinement
+- Collapsed desktop rail now has 12px rounded corners on all four sides and a 0.75rem vertical gutter at top and bottom.
+- Expanded desktop sidebar is flush with the viewport's top and bottom edges. RTL keeps only the physical left corners rounded; LTR mirrors the edge treatment so the viewport-attached edge remains square.
+- Reveal transition increased from 440ms to 620ms with a smoother ease-out curve; expanded content uses five interpolation keyframes (0/22/46/72/100%).
+- Reduced the SVG glass turbulence workload (base frequency 0.012, one octave, blur 1.25, displacement scale 28) while retaining the translucent blur/glass rail.
+- Expanded group header now lays out icon, title, and chevron as one compact centered row with a 0.46rem gap; child destinations remain intact.
+- Current route, active group, platform-admin destination, and selected workspace use `--lenya-color-interactive` / `--lenya-color-interactive-soft`, so they track the selected theme palette rather than fixed blue.
+- Fixed collapsed group clicks: clicking a collapsed group navigates to its current route if one exists, otherwise the first destination not requiring branch setup; where every destination requires branch setup, the existing branch guide is opened. Expanded mode continues to toggle its group normally.
+- Collapsed hidden panels now expose `aria-expanded=false`, `aria-hidden=true`, and remove descendants from keyboard Tab order.
+- No destination, sidebar item, permission check, or backend behavior was removed or replaced.
+
+### Files changed in this branch
+- `resources/js/components/app-workspace-navigation.tsx`
+- `resources/css/app-workspace-sidebar.css`
+- `resources/css/app-workspace-sidebar-glass.css`
+- `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`
+- This checkpoint.
+
+### Validation and known CI blockers
+- Structural source assertions passed: CSS brace balance; collapsed default-route selection and branch-setup fallback; ARIA/Tab behavior; top/bottom gutter; RTL/LTR edge radii; compact centered group row; palette-token selected state; 620ms transition and all five keyframe points.
+- Exact-head workflows associated with implementation/test commit `160621e63445a9bb50c1f77c2cfabbbcd49a07ea`: Security Audit run `53063789280` succeeded; Tests run `53063789299` remained pending; Operations MySQL run `53063789282` was still running its migration step at the last poll. No full-suite or frontend CI pass is claimed.
+- The preceding full test attempt on earlier branch head `19ac4934658686c034cfe07f1168fbbd3a99c266` reached PHPUnit but failed unrelated server-side tests in Payroll contract revision and branch-transfer lot allocation. Its MySQL run also failed PlatformBackgroundSettingsTest (`dashboardBackground.speed`: actual 0.16 vs expected 0.73) plus payroll and branch-transfer assertions; MySQL migrations and rollback/reapply completed successfully. The frontend contract/build steps were skipped after the earlier PHP test failure, so the new frontend contract has not yet been executed by CI.
+- Local WAMP/browser verification remains pending. Check collapsed 4.75rem rail spacing, all icon targets, announcement count, pinned/recent links, workspace switching, admin navigation, active route colors, group default-route clicks, RTL/LTR edge fit, long-list scrolling, and reduced-motion behavior.
+- Next: finish exact-head CI, resolve only branch-related findings, and obtain local visual acceptance. Keep the branch isolated; do not merge without explicit authorization.
+
+
+## Collapsed rail spacing and low-cost motion refinement — 2026-12-31
+
+- Branch: `feature/lenya-sidebar-fluid-expand-redesign`.
+- Last implementation/test commit: `a3a59a6732551dfecda9ce83da82090302afb4c6`.
+- Latest observed `development`: `00c345cc2ed8f91b665e0c5b18b85080782c2629`. The feature branch is now 23 commits ahead and 2 commits behind `development` (diverged). Those two development commits have not been merged or rebased into this branch; preserve the requested isolated branch unless explicit authorization is received.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+
+### Delivered in this pass
+- Increased vertical breathing room in the collapsed icon rail: navigation items and groups have larger click targets, the rail's navigation stack has 0.36rem inter-item spacing, and pinned/workspace/admin destinations use centered icon-only alignment.
+- Centered the brand toggle, workspace mark, command trigger, announcement bell/badge, navigation icons, workspace switch control, and footer content within the collapsed rail.
+- The collapsed top/bottom gutter is now generated by `transform: scale3d(1, 0.98, 1)` rather than animating `inset-block`. This avoids per-frame layout recalculation and preserves a small visual gap on both ends.
+- Extended the rail reveal from 620ms to 1240ms and changed easing to `cubic-bezier(0.2, 0.72, 0.25, 1)`; the rail's transform and clip transition now use the same curve and duration.
+- Expanded the content entrance to 1240ms and distributed it over nine CSS keyframe milestones (0%, 12.5%, 25%, 37.5%, 50%, 62.5%, 75%, 87.5%, 100%) to avoid a short, abrupt reveal.
+- Removed SVG displacement-filter references from the animated glass pseudo-element while retaining the existing backdrop blur and translucent surface. The SVG filter definition stays in the component but is no longer applied to the sidebar surface.
+- Kept reduced-motion overrides in place.
+
+### Files touched in this pass
+- `resources/css/app-workspace-sidebar.css`
+- `resources/css/app-workspace-sidebar-glass.css`
+- `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`
+- This checkpoint.
+
+### Validation and remaining work
+- Structural source checks passed for balanced CSS braces, 1240ms transitions in both CSS files, transform-based closed-state gutter, absence of SVG displacement-filter application, nine keyframe milestones, centered controls and navigation gaps. Existing collapsed group default-route navigation remains unchanged.
+- Added/updated frontend contract assertions for the roomier closed rail and low-cost transform motion; corrected the previous stale 620ms and SVG-filter assertions.
+- Exact-head CI associated with `a3a59a6732551dfecda9ce83da82090302afb4c6`: Tests run `53065397827` pending; Security Audit `53065397828` in progress; Operations MySQL `53065397850` queued at last poll. No green CI claim.
+- Earlier CI on the prior implementation had failed during unrelated existing PHP Payroll, BranchTransfer, and PlatformBackgroundSettings tests; because the PHP suite failed, frontend contract tests and frontend build were skipped. Local WAMP/browser visual profiling has not been run in this remote session.
+- Next: verify the exact-head CI results, then visually check icon spacing, click targets, top/bottom gap, open/close frame pacing, RTL/LTR and reduced-motion in the user's local WAMP browser. Do not merge, rebase, or alter `main` without explicit permission.
+
+
+
+## Collapsed rail alignment and three-item recent shortcut stack — 2026-12-31
+
+- Branch: `feature/lenya-sidebar-fluid-expand-redesign`.
+- Implementation and contract-test commit: `ae7ea82ad375ab3e6e40490e926a5326efecbd33`.
+- Latest observed `development`: `00c345cc2ed8f91b665e0c5b18b85080782c2629`; branch was 24 commits ahead and 2 behind before this set of refinements. No merge or rebase was performed.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
+
+### Delivered
+- The first navbar's fixed shell starts at the viewport top, and its glass surface begins at `padding-block-start: 0.7rem`. The closed sidebar now starts at that same 0.7rem line.
+- The closed rail preserves the exact same 0.7rem clearance at the bottom using a compositor transform with a viewport-relative Y scale; it does not animate `inset-block`.
+- Added a 0.75rem inline-start offset: leftward in RTL and rightward in LTR. The collapsed grid column and `--lenya-workspace-sidebar-width` both reserve `4.75rem + 0.75rem`, so the rail no longer overlaps the main content or first navbar. Expanded mode remains flush to the viewport edge.
+- Limited recent shortcuts to the latest three eligible destinations, retaining the existing pinned/active exclusions. Added numbered activity markers with a restrained gradient/glass stack; decorative markers are hidden when collapsed so icon alignment remains centered.
+- No route, permission check, or navigation destination was removed.
+
+### Files changed
+- `resources/js/components/app-workspace-navigation.tsx`
+- `resources/css/app-workspace-sidebar-glass.css`
+- `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`
+- This checkpoint.
+
+### Validation and next step
+- Added frontend contract assertions for the navbar's 0.7rem inset, equal 0.7rem block clearances, mirrored inline offsets, reserved grid width, three-item cap, ranked markers and collapsed-mode hiding.
+- Static CSS brace-balance and source-structure checks passed after the first refinement. The Node test suite and local WAMP/browser visual check have not been executed in this remote session; do not claim a runtime test pass.
+- Next: run `node --test tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs` locally and visually verify RTL/LTR edge fit, top/bottom alignment, recent stack spacing and focus outlines; inspect CI for the exact branch head.
+- Preserve branch isolation. Do not merge/rebase, and do not alter `main` without explicit authorization.
+
+
+## Closed sidebar vertical spacing adjustment — 2026-12-31
+
+- Branch: `feature/lenya-sidebar-fluid-expand-redesign`.
+- In collapsed desktop mode, the upper clearance is reduced from `0.7rem` to `0.55rem`, and the lower clearance is increased from `0.7rem` to `0.85rem`.
+- Implemented as a `-0.15rem` vertical compositor translation while retaining the same `1.4rem` total vertical reduction. The RTL and LTR horizontal offsets remain unchanged.
+- Updated the frontend contract to verify the new asymmetrical vertical geometry.
+- The focused Node test and local WAMP/browser visual check have not yet run in this remote session.
+- `development` remains `00c345cc2ed8f91b665e0c5b18b85080782c2629`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase or main modification.
+- Next: run the focused frontend test locally and inspect the visual gap in the collapsed state.

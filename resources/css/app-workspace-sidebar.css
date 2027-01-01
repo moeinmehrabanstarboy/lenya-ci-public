@@ -1485,7 +1485,7 @@
         inset-inline-start: 0;
         z-index: 35;
         width: 17.5rem;
-        clip-path: inset(0 round 28px);
+        clip-path: inset(0 round 12px);
         will-change: clip-path;
         height: 100dvh;
         max-height: 100dvh;
@@ -1493,17 +1493,17 @@
         align-self: auto;
         overflow: hidden;
         overscroll-behavior: none;
-        transition: clip-path 260ms cubic-bezier(0.22, 1, 0.36, 1);
+        transition: clip-path 1240ms cubic-bezier(0.2, 0.72, 0.25, 1);
     }
 
     .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-sidebar {
         width: 17.5rem;
-        clip-path: inset(0 calc(100% - 4.75rem) 0 0 round 28px);
+        clip-path: inset(0 calc(100% - 4.75rem) 0 0 round 12px);
     }
 
     .lenya-workspace-shell[dir='rtl'].is-sidebar-collapsed
         .lenya-workspace-sidebar {
-        clip-path: inset(0 0 0 calc(100% - 4.75rem) round 28px);
+        clip-path: inset(0 0 0 calc(100% - 4.75rem) round 12px);
     }
 
     .lenya-workspace-shell.is-sidebar-collapsed
@@ -1673,5 +1673,24 @@
     .lenya-workspace-nav-group-label,
     .lenya-workspace-nav-item-label {
         transition: none !important;
+    }
+}
+
+
+@media (min-width: 1280px) {
+    .lenya-workspace-sidebar {
+        transition:
+            clip-path 1240ms cubic-bezier(0.2, 0.72, 0.25, 1),
+            transform 1240ms cubic-bezier(0.2, 0.72, 0.25, 1);
+        will-change: clip-path, transform;
+        backface-visibility: hidden;
+    }
+
+    .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-sidebar {
+        transform: translate3d(0, 0, 0) scale3d(1, 0.98, 1);
+    }
+
+    .lenya-workspace-shell:not(.is-sidebar-collapsed) .lenya-workspace-sidebar {
+        transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
     }
 }

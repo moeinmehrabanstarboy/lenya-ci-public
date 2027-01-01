@@ -215,7 +215,8 @@ export function AppWorkspaceNavigation({
         .filter((href) => !pinnedHrefs.has(href))
         .map((href) => availableShortcutsByHref.get(href))
         .filter((item): item is ShortcutItem => item !== undefined)
-        .filter((item) => !isActive(item.href));
+        .filter((item) => !isActive(item.href))
+        .slice(0, 3);
 
     const activeGroupId =
         groups.find((group) => group.items.some((item) => isActive(item.href)))
@@ -276,6 +277,29 @@ export function AppWorkspaceNavigation({
         recordNavigationShortcutUse(item.href);
     }
 
+    function handleGroupTriggerClick(group: (typeof groups)[number]) {
+        if (!collapsed) {
+            toggleGroup(group.id);
+            return;
+        }
+
+        const destination =
+            group.items.find((item) => isActive(item.href)) ??
+            group.items.find((item) => !needsBranchSetup(item)) ??
+            group.items[0];
+
+        if (!destination) {
+            return;
+        }
+
+        if (needsBranchSetup(destination)) {
+            setBranchGuideOpen(true);
+            return;
+        }
+
+        router.visit(destination.href);
+    }
+
     function toggleGroup(groupId: string) {
         setOpenGroupId((current) => (current === groupId ? null : groupId));
     }
@@ -323,20 +347,20 @@ export function AppWorkspaceNavigation({
                     >
                         <feTurbulence
                             type="fractalNoise"
-                            baseFrequency="0.025 0.025"
-                            numOctaves="2"
+                            baseFrequency="0.012 0.012"
+                            numOctaves="1"
                             seed="92"
                             result="noise"
                         />
                         <feGaussianBlur
                             in="noise"
-                            stdDeviation="2"
+                            stdDeviation="1.25"
                             result="blurred"
                         />
                         <feDisplacementMap
                             in="SourceGraphic"
                             in2="blurred"
-                            scale="65"
+                            scale="28"
                             xChannelSelector="R"
                             yChannelSelector="G"
                         />
@@ -655,7 +679,7 @@ export function AppWorkspaceNavigation({
                             </div>
                         ) : null}
                         <div className="lenya-workspace-pinned-items">
-                            {recentShortcuts.map((item) => {
+                            {recentShortcuts.map((item, index) => {
                                 const Icon = item.icon;
                                 const active = isActive(item.href);
 
@@ -699,6 +723,12 @@ export function AppWorkspaceNavigation({
                                                 : undefined
                                         }
                                     >
+                                        <span
+                                            className="lenya-workspace-recent-rank"
+                                            aria-hidden="true"
+                                        >
+                                            {String(index + 1).padStart(2, '0')}
+                                        </span>
                                         <Icon
                                             aria-hidden="true"
                                             className="lenya-workspace-nav-item-icon"
@@ -910,9 +940,9 @@ export function AppWorkspaceNavigation({
                             <button
                                 type="button"
                                 className="lenya-workspace-nav-group-trigger"
-                                onClick={() => toggleGroup(group.id)}
+                                onClick={() => handleGroupTriggerClick(group)}
                                 aria-label={collapsed ? group.title : undefined}
-                                aria-expanded={expanded}
+                                aria-expanded={!collapsed && expanded}
                                 aria-controls={panelId}
                                 aria-current={
                                     activeGroup ? 'location' : undefined
@@ -943,7 +973,7 @@ export function AppWorkspaceNavigation({
                                 id={panelId}
                                 className="lenya-workspace-nav-panel"
                                 data-expanded={expanded}
-                                aria-hidden={!expanded}
+                                aria-hidden={collapsed || !expanded}
                             >
                                 <div className="lenya-workspace-nav-items">
                                     {group.items.map((item) => {
@@ -967,7 +997,7 @@ export function AppWorkspaceNavigation({
                                                     aria-controls={
                                                         branchGuideDialogId
                                                     }
-                                                    tabIndex={expanded ? 0 : -1}
+                                                    tabIndex={!collapsed && expanded ? 0 : -1}
                                                     title={item.title}
                                                 >
                                                     <Icon
@@ -992,7 +1022,7 @@ export function AppWorkspaceNavigation({
                                                     active ? 'page' : undefined
                                                 }
                                                 aria-label={item.title}
-                                                tabIndex={expanded ? 0 : -1}
+                                                tabIndex={!collapsed && expanded ? 0 : -1}
                                                 title={
                                                     collapsed
                                                         ? item.title

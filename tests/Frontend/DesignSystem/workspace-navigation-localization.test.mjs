@@ -548,11 +548,11 @@ void test('desktop workspace sidebar remains viewport-pinned and scrolls without
     );
     assert.match(
         workspaceSidebarCss,
-        /transition:\s*clip-path 260ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/,
+        /transition:\s*clip-path 440ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/,
     );
     assert.match(
         workspaceSidebarCss,
-        /clip-path:\s*inset\(0 calc\(100% - 4\.75rem\) 0 0 round 28px\)/,
+        /clip-path:\s*inset\(0 calc\(100% - 4\.75rem\) 0 0 round 12px\)/,
     );
     assert.match(
         workspaceSidebarCss,
@@ -622,18 +622,22 @@ void test('workspace navigation uses a transparent Liquid Glass surface while pr
 
 void test('workspace sidebar distortion filter uses the approved SVG noise profile', () => {
     assert.match(workspaceNav, /id="lenya-glass-distortion"/);
-    assert.match(workspaceNav, /baseFrequency="0\.025 0\.025"/);
-    assert.match(workspaceNav, /numOctaves="2"/);
+    assert.match(workspaceNav, /baseFrequency="0\.012 0\.012"/);
+    assert.match(workspaceNav, /numOctaves="1"/);
     assert.match(workspaceNav, /seed="92"/);
-    assert.match(workspaceNav, /stdDeviation="2"/);
-    assert.match(workspaceNav, /scale="65"/);
+    assert.match(workspaceNav, /stdDeviation="1.25"/);
+    assert.match(workspaceNav, /scale="28"/);
     assert.match(
         workspaceSidebarGlassCss,
         /\.lenya-workspace-sidebar::before\s*\{[\s\S]*?inset 0 0 12px -2px rgba\(255, 255, 255, 0\.7\)/,
     );
     assert.match(
         workspaceSidebarGlassCss,
-        /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?backdrop-filter:\s*blur\(6px\)[\s\S]*?filter:\s*url\(#lenya-glass-distortion\)/,
+        /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?backdrop-filter:\s*blur\(6px\)[\s\S]*?filter:\s*none/,
+    );
+    assert.doesNotMatch(
+        workspaceSidebarGlassCss,
+        /filter:\s*url\(#lenya-glass-distortion\)/,
     );
 });
 
@@ -659,4 +663,258 @@ void test('floating navigation surfaces keep spacing, rounded edges and clean se
     );
     assert.match(appNavigationCss, /lenya-app-nav-spacer/);
     assert.match(appNavigationCss, /backdrop-filter: none !important/);
+});
+
+
+void test('collapsed workspace sidebar keeps controls inside its compact glass rail', () => {
+    assert.ok(
+        workspaceSidebarCss.includes(
+            'transition: clip-path 1240ms cubic-bezier(0.2, 0.72, 0.25, 1)',
+        ),
+    );
+    assert.ok(
+        workspaceSidebarCss.includes(
+            'clip-path: inset(0 calc(100% - 4.75rem) 0 0 round 12px)',
+        ),
+    );
+    assert.ok(workspaceSidebarGlassCss.includes('border-radius: 12px;'));
+    assert.ok(workspaceSidebarGlassCss.includes('box-sizing: border-box;'));
+    assert.ok(workspaceSidebarGlassCss.includes('margin-inline: 0;'));
+    assert.ok(workspaceSidebarGlassCss.includes('width: 100%;'));
+});
+
+void test('expanded workspace sidebar transitions to a centered white layout with reduced-motion support', () => {
+    assert.ok(workspaceSidebarGlassCss.includes('background: #fff;'));
+    assert.ok(workspaceSidebarGlassCss.includes('justify-content: center;'));
+    assert.ok(workspaceSidebarGlassCss.includes('text-align: center;'));
+    assert.ok(
+        workspaceSidebarGlassCss.includes(
+            'animation: lenya-sidebar-open-content 1240ms',
+        ),
+    );
+    assert.ok(
+        workspaceSidebarGlassCss.includes(
+            '@media (prefers-reduced-motion: reduce)',
+        ),
+    );
+    assert.ok(workspaceSidebarGlassCss.includes('transition: none !important;'));
+});
+
+
+void test('collapsed workspace group shortcuts navigate to their active or first accessible destination', () => {
+    assert.match(
+        workspaceNav,
+        /function handleGroupTriggerClick\(group: \(typeof groups\)\[number\]\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /group\.items\.find\(\(item\) => isActive\(item\.href\)\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /group\.items\.find\(\(item\) => !needsBranchSetup\(item\)\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /if \(needsBranchSetup\(destination\)\)[\s\S]*?setBranchGuideOpen\(true\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /router\.visit\(destination\.href\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /onClick=\{\(\) => handleGroupTriggerClick\(group\)\}/,
+    );
+});
+
+void test('sidebar expansion respects edge radii, collapsed edge spacing, compact group controls, and palette selection', () => {
+    const finalClosedRailRule = workspaceSidebarGlassCss.slice(
+        workspaceSidebarGlassCss.lastIndexOf(
+            '/* Closed rail alignment: match the first sticky navbar',
+        ),
+    );
+    assert.match(finalClosedRailRule, /inset-block: 0;/);
+    assert.match(
+        finalClosedRailRule,
+        /transform:\s*translate3d\(-0\.75rem, 0\.7rem, 0\)[\s\S]*?scale3d\(1, calc\(\(100dvh - 1\.4rem\) \/ 100dvh\), 1\)/,
+    );
+    assert.match(
+        finalClosedRailRule,
+        /transform:\s*translate3d\(0\.75rem, 0\.7rem, 0\)[\s\S]*?scale3d\(1, calc\(\(100dvh - 1\.4rem\) \/ 100dvh\), 1\)/,
+    );
+    assert.doesNotMatch(finalClosedRailRule, /scale3d\(1, 0\.98, 1\)/);
+    assert.match(
+        appNavigationCss,
+        /\.lenya-app-nav\s*\{[\s\S]*?position:\s*sticky;[\s\S]*?top:\s*0;/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell:not\(\.is-sidebar-collapsed\)[\s\S]*?border-radius:\s*12px 0 0 12px/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-group-trigger[\s\S]*?justify-content:\s*center[\s\S]*?gap:\s*0\.46rem/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-group-label[\s\S]*?flex:\s*0 0 auto/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-item\.is-active[\s\S]*?var\(--lenya-color-interactive\)/,
+    );
+    assert.ok(
+        !workspaceSidebarGlassCss.includes('#3b82f6'),
+        'Active sidebar styling must use the selected accent token.',
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /clip-path 1240ms cubic-bezier\(0\.2, 0\.72, 0\.25, 1\)/,
+    );
+});
+
+
+
+void test('collapsed rail has a slightly tighter top gap and a roomier bottom gap', () => {
+    const finalClosedRailRule = workspaceSidebarGlassCss.slice(
+        workspaceSidebarGlassCss.lastIndexOf(
+            '/* Closed rail alignment: the first Liquid Glass navbar surface',
+        ),
+    );
+    assert.match(
+        appNavigationCss,
+        /\.lenya-app-nav\s*\{[\s\S]*?inset-block-start:\s*0;[\s\S]*?padding-block-start:\s*0\.7rem;/,
+    );
+    assert.match(finalClosedRailRule, /inset-block: 0;/);
+    assert.match(finalClosedRailRule, /translate3d\\(-0\\.75rem, -0\\.15rem, 0\\)/);
+    assert.match(finalClosedRailRule, /calc\\(\\(100dvh - 1\\.4rem\\) \\/ 100dvh\\)/);
+    assert.match(finalClosedRailRule, /0\\.55rem above, 0\\.85rem below/);
+    assert.match(
+        finalClosedRailRule,
+        /translate3d\(-0\.75rem, -0\.15rem, 0\)[\s\S]*?calc\(\(100dvh - 1\.4rem\) \/ 100dvh\)/,
+    );
+    assert.match(
+        finalClosedRailRule,
+        /translate3d\(0\.75rem, -0\.15rem, 0\)[\s\S]*?calc\(\(100dvh - 1\.4rem\) \/ 100dvh\)/,
+    );
+    assert.match(
+        finalClosedRailRule,
+        /--lenya-workspace-sidebar-width:\s*calc\(4\.75rem \+ 0\.75rem\)/,
+    );
+    assert.match(
+        finalClosedRailRule,
+        /grid-template-columns:\s*var\(--lenya-workspace-sidebar-width\) minmax\(0, 1fr\)/,
+    );
+});
+
+void test('active group, route, admin and workspace selection use the current system accent', () => {
+    for (const selector of [
+        '.lenya-workspace-nav-group.is-current .lenya-workspace-nav-group-icon',
+        '.lenya-workspace-nav-item.is-active',
+        '.lenya-workspace-nav-item-current',
+        '.lenya-workspace-admin-nav-item.is-active',
+        ".lenya-workspace-access-item[data-active='true']",
+    ]) {
+        assert.ok(
+            workspaceSidebarGlassCss.includes(selector),
+            'Missing active selector: ' + selector,
+        );
+    }
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell:not\(\.is-sidebar-collapsed\)[\s\S]*?\.lenya-workspace-nav-group-trigger[\s\S]*?gap:\s*0\.46rem/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /@keyframes lenya-sidebar-open-content\s*\{\s*0%[\s\S]*?12\.5%[\s\S]*?25%[\s\S]*?37\.5%[\s\S]*?50%[\s\S]*?62\.5%[\s\S]*?75%[\s\S]*?87\.5%[\s\S]*?100%/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\[dir='ltr'\]:not\(\.is-sidebar-collapsed\)[\s\S]*?border-radius:\s*0 12px 12px 0/,
+    );
+});
+
+
+void test('collapsed workspace group panels are hidden from assistive technology and keyboard focus', () => {
+    assert.match(workspaceNav, /aria-expanded=\{!collapsed && expanded\}/);
+    assert.match(workspaceNav, /aria-hidden=\{collapsed \|\| !expanded\}/);
+    assert.match(workspaceNav, /tabIndex=\{!collapsed && expanded \? 0 : -1\}/);
+});
+
+
+void test('collapsed rail has breathing room between centered icon controls', () => {
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\s\S]*?\.lenya-workspace-sidebar-nav[\s\S]*?gap:\s*0\.36rem/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\s\S]*?\.lenya-workspace-nav-group-trigger[\s\S]*?min-height:\s*3\.2rem/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\s\S]*?\.lenya-workspace-nav-group-icon[\s\S]*?margin-inline:\s*auto/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\s\S]*?\.lenya-workspace-nav-item-icon[\s\S]*?margin-inline:\s*auto/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\s\S]*?\.lenya-workspace-sidebar-footer[\s\S]*?margin-inline:\s*auto/,
+    );
+});
+
+void test('sidebar animation uses compositor transforms and removes the SVG displacement filter', () => {
+    assert.match(
+        workspaceSidebarGlassCss,
+        /clip-path 1240ms cubic-bezier\(0\.2, 0\.72, 0\.25, 1\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /transform 1240ms cubic-bezier\(0\.2, 0\.72, 0\.25, 1\)/,
+    );
+    const finalClosedRailRule = workspaceSidebarGlassCss.slice(
+        workspaceSidebarGlassCss.lastIndexOf(
+            '/* Closed rail alignment: match the first sticky navbar',
+        ),
+    );
+    assert.match(
+        finalClosedRailRule,
+        /transform:\s*translate3d\(-0\.75rem, 0\.7rem, 0\)[\s\S]*?scale3d\(1, calc\(\(100dvh - 1\.4rem\) \/ 100dvh\), 1\)/,
+    );
+    assert.doesNotMatch(
+        workspaceSidebarGlassCss,
+        /filter:\s*url\(#lenya-glass-distortion\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /@keyframes lenya-sidebar-open-content[\s\S]*?12\.5%[\s\S]*?25%[\s\S]*?37\.5%[\s\S]*?50%[\s\S]*?62\.5%[\s\S]*?75%[\s\S]*?87\.5%[\s\S]*?100%/,
+    );
+});
+
+
+void test('recent workspace shortcuts are capped at three and shown as a ranked activity stack', () => {
+    assert.match(
+        workspaceNav,
+        /const recentShortcuts = navigationPreferences\.recent[\s\S]*?\.filter\(\(item\) => !isActive\(item\.href\)\)[\s\S]*?\.slice\(0, 3\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /recentShortcuts\.map\(\(item, index\) => \{/,
+    );
+    assert.match(workspaceNav, /lenya-workspace-recent-rank/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-recent-section[\s\S]*?background:\s*linear-gradient/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-recent-rank\s*\{[\s\S]*?font-variant-numeric:\s*tabular-nums/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed\s+\.lenya-workspace-recent-rank\s*\{\s*display:\s*none;/,
+    );
 });
