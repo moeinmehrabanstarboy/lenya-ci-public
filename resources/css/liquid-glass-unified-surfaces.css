@@ -2795,3 +2795,31 @@
     outline-offset: 3px;
 }
 
+/* Workspace grid items are layout wrappers, not a second card surface.
+   The actual Card component is the direct child .dashboard-workspace-item;
+   keep its compact 12px control radius and remove the wrapper's larger 28px
+   shell, highlight and distortion layers. */
+.lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card {
+    position: static;
+    isolation: auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
+    text-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card::before,
+.lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card::after {
+    content: none;
+    display: none;
+}
+
+/* Match the retained pseudo-glass layers to the real card's compact radius. */
+.lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card > .dashboard-workspace-item::before,
+.lenya-app-content .dashboard-workspace-grid > .dashboard-workspace-card > .dashboard-workspace-item::after {
+    border-radius: inherit;
+}
