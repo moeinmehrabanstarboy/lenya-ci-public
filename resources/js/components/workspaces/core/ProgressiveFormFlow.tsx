@@ -92,7 +92,8 @@ function isControl(node: ReactNode): boolean {
             hasValueBinding &&
             (typeof props.id === 'string' ||
                 typeof props.name === 'string' ||
-                props.label !== undefined)
+                props.label !== undefined ||
+                props['aria-label'] !== undefined)
         );
     }
     const type = node.type.toLowerCase();
@@ -216,7 +217,8 @@ function isFieldGroup(node: ReactNode): boolean {
         ['group', 'radiogroup'].includes(props.role ?? '') ||
         (typeof node.type === 'function' &&
             (propsOf(node).children !== undefined ||
-                propsOf(node).label !== undefined));
+                propsOf(node).label !== undefined ||
+                propsOf(node)['aria-label'] !== undefined));
 
     const isLegendGroup =
         typeof node.type === 'string' &&
