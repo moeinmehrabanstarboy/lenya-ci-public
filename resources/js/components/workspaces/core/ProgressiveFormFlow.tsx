@@ -199,8 +199,10 @@ function isFieldGroup(node: ReactNode): boolean {
     const props = propsOf(node);
     const isSelfContainedLabeledControl =
         typeof node.type === 'function' &&
-        props.label !== undefined &&
-        isControl(node);
+        isControl(node) &&
+        (props.label !== undefined ||
+            props['aria-label'] !== undefined ||
+            props.placeholder !== undefined);
     if (props.children === undefined && !isSelfContainedLabeledControl) {
         return false;
     }
@@ -230,8 +232,9 @@ function isFieldGroup(node: ReactNode): boolean {
         countControls(node) >= 1 &&
         (isLegendGroup ||
             countLabels(node) === 1 ||
-            hasAccessibleGroupLabel) &&
-        findLabel(node) !== null &&
+            hasAccessibleGroupLabel ||
+            (countLabels(node) === 0 && findPlaceholder(node) !== null)) &&
+        (findLabel(node) !== null || findPlaceholder(node) !== null) &&
         !containsSubmit(node)
     );
 }
