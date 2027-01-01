@@ -2386,3 +2386,40 @@
     }
 }
 
+/* Nested dashboard actions that still inherited the legacy opaque surface.
+   Keep their geometry and motion, but replace the white theme fill with the
+   same translucent control material used by the surrounding Liquid Glass card. */
+.lenya-app-content :is(
+    .dashboard-active-workspace-link,
+    .dashboard-profile-edit,
+    .dashboard-achievements-empty
+) {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.lenya-app-content :is(
+    .dashboard-active-workspace-link,
+    .dashboard-profile-edit,
+    .dashboard-achievements-empty
+):is(:hover, :focus-visible) {
+    border-color: rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.2);
+    background-image: none;
+}
+
+.lenya-app-content :is(
+    .dashboard-active-workspace-link,
+    .dashboard-profile-edit,
+    .dashboard-achievements-empty
+):focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.9);
+    outline-offset: 3px;
+}
+
