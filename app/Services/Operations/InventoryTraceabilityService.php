@@ -2773,6 +2773,15 @@ class InventoryTraceabilityService
         }
     }
 
+    private function assertPositiveQuantity(string $quantity): void
+    {
+        if (Decimal::compare($quantity, '0') <= 0) {
+            throw ValidationException::withMessages([
+                'quantity' => 'مقدار رهگیری باید بزرگ‌تر از صفر باشد.',
+            ]);
+        }
+    }
+
     private function assertProductOwnsGtin(
         int $tenantId,
         int $workspaceId,
