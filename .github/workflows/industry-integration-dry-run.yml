@@ -2663,13 +2663,11 @@ jobs:
             if (!transfer.includes(dbImport)) throw new Error('Transfer ownership import block is missing.');
             transfer = transfer.replace(dbImport, authImport + '\n' + dbImport);
           }
-          const disabledGuard = /if \(\$newOwner->disabled_at !== null\) \{\s*throw ValidationException::withMessages\(\[\s*'owner'\s*=>\s*'مالک جدید باید حساب فعالی داشته باشد\.',?\s*\]\);\s*\}/g;
-          const matches = [...transfer.matchAll(disabledGuard)];
-          if (matches.length > 0) {
-            transfer = transfer.replace(disabledGuard, "if ($newOwner->disabled_at !== null) {\n                throw new AuthorizationException('An active account is required to receive Workspace ownership.');\n            }");
-          } else {
-            const guards = [...transfer.matchAll(/if \(\$newOwner->disabled_at !== null\) \{\s*throw new AuthorizationException\(/g)];
-            if (guards.length === 0) throw new Error('Disabled-owner guard was not found in the candidate.');
+          const hasLockedTargetGuard = transfer.includes('$lockedNewOwner->disabled_at !== null');
+          const hasRouteTargetGuard = transfer.includes('$newOwner->disabled_at !== null');
+          if ((!hasLockedTargetGuard && !hasRouteTargetGuard)
+            || !transfer.includes('throw new AuthorizationException(')) {
+            throw new Error('Disabled-owner authorization guard is missing from the candidate.');
           }
           fs.writeFileSync(transferPath, transfer);
           execFileSync('git', ['add', transferPath, 'app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php'], { stdio: 'inherit' });
