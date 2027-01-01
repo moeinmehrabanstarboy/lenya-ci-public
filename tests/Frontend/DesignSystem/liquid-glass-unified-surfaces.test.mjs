@@ -273,3 +273,27 @@ await test('workspace grid wrappers are transparent and only the inner card keep
     }
 });
 
+await test('all workspace category group sections stay unframed at every group position', () => {
+    const groupLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Workspace category sections are structural group wrappers'));
+    for (const declaration of [
+        '.lenya-app-content .dashboard-workspace-section',
+        'border: 0;',
+        'border-radius: 0;',
+        'background: transparent;',
+        'background-image: none;',
+        'box-shadow: none;',
+        'text-shadow: none;',
+        '-webkit-backdrop-filter: none;',
+        'backdrop-filter: none;',
+        'filter: none;',
+        '.dashboard-workspace-section::before',
+        '.dashboard-workspace-section::after',
+        'content: none;',
+        'display: none;',
+    ]) {
+        assert.ok(groupLayer.includes(declaration), 'missing workspace group reset: ' + declaration);
+    }
+    assert.ok(!groupLayer.includes(':nth-child('), 'group styling must not depend on its current position');
+    assert.ok(groupLayer.includes('.dashboard-workspace-grid'));
+});
+
