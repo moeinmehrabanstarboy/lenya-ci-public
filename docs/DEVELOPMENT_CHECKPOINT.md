@@ -14618,3 +14618,44 @@ NaN
 - Follow-up commit: `3e143f5d5d4c76a0355aec93eb22bf751b0555e6` reorders the new Flame avatar regression-test imports to the repository's normal namespace order; no runtime behavior changed.
 - Current development code head: `3e143f5d5d4c76a0355aec93eb22bf751b0555e6`.
 - Exact-head CI has to be read from this latest commit before claiming any tests passed. The preceding code-head runs were still pending/in progress when last inspected; no local test or build result is available.
+
+
+## Account-level dashboard themes and shared mission earning — 2027-01-01
+
+### Branch and safety state
+- Active branch: `development`.
+- Code/test head before this checkpoint update: `feabbb68a5383900869a31f77f87732279a4d62b`.
+- Work was ported selectively from `feature/lenya-personalized-background-guide-nav`; the 72-commit feature branch was **not merged, rebased, cherry-picked, or modified**. Latest read-only comparison: feature is 72 commits ahead / 29 behind development and remains diverged.
+- `main` last verified at `0339f608ea3055254128e7008210a1311838a14d`; no write to main.
+- No PR was created and no branch was merged.
+
+### Delivered
+- Added an account-level dashboard theme catalog to `/settings/appearance`; it is available without a workspace or subscription. Every account receives the free default theme.
+- Added the authenticated personal unlock/select controller and throttled routes. Theme selection and unlock records are persisted in the existing user preference store, scoped by user.
+- Theme purchases consume the existing `PointsLedgerService` wallet used by Platform Mission awards and Platform Reward redemption. The service performs the points debit and user unlock preference write inside a transaction; repeat unlocks are idempotent, and selecting an already-unlocked theme is free.
+- Theme costs: default 0, ink 100, purple 250, beach 250, aurora 500, ember 1000 spendable Platform Mission Points.
+- The Inertia middleware applies the selected palette to that account's dashboard/background surfaces and loads the points/catalog payload only on the appearance settings route.
+- Existing platform-admin shader settings remain active. The default personal theme follows the global admin configuration; a personal theme overrides only the palette and preserves global enabled/disabled, speed, scale, distortion, swirl and other rendering safeguards.
+- Added localized theme labels and UI copy for all five supported locales. Mission administration now explains that mission Points are spendable and an XP reward of zero mirrors the mission Points reward.
+- The existing Club XP ledger remains the non-consumptive assistant/level progression track. `LenyaClubExperienceService::awardMissionCompletion` now mirrors `points_reward` into XP when `xp_reward` is zero; an explicit positive XP override remains supported. Thus one verified mission activity credits the same configured activity into both tracks: the Platform Points remain spendable, while the assistant XP remains after a theme purchase. Automatic event missions and manually reviewed missions both call this shared award method.
+- The misleading theme-as-XP threshold mapping was removed from `PersonalizationUnlockRules`; assistant figure eligibility remains XP-based and theme purchases remain wallet-based.
+
+### Files changed
+- New: `app/Services/Backgrounds/DashboardThemeService.php`, `app/Http/Controllers/Settings/DashboardThemePreferenceController.php`, `resources/js/components/appearance-dashboard-background.tsx`, `tests/Feature/PlatformThemes/DashboardThemeServiceTest.php`, `tests/Feature/PlatformThemes/DashboardThemePreferenceControllerTest.php`, `tests/Frontend/PlatformThemes/dashboard-theme.test.mjs`.
+- Updated: `app/Http/Middleware/HandleInertiaRequests.php`, `routes/settings.php`, `resources/js/pages/settings/appearance.tsx`, `resources/js/lib/locale.ts`, `app/Services/LenyaClub/LenyaClubExperienceService.php`, `app/Services/LenyaClub/PersonalizationUnlockRules.php`, `resources/js/pages/admin/missions/index.tsx`, `tests/Feature/Settings/FlameAvatarPreferenceTest.php`, `tests/Feature/PlatformMissions/MissionSubmissionServiceTest.php`, `package.json`.
+- No new migration was required; implementation uses the existing `user_preferences`, `user_points_ledger`, mission and XP ledgers.
+
+### Regression coverage
+- A new integration test creates a mission that awards 100 Platform Points with `xp_reward=0`, completes it once, verifies 100 spendable points and 100 assistant XP, spends the 100 points to unlock Ink, and confirms assistant XP remains 100. Replaying the mission does not award twice.
+- Manual mission approval coverage verifies that an approved 250-point mission also grants 250 assistant XP; before approval neither reward is granted.
+- Service/controller tests cover no workspace/subscription requirement, account isolation, insufficient wallet balance, locked-theme direct-request rejection, one-time debit, free selection, authentication and preservation of platform-wide shader settings.
+- A frontend contract test was added to `npm run test:frontend:contracts`.
+
+### Validation status
+- GitHub source files were refetched and structurally checked after implementation. This is source inspection, not a local test pass.
+- Exact code-head Actions for `feabbb68a5383900869a31f77f87732279a4d62b`: Tests run `53193310766` pending; Security Audit `53193310645` in progress; Operations MySQL `53193310698` in progress. No green CI result is claimed.
+- Local PHPUnit, frontend contracts, TypeScript, production build and authenticated WAMP/browser checks have not been run in this connector session.
+- Next: inspect exact-head Actions conclusions; resolve only evidenced failures; then sync `development` locally and run the recorded PHPUnit tests, `npm run test:frontend:contracts`, `npm run types:check`, `npm run build` and authenticated WAMP checks for two separate user accounts, RTL/LTR, light/dark, points purchase/replay and global admin defaults.
+
+### Correction to the earlier shared-XP checkpoint
+- The previous checkpoint described dashboard themes as non-consumptive XP thresholds. That model is superseded: themes now consume spendable Platform Mission Points. Assistant figures still use permanent XP. The shared activity award removes the need to complete separate earning activities for the assistant and the theme; it does not make XP consumable.
