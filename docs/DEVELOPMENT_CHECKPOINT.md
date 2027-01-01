@@ -14569,3 +14569,18 @@ NaN
 - Static verification: the offending route-scoped sidebar rule is absent; the desktop 17.5rem rule remains; expanded/collapsed 17.5rem/4.75rem route grid declarations remain; the two regression matchers are present and their equivalent checks pass against the fetched source. This is source verification, not execution of the Node test or browser suite.
 - Exact-head CI for `8bb5a1f0fccd0d3afdf2576603d46470cf6a1e15` at checkpoint preparation: Tests pending, Frontend Format pending, Operations MySQL in progress, Security Audit in progress. No CI pass is claimed. Local WAMP visual verification has not been run from this remote session.
 - Next: verify exact-head CI, then refresh `/workspaces/business` on a desktop viewport in WAMP; confirm expanded rail stays 17.5rem, collapsed rail reserves 4.75rem, and mobile sidebar remains hidden behind mobile navigation.
+
+## Dual-navbar frosted-glass scroll occlusion — 2027-01-01
+
+- Active branch: `development`. Starting HEAD: `616d16706fadc7a947f3e26edf3602804f88934a`.
+- Implementation commit: `7639aaabb91b7d042cafd14f439d42b5d92c35fc`; regression-test commit: `31fdb22abf8c344c1c094357428374d7307fbf3f`.
+- `main` observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Root cause: both navbar glass surfaces used transparent highlight layers. The blur was active but the surfaces had almost no theme-backed fill, so text and cards beneath them remained visibly discernible while scrolling.
+- Updated the two independent glass layers in `resources/css/app-navigation.css`: the primary navbar uses a 92% theme-canvas tint with 22px blur and restrained saturation; the page-context navbar uses a 94% tint with 18px blur. The outer fixed header remains transparent and has no backdrop filter. Existing inset geometry, fixed positioning, sidebar offset, and document-flow spacer were not changed.
+- Added opaque theme-canvas fallbacks when backdrop-filter is unavailable or the user requests reduced transparency. Light/dark theme behavior follows `--lenya-color-canvas`; no hard-coded white-only fallback remains for these two surfaces.
+- Updated `tests/Frontend/SPA/navigation-contract.test.mjs` with a contract test for the transparent outer shell, distinct theme tints, blur strengths, and reduced-transparency fallback. The test is already part of `test:frontend:contracts`; package registration remains unchanged.
+- Changed files: `resources/css/app-navigation.css`, `tests/Frontend/SPA/navigation-contract.test.mjs`, and this checkpoint.
+- Static source checks passed for the transparent outer header, both tinted layers, both blur/saturation values, reduced-transparency fallback, registered regression test, and balanced CSS braces.
+- Exact-head GitHub Actions for `31fdb22abf8c344c1c094357428374d7307fbf3f` at checkpoint time: `development-frontend-format` pending; `tests` pending; `operations-mysql` in progress; `security-audit` in progress. No CI pass is claimed.
+- Local Node test execution, TypeScript/build, and authenticated WAMP/browser visual verification have not been run in this remote GitHub editing session.
+- Next: verify exact-head CI; then pull `origin/development`, run the focused navigation contract (and frontend contracts/build), and visually confirm that scrolling text is unreadable behind both bars in light/dark themes and RTL/LTR. Keep `main` untouched; do not merge any branch.
