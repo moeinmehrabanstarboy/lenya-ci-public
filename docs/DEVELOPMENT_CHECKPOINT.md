@@ -14556,3 +14556,16 @@ NaN
 - Local `npm run test:frontend:contracts`, `npm run types:check`, `npm run build`, and authenticated WAMP browser verification have not been executed from this remote GitHub session.
 - Source branch `feature/lenya-adaptive-workspace-ux` is preserved; it was not deleted. `main` remains unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: inspect the exact post-merge Actions results, then pull `origin/development` locally and verify the Hospitality route with a fresh Vite build and browser reload.
+
+## Business workspace creation route — fixed-width sidebar regression — 2027-01-01
+
+- Active branch: `development`. Starting HEAD: `cb87e260cbda37d310d826bf8415c5033f3bc620`. `main` observed at `0339f608ea3055254128e7008210a1311838a14d` and left untouched.
+- Reported route: `/workspaces/business`, handled by `CreateBusinessWorkspaceController` and rendered through `resources/js/pages/workspaces/create.tsx` with the persistent `AppSidebarLayout`.
+- Root cause: `resources/css/business-workspace-onboarding.css` used `:has(.workspace-onboarding-page)` to scope a sidebar rule that set `.lenya-workspace-sidebar { width: 100%; }`. The sidebar is fixed-positioned on desktop, so this high-specificity page rule overrode the normal 17.5rem rail width and let it expand across the viewport. The page-scoped grid declarations themselves intentionally preserve the regular 17.5rem expanded / 4.75rem collapsed columns.
+- Fix: removed only the onboarding-specific sidebar width override. The shared `app-workspace-sidebar.css` now remains the single source of truth for fixed desktop rail width, clipping and collapsed behavior; page main-content overflow and the existing onboarding grid declarations remain unchanged.
+- Regression test: extended `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs` to assert the onboarding stylesheet does not set the sidebar to 100% width and that the desktop sidebar retains its 17.5rem fixed width.
+- Changed files: `resources/css/business-workspace-onboarding.css`, `tests/Frontend/Workspaces/business-workspace-onboarding.test.mjs`, and this checkpoint.
+- Commits: CSS correction `e65fd0502dc31ec75980db97ffd004e78063cde4`; regression test `82e5cc6a341caa97f62963f5656759b3ef63345b`; test-regex correction `8bb5a1f0fccd0d3afdf2576603d46470cf6a1e15`.
+- Static verification: the offending route-scoped sidebar rule is absent; the desktop 17.5rem rule remains; expanded/collapsed 17.5rem/4.75rem route grid declarations remain; the two regression matchers are present and their equivalent checks pass against the fetched source. This is source verification, not execution of the Node test or browser suite.
+- Exact-head CI for `8bb5a1f0fccd0d3afdf2576603d46470cf6a1e15` at checkpoint preparation: Tests pending, Frontend Format pending, Operations MySQL in progress, Security Audit in progress. No CI pass is claimed. Local WAMP visual verification has not been run from this remote session.
+- Next: verify exact-head CI, then refresh `/workspaces/business` on a desktop viewport in WAMP; confirm expanded rail stays 17.5rem, collapsed rail reserves 4.75rem, and mobile sidebar remains hidden behind mobile navigation.
