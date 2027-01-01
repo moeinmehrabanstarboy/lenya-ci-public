@@ -474,3 +474,22 @@ void test('progressive business forms group three fields per page and retain val
     assert.match(workspacePanelCss, /row-gap: 0\.65rem/);
     assert.match(workspacePanelCss, /\.lenya-progressive-form__summary \{\s*display: none;/);
 });
+
+void test('progressive renderer recursion matches its declared argument contract', () => {
+    const rendererStart = progressiveFormFlow.indexOf(
+        'function renderProgressiveChildren(',
+    );
+    const rendererEnd = progressiveFormFlow.indexOf(
+        '\\nfunction readFieldValue',
+        rendererStart,
+    );
+    assert.notEqual(rendererStart, -1);
+    assert.notEqual(rendererEnd, -1);
+
+    const renderer = progressiveFormFlow.slice(rendererStart, rendererEnd);
+    assert.match(
+        renderer,
+        /renderProgressiveChildren\\(\\s*children,\\s*activeStep,\\s*fieldsPerStep,\\s*stepCount,\\s*index,\\s*onValueChange,\\s*setRef,\\s*\\)/,
+    );
+    assert.doesNotMatch(renderer, /\\bfieldCount\\b/);
+});
