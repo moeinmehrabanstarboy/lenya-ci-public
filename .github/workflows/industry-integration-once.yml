@@ -1,4 +1,5 @@
 name: industry-integration-once
+# Validation generation: movement-ledger reservations, modern regression tests and migration ownership.
 
 on:
   push:
