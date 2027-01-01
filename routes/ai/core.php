@@ -5,10 +5,12 @@ use App\Http\Controllers\Ai\Core\AiConversationController;
 use App\Http\Controllers\Ai\Core\AiMessageController;
 use App\Http\Controllers\Ai\Core\AiRequestController;
 use App\Http\Controllers\Ai\Core\AiRuntimeHealthController;
+use App\Http\Controllers\Ai\Core\AiToolPrefetchController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/bootstrap', AiBootstrapController::class)->name('ai.core.bootstrap');
 Route::get('/runtime/health', AiRuntimeHealthController::class)->name('ai.core.runtime.health');
+Route::post('/prefetch', AiToolPrefetchController::class)->name('ai.core.prefetch');
 
 Route::get('/conversations', [AiConversationController::class, 'index'])
     ->name('ai.core.conversations.index');
