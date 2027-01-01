@@ -732,10 +732,26 @@ export default function ProgressiveFormFlow({
                 ],
             });
         });
+        const form = fieldRefs.current.get(0)?.closest('form');
+        const handleFormReset = () => {
+            if (refreshFrame !== null) {
+                window.cancelAnimationFrame(refreshFrame);
+            }
+            refreshFrame = window.requestAnimationFrame(() => {
+                refreshFrame = null;
+                refreshValues();
+                setTransitionDirection('backward');
+                setActiveStep(0);
+                setHighestVisitedStep(0);
+                setPendingInvalidStep(null);
+            });
+        };
+        form?.addEventListener('reset', handleFormReset);
         refreshValues();
 
         return () => {
             observer.disconnect();
+            form?.removeEventListener('reset', handleFormReset);
             if (refreshFrame !== null) {
                 window.cancelAnimationFrame(refreshFrame);
             }
