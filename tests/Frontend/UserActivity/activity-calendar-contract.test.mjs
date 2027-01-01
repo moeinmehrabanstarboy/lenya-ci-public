@@ -365,3 +365,64 @@ void test('dashboard activity calendar shares the Liquid Glass calendar surface'
     assert.match(glass, /\.uac-day\[data-selected='true'\]/);
     assert.match(glass, /prefers-reduced-motion:\s*reduce/);
 });
+
+void test('activity metrics wrapper is neutral while each individual statistic remains glass', () => {
+    const unifiedGlass = read('resources/css/liquid-glass-unified-surfaces.css');
+    const dashboardGlass = read('resources/css/liquid-glass-dashboard.css');
+    const genericStatSelector = "div[class*='-stat']:not([class*='-card'])";
+    const excludedStatSelector = genericStatSelector + ':not(.uac-stats)';
+    const selectorCount = unifiedGlass.split(genericStatSelector).length - 1;
+    const excludedCount = unifiedGlass.split(excludedStatSelector).length - 1;
+
+    assert.equal(selectorCount, 6, 'review each generic stat selector if the set changes');
+    assert.equal(excludedCount, selectorCount, 'all generic stat surfaces must exclude the layout wrapper');
+
+    const wrapperLayer = unifiedGlass.slice(
+        unifiedGlass.lastIndexOf('/* Activity statistics wrapper is layout-only'),
+    );
+    for (const declaration of [
+        '.dashboard-experience .uac-card > .uac-stats',
+        'border: 0 !important;',
+        'border-radius: 0 !important;',
+        'background: transparent !important;',
+        'background-image: none !important;',
+        'box-shadow: none !important;',
+        'backdrop-filter: none !important;',
+        '.uac-stats::before',
+        '.uac-stats::after',
+        'content: none !important;',
+        'display: none !important;',
+    ]) {
+        assert.ok(wrapperLayer.includes(declaration), 'missing neutral stats wrapper rule: ' + declaration);
+    }
+
+    const metricStart = dashboardGlass.indexOf('.dashboard-experience .uac-stat {');
+    const metricEnd = dashboardGlass.indexOf('\n}', metricStart);
+    const metricRule = dashboardGlass.slice(metricStart, metricEnd);
+    assert.ok(metricStart >= 0, 'individual activity metrics must retain their own glass rule');
+    assert.match(metricRule, /background:\s*linear-gradient/);
+    assert.match(metricRule, /box-shadow:/);
+    assert.match(metricRule, /backdrop-filter:\s*blur/);
+});
+
+void test('activity days are arranged vertically within fixed-width week columns', () => {
+    const css = read('resources/css/user-activity-calendar.css');
+    const component = read('resources/js/components/UserActivityCalendar.tsx');
+    const weekRule = css.match(/\.uac-week\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+    const daysRule = css.match(/\.uac-week-days\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+    const weeksRule = css.match(/\.uac-weeks\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+
+    assert.match(weekRule, /min-width:\s*24px/);
+    assert.match(weekRule, /grid-template-columns:\s*24px/);
+    assert.match(daysRule, /width:\s*24px/);
+    assert.match(daysRule, /grid-template-columns:\s*24px/);
+    assert.match(daysRule, /grid-template-rows:\s*repeat\(7, 24px\)/);
+    assert.match(daysRule, /grid-auto-flow:\s*row/);
+    assert.match(weeksRule, /grid-auto-columns:\s*24px/);
+    assert.match(weeksRule, /grid-auto-flow:\s*column/);
+    assert.match(component, /Array\.from\(\{ length: 7 \}, \(_, row\) =>/);
+    assert.match(component, /className="uac-week-days"/);
+    assert.match(component, /className="uac-day"/);
+    assert.match(css, /\.uac-calendar-scroll\s*\{[\s\S]*?overflow-x:\s*auto/);
+});
+

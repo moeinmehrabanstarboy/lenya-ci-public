@@ -865,3 +865,20 @@ void test('dual navbar glass surfaces obscure scrolling content while keeping th
         /@media \(prefers-reduced-transparency:\s*reduce\)[\s\S]*?\.lenya-app-nav-main::before,[\s\S]*?background:\s*var\(--lenya-color-canvas\)/,
     );
 });
+
+
+void test('the sidebar contains no workspace identity or footer cards and the outer header adds no third glass layer', () => {
+    assert.doesNotMatch(workspaceNavigation, /lenya-workspace-context/);
+    assert.doesNotMatch(workspaceNavigation, /lenya-workspace-sidebar-footer/);
+    assert.doesNotMatch(workspaceNavigation, /navigation\.activeBranches/);
+    assert.match(
+        appNavigationStyles,
+        /\.lenya-app-nav-context\s*\{[^}]*background:\s*transparent !important;[^}]*box-shadow:\s*none !important;/,
+    );
+    assert.match(
+        appNavigationStyles,
+        /\.lenya-app-nav-context::before,[\s\S]*?\.lenya-app-nav-context::after\s*\{[^}]*display:\s*none !important;/,
+    );
+    assert.match(appNavigationStyles, /\.lenya-app-nav-main::after[\s\S]*?backdrop-filter:\s*blur\(22px\)/);
+    assert.match(appNavigationStyles, /\.lenya-app-nav-context > div::after[\s\S]*?backdrop-filter:\s*blur\(18px\)/);
+});
