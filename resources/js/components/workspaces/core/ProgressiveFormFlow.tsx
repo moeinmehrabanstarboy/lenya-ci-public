@@ -360,7 +360,12 @@ function readFieldValue(element: HTMLDivElement | null): string {
     const nativeValues = controls
         .map((control) => {
             if (control instanceof HTMLInputElement) {
-                if (control.type === 'password') {
+                if (
+                    control.type === 'password' ||
+                    /password|secret|token|api[_-]?key|private[_-]?key|access[_-]?key/i.test(
+                        `${control.name} ${control.id}`,
+                    )
+                ) {
                     return control.value ? '••••••' : '';
                 }
                 if (control.type === 'file') {
@@ -445,6 +450,45 @@ export default function ProgressiveFormFlow({
 }) {
     const locale = normalizeLocale(usePage<PageProps>().props.locale);
     const direction = localeDirection(locale);
+    const isPersian = /^fa(?:[-_]|$)/i.test(locale);
+    const number = new Intl.NumberFormat(locale);
+    const copy = isPersian
+        ? {
+              progress: 'پیشرفت تکمیل فرم',
+              step: 'مرحله',
+              of: 'از',
+              heading: 'اطلاعات را مرحله‌به‌مرحله وارد کنید',
+              instruction:
+                  'هر بار فقط یک مقدار را تکمیل کنید؛ اطلاعات قبلی کنار فرم باقی می‌مانند و هر زمان خواستید قابل ویرایش هستند.',
+              nextValue: 'مقدار بعدی',
+              previous: 'مرحله قبل',
+              next: 'ثبت مقدار و ادامه',
+              ready: 'همه مقادیر آماده ثبت هستند',
+              submit: 'ثبت اطلاعات',
+              summary: 'مقادیر ثبت‌شده',
+              empty: 'هنوز مقداری وارد نشده',
+              pending: 'در انتظار تکمیل',
+              hint: 'برای اصلاح هر مقدار، مورد موردنظر را از این فهرست انتخاب کنید.',
+              value: 'مقدار',
+          }
+        : {
+              progress: 'Form completion progress',
+              step: 'Step',
+              of: 'of',
+              heading: 'Add information one step at a time',
+              instruction:
+                  'Complete one value at a time. Previous entries stay beside the form and can be edited whenever needed.',
+              nextValue: 'Next value',
+              previous: 'Previous step',
+              next: 'Save value and continue',
+              ready: 'All values are ready to submit',
+              submit: 'Submit information',
+              summary: 'Entered values',
+              empty: 'No value entered yet',
+              pending: 'Waiting to be completed',
+              hint: 'Select any previous item here to review or edit its value.',
+              value: 'values',
+          };
     const fields = useMemo(() => collectFields(children), [children]);
     const [activeStep, setActiveStep] = useState(0);
     const [values, setValues] = useState<Record<number, string>>({});
@@ -590,14 +634,11 @@ export default function ProgressiveFormFlow({
                 <header className="lenya-progressive-form__header">
                     <div className="lenya-progressive-form__heading">
                         <span className="lenya-progressive-form__eyebrow">
-                            مرحله {activeStep + 1} از {fields.length}
+                            {copy.step} {number.format(activeStep + 1)} {copy.of}{' '}
+                            {number.format(fields.length)}
                         </span>
-                        <h3>اطلاعات را مرحله‌به‌مرحله وارد کنید</h3>
-                        <p>
-                            هر بار فقط یک مقدار را تکمیل کنید؛ اطلاعات قبلی
-                            کنار فرم باقی می‌مانند و هر زمان خواستید قابل
-                            ویرایش هستند.
-                        </p>
+                        <h3>{copy.heading}</h3>
+                        <p>{copy.instruction}</p>
                     </div>
                     <div
                         className="lenya-progressive-form__progress"
@@ -605,12 +646,12 @@ export default function ProgressiveFormFlow({
                         aria-valuemin={1}
                         aria-valuemax={fields.length}
                         aria-valuenow={activeStep + 1}
-                        aria-label="پیشرفت تکمیل فرم"
+                        aria-label={copy.progress}
                     >
                         <span style={{ width: `${progress}%` }} />
                     </div>
                     <div className="lenya-progressive-form__step-label">
-                        <span>مقدار بعدی</span>
+                        <span>{copy.nextValue}</span>
                         <strong>{fields[activeStep]?.label}</strong>
                     </div>
                 </header>
@@ -631,7 +672,7 @@ export default function ProgressiveFormFlow({
                             aria-hidden="true"
                             className="size-4 rtl:rotate-180"
                         />
-                        مرحله قبل
+                        {copy.previous}
                     </Button>
                     {activeStep < lastStep ? (
                         <Button
@@ -639,7 +680,7 @@ export default function ProgressiveFormFlow({
                             onClick={goNext}
                             className="lenya-progressive-form__next"
                         >
-                            ثبت مقدار و ادامه
+                            {copy.next}
                             <ArrowLeft
                                 aria-hidden="true"
                                 className="size-4 rtl:rotate-180"
@@ -648,10 +689,10 @@ export default function ProgressiveFormFlow({
                     ) : (
                         <div className="lenya-progressive-form__ready" role="status">
                             <Check aria-hidden="true" className="size-4" />
-                            همه مقادیر آماده ثبت هستند
+                            {copy.ready}
                             {!hasSubmitAction ? (
                                 <Button type="submit">
-                                    ثبت اطلاعات
+                                    {copy.submit}
                                 </Button>
                             ) : null}
                         </div>
@@ -665,10 +706,10 @@ export default function ProgressiveFormFlow({
                         <ListChecks aria-hidden="true" className="size-4" />
                     </span>
                     <div>
-                        <h4>مقادیر ثبت‌شده</h4>
+                        <h4>{copy.summary}</h4>
                         <p>
-                            {Object.values(values).filter(Boolean).length} از{' '}
-                            {fields.length} مقدار
+                            {number.format(Object.values(values).filter(Boolean).length)}{' '}
+                            {copy.of} {number.format(fields.length)} {copy.value}
                         </p>
                     </div>
                 </header>
@@ -717,8 +758,8 @@ export default function ProgressiveFormFlow({
                                         <strong>{field.label}</strong>
                                         <span>
                                             {visited
-                                                ? value || 'هنوز مقداری وارد نشده'
-                                                : 'در انتظار تکمیل'}
+                                                ? value || copy.empty
+                                                : copy.pending}
                                         </span>
                                     </span>
                                 </button>
@@ -727,8 +768,7 @@ export default function ProgressiveFormFlow({
                     })}
                 </ol>
                 <p className="lenya-progressive-form__summary-hint">
-                    برای اصلاح هر مقدار، مورد موردنظر را از این فهرست انتخاب
-                    کنید.
+                    {copy.hint}
                 </p>
             </aside>
         </div>
