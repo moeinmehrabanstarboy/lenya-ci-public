@@ -15107,3 +15107,5 @@ NaN
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 - Next: run `node --test tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, the frontend contract suite, `npm run types:check`, `npm run build`, and inspect `/club` in desktop/mobile light/dark modes.
 
+- The test matcher correction at commit `22a94b2fda17c3aa6a7c3417e50d9c7791806aa1` anchors the assertion to the explicit primary-material comment rather than the later reduced-transparency media-query override. The unrelated workflow-only commit `2d2e9d00ef36e673e67324d0182eb58166794e94` also advanced `development`; its file changes do not overlap the Club CSS/test work.
+
