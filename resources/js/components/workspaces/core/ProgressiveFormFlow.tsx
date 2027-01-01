@@ -123,7 +123,7 @@ function countControls(node: ReactNode): number {
     }
 
     if (isControl(node)) return 1;
-    return Children.toArray(propsOf(node).children).reduce(
+    return Children.toArray(propsOf(node).children).reduce<number>(
         (total, child) => total + countControls(child),
         0,
     );
@@ -179,7 +179,7 @@ function countLabels(node: ReactNode): number {
 
     return (
         (isLabel ? 1 : 0) +
-        Children.toArray(propsOf(node).children).reduce(
+        Children.toArray(propsOf(node).children).reduce<number>(
             (total, child) => total + countLabels(child),
             0,
         )
