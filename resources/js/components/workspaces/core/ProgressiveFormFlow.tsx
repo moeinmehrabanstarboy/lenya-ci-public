@@ -380,15 +380,17 @@ function readFieldValue(element: HTMLDivElement | null): string {
 
     const nativeValues = controls
         .map((control) => {
+            if (
+                /password|secret|token|api[_-]?key|private[_-]?key|access[_-]?key/i.test(
+                    `${control.name} ${control.id}`,
+                ) ||
+                (control instanceof HTMLInputElement &&
+                    control.type === 'password')
+            ) {
+                return control.value.trim() ? '••••••' : '';
+            }
+
             if (control instanceof HTMLInputElement) {
-                if (
-                    control.type === 'password' ||
-                    /password|secret|token|api[_-]?key|private[_-]?key|access[_-]?key/i.test(
-                        `${control.name} ${control.id}`,
-                    )
-                ) {
-                    return control.value ? '••••••' : '';
-                }
                 if (control.type === 'file') {
                     return Array.from(control.files ?? [])
                         .map((file) => file.name)
