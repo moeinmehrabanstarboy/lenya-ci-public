@@ -23,6 +23,8 @@ class DashboardThemeServiceTest extends TestCase
         $this->assertSame(['default'], $store['unlocked']);
         $this->assertSame(0, $store['balance']);
         $this->assertFalse($user->personalTenant()->exists());
+        $this->assertFalse($user->tenants()->exists());
+        $this->assertSame(0, \\App\\Models\\Subscription::query()->count());
         $this->assertSame(
             ['default'],
             collect($store['themes'])->where('unlocked', true)->pluck('id')->all(),
