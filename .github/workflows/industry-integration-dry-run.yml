@@ -1213,6 +1213,7 @@ jobs:
             testSource = testSource.replace(/^\s*\$traceStage\('[^']*'\);\r?\n/gm, '');
             fs.writeFileSync(testPath, testSource);
             execFileSync('git', ['add', testPath], { stdio: 'inherit' });
+            console.log('DataExchange candidate test lines 1808-1818:', JSON.stringify(testSource.split('\\n').slice(1807, 1818)));
             execFileSync('php', ['-l', testPath], { stdio: 'inherit' });
 
             console.log('Merged the Industry module policy into Data Exchange while preserving development grouped imports and role filters.');
