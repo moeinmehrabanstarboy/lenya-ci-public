@@ -62,7 +62,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -119,7 +118,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -175,7 +173,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -234,7 +231,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -285,7 +281,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -397,7 +392,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -454,7 +448,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -510,7 +503,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -567,7 +559,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -627,7 +618,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -675,7 +665,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -733,7 +722,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -781,7 +769,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -826,7 +813,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -876,7 +862,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -924,7 +909,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1033,7 +1017,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1081,7 +1064,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1163,7 +1145,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1172,7 +1153,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1221,7 +1202,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1230,7 +1210,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1278,7 +1258,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1287,7 +1266,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1337,7 +1316,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1346,7 +1324,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1388,7 +1366,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1397,7 +1374,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1447,7 +1424,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1456,7 +1432,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1519,7 +1495,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1528,7 +1503,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1582,7 +1557,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1591,7 +1565,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1645,7 +1619,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1654,7 +1627,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1710,7 +1683,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1719,7 +1691,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1759,7 +1731,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1768,7 +1739,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1810,7 +1781,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1819,7 +1789,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1893,7 +1863,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1902,7 +1871,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -1948,7 +1917,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -1957,7 +1925,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -2004,7 +1972,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -2013,7 +1980,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -2050,7 +2017,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -2059,7 +2025,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -2096,7 +2062,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -2105,7 +2070,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -2184,7 +2149,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -2193,7 +2157,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -2233,7 +2197,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -2242,7 +2205,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -2289,7 +2252,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -2298,7 +2260,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -2338,7 +2300,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -2347,7 +2308,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -2392,7 +2353,6 @@
     .dashboard-quick-access,
     .dashboard-account-switcher,
     .dashboard-plan-summary,
-    .dashboard-workspace-toolbar,
     .operations-data-table-desktop,
     .operations-data-table-mobile,
     .operations-empty-state,
@@ -2401,7 +2361,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -2856,3 +2816,101 @@
     filter: none;
     -webkit-filter: none;
 }
+
+/* Workspace filters and group wrappers are utility/layout regions, not glass surfaces.
+   Keep search, sorting and filtering usable with the dashboard's ordinary controls. */
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar {
+    border: 1px solid var(--lenya-color-border) !important;
+    border-radius: var(--lenya-radius-card) !important;
+    background: var(--lenya-color-surface) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar::before,
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* Clear glass-only effects from every nested toolbar element without changing
+   dimensions, spacing, typography, control behavior or keyboard focus. */
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :where(*) {
+    border-color: var(--lenya-color-border) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :where(*::before, *::after) {
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :is(.dashboard-search-field, .dashboard-sort-field) {
+    border-color: var(--lenya-color-border) !important;
+    background-color: var(--lenya-color-surface-secondary) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar :is(.dashboard-search-field, .dashboard-sort-field):focus-within {
+    border-color: var(--lenya-color-interactive) !important;
+    box-shadow: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar .dashboard-filter-button {
+    border-color: var(--lenya-color-border) !important;
+    border-radius: 999px !important;
+    background-color: var(--lenya-color-surface) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar .dashboard-filter-button:hover {
+    border-color: var(--lenya-color-border) !important;
+    background-color: var(--lenya-color-surface-secondary) !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar .dashboard-filter-button[aria-pressed='true'] {
+    border-color: var(--lenya-color-interactive) !important;
+    background-color: var(--lenya-color-interactive-soft) !important;
+    color: var(--lenya-color-interactive) !important;
+}
+
+/* The first and every following workspace group remain structural sections. */
+:is(.lenya-app-content, .dashboard-experience) .dashboard-workspace-section {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+:is(.lenya-app-content, .dashboard-experience) .dashboard-workspace-section::before,
+:is(.lenya-app-content, .dashboard-experience) .dashboard-workspace-section::after {
+    content: none !important;
+    display: none !important;
+}
+
