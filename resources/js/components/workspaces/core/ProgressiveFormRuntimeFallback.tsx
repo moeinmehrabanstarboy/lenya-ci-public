@@ -87,13 +87,14 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
  const scan=useCallback(()=>{
   const root=rootRef.current;if(!root)return;
   const candidates=Array.from(root.querySelectorAll<HTMLFormElement>('form')).filter(form=>!form.querySelector('[data-progressive-form]'));
-  const found=candidates.map(candidate=>({form:candidate,fields:collectFields(candidate)})).sort((a,b)=>b.fields.length-a.fields.length).find(candidate=>candidate.fields.length>=2);
+  const found=candidates.map(candidate=>({form:candidate,fields:collectFields(candidate)})).sort((a,b)=>b.fields.length-a.fields.length).find(candidate=>candidate.fields.length>=1);
   if(!found)return;
   setForm(current=>current===found.form?current:found.form);
   setFields(current=>current.length===found.fields.length&&current.every((f,i)=>f.identity===found.fields[i].identity&&f.label===found.fields[i].label&&f.element===found.fields[i].element)?current:found.fields);
  },[]);
  useLayoutEffect(()=>{scan();const root=rootRef.current;if(!root)return;const observer=new MutationObserver(scan);observer.observe(root,{childList:true,subtree:true});return()=>observer.disconnect();},[scan]);
  const refresh=useCallback(()=>{const next:Record<number,string>={};fields.forEach(field=>{next[field.index]=valueOf(field);});setValues(next);},[fields]);
+ useEffect(()=>{if(!form)return;return attachProgressiveFormSuccessToast(form);},[form]);
  useEffect(()=>{activeRef.current=active;},[active]);useEffect(()=>{furthestRef.current=furthest;},[furthest]);
  useEffect(()=>{if(fields.length<2)return;setFurthest(v=>Math.min(Math.max(v,active),stepCount-1));refresh();},[active,fields,refresh,stepCount]);
  useLayoutEffect(()=>{
@@ -124,7 +125,6 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
    event.preventDefault();event.stopPropagation();setTransitionDirection(target<current?'backward':'forward');setActive(target);
   };
   form.addEventListener('input',onValue);form.addEventListener('change',onValue);form.addEventListener('submit',onSubmit,true);
-  const detachSuccessToast=attachProgressiveFormSuccessToast(form);
   let refreshFrame:number|null=null;
   let resetFrame:number|null=null;
   const onReset=()=>{
@@ -140,7 +140,7 @@ export default function ProgressiveFormRuntimeFallback({children,locale,directio
   };
   const observer=new MutationObserver(scheduleRefresh);observer.observe(form,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-invalid','aria-checked','aria-valuetext','data-state','data-value','value','checked']});
   refresh();
-  return()=>{detachSuccessToast();form.removeEventListener('input',onValue);form.removeEventListener('change',onValue);form.removeEventListener('submit',onSubmit,true);form.removeEventListener('reset',onReset);observer.disconnect();if(refreshFrame!==null)window.cancelAnimationFrame(refreshFrame);if(resetFrame!==null)window.cancelAnimationFrame(resetFrame);form.noValidate=previousNoValidate;};
+  return()=>{form.removeEventListener('input',onValue);form.removeEventListener('change',onValue);form.removeEventListener('submit',onSubmit,true);form.removeEventListener('reset',onReset);observer.disconnect();if(refreshFrame!==null)window.cancelAnimationFrame(refreshFrame);if(resetFrame!==null)window.cancelAnimationFrame(resetFrame);form.noValidate=previousNoValidate;};
  },[form,fields,refresh,stepCount]);
  useEffect(()=>{if(!form)return;setActive(0);setFurthest(0);setValues({});},[form]);
  const fieldSignature=fields.map(field=>field.index+':'+field.label+':'+field.identity).join('|');
