@@ -14565,3 +14565,15 @@ NaN
 - Exact latest test-commit GitHub Actions at last poll: tests run `53060413799` pending with no jobs reported; security audit `53060413804` pending; Operations MySQL `53060413778` in progress. Do not claim full CI completion.
 - Local Node test invocation, TypeScript, Vite build and actual WAMP browser interaction could not be executed from this remote repository session. Validate representative native forms, grouped radio/checkbox controls, select/combobox fields, validation errors, back/edit, and final submit locally.
 - No business logic, API, route, permission, database schema/data or migration changed. `development` and `main` remain untouched; no PR, merge, rebase or cherry-pick was performed.
+
+
+### Final progressive-form compatibility and privacy pass — 2026-12-31
+
+- Extended custom field grouping to include standalone controls identified by `aria-label`, role-based groups, radio groups and placeholder-only legacy fields. Existing `fieldset/legend` groups remain a single step.
+- Expanded value-summary redaction to all native input/select/textarea controls with sensitive names or IDs (password, secret, token, API key, private key, access key), in addition to password input types. The summary no longer exposes such native values.
+- Added matching contract coverage for accessible custom fields and the sensitive-value mask.
+- Latest implementation source commit: `eb0d976fdfcf9619e77a924ae79c51ed9e5866b8`; latest focused contract-test commit: `eda91ea46e93a1cee6438e501052450de0d1e02c`. Progressive component final blob: `04ec7b2e5bf7fac6c4d196f7804e5b468075b8c5`; test blob: `d8bb99097c7d20562f65cfef91b0f349046fac74`.
+- Final source review confirmed 18 application-level contracts covering form integration, field detection, placeholder-only inputs, grouped selections, one active field, preserved previous values, live summary, privacy masking, validation, Enter progression, final-only submit, localization, responsive layout and single scroll container. This review is source inspection, not execution of the Node tests.
+- GitHub Actions for latest test commit `eda91ea46e93a1cee6438e501052450de0d1e02c`: tests run `53060646977`, security audit `53060646967`, and Operations MySQL `53060647012` were queued/pending at last poll. No pass is claimed yet.
+- Local Node test run, TypeScript, Vite build and WAMP browser interaction are still outstanding. Required local acceptance: run the focused contract test, verify a multi-field native form, radio/checkbox group, select/combobox, validation and back/edit, verify final submit executes once, and verify one scroll container.
+- No changes were made to `development` or `main`; no PR, merge, rebase or cherry-pick was performed.
