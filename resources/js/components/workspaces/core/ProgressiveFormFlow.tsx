@@ -342,6 +342,19 @@ function renderProgressiveChildren(
         );
     }
 
+    if (isSubmitButton(node)) {
+        return (
+            <span
+                key={node.key ?? 'progressive-form-submit'}
+                data-progressive-actions
+                hidden={activeStep !== fieldCount - 1}
+                className="lenya-progressive-form__actions"
+            >
+                {node}
+            </span>
+        );
+    }
+
     if (containsSubmit(node) && countControls(node) === 0) {
         return (
             <div
@@ -570,7 +583,8 @@ export default function ProgressiveFormFlow({
                 );
 
                 return controls.some(
-                    (control) => !control.disabled && !control.checkValidity(),
+                    (control) =>
+                        !control.matches(':disabled') && !control.checkValidity(),
                 );
             });
 
@@ -628,11 +642,19 @@ export default function ProgressiveFormFlow({
 
     useEffect(() => {
         const current = fieldRefs.current.get(activeStep);
-        const focusable = current?.querySelector<HTMLElement>(
-            'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"], [role="checkbox"], [role="radio"]',
-        );
+        const focusable =
+            current?.querySelector<HTMLElement>(
+                'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"], [role="checkbox"], [role="radio"]',
+            ) ??
+            current?.querySelector<HTMLElement>(
+                'input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)',
+            );
 
-        if (focusable && !focusable.hasAttribute('disabled')) {
+        if (
+            focusable &&
+            !focusable.hasAttribute('disabled') &&
+            focusable.getAttribute('aria-disabled') !== 'true'
+        ) {
             focusable.focus({ preventScroll: true });
         }
     }, [activeStep, fields.length]);
