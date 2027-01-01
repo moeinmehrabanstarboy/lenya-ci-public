@@ -789,7 +789,7 @@ export default function MissionsIndex({
                     <div className="min-w-0">
                         <h2 className="font-bold">امتیازهایت را به پوسته تبدیل کن</h2>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                            پوسته‌های شخصی را ببین، قیمتشان را مقایسه کن و با امتیازهای کیف خودت آزادشان کن.
+                            قیمت پوسته‌های شخصی را ببین و گزینهٔ دلخواهت را با موجودی امتیاز قابل‌خرج آزاد کن.
                         </p>
                     </div>
                     <Link
