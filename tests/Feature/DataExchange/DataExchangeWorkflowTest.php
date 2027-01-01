@@ -1604,9 +1604,9 @@ final class DataExchangeWorkflowTest extends TestCase
             );
             $this->assertCount(2, $csvRows, 'The branch-scoped inventory export must contain only its header and allowed branch row.');
             $this->assertSame($allowedProductSku, $csvRows[1][0]);
-            $this->assertSame(0, \\App\\Support\\Operations\\Decimal::compare((string) $csvRows[1][5], '9.0000'));
-            $this->assertSame(0, \\App\\Support\\Operations\\Decimal::compare((string) $csvRows[1][6], '0.0000'));
-            $this->assertSame(0, \\App\\Support\\Operations\\Decimal::compare((string) $csvRows[1][7], '9.0000'));
+            $this->assertSame(0, \App\Support\Operations\Decimal::compare((string) $csvRows[1][5], '9.0000'));
+            $this->assertSame(0, \App\Support\Operations\Decimal::compare((string) $csvRows[1][6], '0.0000'));
+            $this->assertSame(0, \App\Support\Operations\Decimal::compare((string) $csvRows[1][7], '9.0000'));
             $this->assertStringNotContainsString($otherProductSku, $csv);
             $this->assertStringNotContainsString('PRIVATE-ALLOWED-BRANCH-REASON', $csv);
             $this->assertStringNotContainsString('PRIVATE-ALLOWED-BRANCH-REASON', $csv);
