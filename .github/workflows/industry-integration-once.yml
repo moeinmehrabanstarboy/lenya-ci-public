@@ -3,6 +3,7 @@ name: industry-integration-once
 # Re-run generation: eliminate existing frontend lint warnings in base development sources.
 # Re-run generation: preserve current platform-admin test and type-safe FormData handling.
 # Final retry generation: verify zero-warning static checks on corrected tests and forms.
+# Test generation: execute the movement-ledger manual reservation regression suite.
 
 on:
   push:
@@ -2879,6 +2880,9 @@ jobs:
         run: |
           php -d memory_limit=1024M vendor/bin/phpunit \
             tests/Feature/Operations/SharedOperationsServiceTest.php
+
+          php -d memory_limit=1024M vendor/bin/phpunit --debug \
+            tests/Feature/Operations/ManualInventoryReservationTraceabilityTest.php
 
           php -d memory_limit=1024M vendor/bin/phpunit --debug \
             tests/Feature/Procurement/ProcurementPolicyTest.php
