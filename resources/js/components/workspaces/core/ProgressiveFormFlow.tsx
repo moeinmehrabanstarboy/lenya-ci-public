@@ -620,13 +620,24 @@ export default function ProgressiveFormFlow({
                         !control.matches(':disabled') && !control.checkValidity(),
                 );
             });
+            const firstUnvisitedField = fields.find(
+                (field) => field.index > highestVisitedStep,
+            );
+            const targetStep =
+                invalidField && invalidField.index <= highestVisitedStep
+                    ? invalidField
+                    : (firstUnvisitedField ?? invalidField);
 
-            if (!invalidField) return;
+            if (!targetStep) return;
 
             event.preventDefault();
             event.stopPropagation();
-            setPendingInvalidStep(invalidField.index);
-            setActiveStep(invalidField.index);
+            setPendingInvalidStep(
+                invalidField?.index === targetStep.index
+                    ? targetStep.index
+                    : null,
+            );
+            setActiveStep(targetStep.index);
         };
 
         form.addEventListener('submit', handleSubmit, true);
@@ -855,7 +866,7 @@ export default function ProgressiveFormFlow({
                         role="progressbar"
                         aria-valuemin={1}
                         aria-valuemax={fields.length}
-                        aria-valuenow={activeStep + 1}
+                        aria-valuenow={highestVisitedStep + 1}
                         aria-label={copy.progress}
                     >
                         <span style={{ width: `${progress}%` }} />
