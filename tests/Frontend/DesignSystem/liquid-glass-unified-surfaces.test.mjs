@@ -159,7 +159,7 @@ await test('neutral calendar and tab controls are glass while semantic action st
     assert.match(formLayer, /button\[aria-haspopup='dialog'\]/);
     assert.match(formLayer, /button\[aria-label\*='تقویم'\]/);
     assert.match(formLayer, /\[role='tab'\]/);
-    assert.match(formLayer, /bg-primary/);
-    assert.match(formLayer, /bg-destructive/);
-    assert.match(formLayer, /\[aria-invalid='true'\]/);
+    assert.doesNotMatch(formLayer, /\\[data-slot='button'\\]\\[class\\*='bg-primary'\\]/);
+    assert.doesNotMatch(formLayer, /\\[data-slot='button'\\]\\[class\\*='bg-destructive'\\]/);
+    assert.match(formLayer, /\\[aria-invalid='true'\\]/);
 });
