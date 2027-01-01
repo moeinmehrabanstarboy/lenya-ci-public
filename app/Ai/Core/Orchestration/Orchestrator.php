@@ -30,6 +30,21 @@ class Orchestrator
         AiMessage $currentMessage,
         array $trustedContext,
     ): iterable {
+        $quickResponseStartedAt = hrtime(true);
+        $quickResponse = (new AiQuickResponseMatcher)->match($currentMessage->content);
+
+        if ($quickResponse !== null) {
+            Log::debug('ai.orchestration.quick_response', [
+                'request_id' => $trustedContext['request_id'] ?? null,
+                'intent' => $quickResponse['intent'],
+                'duration_ms' => round((hrtime(true) - $quickResponseStartedAt) / 1_000_000, 2),
+            ]);
+
+            yield RuntimeChunk::text($quickResponse['text']);
+
+            return;
+        }
+
         $intentMatcher = new AiToolIntentMatcher;
         $isInventorySnapshotRequest = $intentMatcher->isSingleDomainInventorySnapshotRequest(
             $currentMessage->content,

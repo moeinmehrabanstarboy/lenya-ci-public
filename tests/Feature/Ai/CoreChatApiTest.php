@@ -1659,6 +1659,68 @@ class CoreChatApiTest extends TestCase
     }
 
 
+    public function test_exact_greeting_uses_quick_response_without_context_tools_or_model(): void
+    {
+        $runtime = new FakeAiRuntime;
+        $contextProvider = new class implements AiContextProvider {
+            public int $calls = 0;
+
+            public function buildContext(array $trustedContext): array
+            {
+                $this->calls++;
+
+                return [];
+            }
+        };
+        $toolProvider = new class implements AiToolProvider {
+            public int $definitionCalls = 0;
+
+            public function definitions(array $trustedContext): array
+            {
+                $this->definitionCalls++;
+
+                return [];
+            }
+
+            public function preview(string $toolKey, array $arguments, array $trustedContext): array
+            {
+                return [];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $this->app->instance('test.ai.quick-response.context-provider', $contextProvider);
+        $this->app->tag('test.ai.quick-response.context-provider', 'lenya.ai.context-providers');
+        $this->app->instance('test.ai.quick-response.tool-provider', $toolProvider);
+        $this->app->tag('test.ai.quick-response.tool-provider', 'lenya.ai.tool-providers');
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'سلام',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('سلام! چطور می‌توانم کمکتان کنم؟', $body);
+        $this->assertStringContainsString('event: message.completed', $body);
+        $this->assertSame(0, $runtime->calls);
+        $this->assertSame(0, $contextProvider->calls);
+        $this->assertSame(0, $toolProvider->definitionCalls);
+    }
+
     public function test_general_capability_question_does_not_send_unrelated_tool_definitions(): void
     {
         $runtime = new class implements LocalModelRuntime {

@@ -383,3 +383,15 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - Registry logs aggregate provider/selected/skipped counts and does not log the request text.
 - Added a registry test proving an unrelated greeting skips an intent-aware memory provider, while a memory recall query selects it.
 - Earlier security audit for commit \`57287f3\` succeeded. New source changes will trigger fresh security and quality workflows after this commit.
+
+
+## Deterministic quick replies for low-risk conversation — 2027-01-01
+
+- Added `AiQuickResponseMatcher` for exact, short, low-risk conversational inputs only: greetings, time-of-day greetings, thanks, farewells, a simple wellbeing question and assistant identity.
+- The matcher runs at the beginning of Orchestrator, before history queries, context providers, tool catalogue discovery, prompt composition or model inference. A match streams one concise answer and ends the turn.
+- Operational questions, mixed greetings plus requests, capability questions, yes/no/acknowledgement replies and approval-like phrases (including «بله»، «باشه»، «اوکی»، «انجام بده») deliberately do not match. They continue through the existing permission-aware flow; no business action can be triggered by the quick-response path.
+- Added unit tests for accepted exact utterances and non-matching operational/approval-like phrases; added an API feature test proving an exact «سلام» response does not invoke the runtime, context provider or tool provider.
+- Existing Ollama terminal metrics and intent-aware context-provider selection were already present at starting HEAD `f6c5cffcedabec39928e99f5330b74b59b54828e`; this change builds on them rather than duplicating them.
+- Validation is pending on the new commit. This environment cannot run the owner's WAMP/PHP/Ollama stack; no local speedup or latency figure is claimed.
+- Keep the existing tool permission revalidation, Workspace scoping, write previews and explicit approvals unchanged.
+- No PR, merge, rebase or cherry-pick. Do not sync the branch with newer `development` without separate authorization.
