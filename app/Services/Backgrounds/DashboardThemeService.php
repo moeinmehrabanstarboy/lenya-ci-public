@@ -64,7 +64,10 @@ final class DashboardThemeService
     public function storeFor(User $user): array
     {
         $preferences = $this->readPreferences($user);
-        $balance = $this->points->balance($user);
+        $balance = Schema::hasTable('user_points_ledger')
+            ? $this->points->balance($user)
+            : 0;
+        $defaultColors = DashboardBackgroundConfiguration::current()['colors'];
         $selected = $preferences['selected'];
 
         return [
@@ -77,7 +80,7 @@ final class DashboardThemeService
                     'nameKey' => 'dashboardTheme.theme.'.$key,
                     'tier' => $theme['tier'],
                     'cost' => $theme['cost'],
-                    'colors' => $theme['colors'],
+                    'colors' => $key === 'default' ? $defaultColors : $theme['colors'],
                     'unlocked' => in_array($key, $preferences['unlocked'], true),
                     'selected' => $selected === $key,
                 ],
@@ -122,6 +125,10 @@ final class DashboardThemeService
             throw ValidationException::withMessages([
                 'theme' => 'پوسته انتخاب‌شده معتبر نیست.',
             ]);
+        }
+
+        if (! Schema::hasTable('user_points_ledger') || ! Schema::hasTable('user_preferences')) {
+            abort(503, 'Personal theme storage is not available until required migrations are applied.');
         }
 
         DB::transaction(function () use ($user, $themeKey, $theme): void {
