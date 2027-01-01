@@ -623,10 +623,16 @@ export default function ProgressiveFormFlow({
             const firstUnvisitedField = fields.find(
                 (field) => field.index > highestVisitedStep,
             );
+            const nextSequentialField = fields.find(
+                (field) => field.index > activeStep,
+            );
             const targetStep =
                 invalidField && invalidField.index <= highestVisitedStep
                     ? invalidField
-                    : (firstUnvisitedField ?? invalidField);
+                    : (firstUnvisitedField ??
+                      (activeStep < fields.length - 1
+                          ? nextSequentialField
+                          : invalidField));
 
             if (!targetStep) return;
 
