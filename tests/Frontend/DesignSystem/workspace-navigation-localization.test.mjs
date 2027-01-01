@@ -728,10 +728,25 @@ void test('collapsed workspace group shortcuts navigate to their active or first
     );
 });
 
-void test('sidebar expansion respects edge radii, collapsed vertical gutters, compact group controls, and palette selection', () => {
+void test('sidebar expansion respects edge radii, collapsed edge spacing, compact group controls, and palette selection', () => {
+    const finalClosedRailRule = workspaceSidebarGlassCss.slice(
+        workspaceSidebarGlassCss.lastIndexOf(
+            '/* Closed rail alignment: match the first sticky navbar',
+        ),
+    );
+    assert.match(finalClosedRailRule, /inset-block: 0;/);
     assert.match(
-        workspaceSidebarGlassCss,
-        /\.lenya-workspace-shell\.is-sidebar-collapsed \.lenya-workspace-sidebar[\s\S]*?transform:\s*translate3d\(0, 0, 0\) scale3d\(1, 0\.98, 1\)/,
+        finalClosedRailRule,
+        /transform:\s*translate3d\(-0\.75rem, 0, 0\) scale3d\(1, 1, 1\)/,
+    );
+    assert.match(
+        finalClosedRailRule,
+        /transform:\s*translate3d\(0\.75rem, 0, 0\) scale3d\(1, 1, 1\)/,
+    );
+    assert.doesNotMatch(finalClosedRailRule, /scale3d\(1, 0\.98, 1\)/);
+    assert.match(
+        appNavigationCss,
+        /\.lenya-app-nav\s*\{[\s\S]*?position:\s*sticky;[\s\S]*?top:\s*0;/,
     );
     assert.match(
         workspaceSidebarGlassCss,
@@ -827,9 +842,14 @@ void test('sidebar animation uses compositor transforms and removes the SVG disp
         workspaceSidebarGlassCss,
         /transform 1240ms cubic-bezier\(0\.2, 0\.72, 0\.25, 1\)/,
     );
+    const finalClosedRailRule = workspaceSidebarGlassCss.slice(
+        workspaceSidebarGlassCss.lastIndexOf(
+            '/* Closed rail alignment: match the first sticky navbar',
+        ),
+    );
     assert.match(
-        workspaceSidebarGlassCss,
-        /transform:\s*translate3d\(0, 0, 0\) scale3d\(1, 0\.98, 1\)/,
+        finalClosedRailRule,
+        /transform:\s*translate3d\(-0\.75rem, 0, 0\) scale3d\(1, 1, 1\)/,
     );
     assert.doesNotMatch(
         workspaceSidebarGlassCss,
@@ -838,5 +858,30 @@ void test('sidebar animation uses compositor transforms and removes the SVG disp
     assert.match(
         workspaceSidebarGlassCss,
         /@keyframes lenya-sidebar-open-content[\s\S]*?12\.5%[\s\S]*?25%[\s\S]*?37\.5%[\s\S]*?50%[\s\S]*?62\.5%[\s\S]*?75%[\s\S]*?87\.5%[\s\S]*?100%/,
+    );
+});
+
+
+void test('recent workspace shortcuts are capped at three and shown as a ranked activity stack', () => {
+    assert.match(
+        workspaceNav,
+        /const recentShortcuts = navigationPreferences\.recent[\s\S]*?\.filter\(\(item\) => !isActive\(item\.href\)\)[\s\S]*?\.slice\(0, 3\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /recentShortcuts\.map\(\(item, index\) => \{/,
+    );
+    assert.match(workspaceNav, /lenya-workspace-recent-rank/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-recent-section[\s\S]*?background:\s*linear-gradient/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-recent-rank\s*\{[\s\S]*?font-variant-numeric:\s*tabular-nums/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed\s+\.lenya-workspace-recent-rank\s*\{\s*display:\s*none;/,
     );
 });
