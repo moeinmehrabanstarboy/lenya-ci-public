@@ -2,6 +2,7 @@
 
 namespace App\Services\DataExchange;
 
+use App\Support\Operations\Decimal;
 use Illuminate\Support\Facades\DB;
 
 final class InventoryExportAdapter implements ExportAdapter
@@ -78,9 +79,9 @@ final class InventoryExportAdapter implements ExportAdapter
                 'product_name' => $row->product_name,
                 'warehouse_name' => $row->warehouse_name,
                 'branch_name' => $row->branch_name,
-                'quantity' => (string) $row->quantity,
-                'reserved_quantity' => (string) $row->reserved_quantity,
-                'available_quantity' => (string) $row->available_quantity,
+                'quantity' => Decimal::add((string) $row->quantity, '0'),
+                'reserved_quantity' => Decimal::add((string) $row->reserved_quantity, '0'),
+                'available_quantity' => Decimal::add((string) $row->available_quantity, '0'),
             ];
         }
     }
