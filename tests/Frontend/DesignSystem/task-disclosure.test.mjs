@@ -21,6 +21,7 @@ const progressiveRuntimeFallback = read(
 const progressiveFormSuccessToast = read(
     'resources/js/lib/progressive-form-success-toast.ts',
 );
+const flashToastHook = read('resources/js/hooks/use-flash-toast.ts');
 const financialSection = read(
     'resources/js/components/workspaces/core/BusinessTaskSection.tsx',
 );
@@ -455,8 +456,10 @@ void test('business form submissions show success only after an Inertia visit su
     assert.match(progressiveRuntimeFallback, /attachProgressiveFormSuccessToast\(form\)/);
     assert.match(progressiveFormSuccessToast, /router\.on\('success'/);
     assert.match(progressiveFormSuccessToast, /event\.defaultPrevented/);
-    assert.match(progressiveFormSuccessToast, /toast\.success\('ثبت با موفقیت انجام شد'/);
+    assert.match(progressiveFormSuccessToast, /toast\.success\('موفقیت'/);
     assert.match(progressiveFormSuccessToast, /flash\?\.toast/);
+    assert.match(flashToastHook, /data\.type === 'success'/);
+    assert.match(flashToastHook, /toast\.success\('موفقیت'/);
     assert.match(progressiveFormSuccessToast, /requestStarted/);
 });
 
