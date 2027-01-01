@@ -60,11 +60,20 @@ final class InventoryTraceabilityExportAdapter implements ExportAdapter
             ->where('allocations.workspace_id', $workspaceId)
             ->where('reservations.status', 'reserved')
             ->select([
+                'allocations.tenant_id',
+                'allocations.workspace_id',
+                'allocations.product_id',
                 'allocations.traceability_unit_id',
                 'reservations.warehouse_id',
             ])
             ->selectRaw('SUM(allocations.quantity) AS reserved_quantity')
-            ->groupBy('allocations.traceability_unit_id', 'reservations.warehouse_id');
+            ->groupBy(
+                'allocations.tenant_id',
+                'allocations.workspace_id',
+                'allocations.product_id',
+                'allocations.traceability_unit_id',
+                'reservations.warehouse_id',
+            );
 
         $movementBalances = DB::table('operations_inventory_movement_traceability as allocations')
             ->join('operations_inventory_movements as movements', function ($join): void {
@@ -76,6 +85,9 @@ final class InventoryTraceabilityExportAdapter implements ExportAdapter
             ->where('allocations.tenant_id', $tenantId)
             ->where('allocations.workspace_id', $workspaceId)
             ->select([
+                'allocations.tenant_id',
+                'allocations.workspace_id',
+                'allocations.product_id',
                 'allocations.traceability_unit_id',
                 'movements.warehouse_id',
             ])
@@ -83,12 +95,21 @@ final class InventoryTraceabilityExportAdapter implements ExportAdapter
             ->selectRaw('SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE 0 END) AS received_quantity')
             ->selectRaw('MIN(CASE WHEN movements.quantity > 0 THEN movements.created_at END) AS received_at')
             ->selectRaw("MAX(CASE WHEN movements.quantity > 0 THEN COALESCE(movements.reference_type, movements.type) END) AS source_type")
-            ->groupBy('allocations.traceability_unit_id', 'movements.warehouse_id')
+            ->groupBy(
+                'allocations.tenant_id',
+                'allocations.workspace_id',
+                'allocations.product_id',
+                'allocations.traceability_unit_id',
+                'movements.warehouse_id',
+            )
             ->havingRaw('SUM(CASE WHEN movements.quantity > 0 THEN allocations.quantity ELSE -allocations.quantity END) > 0');
 
         $query = DB::table('operations_inventory_traceability_units as units')
             ->joinSub($movementBalances, 'balances', function ($join): void {
-                $join->on('balances.traceability_unit_id', '=', 'units.id');
+                $join->on('balances.tenant_id', '=', 'units.tenant_id')
+                    ->on('balances.workspace_id', '=', 'units.workspace_id')
+                    ->on('balances.product_id', '=', 'units.product_id')
+                    ->on('balances.traceability_unit_id', '=', 'units.id');
             })
             ->join('operations_products as products', function ($join): void {
                 $join->on('products.id', '=', 'units.product_id')
@@ -109,7 +130,10 @@ final class InventoryTraceabilityExportAdapter implements ExportAdapter
                 $reservedByUnit,
                 'active_trace_reservations',
                 function ($join): void {
-                    $join->on('active_trace_reservations.traceability_unit_id', '=', 'units.id')
+                    $join->on('active_trace_reservations.tenant_id', '=', 'units.tenant_id')
+                        ->on('active_trace_reservations.workspace_id', '=', 'units.workspace_id')
+                        ->on('active_trace_reservations.product_id', '=', 'units.product_id')
+                        ->on('active_trace_reservations.traceability_unit_id', '=', 'units.id')
                         ->on('active_trace_reservations.warehouse_id', '=', 'balances.warehouse_id');
                 },
             )
