@@ -94,6 +94,11 @@ final class AiToolIntentMatcher
         return $ordered;
     }
 
+    public function hasPotentialToolIntent(string $input): bool
+    {
+        return $this->prefixesFor($input, $this->requestsWrite($input)) !== [];
+    }
+
     /** @param array<int, array<string, mixed>> $definitions
      * @return array<int, array<string, mixed>>
      */

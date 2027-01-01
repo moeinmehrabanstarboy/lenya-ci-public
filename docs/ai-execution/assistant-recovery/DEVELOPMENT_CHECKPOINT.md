@@ -405,3 +405,17 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - The branch currently remains based on the earlier development parent and is 61 commits ahead / 2 behind current `development` (`00c345cc2ed8f91b665e0c5b18b85080782c2629`). It is intentionally not synchronized because that requires a separate merge/rebase decision.
 - Current `main`: `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - The new quick-reply unit and feature tests are committed but still await the current CI test result and an owner-side WAMP run.
+
+
+## Silent predictive tool prefetch — 2027-01-01
+
+- Added a debounced, background-only composer request after the user pauses typing. No progress text, spinner, percentage, toast or other prefetch UI is rendered.
+- Client-side gates require a sufficiently long, multi-word text input; server-side intent matching skips greetings, generic text and inputs without a recognized tool domain.
+- Added authenticated `POST /api/ai/v1/prefetch`. It does not create a conversation, invoke the LLM, run a tool preview or execute an operation.
+- The prefetch endpoint prepares only the permission-filtered tool catalogue and short-lived provider mapping. It does not cache business records, Memory or Knowledge content.
+- Cache entries expire after 12 seconds and are one-use. They are bound to the authenticated user, tenant, Workspace, conversation scope, optional existing conversation ID and SHA-256 of the exact trimmed message.
+- On consumption, selected providers rebuild their current definitions. Expired, mismatched, revoked or malformed snapshots fall back to normal catalogue discovery; normal provider preview revalidation and all write approval gates remain unchanged.
+- Added feature tests for no empty-conversation creation, exact-match reuse and mismatched-text rejection, plus a frontend contract test for silence/debounce/cancellation.
+- Current branch HEAD at implementation start: `88d4defca1cce78709a9a1f865b702925d8de9ed`; `development` is `27969df32a1927b0be2df31f6de5fe28b8c8ad91` (62 ahead / 38 behind); `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No branch synchronization or merge is performed.
+- Baseline CI on the parent is not green: the previous SQLite quality run reported 2,488 tests with 2 errors and 10 failures; the MySQL run reported 2,473 passed and 12 failures. Fresh CI is required; no pass is claimed yet.
+- Owner-side WAMP and Ollama verification remain pending.

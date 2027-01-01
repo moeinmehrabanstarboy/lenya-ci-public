@@ -22,6 +22,7 @@ type PendingRequest = {
     content: string;
     requestId: string;
     assistantMessageId: string;
+    prefetchId?: string;
 };
 
 function isRecord(value: unknown): value is UnknownRecord {
@@ -1049,6 +1050,7 @@ export function useAiChat(initialScope: AiScope = 'private') {
                             );
                         }
                     },
+                    pending.prefetchId,
                 );
 
                 setMessages((current) =>
@@ -1127,6 +1129,7 @@ export function useAiChat(initialScope: AiScope = 'private') {
             content: string,
             onDelta?: (delta: string) => void,
             onComplete?: (serverMessageId: string) => void,
+            prefetchId?: string,
         ): Promise<string | null> => {
             const cleanContent = content.trim();
 
@@ -1149,6 +1152,7 @@ export function useAiChat(initialScope: AiScope = 'private') {
                     content: cleanContent,
                     requestId: newId(),
                     assistantMessageId: newId(),
+                    ...(prefetchId ? { prefetchId } : {}),
                 };
 
                 retryRef.current = pending;
@@ -1168,8 +1172,8 @@ export function useAiChat(initialScope: AiScope = 'private') {
     );
 
     const sendMessage = useCallback(
-        async (content: string): Promise<boolean> =>
-            (await submitMessage(content)) !== null,
+        async (content: string, prefetchId?: string): Promise<boolean> =>
+            (await submitMessage(content, undefined, undefined, prefetchId)) !== null,
         [submitMessage],
     );
 

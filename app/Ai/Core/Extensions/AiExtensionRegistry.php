@@ -12,7 +12,9 @@ use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 class AiExtensionRegistry
@@ -119,6 +121,11 @@ class AiExtensionRegistry
     {
         $this->assertTrustedContext($trustedContext);
 
+        $prefetched = $this->consumePrefetchedToolDefinitions($trustedContext);
+        if ($prefetched !== null) {
+            return $prefetched;
+        }
+
         $candidates = [];
         $seenKeys = [];
         $ambiguousKeys = [];
@@ -204,6 +211,177 @@ class AiExtensionRegistry
                 'request_id' => $requestId,
             ]);
         }
+
+        return array_values($definitions);
+    }
+
+    /**
+     * Prepare a short-lived, permission-filtered tool catalogue while the user is typing.
+     * Only tool schemas and provider class names are cached; no business records or actions
+     * are executed. The original provider permission checks still run before the model uses it.
+     *
+     * @param array<string, mixed> $trustedContext
+     */
+    public function prefetchToolDefinitions(array $trustedContext): ?string
+    {
+        $this->assertTrustedContext($trustedContext);
+        $input = is_string($trustedContext['user_message'] ?? null)
+            ? trim($trustedContext['user_message'])
+            : '';
+        $matcher = new AiToolIntentMatcher;
+
+        if ($input === '' || ! $matcher->hasPotentialToolIntent($input)) {
+            return null;
+        }
+
+        $available = $this->toolDefinitions($trustedContext);
+        $selected = $matcher->selectRelevantToolDefinitions($available, $input);
+        $requestId = (string) $trustedContext['request_id'];
+        $providerSnapshot = $this->toolProviderCacheByRequest[$requestId] ?? [];
+
+        if ($selected === [] || $providerSnapshot === []) {
+            return null;
+        }
+
+        $providerClasses = [];
+        foreach ($selected as $definition) {
+            $key = (string) ($definition['key'] ?? '');
+            $entry = $providerSnapshot[$key] ?? null;
+
+            if ($key === '' || ! is_array($entry)
+                || !(($entry[0] ?? null) instanceof AiToolProvider)) {
+                return null;
+            }
+
+            $providerClasses[$key] = $entry[0]::class;
+        }
+
+        $token = (string) Str::uuid();
+        $conversationId = $trustedContext['conversation_id'] ?? null;
+        Cache::put('ai.tool_prefetch.'.$token, [
+            'user_id' => (int) $trustedContext['user_id'],
+            'tenant_id' => $this->nullableContextId($trustedContext['tenant_id'] ?? null),
+            'workspace_id' => $this->nullableContextId($trustedContext['workspace_id'] ?? null),
+            'conversation_id' => is_numeric($conversationId) && (int) $conversationId > 0
+                ? (string) $conversationId
+                : null,
+            'conversation_scope' => (string) $trustedContext['conversation_scope'],
+            'content_hash' => hash('sha256', $input),
+            'definitions' => array_values($selected),
+            'provider_classes' => $providerClasses,
+        ], now()->addSeconds(12));
+
+        return $token;
+    }
+
+    /**
+     * Consume and revalidate a prefetch snapshot. A cached schema is never trusted
+     * for authorization: each selected provider rebuilds its own current definitions.
+     *
+     * @param array<string, mixed> $trustedContext
+     * @return array<int, array<string, mixed>>|null
+     */
+    private function consumePrefetchedToolDefinitions(array $trustedContext): ?array
+    {
+        $token = $trustedContext['prefetch_id'] ?? null;
+        if (! is_string($token)
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $token) !== 1) {
+            return null;
+        }
+
+        $snapshot = Cache::pull('ai.tool_prefetch.'.$token);
+        if (! is_array($snapshot)) {
+            return null;
+        }
+
+        $input = is_string($trustedContext['user_message'] ?? null)
+            ? trim($trustedContext['user_message'])
+            : '';
+        $cachedConversationId = $snapshot['conversation_id'] ?? null;
+        $actualConversationId = $trustedContext['conversation_id'] ?? null;
+        $identityMatches = (int) ($snapshot['user_id'] ?? 0) === (int) ($trustedContext['user_id'] ?? 0)
+            && ($snapshot['tenant_id'] ?? null) === $this->nullableContextId($trustedContext['tenant_id'] ?? null)
+            && ($snapshot['workspace_id'] ?? null) === $this->nullableContextId($trustedContext['workspace_id'] ?? null)
+            && ($snapshot['conversation_scope'] ?? null) === ($trustedContext['conversation_scope'] ?? null)
+            && is_string($snapshot['content_hash'] ?? null)
+            && hash_equals($snapshot['content_hash'], hash('sha256', $input))
+            && ($cachedConversationId === null || (string) $cachedConversationId === (string) $actualConversationId);
+
+        if (!$identityMatches
+            || !is_array($snapshot['definitions'] ?? null)
+            || !is_array($snapshot['provider_classes'] ?? null)) {
+            return null;
+        }
+
+        $providersByClass = [];
+        foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {
+            if ($provider instanceof AiToolProvider) {
+                $providersByClass[$provider::class][] = $provider;
+            }
+        }
+
+        $definitions = [];
+        $providerCache = [];
+        $revalidatedByClass = [];
+
+        foreach ($snapshot['definitions'] as $rawDefinition) {
+            $cachedDefinition = $this->normalizeToolDefinition($rawDefinition);
+            if ($cachedDefinition === null) {
+                return null;
+            }
+
+            $key = $cachedDefinition['key'];
+            $providerClass = $snapshot['provider_classes'][$key] ?? null;
+            $providers = is_string($providerClass) ? ($providersByClass[$providerClass] ?? []) : [];
+
+            // Never hydrate a provider that is no longer registered or is ambiguous.
+            if (count($providers) !== 1 || isset($definitions[$key])) {
+                return null;
+            }
+
+            $provider = $providers[0];
+            if (!array_key_exists($providerClass, $revalidatedByClass)) {
+                try {
+                    $currentByKey = [];
+                    foreach ($provider->definitions($trustedContext) as $rawCurrentDefinition) {
+                        $current = $this->normalizeToolDefinition($rawCurrentDefinition);
+                        if ($current !== null) {
+                            $currentByKey[$current['key']][] = $current;
+                        }
+                    }
+                    $revalidatedByClass[$providerClass] = $currentByKey;
+                } catch (Throwable $exception) {
+                    Log::notice('ai.tool_prefetch.revalidation_failed', [
+                        'provider' => $providerClass,
+                        'request_id' => $trustedContext['request_id'] ?? null,
+                        'exception' => $exception::class,
+                    ]);
+                    return null;
+                }
+            }
+
+            $currentMatches = $revalidatedByClass[$providerClass][$key] ?? [];
+            if (count($currentMatches) !== 1) {
+                return null;
+            }
+
+            // Use the provider's current schema, not a possibly stale cached schema.
+            $definitions[$key] = $currentMatches[0];
+            $providerCache[$key] = [$provider, $currentMatches[0]];
+        }
+
+        if ($definitions === []) {
+            return null;
+        }
+
+        $requestId = (string) $trustedContext['request_id'];
+        $this->toolProviderCacheByRequest[$requestId] = $providerCache;
+        $this->ambiguousToolKeysByRequest[$requestId] = [];
+
+        Log::debug('ai.tool_prefetch.consumed', [
+            'request_id' => $requestId,
+            'tool_count' => count($definitions),
+        ]);
 
         return array_values($definitions);
     }
@@ -373,6 +551,11 @@ class AiExtensionRegistry
      */
     private function assertTrustedContext(array $trustedContext): void
     {
+        if (($trustedContext['prefetch_only'] ?? false) === true) {
+            $this->assertTrustedPrefetchContext($trustedContext);
+            return;
+        }
+
         $requiredKeys = [
             'request_id',
             'user_id',
@@ -472,6 +655,91 @@ class AiExtensionRegistry
 
         if ($trustedContext['tenant'] !== null || $trustedContext['workspace'] !== null) {
             throw new RuntimeUnavailableException('ai_context_invalid');
+        }
+    }
+
+    /**
+     * Validate an authenticated prefetch request without creating a conversation.
+     * Workspace prefetch still requires a currently valid Workspace membership.
+     *
+     * @param array<string, mixed> $trustedContext
+     */
+    private function assertTrustedPrefetchContext(array $trustedContext): void
+    {
+        foreach ([
+            'request_id', 'user_id', 'tenant_id', 'workspace_id',
+            'conversation_tenant_id', 'conversation_workspace_id', 'conversation_id',
+            'conversation_scope', 'user', 'tenant', 'workspace', 'user_message',
+        ] as $key) {
+            if (!array_key_exists($key, $trustedContext)) {
+                throw new RuntimeUnavailableException('ai_context_invalid');
+            }
+        }
+
+        $user = $trustedContext['user'];
+        $userId = filter_var($trustedContext['user_id'], FILTER_VALIDATE_INT);
+        $requestId = $trustedContext['request_id'];
+        $scope = $trustedContext['conversation_scope'];
+        $message = $trustedContext['user_message'];
+        $conversationId = $trustedContext['conversation_id'];
+
+        if (!($user instanceof User)
+            || !is_int($userId) || $userId < 1 || (int) $user->getKey() !== $userId
+            || !is_string($requestId)
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $requestId) !== 1
+            || !in_array($scope, ['private', 'workspace'], true)
+            || !is_string($message) || trim($message) === '') {
+            throw new RuntimeUnavailableException('ai_context_invalid');
+        }
+
+        $tenantId = $this->nullableContextId($trustedContext['tenant_id']);
+        $workspaceId = $this->nullableContextId($trustedContext['workspace_id']);
+        $conversationTenantId = $this->nullableContextId($trustedContext['conversation_tenant_id']);
+        $conversationWorkspaceId = $this->nullableContextId($trustedContext['conversation_workspace_id']);
+
+        if ($scope === 'private') {
+            if ($tenantId !== null || $workspaceId !== null
+                || $conversationTenantId !== null || $conversationWorkspaceId !== null
+                || $trustedContext['tenant'] !== null || $trustedContext['workspace'] !== null) {
+                throw new RuntimeUnavailableException('ai_context_invalid');
+            }
+        } else {
+            $tenant = $trustedContext['tenant'];
+            $workspace = $trustedContext['workspace'];
+            $activeWorkspace = $this->conversationAccess->currentWorkspaceFor($user);
+
+            if (!($tenant instanceof Tenant) || !($workspace instanceof Workspace) || !$activeWorkspace
+                || $tenantId === null || $workspaceId === null
+                || $tenantId !== $conversationTenantId || $workspaceId !== $conversationWorkspaceId
+                || (int) $tenant->getKey() !== $tenantId
+                || (int) $workspace->getKey() !== $workspaceId
+                || (int) $workspace->tenant_id !== $tenantId
+                || (int) $activeWorkspace->getKey() !== $workspaceId) {
+                throw new RuntimeUnavailableException('ai_context_invalid');
+            }
+        }
+
+        if ($conversationId !== null) {
+            $id = filter_var($conversationId, FILTER_VALIDATE_INT);
+            if (!is_int($id) || $id < 1) {
+                throw new RuntimeUnavailableException('ai_context_invalid');
+            }
+
+            try {
+                $conversation = $this->conversationAccess->findFor($user, $id);
+            } catch (Throwable $exception) {
+                Log::notice('ai.extension.prefetch_context_rejected', [
+                    'request_id' => $requestId,
+                    'exception' => $exception::class,
+                ]);
+                throw new RuntimeUnavailableException('ai_context_invalid');
+            }
+
+            if ($conversation->scope !== $scope
+                || $this->nullableContextId($conversation->tenant_id) !== $tenantId
+                || $this->nullableContextId($conversation->workspace_id) !== $workspaceId) {
+                throw new RuntimeUnavailableException('ai_context_invalid');
+            }
         }
     }
 

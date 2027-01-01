@@ -379,12 +379,30 @@ class AiClient {
         });
     }
 
+    prefetchToolCatalog<T = { prefetch_id: string | null }>(
+        content: string,
+        scope: AiScope,
+        conversationId: string | null,
+        signal: AbortSignal,
+    ): Promise<T> {
+        return this.request<T>('/prefetch', {
+            method: 'POST',
+            signal,
+            body: JSON.stringify({
+                content,
+                scope,
+                ...(conversationId ? { conversation_id: conversationId } : {}),
+            }),
+        });
+    }
+
     async streamMessage(
         conversationId: string,
         content: string,
         clientRequestId: string,
         signal: AbortSignal,
         onEvent: (event: AiStreamEvent) => void,
+        prefetchId?: string,
     ): Promise<void> {
         const headers = csrfHeaders();
         headers.set('Accept', 'text/event-stream, application/json');
@@ -400,6 +418,7 @@ class AiClient {
                 body: JSON.stringify({
                     content,
                     client_request_id: clientRequestId,
+                    ...(prefetchId ? { prefetch_id: prefetchId } : {}),
                 }),
             },
         );

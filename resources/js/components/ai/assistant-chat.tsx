@@ -135,7 +135,7 @@ export default function AssistantChat({
     ]);
 
     const handleSend = useCallback(
-        async (content: string): Promise<boolean> => {
+        async (content: string, prefetchId?: string): Promise<boolean> => {
             if (
                 (initialConversationId &&
                     chat.activeConversationId !== initialConversationId) ||
@@ -144,7 +144,7 @@ export default function AssistantChat({
                 return false;
             }
 
-            const sent = await chat.sendMessage(content);
+            const sent = await chat.sendMessage(content, prefetchId);
             await onAfterSend?.();
 
             return sent;
@@ -1520,6 +1520,8 @@ export default function AssistantChat({
                                 )
                             }
                             onSubmit={handleSend}
+                            scope={chat.scope}
+                            conversationId={chat.activeConversationId}
                             onVoiceSubmit={handleVoiceSend}
                             onBeforeVoiceSubmit={onBeforeSend}
                             onVoiceAudioReady={saveVoiceReplyAudio}

@@ -41,6 +41,7 @@ class ChatGateway
         AiConversation $conversation,
         string $content,
         string $clientRequestId,
+        ?string $prefetchId = null,
     ): Response {
         $isWorkspaceConversation = $conversation->scope === 'workspace';
         $tenantContext = $isWorkspaceConversation ? $this->currentTenant->get() : null;
@@ -210,6 +211,7 @@ class ChatGateway
                 $user,
                 $userMessage,
                 $assistantMessage,
+                $prefetchId,
             ): void {
                 $this->currentTenant->set($tenantContext);
                 $this->currentWorkspace->set($activeWorkspace);
@@ -223,6 +225,7 @@ class ChatGateway
                         $assistantMessage,
                         $activeTenantId,
                         $activeWorkspaceId,
+                        $prefetchId,
                     );
                 } finally {
                     $this->currentWorkspace->set(null);
@@ -389,6 +392,7 @@ class ChatGateway
         AiMessage $assistantMessage,
         ?int $activeTenantId,
         ?int $activeWorkspaceId,
+        ?string $prefetchId = null,
     ): void {
         $requestId = (string) $request->getKey();
         $startedAt = microtime(true);
@@ -421,6 +425,7 @@ class ChatGateway
                 'tenant' => $this->currentTenant->get(),
                 'workspace' => $this->currentWorkspace->get(),
                 'user_message' => $userMessage->content,
+                'prefetch_id' => $prefetchId,
             ];
 
             foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $chunk) {
