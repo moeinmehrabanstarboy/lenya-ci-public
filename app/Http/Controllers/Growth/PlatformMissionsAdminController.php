@@ -106,7 +106,7 @@ final class PlatformMissionsAdminController extends Controller
             'mission_type' => ['required', Rule::in(['manual', 'event'])],
             'verification_method' => ['required', Rule::in(['manual', 'automatic'])],
             'event_key' => ['nullable', Rule::in(MissionEvaluator::EVENT_KEYS)],
-            'points_reward' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'points_reward' => ['required', 'integer', 'min:0', 'max:100000000'],
             'xp_reward' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
             'recurrence' => ['required', Rule::in(['once', 'daily', 'weekly', 'monthly'])],
             'cooldown_hours' => ['nullable', 'integer', 'min:0', 'max:8760'],
@@ -123,6 +123,15 @@ final class PlatformMissionsAdminController extends Controller
         ]);
 
         $data['xp_reward'] ??= 0;
+
+        if ((int) $data['points_reward'] < 1 && (int) $data['xp_reward'] < 1) {
+            return back()->withErrors(['points_reward' => 'حداقل یکی از پاداش امتیاز قابل‌خرج یا XP باید بیشتر از صفر باشد.']);
+        }
+
+        if ((int) $data['points_reward'] < 1
+            && ($data['mission_type'] !== 'event' || $data['verification_method'] !== 'automatic')) {
+            return back()->withErrors(['points_reward' => 'مأموریت بدون امتیاز قابل‌خرج باید یک رویداد خودکار XP باشد.']);
+        }
 
         if ($data['mission_type'] === 'event' && $data['recurrence'] !== 'once') {
             return back()->withErrors(['recurrence' => 'رویدادهای سیستمی در نسخه فعلی فقط یک‌بار برای هر کاربر پاداش می‌دهند.']);
@@ -165,7 +174,7 @@ final class PlatformMissionsAdminController extends Controller
             'evidence_types' => ['sometimes', 'array', 'min:1', 'max:4'],
             'evidence_types.*' => ['required', 'string', 'distinct', Rule::in(['image', 'video', 'document', 'text'])],
             'category' => ['required', 'string', 'max:60'],
-            'points_reward' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'points_reward' => ['required', 'integer', 'min:0', 'max:100000000'],
             'xp_reward' => ['sometimes', 'integer', 'min:0', 'max:1000000'],
             'recurrence' => ['required', Rule::in(['once', 'daily', 'weekly', 'monthly'])],
             'cooldown_hours' => ['nullable', 'integer', 'min:0', 'max:8760'],
@@ -179,6 +188,17 @@ final class PlatformMissionsAdminController extends Controller
             'target_user_ids' => ['nullable', 'array', 'max:500'],
             'target_user_ids.*' => ['integer', 'distinct', 'exists:users,id'],
         ]);
+
+        $data['xp_reward'] ??= (int) $mission->xp_reward;
+
+        if ((int) $data['points_reward'] < 1 && (int) $data['xp_reward'] < 1) {
+            return back()->withErrors(['points_reward' => 'حداقل یکی از پاداش امتیاز قابل‌خرج یا XP باید بیشتر از صفر باشد.']);
+        }
+
+        if ((int) $data['points_reward'] < 1
+            && ($mission->mission_type !== 'event' || $mission->verification_method !== 'automatic')) {
+            return back()->withErrors(['points_reward' => 'مأموریت بدون امتیاز قابل‌خرج باید یک رویداد خودکار XP باشد.']);
+        }
 
         if ($mission->mission_type === 'event' && $data['recurrence'] !== 'once') {
             return back()->withErrors(['recurrence' => 'رویدادهای چرخه عمر حساب فقط یک‌بار قابل پاداش‌دهی هستند.']);
