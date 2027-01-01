@@ -2580,13 +2580,13 @@ jobs:
           const path = 'app/Services/Operations/SharedOperationsService.php';
           let candidate = fs.readFileSync(path, 'utf8');
           const development = execFileSync('git', ['show', process.env.DEV_SHA + ':' + path], { encoding: 'utf8' });
-          const pattern = /^[ \\t]*(?:public|protected|private)\\s+(?:(?:static|final|abstract|readonly)\\s+)*function\\s*&?\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(/gm;
+          const pattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
           function declarationStart(source, offset) {
-            let start = source.lastIndexOf('\\n', offset - 1) + 1;
+            let start = source.lastIndexOf('\n', offset - 1) + 1;
             let cursor = start;
             while (cursor > 0) {
               const previousEnd = cursor - 1;
-              const previousStart = source.lastIndexOf('\\n', previousEnd - 1) + 1;
+              const previousStart = source.lastIndexOf('\n', previousEnd - 1) + 1;
               const line = source.slice(previousStart, previousEnd).trim();
               if (line === '' || line.startsWith('/**') || line.startsWith('*') || line.startsWith('*/') || line.startsWith('#[')) {
                 start = previousStart;
@@ -2597,7 +2597,7 @@ jobs:
           }
           function methodLocations(source) {
             const matches = [...source.matchAll(pattern)];
-            const classClose = source.lastIndexOf('\\n}');
+            const classClose = source.lastIndexOf('\n}');
             if (classClose < 0) throw new Error('SharedOperationsService class closing brace not found.');
             const locations = new Map();
             for (let index = 0; index < matches.length; index += 1) {
