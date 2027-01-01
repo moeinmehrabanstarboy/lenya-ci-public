@@ -15119,3 +15119,5 @@ NaN
 
 - Latest observed `development` HEAD is now `882b32783e21bae0ddeef8242d8094f00e6e6812`; comparison remains diverged at 4 feature commits ahead / 6 development commits behind, merge base `fb4606b2cecac1f243fecac9580ebdf5ab9ad396`.
 - The newest concurrent development commit `882b32783e21bae0ddeef8242d8094f00e6e6812` also changes `resources/css/lenya-club.css`, applying an 18px/full-border inner-row treatment. This overlaps the same scope but differs from the requested sidebar geometry. The feature branch intentionally retains its own unified 6px/three-edge design; no automatic synchronization or merge was made.
+
+- Later live synchronization check: `development` advanced to `3bfdc03ae58c390a6029a61a2a33a68681a5b447`; compare at that observation was 5 feature commits ahead / 8 behind. The two newest intervening commits concern inventory traceability and do not touch Club files. The latest Club-overlap commit remains `882b32783e21bae0ddeef8242d8094f00e6e6812`; its 18px/full-edge inner-row rules remain distinct from this branch's 6px/three-edge material.
