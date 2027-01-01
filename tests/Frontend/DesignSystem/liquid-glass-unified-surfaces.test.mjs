@@ -253,7 +253,7 @@ await test('data-slot cards use one glass material instead of stacked legacy pai
 });
 
 await test('workspace grid wrappers are transparent and only the inner card keeps glass', () => {
-    const wrapperLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Workspace grid items are layout wrappers'));
+    const wrapperLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* The grid wrapper is layout-only'));
     for (const declaration of [
         '.dashboard-workspace-grid > .dashboard-workspace-card',
         'border-radius: 0;',
@@ -296,5 +296,37 @@ await test('all workspace category group sections stay unframed at every group p
     assert.ok(!groupLayer.includes(':nth-child('), 'group styling must not depend on its current position');
     assert.ok(unifiedGlass.includes('.dashboard-workspace-grid > .dashboard-workspace-card'));
     assert.ok(unifiedGlass.includes('.dashboard-workspace-item'));
+});
+
+await test('dashboard workspace grid wrappers are excluded from every generic glass-card selector', () => {
+    const genericCardSelectors = unifiedGlass.match(/div\\[class\\*='-card'\\]/g) ?? [];
+    const unexcludedWrappers = unifiedGlass.match(/div\\[class\\*='-card'\\](?!:not\\(\\.dashboard-workspace-card\\))/g) ?? [];
+    assert.equal(genericCardSelectors.length, 40, 'review the full set if generic card selectors change');
+    assert.equal(unexcludedWrappers.length, 0, 'grid wrappers must never enter the generic glass-card selector');
+});
+
+await test('the workspace wrapper is neutral and the sole inner Card keeps one compact glass shell', () => {
+    const wrapperLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* The grid wrapper is layout-only'));
+    for (const declaration of [
+        '.dashboard-experience .dashboard-workspace-grid > .dashboard-workspace-card',
+        'border: 0;',
+        'border-radius: 0;',
+        'background: transparent;',
+        'background-image: none;',
+        'box-shadow: none;',
+        '-webkit-backdrop-filter: none;',
+        'backdrop-filter: none;',
+        '.dashboard-workspace-card::before',
+        '.dashboard-workspace-card::after',
+        'content: none !important;',
+        'display: none !important;',
+        '> [data-slot=\'card\'].dashboard-workspace-item',
+        'border-radius: 12px;',
+        '.dashboard-workspace-item::before',
+        '.dashboard-workspace-item::after',
+        'border-radius: inherit;',
+    ]) {
+        assert.ok(wrapperLayer.includes(declaration), 'missing single-inner-card declaration: ' + declaration);
+    }
 });
 
