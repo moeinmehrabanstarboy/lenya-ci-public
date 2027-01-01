@@ -1298,7 +1298,7 @@ class StagedStocktakeTest extends TestCase
             'revision' => 1,
             'final_quantity' => '7.0000',
             'final_note' => 'تمام مقدار نهایی در بچ تأییدشده ثبت شد',
-            'lot_number' => 'LOT-STAGED-ADJUSTMENT',
+            'lot_number' => 'LOT-STAGED-ADJUST',
             'expires_on' => '2028-12-31',
             'idempotency_key' => 'trace-staged-lot-approval-001',
         ]);
@@ -1334,7 +1334,7 @@ class StagedStocktakeTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('product_id', $productId)
             ->where('kind', 'lot')
-            ->where('identifier', 'LOT-STAGED-ADJUSTMENT')
+            ->where('identifier', 'LOT-STAGED-ADJUST')
             ->value('id');
 
         $this->assertDatabaseHas('operations_inventory_traceability_units', [
@@ -1343,8 +1343,8 @@ class StagedStocktakeTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'product_id' => $productId,
             'kind' => 'lot',
-            'identifier' => 'LOT-STAGED-ADJUSTMENT',
-            'lot_code' => 'LOT-STAGED-ADJUSTMENT',
+            'identifier' => 'LOT-STAGED-ADJUST',
+            'lot_code' => 'LOT-STAGED-ADJUST',
             'expiry_ai' => '281231',
         ]);
         $this->assertDatabaseHas('operations_stocktake_traceability_items', [
