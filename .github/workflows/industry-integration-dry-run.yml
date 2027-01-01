@@ -2681,16 +2681,16 @@ jobs:
             if (imports.length === 0) throw new Error('Cannot preserve background configuration without an import block.');
             const last = imports[imports.length - 1];
             const insertAt = last.index + last[0].length;
-            candidate = candidate.slice(0, insertAt) + '\\n' + importLine + candidate.slice(insertAt);
+            candidate = candidate.slice(0, insertAt) + '\n' + importLine + candidate.slice(insertAt);
           }
-          const property = development.match(/^[ \\t]*'dashboardBackground' => fn \\(\\) => \\$user !== null\\n[ \\t]*\\? DashboardBackgroundConfiguration::current\\(\\)\\n[ \\t]*: DashboardBackgroundConfiguration::defaults\\(\\),/m)?.[0];
+          const property = development.match(/^[ \t]*'dashboardBackground' => fn \(\) => \$user !== null\n[ \t]*\? DashboardBackgroundConfiguration::current\(\)\n[ \t]*: DashboardBackgroundConfiguration::defaults\(\),/m)?.[0];
           if (!property) throw new Error('Current development dashboardBackground share was not found.');
           if (!candidate.includes("'dashboardBackground' =>")) {
             const anchor = "'name' => config('app.name'),";
             const index = candidate.indexOf(anchor);
             if (index < 0) throw new Error('Cannot preserve dashboardBackground share: app name share anchor is missing.');
             const insertAt = index + anchor.length;
-            candidate = candidate.slice(0, insertAt) + '\\n' + property + candidate.slice(insertAt);
+            candidate = candidate.slice(0, insertAt) + '\n' + property + candidate.slice(insertAt);
           }
           fs.writeFileSync(path, candidate);
           execFileSync('git', ['add', path], { stdio: 'inherit' });
