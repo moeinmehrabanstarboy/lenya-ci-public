@@ -23,6 +23,7 @@ class WorkspaceSettingsController extends Controller
         WorkspaceAuthorization $authorization,
     ): Response {
         $tenant = $currentTenant->require();
+        abort_if($workspace->isArchived(), 404);
 
         $authorization->assertCanManage(
             $workspace,
