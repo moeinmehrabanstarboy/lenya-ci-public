@@ -290,18 +290,20 @@ final class MissionEvaluator
                 ?? (int) config('platform_missions.points_expire_days', 365);
             $expiresAt = $days > 0 ? Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'))->addDays($days)->utc() : null;
 
-            $this->points->credit(
-                $lockedUser,
-                (int) $lockedMission->points_reward,
-                'تکمیل خودکار مأموریت: '.$lockedMission->title,
-                'mission:'.$lockedMission->getKey().':user:'.$lockedUser->getKey().':period:'.$periodKey,
-                'platform_mission',
-                (int) $lockedMission->getKey(),
-                null,
-                $expiresAt,
-                'mission_award',
-                ['event_key' => $lockedMission->event_key, 'source_id' => $sourceId],
-            );
+            if ((int) $lockedMission->points_reward > 0) {
+                $this->points->credit(
+                    $lockedUser,
+                    (int) $lockedMission->points_reward,
+                    'تکمیل خودکار مأموریت: '.$lockedMission->title,
+                    'mission:'.$lockedMission->getKey().':user:'.$lockedUser->getKey().':period:'.$periodKey,
+                    'platform_mission',
+                    (int) $lockedMission->getKey(),
+                    null,
+                    $expiresAt,
+                    'mission_award',
+                    ['event_key' => $lockedMission->event_key, 'source_id' => $sourceId],
+                );
+            }
 
             $this->experience->awardMissionCompletion(
                 $lockedUser,
