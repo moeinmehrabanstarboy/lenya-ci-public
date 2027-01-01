@@ -187,7 +187,7 @@ class WorkspaceOwnershipTransferTest extends TestCase
         $newOwner = User::factory()->create();
 
         $recipientTenant = app(ProvisionPersonalTenant::class)->execute($newOwner);
-        $tenant->users()->attach($newOwner->getKey(), ['role' => 'member']);
+        $tenant->users()->attach($newOwner->getKey(), ['role' => 'member', 'status' => 'active']);
         $workspace->users()->attach($newOwner->getKey(), [
             'tenant_id' => $tenant->getKey(),
             'role' => 'manager',
