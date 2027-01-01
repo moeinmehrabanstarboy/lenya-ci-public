@@ -3240,6 +3240,8 @@ jobs:
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync
         run: |
+          set -euo pipefail
+          php -l database/migrations/2027_01_01_230000_add_traceability_settings_to_operations_products.php
           cp .env.example .env
           php artisan key:generate --force
           php artisan migrate --force
