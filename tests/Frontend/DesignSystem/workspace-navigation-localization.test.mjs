@@ -548,11 +548,11 @@ void test('desktop workspace sidebar remains viewport-pinned and scrolls without
     );
     assert.match(
         workspaceSidebarCss,
-        /transition:\s*clip-path 260ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/,
+        /transition:\s*clip-path 440ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/,
     );
     assert.match(
         workspaceSidebarCss,
-        /clip-path:\s*inset\(0 calc\(100% - 4\.75rem\) 0 0 round 28px\)/,
+        /clip-path:\s*inset\(0 calc\(100% - 4\.75rem\) 0 0 round 12px\)/,
     );
     assert.match(
         workspaceSidebarCss,
@@ -659,4 +659,60 @@ void test('floating navigation surfaces keep spacing, rounded edges and clean se
     );
     assert.match(appNavigationCss, /lenya-app-nav-spacer/);
     assert.match(appNavigationCss, /backdrop-filter: none !important/);
+});
+
+
+void test('collapsed workspace sidebar keeps controls inside its compact glass rail', () => {
+    assert.match(
+        workspaceSidebarCss,
+        /transition:\s*clip-path 440ms cubic-bezier\\(0\\.22, 1, 0\\.36, 1\\)/,
+    );
+    assert.match(
+        workspaceSidebarCss,
+        /clip-path:\s*inset\\(0 calc\\(100% - 4\\.75rem\\) 0 0 round 12px\\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-sidebar,\\s*\.lenya-workspace-sidebar::before,\\s*\.lenya-workspace-sidebar::after[\\s\\S]*?border-radius:\\s*12px/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\\s\\S]*?\.lenya-workspace-sidebar \\*[\\s\\S]*?box-sizing:\\s*border-box/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-sidebar[\\s\\S]*?> \\.lenya-workspace-context[\\s\\S]*?margin-inline:\\s*0/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-sidebar[\\s\\S]*?> \\.lenya-workspace-sidebar-footer[\\s\\S]*?margin-inline:\\s*0/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-announcement-link,\\s*\.lenya-workspace-admin-announcements[\\s\\S]*?width:\\s*100%/,
+    );
+});
+
+void test('expanded workspace sidebar transitions to a centered white layout with reduced-motion support', () => {
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell:not\\(\.is-sidebar-collapsed\\)[\\s\\S]*?\.lenya-workspace-sidebar[\\s\\S]*?background:\\s*#fff/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell:not\\(\.is-sidebar-collapsed\\)[\\s\\S]*?\.lenya-workspace-nav-item[\\s\\S]*?justify-content:\\s*center/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-item-label[\\s\\S]*?text-align:\\s*center/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /clip-path 440ms cubic-bezier\\(0\\.22, 1, 0\\.36, 1\\)/,
+    );
+    assert.match(workspaceSidebarGlassCss, /animation: lenya-sidebar-open-content/);
+    assert.match(
+        workspaceSidebarGlassCss,
+        /prefers-reduced-motion: reduce[\\s\\S]*?transition:\\s*none !important/,
+    );
 });
