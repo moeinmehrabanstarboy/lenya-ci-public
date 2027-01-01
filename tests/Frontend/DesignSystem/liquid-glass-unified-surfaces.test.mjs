@@ -244,6 +244,9 @@ await test('data-slot cards use one glass material instead of stacked legacy pai
         'background-image: none;',
         '-webkit-backdrop-filter: none;',
         'backdrop-filter: none;',
+        ".dashboard-workspace-item:is(",
+        ":has(a:hover, button:hover)",
+        "box-shadow: var(--lenya-liquid-glass-card-shadow);",
     ]) {
         assert.ok(singleMaterialLayer.includes(declaration), 'missing single-surface reset: ' + declaration);
     }
