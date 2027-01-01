@@ -241,7 +241,7 @@ void test('progressive forms validate hidden steps before allowing the original 
     assert.match(progressiveFormFlow, /Math\.floor\(invalidField\.index \/ FIELDS_PER_STEP\)/);
     assert.match(progressiveFormFlow, /step > highestVisitedStep/);
     assert.match(progressiveFormFlow, /const targetStep =/);
-    assert.match(progressiveFormFlow, /invalidFieldStep !== null && invalidFieldStep <= highestVisitedStep/);
+    assert.match(progressiveFormFlow, /invalidFieldStep !== null &&[\s\S]*invalidFieldStep <= highestVisitedStep/);
     assert.match(progressiveFormFlow, /setPendingInvalidStep\([\s\S]*invalidFieldStep === targetStep/);
     assert.match(progressiveFormFlow, /aria-valuenow=\{highestVisitedStep \+ 1\}/);
     assert.match(progressiveFormFlow, /nativeInvalid\.reportValidity\(\)/);
