@@ -16,6 +16,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import ProgressiveFormFlow from '@/components/workspaces/core/ProgressiveFormFlow';
 import { cn } from '@/lib/utils';
 import { localeDirection, normalizeLocale, translate } from '@/lib/locale';
 
@@ -33,6 +34,8 @@ type TaskDisclosureProps = {
     forceOpen?: boolean;
     className?: string;
     contentClassName?: string;
+    /** Opt a task workspace into one-field-at-a-time form entry. */
+    progressiveForm?: boolean;
     cardProps?: HTMLAttributes<HTMLDivElement>;
 };
 
@@ -46,6 +49,7 @@ export default function TaskDisclosure({
     forceOpen = false,
     className,
     contentClassName,
+    progressiveForm = false,
     cardProps,
 }: TaskDisclosureProps) {
     // A former accordion's defaultOpen value must not open a modal on page load.
@@ -168,7 +172,11 @@ export default function TaskDisclosure({
                             contentClassName,
                         )}
                     >
-                        {children}
+                        {progressiveForm ? (
+                            <ProgressiveFormFlow>{children}</ProgressiveFormFlow>
+                        ) : (
+                            children
+                        )}
                     </div>
                 </div>
             </DialogContent>

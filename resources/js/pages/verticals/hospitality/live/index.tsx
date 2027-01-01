@@ -1752,6 +1752,7 @@ export default function HospitalityLiveOperations() {
                 {pageMode === 'all' && (
                     <section className="grid gap-3 xl:grid-cols-2">
                         <TaskDisclosure
+                            progressiveForm
                             title="تعریف نوع اتاق"
                             description="نوع اتاق در فضای کاری تعریف و در شعب همان فضا استفاده می‌شود."
                             icon={<BedDouble className="size-5" />}
