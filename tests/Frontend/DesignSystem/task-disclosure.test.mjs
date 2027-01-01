@@ -213,6 +213,8 @@ void test('progressive forms validate hidden steps before allowing the original 
     assert.match(progressiveFormFlow, /useLayoutEffect\(\(\) => \{/);
     assert.match(progressiveFormFlow, /const previousNoValidate = form\.noValidate/);
     assert.match(progressiveFormFlow, /form\.noValidate = true/);
+    assert.match(progressiveFormFlow, /const submitter = \(event as SubmitEvent\)\.submitter/);
+    assert.match(progressiveFormFlow, /submitter\.formNoValidate/);
     assert.match(progressiveFormFlow, /form\.addEventListener\('submit', handleSubmit, true\)/);
     assert.match(progressiveFormFlow, /form\.removeEventListener\('submit', handleSubmit, true\)/);
     assert.match(progressiveFormFlow, /form\.noValidate = previousNoValidate/);
