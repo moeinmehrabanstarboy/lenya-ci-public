@@ -182,6 +182,11 @@ void test('progressive flow supports composite and custom controls without split
     assert.match(progressiveFormFlow, /countLabels\(node\) === 1/);
     assert.match(progressiveFormFlow, /type === 'checkbox' \|\| control\.type === 'radio'/);
     assert.match(progressiveFormFlow, /aria-checked/);
+    assert.match(progressiveFormFlow, /isLegendGroup/);
+    assert.match(progressiveFormFlow, /\['label', 'legend'\]/);
+    assert.match(progressiveFormFlow, /\['group', 'radiogroup'\]/);
+    assert.match(progressiveFormFlow, /\[role="radio"\]/);
+    assert.match(progressiveFormFlow, /aria-label/);
     assert.match(progressiveFormFlow, /handleEnterKey/);
     assert.match(progressiveFormFlow, /event\.preventDefault\(\)/);
     assert.match(progressiveFormFlow, /activeStep >= lastStep/);
@@ -211,6 +216,9 @@ void test('progressive form shows live values beside the current field and prese
     assert.match(progressiveFormFlow, /hasSubmitAction/);
     assert.match(progressiveFormFlow, /type="submit"/);
     assert.match(progressiveFormFlow, /nativeInvalid\.reportValidity\(\)/);
+    assert.match(progressiveFormFlow, /fields\.length < 2\) return <>\{children\}<\/>/);
+    assert.match(progressiveFormFlow, /aria-relevant="additions text"/);
+    assert.match(progressiveFormFlow, /\[role="combobox",\s*\[role="checkbox"/);
 });
 
 void test('progressive form keeps a single entry point, a side-by-side summary and a mobile fallback', () => {
