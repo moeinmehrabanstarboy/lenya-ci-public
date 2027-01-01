@@ -123,7 +123,7 @@ function findLabel(node: ReactNode): string | null {
 
     const name = componentName(node);
     const explicitLabel = plainText(propsOf(node).label)
-        .replace(/\\s*[*＊]\\s*$/, '')
+        .replace(/\s*[*＊]\s*$/, '')
         .trim();
     if (explicitLabel) return explicitLabel;
 
