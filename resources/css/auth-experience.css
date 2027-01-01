@@ -1298,7 +1298,6 @@
     color: #c2cee0;
 }
 
-
 /* Reuse the dashboard Paper Mesh Gradient on login and registration only. */
 .lenya-auth-shell--credentials {
     position: relative;
