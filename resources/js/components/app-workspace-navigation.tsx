@@ -276,6 +276,29 @@ export function AppWorkspaceNavigation({
         recordNavigationShortcutUse(item.href);
     }
 
+    function handleGroupTriggerClick(group: (typeof groups)[number]) {
+        if (!collapsed) {
+            toggleGroup(group.id);
+            return;
+        }
+
+        const destination =
+            group.items.find((item) => isActive(item.href)) ??
+            group.items.find((item) => !needsBranchSetup(item)) ??
+            group.items[0];
+
+        if (!destination) {
+            return;
+        }
+
+        if (needsBranchSetup(destination)) {
+            setBranchGuideOpen(true);
+            return;
+        }
+
+        router.visit(destination.href);
+    }
+
     function toggleGroup(groupId: string) {
         setOpenGroupId((current) => (current === groupId ? null : groupId));
     }
@@ -323,20 +346,20 @@ export function AppWorkspaceNavigation({
                     >
                         <feTurbulence
                             type="fractalNoise"
-                            baseFrequency="0.025 0.025"
-                            numOctaves="2"
+                            baseFrequency="0.012 0.012"
+                            numOctaves="1"
                             seed="92"
                             result="noise"
                         />
                         <feGaussianBlur
                             in="noise"
-                            stdDeviation="2"
+                            stdDeviation="1.25"
                             result="blurred"
                         />
                         <feDisplacementMap
                             in="SourceGraphic"
                             in2="blurred"
-                            scale="65"
+                            scale="28"
                             xChannelSelector="R"
                             yChannelSelector="G"
                         />
@@ -910,7 +933,7 @@ export function AppWorkspaceNavigation({
                             <button
                                 type="button"
                                 className="lenya-workspace-nav-group-trigger"
-                                onClick={() => toggleGroup(group.id)}
+                                onClick={() => handleGroupTriggerClick(group)}
                                 aria-label={collapsed ? group.title : undefined}
                                 aria-expanded={expanded}
                                 aria-controls={panelId}
