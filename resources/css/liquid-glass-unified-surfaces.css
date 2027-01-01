@@ -1,0 +1,380 @@
+/* Unified Chromatic Liquid Glass language for Lenya page surfaces.
+ * Sidebar-inspired translucent depth, restrained cyan/violet reflections,
+ * clear semantic text and unchanged component geometry.
+ */
+:root {
+    --lenya-glass-saturation: 1.38;
+    --lenya-glass-border: color-mix(
+        in srgb,
+        var(--border) 58%,
+        var(--lenya-color-interactive) 20%,
+        white 22%
+    );
+    --lenya-glass-border-strong: color-mix(in srgb, white 46%, var(--lenya-color-interactive) 54%);
+    --lenya-glass-reflection: color-mix(in srgb, var(--lenya-color-interactive) 14%, transparent);
+    --lenya-glass-control: color-mix(in srgb, var(--background) 88%, transparent);
+    --lenya-glass-surface: color-mix(in srgb, var(--background) 78%, transparent);
+    --lenya-glass-panel: color-mix(in srgb, var(--background) 70%, transparent);
+    --lenya-glass-floating: color-mix(in srgb, var(--background) 84%, transparent);
+    --lenya-glass-ambient-cyan: color-mix(in srgb, oklch(0.78 0.13 205) 30%, transparent);
+    --lenya-glass-ambient-blue: color-mix(in srgb, oklch(0.72 0.16 255) 27%, transparent);
+    --lenya-glass-ambient-violet: color-mix(in srgb, oklch(0.76 0.15 305) 23%, transparent);
+    --lenya-readable-secondary: color-mix(
+        in srgb,
+        var(--lenya-color-content-secondary) 82%,
+        var(--lenya-color-content) 18%
+    );
+}
+
+.dark {
+    --lenya-glass-border: color-mix(in srgb, white 12%, var(--lenya-color-interactive) 12%);
+    --lenya-glass-border-strong: color-mix(in srgb, white 24%, var(--lenya-color-interactive) 76%);
+    --lenya-glass-reflection: color-mix(in srgb, var(--lenya-color-interactive) 18%, transparent);
+    --lenya-glass-control: color-mix(in srgb, oklch(0.24 0.025 260) 84%, transparent);
+    --lenya-glass-surface: color-mix(in srgb, oklch(0.2 0.025 260) 78%, transparent);
+    --lenya-glass-panel: color-mix(in srgb, oklch(0.17 0.025 260) 70%, transparent);
+    --lenya-glass-floating: color-mix(in srgb, oklch(0.2 0.035 260) 84%, transparent);
+    --lenya-glass-ambient-cyan: color-mix(in srgb, oklch(0.58 0.13 205) 27%, transparent);
+    --lenya-glass-ambient-blue: color-mix(in srgb, oklch(0.48 0.16 255) 28%, transparent);
+    --lenya-glass-ambient-violet: color-mix(in srgb, oklch(0.52 0.15 305) 24%, transparent);
+}
+
+/* Semantic cards and common custom *-card/*-panel components share one material. */
+.lenya-app-content :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card'],
+    aside[class*='-card'],
+    article[class*='-panel'],
+    section[class*='-panel'],
+    div[class*='-panel'],
+    aside[class*='-panel']
+),
+.lenya-docs :is([data-slot='card'], article[class*='-card'], section[class*='-card'], div[class*='-card']),
+.lenya-public-article-shell :is([data-slot='card'], article[class*='-card'], section[class*='-card'], div[class*='-card']),
+.landing-page :is([data-slot='card'], article[class*='-card'], section[class*='-card'], div[class*='-card']) {
+    position: relative;
+    isolation: isolate;
+    border: 1px solid var(--lenya-glass-border);
+    border-radius: var(--lenya-glass-surface-radius);
+    background:
+        radial-gradient(
+            22rem 13rem at 100% 0%,
+            color-mix(in srgb, var(--dashboard-stat-accent, var(--lenya-color-interactive)) 10%, transparent),
+            transparent 72%
+        ),
+        radial-gradient(
+            25rem 16rem at 0% 0%,
+            color-mix(in srgb, var(--lenya-glass-ambient-cyan) 44%, transparent),
+            transparent 76%
+        ),
+        linear-gradient(
+            138deg,
+            var(--lenya-glass-highlight-soft),
+            transparent 48%,
+            var(--lenya-glass-reflection)
+        ),
+        var(--lenya-glass-surface);
+    color: var(--lenya-color-content);
+    box-shadow:
+        inset 0 1px 0 var(--lenya-glass-highlight-soft),
+        inset 0 -1px 0 rgb(15 23 42 / 4%),
+        var(--lenya-glass-shadow-surface);
+    -webkit-backdrop-filter: blur(var(--lenya-glass-blur-surface)) saturate(var(--lenya-glass-saturation));
+    backdrop-filter: blur(var(--lenya-glass-blur-surface)) saturate(var(--lenya-glass-saturation));
+    transition:
+        border-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
+        box-shadow var(--lenya-glass-duration-surface) var(--lenya-glass-ease),
+        background-color var(--lenya-glass-duration-surface) var(--lenya-glass-ease);
+}
+
+.lenya-app-content :is(
+    [data-slot='card']:has(a:hover, button:hover),
+    article[class*='-card']:has(a:hover, button:hover),
+    section[class*='-card']:has(a:hover, button:hover),
+    div[class*='-card']:has(a:hover, button:hover),
+    aside[class*='-card']:has(a:hover, button:hover)
+) {
+    border-color: var(--lenya-glass-border-strong);
+    box-shadow:
+        inset 0 1px 0 var(--lenya-glass-highlight),
+        0 22px 44px -34px var(--lenya-color-interactive),
+        var(--lenya-glass-shadow-surface);
+}
+
+/* Small information blocks use a lighter control-grade glass layer. */
+.lenya-app-content :is(
+    div[class*='-stat'],
+    article[class*='-stat'],
+    li[class*='-stat'],
+    a[class*='-quick-link'],
+    div[class*='-tile'],
+    article[class*='-tile'],
+    .uac-stat,
+    .uac-detail,
+    .uac-state,
+    .uac-empty-note
+) {
+    border: 1px solid var(--lenya-glass-border);
+    border-radius: var(--lenya-glass-control-radius);
+    background:
+        linear-gradient(142deg, var(--lenya-glass-highlight-soft), transparent 58%, var(--lenya-glass-reflection)),
+        var(--lenya-glass-control);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-glass-shadow-control);
+    -webkit-backdrop-filter: blur(var(--lenya-glass-blur-control)) saturate(var(--lenya-glass-saturation));
+    backdrop-filter: blur(var(--lenya-glass-blur-control)) saturate(var(--lenya-glass-saturation));
+}
+
+.lenya-app-content :is([data-slot='card-title'], .uac-heading h2, .uac-toolbar h3, .dashboard-section-heading h2) {
+    color: var(--lenya-color-content);
+}
+
+.lenya-app-content :is([data-slot='card-description'], .uac-heading p, .uac-toolbar p, .uac-footnote, .text-muted-foreground) {
+    color: var(--lenya-readable-secondary);
+    opacity: 1;
+}
+
+.lenya-app-content :is(label, [data-slot='label']) {
+    color: var(--lenya-color-content);
+}
+
+/* Table wrappers, headers and rows become part of the same workspace material. */
+.lenya-app-content :is(
+    [data-slot='table-container'],
+    [class*='-table-wrap'],
+    [class*='-table-wrapper'],
+    [class*='-table-shell']
+) {
+    overflow: hidden;
+    border: 1px solid var(--lenya-glass-border);
+    border-radius: var(--lenya-glass-surface-radius);
+    background: var(--lenya-glass-panel);
+    box-shadow: var(--lenya-glass-shadow-surface);
+    -webkit-backdrop-filter: blur(var(--lenya-glass-blur-surface)) saturate(var(--lenya-glass-saturation));
+    backdrop-filter: blur(var(--lenya-glass-blur-surface)) saturate(var(--lenya-glass-saturation));
+}
+
+.lenya-app-content table {
+    color: var(--lenya-color-content);
+}
+
+.lenya-app-content :is(thead, [data-slot='table-header']) {
+    background: color-mix(in srgb, var(--lenya-glass-control) 76%, var(--lenya-glass-reflection));
+    color: var(--lenya-color-content);
+}
+
+.lenya-app-content th {
+    color: var(--lenya-color-content);
+    font-weight: 700;
+}
+
+.lenya-app-content tbody > tr {
+    border-color: var(--lenya-glass-border);
+    transition: background-color var(--lenya-glass-duration-press) var(--lenya-glass-ease);
+}
+
+.lenya-app-content tbody > tr:hover {
+    background: color-mix(in srgb, var(--lenya-color-interactive) 6%, transparent);
+}
+
+/* Activity journey: richer chromatic glass with deliberately high-contrast copy. */
+.lenya-app-content .uac-card,
+.lenya-app-content .dashboard-experience .uac-card {
+    border-color: var(--lenya-glass-border-strong);
+    border-radius: var(--lenya-glass-panel-radius);
+    background:
+        radial-gradient(34rem 18rem at 0% 0%, color-mix(in srgb, var(--lenya-glass-ambient-cyan) 78%, transparent), transparent 72%),
+        radial-gradient(30rem 17rem at 100% 0%, color-mix(in srgb, var(--lenya-glass-ambient-violet) 76%, transparent), transparent 74%),
+        radial-gradient(28rem 18rem at 72% 100%, color-mix(in srgb, var(--lenya-glass-ambient-blue) 56%, transparent), transparent 76%),
+        linear-gradient(140deg, var(--lenya-glass-highlight), transparent 42%, var(--lenya-glass-reflection)),
+        var(--lenya-glass-panel);
+    box-shadow:
+        inset 0 1px 0 var(--lenya-glass-highlight),
+        inset 0 -1px 0 rgb(15 23 42 / 5%),
+        0 24px 60px -38px var(--lenya-color-interactive),
+        var(--lenya-glass-shadow-surface);
+    -webkit-backdrop-filter: blur(var(--lenya-glass-blur-surface)) saturate(calc(var(--lenya-glass-saturation) + 0.08));
+    backdrop-filter: blur(var(--lenya-glass-blur-surface)) saturate(calc(var(--lenya-glass-saturation) + 0.08));
+}
+
+.dark .lenya-app-content .uac-card {
+    border-color: color-mix(in srgb, var(--lenya-glass-border-strong) 60%, white 40%);
+    box-shadow:
+        inset 0 1px 0 var(--lenya-glass-highlight-soft),
+        0 26px 64px -38px rgb(0 0 0 / 76%),
+        0 12px 34px -24px var(--lenya-color-interactive);
+}
+
+.lenya-app-content .uac-card > * {
+    position: relative;
+    z-index: 1;
+}
+
+.lenya-app-content .uac-heading-mark {
+    border-color: var(--lenya-glass-border-strong);
+    background:
+        linear-gradient(145deg, var(--lenya-glass-highlight), transparent 58%),
+        color-mix(in srgb, var(--lenya-color-interactive) 16%, var(--lenya-glass-control));
+    color: var(--lenya-color-interactive);
+    box-shadow: var(--lenya-glass-shadow-control);
+}
+
+.lenya-app-content .uac-kicker {
+    color: var(--lenya-color-interactive);
+    font-weight: 750;
+}
+
+.lenya-app-content :is(.uac-heading h2, .uac-toolbar h3) {
+    color: var(--lenya-color-content);
+    font-weight: 750;
+}
+
+.lenya-app-content :is(.uac-heading p, .uac-toolbar p, .uac-footnote, .uac-stat > span) {
+    color: var(--lenya-readable-secondary);
+    opacity: 1;
+}
+
+.lenya-app-content .uac-stat {
+    border-color: var(--lenya-glass-border);
+    background:
+        linear-gradient(142deg, var(--lenya-glass-highlight-soft), transparent 62%, var(--lenya-glass-reflection)),
+        color-mix(in srgb, var(--lenya-glass-control) 82%, transparent);
+    box-shadow: inset 0 1px 0 var(--lenya-glass-highlight-soft), var(--lenya-glass-shadow-control);
+}
+
+.lenya-app-content .uac-stat strong {
+    color: var(--lenya-color-content);
+    font-variant-numeric: tabular-nums;
+}
+
+.lenya-app-content .uac-stat strong small {
+    color: var(--lenya-readable-secondary);
+}
+
+.lenya-app-content .uac-range-picker {
+    border-color: var(--lenya-glass-border);
+    background:
+        linear-gradient(140deg, var(--lenya-glass-highlight-soft), transparent),
+        var(--lenya-glass-control);
+    box-shadow: var(--lenya-glass-shadow-control);
+}
+
+.lenya-app-content .uac-range-picker button {
+    color: var(--lenya-readable-secondary);
+}
+
+.lenya-app-content .uac-range-picker button[aria-pressed='true'] {
+    border-color: var(--lenya-glass-border-strong);
+    background:
+        linear-gradient(145deg, var(--lenya-glass-highlight), transparent),
+        color-mix(in srgb, var(--lenya-color-interactive) 15%, var(--lenya-glass-surface));
+    color: var(--lenya-color-content);
+    box-shadow: inset 0 1px 0 var(--lenya-glass-highlight), 0 5px 16px -12px var(--lenya-color-interactive);
+}
+
+.lenya-app-content .uac-calendar-scroll {
+    border-color: var(--lenya-glass-border);
+    background:
+        linear-gradient(142deg, var(--lenya-glass-highlight-soft), transparent 62%),
+        color-mix(in srgb, var(--lenya-glass-panel) 82%, transparent);
+    box-shadow: inset 0 1px 0 var(--lenya-glass-highlight-soft);
+    -webkit-backdrop-filter: blur(var(--lenya-glass-blur-control)) saturate(var(--lenya-glass-saturation));
+    backdrop-filter: blur(var(--lenya-glass-blur-control)) saturate(var(--lenya-glass-saturation));
+}
+
+.lenya-app-content :is(.uac-month-label, .uac-weekday-labels) {
+    color: var(--lenya-readable-secondary);
+    font-weight: 700;
+}
+
+.lenya-app-content .uac-day {
+    border-color: color-mix(in srgb, var(--lenya-glass-border) 88%, transparent);
+}
+
+.lenya-app-content .uac-day:not(:disabled):hover,
+.lenya-app-content .uac-day:focus-visible {
+    outline-color: var(--lenya-color-interactive);
+    outline-offset: 2px;
+    box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent),
+        inset 0 1px 0 var(--lenya-glass-highlight);
+}
+
+.lenya-app-content :is(.uac-legend, .uac-footnote) {
+    color: var(--lenya-readable-secondary);
+}
+
+/* Keep content above reflections and focus indicators visible on every surface. */
+.lenya-app-content :is([data-slot='card-header'], [data-slot='card-content'], [data-slot='card-footer']) {
+    position: relative;
+    z-index: 1;
+}
+
+.lenya-app-content :is([data-slot='card-title'], [data-slot='card-description'], .uac-heading, .uac-stats, .uac-toolbar, .uac-calendar-scroll, .uac-legend, .uac-footnote) {
+    min-width: 0;
+}
+
+.lenya-app-content :is(
+    [data-slot='card'],
+    article[class*='-card'],
+    section[class*='-card'],
+    div[class*='-card'],
+    aside[class*='-card']
+):focus-within {
+    border-color: var(--lenya-glass-border-strong);
+}
+
+:where(.lenya-app-content, .lenya-docs, .lenya-public-article-shell, .landing-page)
+    :where(a, button, input, select, textarea, [role='button'], [role='tab']):focus-visible {
+    outline-color: color-mix(in srgb, var(--lenya-color-interactive) 82%, white);
+    outline-offset: 3px;
+}
+
+@media (max-width: 48rem) {
+    :root {
+        --lenya-glass-blur-control: 11px;
+        --lenya-glass-blur-surface: 18px;
+        --lenya-glass-blur-floating: 24px;
+    }
+
+    .lenya-app-content :is([data-slot='card'], article[class*='-card'], section[class*='-card'], div[class*='-card'], aside[class*='-card']) {
+        border-radius: var(--lenya-glass-surface-radius);
+    }
+
+    .lenya-app-content .uac-calendar-scroll {
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-app-content :is(
+        [data-slot='card'],
+        article[class*='-card'],
+        section[class*='-card'],
+        div[class*='-card'],
+        aside[class*='-card'],
+        [class*='-stat'],
+        [class*='-tile'],
+        [class*='-quick-link'],
+        .uac-card,
+        .uac-day
+    ) {
+        scroll-behavior: auto !important;
+        animation-duration: 1ms !important;
+        transition-duration: 1ms !important;
+        transform: none !important;
+    }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .lenya-app-content :is([data-slot='card'], article[class*='-card'], section[class*='-card'], div[class*='-card'], aside[class*='-card']) {
+        background-color: var(--lenya-color-surface);
+    }
+
+    .lenya-app-content .uac-card {
+        background-color: var(--lenya-color-surface);
+    }
+}

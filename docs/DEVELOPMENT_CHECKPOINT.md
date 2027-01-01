@@ -14611,3 +14611,16 @@ NaN
 - Validation status: source-level review and branch diff verification completed. No PHPUnit, Node contracts, TypeScript, Vite build, authenticated browser/WAMP, or local database test has been executed from this session. Exact code HEAD 329cfbfe6d2445a8ef1b4eed8edae4c750fe4442 has GitHub Actions runs: Tests #15920 pending, Operations MySQL #13219 pending, Security Audit #16371 successful. Tests and MySQL are not marked passed. The checkpoint-only commit that follows does not alter application code.
 - Local test account request: not created because this session has no connection to the user's WAMP database. Create it locally with User::create via Tinker (do not call ProvisionPersonalTenant); the User password cast hashes the requested password and direct model creation does not provision a Tenant or subscription. Account credentials/commands are not stored in this public checkpoint.
 - Next: on the local WAMP copy, create and verify the no-subscription test account; run php artisan test --filter=DashboardThemeServiceTest, the four focused Node contract files, npm run types:check, and npm run build; inspect authenticated RTL/LTR, light/dark and reduced-motion browser behavior. Keep main untouched; do not merge this branch without explicit permission.
+
+
+## Unified chromatic Liquid Glass page surfaces — 2027-01-01
+
+- Active branch: feature/lenya-personalized-background-guide-nav. Parent before this work: 3d124a72e0d8bf65554228a7978d9aeba62ebf39. This change builds on the existing branch created from development and does not alter main.
+- Added resources/css/liquid-glass-unified-surfaces.css and imported it after calendar-liquid-glass.css in resources/css/app.css. Semantic cards and common custom *-card/*-panel surfaces now share translucent depth, restrained cyan/violet/interactive reflections, consistent radii and shadows without changing component layout or dimensions.
+- Added a lighter glass treatment for stat/tile/quick-link surfaces; unified table wrappers, headers and hover rows; improved secondary text and label contrast using semantic foreground colors.
+- Refined the UAC activity journey: richer chromatic glass on the outer card, readable headings/descriptions/stat labels, glass stat tiles, range controls and calendar container. Activity-level colors on individual day cells remain intact.
+- Added mobile blur tuning, keyboard focus emphasis, reduced-motion handling, and a solid-surface fallback where backdrop-filter is unsupported.
+- Added tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs and registered it in npm run test:frontend:contracts.
+- Validation from this session: source-contract coverage added only. PHP, Node suite, TypeScript, Vite build, and authenticated visual review on WAMP have not been run in this session.
+- Changed files: resources/css/liquid-glass-unified-surfaces.css (new); resources/css/app.css; package.json; tests/Frontend/DesignSystem/liquid-glass-unified-surfaces.test.mjs (new); docs/DEVELOPMENT_CHECKPOINT.md.
+- Next: fetch this commit on the local branch, run the new contract and full build/type checks, then inspect cards across dashboard, workspace, settings, admin, and specialist pages in light/dark and RTL/LTR. Keep main untouched and do not merge without explicit permission.
