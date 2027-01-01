@@ -622,8 +622,8 @@ void test('workspace navigation uses a transparent Liquid Glass surface while pr
 
 void test('workspace sidebar distortion filter uses the approved SVG noise profile', () => {
     assert.match(workspaceNav, /id="lenya-glass-distortion"/);
-    assert.match(workspaceNav, /baseFrequency="0\.025 0\.025"/);
-    assert.match(workspaceNav, /numOctaves="2"/);
+    assert.match(workspaceNav, /baseFrequency="0\.012 0\.012"/);
+    assert.match(workspaceNav, /numOctaves="1"/);
     assert.match(workspaceNav, /seed="92"/);
     assert.match(workspaceNav, /stdDeviation="1.25"/);
     assert.match(workspaceNav, /scale="28"/);
@@ -745,12 +745,40 @@ void test('sidebar expansion respects edge radii, collapsed vertical gutters, co
         workspaceSidebarGlassCss,
         /\.lenya-workspace-nav-item\.is-active[\s\S]*?var\(--lenya-color-interactive\)/,
     );
-    assert.doesNotMatch(
-        workspaceSidebarGlassCss,
-        /\.lenya-workspace-nav-item\.is-active[\s\S]*?#3b82f6/,
+    assert.ok(
+        !workspaceSidebarGlassCss.includes('#3b82f6'),
+        'Active sidebar styling must use the selected accent token.',
     );
     assert.match(
         workspaceSidebarGlassCss,
         /clip-path 620ms cubic-bezier\(0\.16, 1, 0\.3, 1\)/,
+    );
+});
+
+
+void test('active group, route, admin and workspace selection use the current system accent', () => {
+    for (const selector of [
+        '.lenya-workspace-nav-group.is-current .lenya-workspace-nav-group-icon',
+        '.lenya-workspace-nav-item.is-active',
+        '.lenya-workspace-nav-item-current',
+        '.lenya-workspace-admin-nav-item.is-active',
+        ".lenya-workspace-access-item[data-active='true']",
+    ]) {
+        assert.ok(
+            workspaceSidebarGlassCss.includes(selector),
+            'Missing active selector: ' + selector,
+        );
+    }
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell:not\(\.is-sidebar-collapsed\)[\s\S]*?\.lenya-workspace-nav-group-trigger[\s\S]*?gap:\s*0\.46rem/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /@keyframes lenya-sidebar-open-content\s*\{\s*0%[\s\S]*?22%[\s\S]*?46%[\s\S]*?72%[\s\S]*?100%/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\[dir='ltr'\]:not\(\.is-sidebar-collapsed\)[\s\S]*?border-radius:\s*0 12px 12px 0/,
     );
 });
