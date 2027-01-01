@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\PlatformThemes;
 
+use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserPointsLedger;
 use App\Services\Backgrounds\DashboardThemeService;
