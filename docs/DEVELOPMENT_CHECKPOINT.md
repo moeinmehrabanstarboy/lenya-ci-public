@@ -15028,3 +15028,6 @@ NaN
 - Validation not yet run locally; exact-head CI and WAMP/browser visual checks remain pending.
 - `main` remains at `0339f608ea3055254128e7008210a1311838a14d`; untouched. No merge or PR.
 - Next: review exact source and CI, then run the targeted auth contract, frontend contracts, TypeScript check, and production build; inspect login/register in light and dark modes.
+
+
+- Follow-up scoping: the shared auth layout now adds a dedicated panel modifier only when the title is exactly the login or registration page title. Their heading and description colors now match the high-contrast form controls; all other authentication pages retain the pre-existing panel heading treatment.

@@ -1280,3 +1280,21 @@
         outline: 2px solid Highlight;
     }
 }
+
+
+/* The title and description receive the same focused contrast only on entry pages. */
+.lenya-auth-panel--credentials .lenya-auth-heading h1 {
+    color: #1c2b43;
+}
+
+.lenya-auth-panel--credentials .lenya-auth-heading p {
+    color: #52637b;
+}
+
+.dark .lenya-auth-panel--credentials .lenya-auth-heading h1 {
+    color: #f0f5ff;
+}
+
+.dark .lenya-auth-panel--credentials .lenya-auth-heading p {
+    color: #c2cee0;
+}

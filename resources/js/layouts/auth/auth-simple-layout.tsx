@@ -9,6 +9,9 @@ export default function AuthSimpleLayout({
     title,
     description,
 }: AuthLayoutProps) {
+    const isCredentialEntry =
+        title === 'ورود به حساب کاربری' || title === 'ساخت حساب کاربری';
+
     return (
         <main
             lang="fa"
@@ -39,7 +42,7 @@ export default function AuthSimpleLayout({
 
                 <div className="lenya-auth-grid">
                     <section
-                        className="lenya-auth-panel"
+                        className={`lenya-auth-panel${isCredentialEntry ? ' lenya-auth-panel--credentials' : ''}`}
                         aria-labelledby="lenya-auth-title"
                     >
                         <header className="lenya-auth-heading">
