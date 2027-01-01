@@ -665,7 +665,7 @@ void test('floating navigation surfaces keep spacing, rounded edges and clean se
 void test('collapsed workspace sidebar keeps controls inside its compact glass rail', () => {
     assert.ok(
         workspaceSidebarCss.includes(
-            'transition: clip-path 620ms cubic-bezier(0.16, 1, 0.3, 1)',
+            'transition: clip-path 1240ms cubic-bezier(0.2, 0.72, 0.25, 1)',
         ),
     );
     assert.ok(
@@ -685,7 +685,7 @@ void test('expanded workspace sidebar transitions to a centered white layout wit
     assert.ok(workspaceSidebarGlassCss.includes('text-align: center;'));
     assert.ok(
         workspaceSidebarGlassCss.includes(
-            'animation: lenya-sidebar-open-content 560ms',
+            'animation: lenya-sidebar-open-content 1240ms',
         ),
     );
     assert.ok(
@@ -727,7 +727,7 @@ void test('collapsed workspace group shortcuts navigate to their active or first
 void test('sidebar expansion respects edge radii, collapsed vertical gutters, compact group controls, and palette selection', () => {
     assert.match(
         workspaceSidebarGlassCss,
-        /\.lenya-workspace-shell\.is-sidebar-collapsed \.lenya-workspace-sidebar[\s\S]*?inset-block:\s*0\.75rem/,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed \.lenya-workspace-sidebar[\s\S]*?transform:\s*translate3d\(0, 0, 0\) scale3d\(1, 0\.98, 1\)/,
     );
     assert.match(
         workspaceSidebarGlassCss,
@@ -788,4 +788,51 @@ void test('collapsed workspace group panels are hidden from assistive technology
     assert.match(workspaceNav, /aria-expanded=\{!collapsed && expanded\}/);
     assert.match(workspaceNav, /aria-hidden=\{collapsed \|\| !expanded\}/);
     assert.match(workspaceNav, /tabIndex=\{!collapsed && expanded \? 0 : -1\}/);
+});
+
+
+void test('collapsed rail has breathing room between centered icon controls', () => {
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\s\S]*?\.lenya-workspace-sidebar-nav[\s\S]*?gap:\s*0\.36rem/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\s\S]*?\.lenya-workspace-nav-group-trigger[\s\S]*?min-height:\s*3\.2rem/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\s\S]*?\.lenya-workspace-nav-group-icon[\s\S]*?margin-inline:\s*auto/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\s\S]*?\.lenya-workspace-nav-item-icon[\s\S]*?margin-inline:\s*auto/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed[\s\S]*?\.lenya-workspace-sidebar-footer[\s\S]*?margin-inline:\s*auto/,
+    );
+});
+
+void test('sidebar animation uses compositor transforms and removes the SVG displacement filter', () => {
+    assert.match(
+        workspaceSidebarGlassCss,
+        /clip-path 1240ms cubic-bezier\(0\.2, 0\.72, 0\.25, 1\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /transform 1240ms cubic-bezier\(0\.2, 0\.72, 0\.25, 1\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /transform:\s*translate3d\(0, 0, 0\) scale3d\(1, 0\.98, 1\)/,
+    );
+    assert.doesNotMatch(
+        workspaceSidebarGlassCss,
+        /filter:\s*url\(#lenya-glass-distortion\)/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /@keyframes lenya-sidebar-open-content[\s\S]*?12\.5%[\s\S]*?25%[\s\S]*?37\.5%[\s\S]*?50%[\s\S]*?62\.5%[\s\S]*?75%[\s\S]*?87\.5%[\s\S]*?100%/,
+    );
 });
