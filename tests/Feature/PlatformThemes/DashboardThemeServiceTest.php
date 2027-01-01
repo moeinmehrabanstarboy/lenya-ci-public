@@ -39,26 +39,38 @@ class DashboardThemeServiceTest extends TestCase
         );
     }
 
-    public function test_one_mission_activity_funds_assistant_progress_and_the_spendable_theme_wallet(): void
+    public function test_points_missions_fund_the_theme_wallet_without_granting_xp_and_xp_missions_stay_separate(): void
     {
         $user = User::factory()->create();
+
         PlatformMission::query()->create([
-            'code' => 'shared-personalization-'.str()->random(10),
-            'title' => 'فعالیت مشترک شخصی‌سازی',
+            'code' => 'theme-points-'.str()->random(10),
+            'title' => 'مأموریت امتیاز پوسته',
             'mission_type' => 'event',
             'verification_method' => 'automatic',
             'event_key' => 'auth.user_registered',
             'points_reward' => 100,
-            // A zero XP override means the verified mission points also grant
-            // the same amount of permanent Club progression XP.
             'xp_reward' => 0,
             'recurrence' => 'once',
             'per_user_limit' => 1,
             'status' => PlatformMission::STATUS_ACTIVE,
         ]);
 
+        PlatformMission::query()->create([
+            'code' => 'assistant-xp-'.str()->random(10),
+            'title' => 'مأموریت XP دستیار',
+            'mission_type' => 'event',
+            'verification_method' => 'automatic',
+            'event_key' => 'auth.user_registered',
+            'points_reward' => 0,
+            'xp_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
         $evaluator = app(MissionEvaluator::class);
-        $this->assertSame(1, $evaluator->evaluate($user, 'auth.user_registered'));
+        $this->assertSame(2, $evaluator->evaluate($user, 'auth.user_registered'));
         $this->assertSame(0, $evaluator->evaluate($user, 'auth.user_registered'));
 
         $points = app(PointsLedgerService::class);
@@ -77,7 +89,7 @@ class DashboardThemeServiceTest extends TestCase
         $this->assertSame(0, $points->balance($user));
         $this->assertContains('ink', $themes->storeFor($user)['unlocked']);
 
-        // Spending the wallet points for a theme never consumes assistant XP.
+        // Theme purchases consume Points only; assistant progression XP is untouched.
         $this->assertSame(100, $experience->profile($user)['totalXp']);
         $this->assertSame(
             1,
