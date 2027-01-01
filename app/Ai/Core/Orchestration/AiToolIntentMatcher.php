@@ -134,7 +134,7 @@ final class AiToolIntentMatcher
     public function isSingleDomainInventorySnapshotRequest(string $input): bool
     {
         return ! $this->requestsWrite($input)
-            && preg_match('/\s+و\s+|\b(?:and|both|compare|across)\b|مالی|حسابداری|درآمد|سود|فروش|خرید|مشتری|تأمین.?کننده|قیمت|شعبه|branch/iu', $input) !== 1
+            && preg_match('/\s+و\s+|\b(?:and|both|compare|across)\b|مالی|حسابداری|درآمد|سود|فروش|خرید|مشتری|تأمین.?کننده|قیمت|شعبه|branch|transfer|stocktake|adjustment|انتقال|جابجایی|جابه‌جایی|اصلاح|تعدیل|انبارگردانی/iu', $input) !== 1
             && preg_match('/\b(?:last|previous|this|today|yesterday|since|between|from|to)\b|از تاریخ|تا تاریخ|امروز|دیروز|هفته|ماه|سال|بازه|روز/iu', $input) !== 1
             && preg_match('/گزارش\s+موجودی\s+انبار|وضعیت\s+موجودی\s+انبار|موجودی\s+انبار\s+(?:رو|را)\s+(?:چک کن|بررسی کن)|(?:stock|inventory)\s+(?:balance|report)/iu', $input) === 1;
     }
@@ -181,10 +181,16 @@ final class AiToolIntentMatcher
 
     private function requestsWrite(string $input): bool
     {
-        return preg_match(
-            '/create|update|delete|change|set|assign|transition|approve|record|prepare action|adjust|adjustment|transfer|stocktake|cycle count|inventory count|ایجاد|ثبت|تغییر|ویرایش|حذف|اصلاح|تعدیل|فعال.?سازی|غیرفعال.?سازی|تخصیص|تأیید|رزرو کن|بساز|آماده کن|انتقال.{0,12}(?:بده|کن|انجام)|(?:بده|کن|انجام).{0,12}انتقال/iu',
+        $standardWriteIntent = preg_match(
+            '/create|update|delete|change|set|assign|transition|approve|record|prepare action|ایجاد|ثبت|تغییر|ویرایش|حذف|فعال.?سازی|غیرفعال.?سازی|تخصیص|تأیید|رزرو کن|بساز|آماده کن/iu',
             $input,
         ) === 1;
+        $inventoryCommandIntent = preg_match(
+            '/\b(?:adjust|transfer)\s+(?:the\s+)?(?:inventory|stock|warehouse)\b|\b(?:perform|record|start|complete)\s+(?:a\s+|the\s+)?(?:stocktake|cycle count|inventory count)\b|(?:اصلاح|تعدیل).{0,16}(?:موجودی|کالا).{0,16}(?:کن|بده|انجام|ثبت|آماده)|(?:موجودی|کالا).{0,16}(?:اصلاح|تعدیل).{0,16}(?:کن|بده|انجام|ثبت|آماده)|انتقال.{0,16}(?:موجودی|کالا|انبار).{0,16}(?:بده|کن|انجام|ثبت|آماده)|(?:موجودی|کالا|انبار).{0,16}انتقال.{0,16}(?:بده|کن|انجام|ثبت|آماده)|انبارگردانی.{0,16}(?:کن|بده|انجام|ثبت|آماده)|(?:ثبت|انجام|شروع|تکمیل).{0,16}انبارگردانی/iu',
+            $input,
+        ) === 1;
+
+        return $standardWriteIntent || $inventoryCommandIntent;
     }
 
     /** @param array<string, mixed> $definition */

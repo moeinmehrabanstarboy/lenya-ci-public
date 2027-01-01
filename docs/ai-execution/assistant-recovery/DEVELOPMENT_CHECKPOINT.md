@@ -318,3 +318,11 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 - Extended regression coverage so the adjustment case includes a competing transfer tool and added an explicit transfer-vs-adjustment catalog test.
 - Updated the old private-conversation test to assert the correct behavior: no Workspace tool schemas are exposed, the local model is not called, and the user is told to use a Workspace conversation. An authorized Workspace inventory integration test separately proves the read-only path.
 - CI on 966f99a: 2,481 tests, 28,751 assertions, 1 Payroll error and 4 failures. The two AI failures are addressed in this commit; Payroll and BranchOperationTransfer failures are unrelated to assistant recovery. Security audit on b1655b0 succeeded; new tests/MySQL are in progress.
+
+
+## Inventory command/read intent precision — 2027-01-01
+
+- Write intent no longer treats bare nouns such as “transfer”, “adjustment”, “stocktake” or “inventory count” as commands. It now requires an explicit action verb or Persian command phrase. This prevents a read request about stock after a previous transfer from exposing write schemas.
+- The direct snapshot shortcut is also disabled for transfer/adjustment/stocktake history language; such questions stay on the normal read/tool path rather than returning a current snapshot that answers a different question.
+- Added a regression test that a historical transfer mention selects the read-only stock tool and never selects a transfer write tool or the direct snapshot path.
+- Latest known status before this commit: security audit for 06d8a08 passed; the tests workflow remained queued behind the previous quality job; MySQL was running. No local Ollama/WAMP timing claim is made.

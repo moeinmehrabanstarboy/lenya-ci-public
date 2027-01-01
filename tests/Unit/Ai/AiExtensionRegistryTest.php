@@ -312,6 +312,32 @@ class AiExtensionRegistryTest extends TestCase
         $this->assertSame(['store.inventory.read', 'store.reports.read'], array_column($selected, 'key'));
     }
 
+
+    public function test_historical_inventory_transfer_mention_does_not_select_write_tools_or_fast_path(): void
+    {
+        $matcher = new AiToolIntentMatcher;
+        $read = [
+            'key' => 'store.inventory.read',
+            'description' => 'Read current inventory balances.',
+            'operation' => 'read',
+            'requires_approval' => false,
+            'parameters' => ['type' => 'object', 'properties' => [], 'required' => []],
+        ];
+        $transfer = [
+            'key' => 'operations.inventory.transfer.create',
+            'description' => 'Prepare an inventory transfer.',
+            'operation' => 'write',
+            'requires_approval' => true,
+            'parameters' => ['type' => 'object', 'properties' => [], 'required' => []],
+        ];
+        $query = 'گزارش موجودی انبار بعد از انتقال قبلی را بررسی کن';
+
+        $this->assertFalse($matcher->isSingleDomainInventorySnapshotRequest($query));
+        $selected = $matcher->selectRelevantToolDefinitions([$transfer, $read], $query);
+
+        $this->assertSame(['store.inventory.read'], array_column($selected, 'key'));
+    }
+
     public function test_persian_multi_domain_matching_includes_finance_and_inventory_tools(): void
     {
         $matcher = new AiToolIntentMatcher;
