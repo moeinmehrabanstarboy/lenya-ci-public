@@ -2,6 +2,7 @@ name: industry-integration-once
 # Validation generation: movement-ledger reservations, modern regression tests and migration ownership.
 # Re-run generation: eliminate existing frontend lint warnings in base development sources.
 # Re-run generation: preserve current platform-admin test and type-safe FormData handling.
+# Final retry generation: verify zero-warning static checks on corrected tests and forms.
 
 on:
   push:
