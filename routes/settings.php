@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\DashboardThemePreferenceController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Http\Controllers\Settings\PrivacySettingsController;
 use App\Http\Controllers\Settings\ProductFeedbackController;
@@ -29,6 +30,13 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/preferences/palette', UpdatePalettePreferenceController::class)
         ->middleware('throttle:20,1')
         ->name('settings.preferences.palette.update');
+
+    Route::patch('settings/preferences/dashboard-background', [DashboardThemePreferenceController::class, 'update'])
+        ->middleware('throttle:20,1')
+        ->name('settings.preferences.dashboard-background.update');
+    Route::post('settings/preferences/dashboard-background/unlock', [DashboardThemePreferenceController::class, 'unlock'])
+        ->middleware('throttle:10,1')
+        ->name('settings.preferences.dashboard-background.unlock');
     Route::patch('settings/preferences/density', UpdateDensityPreferenceController::class)
         ->middleware('throttle:20,1')
         ->name('settings.preferences.density.update');
