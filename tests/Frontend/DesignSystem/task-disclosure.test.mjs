@@ -218,13 +218,16 @@ void test('progressive forms validate hidden steps before allowing the original 
     assert.match(progressiveFormFlow, /control\.matches\(':disabled'\)/);
     assert.match(progressiveFormFlow, /control\.checkValidity\(\)/);
     assert.match(progressiveFormFlow, /event\.preventDefault\(\)/);
-    assert.match(progressiveFormFlow, /event\.stopImmediatePropagation\(\)/);
+    assert.match(progressiveFormFlow, /event\.stopPropagation\(\)/);
+    assert.doesNotMatch(progressiveFormFlow, /stopImmediatePropagation/);
     assert.match(progressiveFormFlow, /setPendingInvalidStep\(invalidField\.index\)/);
     assert.match(progressiveFormFlow, /nativeInvalid\.reportValidity\(\)/);
 });
 
 void test('every submit control stays hidden until the last progressive step', () => {
     assert.match(progressiveFormFlow, /if \(isSubmitButton\(node\)\)/);
+    assert.match(progressiveFormFlow, /if \(isSubmitButton\(node\)\) \{[\s\S]*?data-progressive-actions/);
+    assert.match(progressiveFormFlow, /control\.matches\(':disabled'\)/);
     assert.match(progressiveFormFlow, /key=\{node\.key \?\? 'progressive-form-submit'\}/);
     assert.match(progressiveFormFlow, /data-progressive-actions/);
     assert.match(progressiveFormFlow, /hidden=\{activeStep !== fieldCount - 1\}/);
