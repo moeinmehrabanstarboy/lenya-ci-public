@@ -14398,3 +14398,31 @@ NaN
 - Frontend Format run `53036681006` در وضعیت نهایی failure قرار گرفت، اما لاگ نشان می‌دهد Oxfmt تعداد ۲۲ مسیر را فرمت کرد و `vp fmt --check` صریحاً اعلام کرد همهٔ فایل‌های بررسی‌شده قالب‌بندی درست دارند. Runner commit محلی `eb9dd3f87` (دو فایل، یک درج و دو حذف) ساخت، ولی چون شاخه در حین اجرا از `518868fc` به Checkpoint commit `5c7122ed` جلو رفته بود، guard امنیتی workflow از push غیر fast-forward جلوگیری کرد. هیچ تغییر فرمت خودکاری به شاخه remote اضافه نشد.
 - Tests run `53036681009`: job کیفیت در صف و دو job مرورگر/صوت در حال اجرا؛ UX 131-page run `53036681022` و workspace browser run `53036681055` در حال اجرا؛ Settings Browser run `53036681091` در انتظار و هنوز jobی گزارش نکرده بود.
 - نتیجهٔ تست کامل، مرورگر، PHP و build نهایی هنوز قطعی نیست. فقط Security Audit موفق و مرحلهٔ بررسی قالب‌بندی (نه push خودکار آن) تأیید شده‌اند.
+
+
+## Workspace sidebar centered expansion redesign — 2026-12-31
+
+- Dedicated branch: `feature/lenya-sidebar-fluid-expand-redesign`.
+- Branch base: `development` at `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`; this was the latest development SHA when the new branch was created. Current observed `development` still points to this SHA.
+- Implementation before this checkpoint: `19ac4934658686c034cfe07f1168fbbd3a99c266`.
+- `main` last observed at `0339f608ea3055254128e7008210a1311838a14d`; untouched. No PR was created and no branch was merged.
+
+### Delivered
+- Reduced the workspace rail's outer and clipped corner radius from 28px to 12px while preserving the existing translucent Liquid Glass appearance in collapsed mode.
+- Extended the desktop reveal transition to 440ms with a restrained ease-out curve; the revealed content settles with a short, subtle entrance animation.
+- Fixed collapsed-width sizing by applying border-box sizing and constraining first-level sections, margins, nested controls, and icon sizing to the 4.75rem rail. Announcement, admin, workspace access, pinned/recent, and footer areas remain present.
+- Expanded mode now uses a white surface with dark readable foregrounds, centered navigation controls and labels, and light neutral control surfaces. Existing active-state colors and navigation behavior remain.
+- The reduced-motion path disables motion while preserving the correct collapsed clip width in both LTR and RTL.
+- No navigation destinations, permission logic, component markup, server behavior, or existing UI items were removed or added.
+
+### Changed files
+- `resources/css/app-workspace-sidebar.css`
+- `resources/css/app-workspace-sidebar-glass.css`
+- `tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs`
+- This checkpoint file.
+
+### Validation at checkpoint
+- Updated the existing sidebar geometry contract and added focused assertions for the collapsed rail fit, expanded white/centered state, transition, and reduced-motion behavior.
+- Exact-code-head workflows for `19ac4934658686c034cfe07f1168fbbd3a99c266`: Tests run `53059945202` pending; Security Audit `53059945228` queued; Operations MySQL `53059945248` in progress. No green CI result claimed at this point.
+- Local Node/TypeScript/build and authenticated WAMP/browser visual review were not available in this remote editing session. Verify the narrow 4.75rem rail, workspace switcher, announcements badge, pinned/recent entries, admin links, RTL, reduced-motion and long-list scrolling in the local browser.
+- Next: finish CI on the latest branch head, fix only evidence-backed failures, then provide the isolated branch for review. Do not merge without explicit authorization.
