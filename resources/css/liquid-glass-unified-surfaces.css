@@ -2423,3 +2423,280 @@
     outline-offset: 3px;
 }
 
+/* Full glass treatment for form surfaces and the controls inside all page sections.
+   Layout, grid, sizing and validation behavior remain component-owned. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) form:not([class*='-card']):not([class*='-panel']):is(
+    [class*='rounded-'],
+    [class*='border'],
+    [data-glass-surface]
+),
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) fieldset:is([class*='rounded-'], [class*='border'], [data-glass-surface]),
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) [role='group'][data-glass-surface] {
+    border-color: rgba(255, 255, 255, 0.18);
+    background-color: rgba(255, 255, 255, 0.06);
+    background-image: none;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 8px 24px -18px rgba(0, 0, 0, 0.32);
+    -webkit-backdrop-filter: blur(14px) saturate(1.08);
+    backdrop-filter: blur(14px) saturate(1.08);
+}
+
+/* Inputs, date fields, select triggers and textareas share one translucent field. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']),
+    textarea,
+    select,
+    [data-slot='select-trigger'],
+    [data-slot='input']
+) {
+    border-color: rgba(255, 255, 255, 0.2);
+    background-color: rgba(255, 255, 255, 0.08);
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 4px 12px -10px rgba(0, 0, 0, 0.42);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color-scheme: dark;
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']),
+    textarea,
+    select,
+    [data-slot='select-trigger'],
+    [data-slot='input']
+)::placeholder {
+    color: var(--lenya-liquid-glass-text-tertiary);
+    opacity: 1;
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(input, textarea, select, [data-slot='select-trigger']):hover:not(:disabled):not([aria-disabled='true']):not([data-disabled]) {
+    border-color: rgba(255, 255, 255, 0.36);
+    background-color: rgba(255, 255, 255, 0.11);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(input, textarea, select, [data-slot='select-trigger']):focus-visible {
+    border-color: rgba(255, 255, 255, 0.52);
+    outline: 2px solid rgba(255, 255, 255, 0.2);
+    outline-offset: 2px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(input, textarea, select)[aria-invalid='true'],
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) [data-slot='select-trigger'][aria-invalid='true'] {
+    border-color: color-mix(in srgb, var(--destructive) 78%, white);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--destructive) 20%, transparent);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(input[type='checkbox'], input[type='radio'], input[type='range'], [role='switch'], [data-slot='switch']) {
+    accent-color: var(--lenya-color-interactive);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) select option {
+    background-color: #17212f;
+    color: #f8fafc;
+}
+
+/* Replace theme-white backgrounds on nested section surfaces, not the outer cards. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(div, section, article, aside, fieldset, [role='group']):not([data-slot='card']):not([class*='-card']):not([class*='-panel']):is(
+    [class~='bg-white'],
+    [class*='bg-white/'],
+    [class~='bg-background'],
+    [class~='bg-card'],
+    [class~='bg-popover']
+) {
+    border-color: rgba(255, 255, 255, 0.18);
+    background-color: rgba(255, 255, 255, 0.07);
+    background-image: none;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 6px 18px -16px rgba(0, 0, 0, 0.34);
+    -webkit-backdrop-filter: blur(14px) saturate(1.08);
+    backdrop-filter: blur(14px) saturate(1.08);
+}
+
+/* Floating calendars, dropdowns, popovers and dialogs are also glass surfaces. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'],
+    [data-slot='calendar'],
+    [role='dialog']
+) {
+    border-color: rgba(255, 255, 255, 0.22);
+    background-color: rgba(20, 29, 43, 0.82);
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 18px 48px -20px rgba(0, 0, 0, 0.56);
+    -webkit-backdrop-filter: blur(22px) saturate(1.16);
+    backdrop-filter: blur(22px) saturate(1.16);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='popover-content'],
+    [data-slot='select-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'],
+    [data-slot='calendar'],
+    [role='dialog']
+) :is(label, p, span, button, [role='option'], [role='menuitem']) {
+    color: var(--lenya-liquid-glass-text-secondary);
+}
+
+/* Neutral actions, calendar launchers and tabs use the same inner glass control. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='button'][class*='bg-background'],
+    [data-slot='button'][class*='border-input'],
+    button[aria-haspopup='dialog'],
+    button[aria-label*='تقویم'],
+    [role='tab'],
+    [data-slot='select-trigger'],
+    [data-slot='toggle']
+):not(:disabled):not([aria-disabled='true']) {
+    border-color: rgba(255, 255, 255, 0.2);
+    background-color: rgba(255, 255, 255, 0.1);
+    background-image: none;
+    color: var(--lenya-liquid-glass-text-primary);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(
+    [data-slot='button'][class*='bg-background'],
+    [data-slot='button'][class*='border-input'],
+    button[aria-haspopup='dialog'],
+    button[aria-label*='تقویم'],
+    [role='tab'],
+    [data-slot='select-trigger'],
+    [data-slot='toggle']
+):is(:hover, [data-state='active'], [aria-selected='true']):not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.36);
+    background-color: rgba(255, 255, 255, 0.2);
+    background-image: none;
+}
+
+/* Disabled controls remain visibly disabled; primary and error semantics are kept. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) :is(input, textarea, select, button, [data-slot='select-trigger']):disabled,
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) [aria-disabled='true'] {
+    cursor: not-allowed;
+}
+
