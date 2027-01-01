@@ -2643,6 +2643,57 @@ jobs:
           console.log('Preserved current development movement-ledger implementations: ' + methods.join(', '));
           NODE
 
+      - name: Preserve current development workspace ownership contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          export DEV_SHA
+          git show "$DEV_SHA:app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php" > app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php
+          php -l app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const transferPath = 'app/Services/Workspaces/TransferWorkspaceOwnership.php';
+          let transfer = fs.readFileSync(transferPath, 'utf8');
+          const authImport = 'use Illuminate\\Auth\\Access\\AuthorizationException;';
+          if (!transfer.includes(authImport)) {
+            const dbImport = 'use Illuminate\\Support\\Facades\\DB;';
+            if (!transfer.includes(dbImport)) throw new Error('Transfer ownership import block is missing.');
+            transfer = transfer.replace(dbImport, authImport + '\n' + dbImport);
+          }
+          const disabledGuard = /if \(\$newOwner->disabled_at !== null\) \{\s*throw ValidationException::withMessages\(\[\s*'owner'\s*=>\s*'مالک جدید باید حساب فعالی داشته باشد\.',?\s*\]\);\s*\}/g;
+          const matches = [...transfer.matchAll(disabledGuard)];
+          if (matches.length > 0) {
+            transfer = transfer.replace(disabledGuard, "if ($newOwner->disabled_at !== null) {\n                throw new AuthorizationException('An active account is required to receive Workspace ownership.');\n            }");
+          } else {
+            const guards = [...transfer.matchAll(/if \(\$newOwner->disabled_at !== null\) \{\s*throw new AuthorizationException\(/g)];
+            if (guards.length === 0) throw new Error('Disabled-owner guard was not found in the candidate.');
+          }
+          fs.writeFileSync(transferPath, transfer);
+          execFileSync('git', ['add', transferPath, 'app/Services/Workspaces/RespondToWorkspaceOwnershipTransfer.php'], { stdio: 'inherit' });
+          execFileSync('php', ['-l', transferPath], { stdio: 'inherit' });
+
+          const authorizationPath = 'app/Support/Workspaces/WorkspaceAuthorization.php';
+          let authorization = fs.readFileSync(authorizationPath, 'utf8');
+          const membershipAnchor = '        $membership = $workspace->users()';
+          const membershipIndex = authorization.indexOf(membershipAnchor);
+          if (membershipIndex < 0) throw new Error('Workspace membership authorization anchor is missing.');
+          const existingGuardIndex = authorization.indexOf('abort_if($workspace->isArchived(), 404);');
+          if (existingGuardIndex < 0 || existingGuardIndex > membershipIndex) {
+            const legacyGuard = '        abort_unless(! $workspace->isArchived(), 404);\n\n';
+            authorization = authorization.split(legacyGuard).join('');
+            authorization = authorization.slice(0, membershipIndex)
+              + '        abort_if($workspace->isArchived(), 404);\n\n'
+              + authorization.slice(membershipIndex);
+          }
+          fs.writeFileSync(authorizationPath, authorization);
+          execFileSync('git', ['add', authorizationPath], { stdio: 'inherit' });
+          execFileSync('php', ['-l', authorizationPath], { stdio: 'inherit' });
+          console.log('Preserved modern ownership cancellation/locking and archived Workspace 404 boundary.');
+          NODE
+
       - name: Lint merged industry PHP and expose syntax context
         shell: bash
         run: |
