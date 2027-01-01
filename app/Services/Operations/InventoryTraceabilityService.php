@@ -2645,11 +2645,48 @@ final class InventoryTraceabilityService
             return;
         }
 
+        $unitIds = array_values(array_unique(array_map(
+            static fn (object $unit): int => (int) $unit->id,
+            $availableUnits,
+        )));
+        sort($unitIds, SORT_NUMERIC);
+
+        DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', $productId)
+            ->whereIn('id', $unitIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['id']);
+
+        $availableUnits = $this->traceabilityBalances(
+            $tenantId,
+            $workspaceId,
+            $productId,
+            $warehouseId,
+        );
+        $reservedByUnit = $this->reservedQuantitiesForUnits(
+            $tenantId,
+            $workspaceId,
+            array_map(static fn (object $unit): int => (int) $unit->id, $availableUnits),
+        );
+        foreach ($availableUnits as $unit) {
+            $unit->free_quantity = Decimal::subtract(
+                Decimal::add((string) $unit->system_quantity, '0'),
+                (string) ($reservedByUnit[(int) $unit->id] ?? '0.0000'),
+            );
+        }
+
         $currentYear = (int) gmdate('Y');
         $today = gmdate('Ymd');
         $availableUnits = array_values(array_filter(
             $availableUnits,
             function (object $unit) use ($expectedType, $currentYear, $today): bool {
+                if (Decimal::compare((string) $unit->free_quantity, '0') <= 0) {
+                    return false;
+                }
+
                 $dateFields = ['expiry_ai'];
                 if ($expectedType === 'sale') {
                     $dateFields[] = 'sell_by_ai';
@@ -2721,7 +2758,7 @@ final class InventoryTraceabilityService
                 break;
             }
 
-            $available = Decimal::add((string) $unit->system_quantity, '0');
+            $available = Decimal::add((string) $unit->free_quantity, '0');
             if (Decimal::compare($available, '0') <= 0) {
                 continue;
             }
