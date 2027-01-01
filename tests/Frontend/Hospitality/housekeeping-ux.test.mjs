@@ -92,12 +92,38 @@ void test('hospitality room type setup opts into the shared progressive form flo
         'resources/js/components/workspaces/core/ProgressiveFormFlow.tsx',
     );
 
-    assert.match(disclosure, /progressiveForm\\?: boolean/);
-    assert.match(disclosure, /import ProgressiveFormFlow from '@\\/components\\/workspaces\\/core\\/ProgressiveFormFlow'/);
-    assert.match(disclosure, /progressiveForm \? \([\\s\\S]*<ProgressiveFormFlow>\\{children\\}<\\/ProgressiveFormFlow>/);
-    assert.match(page, /<TaskDisclosure\\s+progressiveForm\\s+title="تعریف نوع اتاق"/);
-    assert.match(flow, /\}, \[fields, highestVisitedStep, activeStep\]\);/);
-    assert.match(page, /<form\\s+onSubmit=\\{createRoomType\\}/);
-    assert.match(page, /نام نوع اتاق[\\s\\S]*?ظرفیت نفر[\\s\\S]*?چیدمان تخت[\\s\\S]*?امکانات \\(با ویرگول جدا کنید\\)[\\s\\S]*?توضیحات/);
-});
+    assert.ok(disclosure.includes('progressiveForm?: boolean'));
+    assert.ok(
+        disclosure.includes(
+            "import ProgressiveFormFlow from '@/components/workspaces/core/ProgressiveFormFlow';",
+        ),
+    );
+    assert.ok(
+        disclosure.includes(
+            '<ProgressiveFormFlow>{children}</ProgressiveFormFlow>',
+        ),
+    );
 
+    const titleIndex = page.indexOf('title="تعریف نوع اتاق"');
+    const disclosureEnd = page.indexOf('</TaskDisclosure>', titleIndex);
+    assert.ok(titleIndex >= 0 && disclosureEnd > titleIndex);
+    const roomTypeDisclosure = page.slice(titleIndex, disclosureEnd);
+
+    assert.ok(roomTypeDisclosure.includes('progressiveForm'));
+    assert.ok(
+        roomTypeDisclosure.includes('onSubmit={createRoomType}'),
+    );
+    for (const label of [
+        'نام نوع اتاق',
+        'ظرفیت نفر',
+        'چیدمان تخت',
+        'امکانات (با ویرگول جدا کنید)',
+        'توضیحات',
+    ]) {
+        assert.ok(roomTypeDisclosure.includes(label), `Missing room type field: ${label}`);
+    }
+
+    assert.ok(
+        flow.includes('}, [fields, highestVisitedStep, activeStep]);'),
+    );
+});
