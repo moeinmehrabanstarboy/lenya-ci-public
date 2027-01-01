@@ -303,6 +303,18 @@ void test('going back preserves every previously visited step and its entered va
     assert.match(progressiveFormFlow, /const progress = \(\(highestVisitedStep \+ 1\) \/ fields\.length\) \* 100/);
 });
 
+void test('dynamic progressive fields are matched by stable control metadata, not just visible labels', () => {
+    assert.match(progressiveFormFlow, /type FieldStep = \{[\s\S]*identity: string/);
+    assert.match(progressiveFormFlow, /function findFieldIdentity\(node: ReactNode\): string/);
+    assert.match(progressiveFormFlow, /props\.id \?\? ''/);
+    assert.match(progressiveFormFlow, /props\.name \?\? ''/);
+    assert.match(progressiveFormFlow, /props\.type \?\? ''/);
+    assert.match(progressiveFormFlow, /identity: findFieldIdentity\(node\)/);
+    assert.match(progressiveFormFlow, /\$\{field\.index\}:\$\{field\.label\}:\$\{field\.identity\}/);
+    assert.match(progressiveFormFlow, /setPendingInvalidStep\(null\)/);
+    assert.match(progressiveFormFlow, /invalidFieldSignature\.current = ''/);
+});
+
 void test('unchanged server validation errors do not repeatedly force the current step backwards', () => {
     assert.match(progressiveFormFlow, /const invalidFieldSignature = useRef\(''\)/);
     assert.match(progressiveFormFlow, /const signature = invalidSteps\.join\(','\)/);
