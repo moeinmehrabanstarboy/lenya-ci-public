@@ -255,7 +255,7 @@ void test('progressive form shows live values beside the current field and prese
     assert.match(progressiveFormFlow, /lenya-progressive-form__summary/);
     assert.match(progressiveFormFlow, /مقادیر واردشده/);
     assert.match(progressiveFormFlow, /next\[field\.index\] = readFieldValue\([\s\S]*field\.label/);
-    assert.match(progressiveFormFlow, /new MutationObserver\(refreshValues\)/);
+    assert.match(progressiveFormFlow, /new MutationObserver\(scheduleRefresh\)/);
     assert.match(progressiveFormFlow, /onInput=\{onValueChange\}/);
     assert.match(progressiveFormFlow, /onChange=\{onValueChange\}/);
     assert.match(progressiveFormFlow, /data-progressive-actions/);
@@ -388,4 +388,36 @@ void test('runtime progressive summary masks sensitive values and keeps the orig
     assert.match(progressiveRuntimeFallback, /form\.noValidate=true/);
     assert.match(progressiveRuntimeFallback, /invalid\.reportValidity\(\)/);
     assert.match(progressiveRuntimeFallback, /aria-live="polite"/);
+});
+
+
+void test('progressive form updates only the changed field and memoizes the form subtree', () => {
+    assert.match(progressiveFormFlow, /const handleFieldValueChange = useCallback/);
+    assert.match(progressiveFormFlow, /event\.currentTarget\.dataset\.progressiveField/);
+    assert.match(progressiveFormFlow, /readFieldValue\(event\.currentTarget, field\.label\)/);
+    assert.match(progressiveFormFlow, /current\[step\] === nextValue/);
+    assert.match(progressiveFormFlow, /const renderedChildren = useMemo\(/);
+    assert.match(progressiveFormFlow, /handleFieldValueChange, setFieldRef/);
+    assert.match(progressiveFormFlow, /const hasSubmitAction = useMemo\(/);
+    assert.match(progressiveFormFlow, /window\.requestAnimationFrame\(/);
+    assert.match(progressiveFormFlow, /window\.cancelAnimationFrame\(/);
+});
+
+void test('progressive form resets its local summary after the native form reset event', () => {
+    assert.match(progressiveFormFlow, /form\?\.addEventListener\('reset', handleFormReset\)/);
+    assert.match(progressiveFormFlow, /setTransitionDirection\('backward'\)/);
+    assert.match(progressiveFormFlow, /setActiveStep\(0\)/);
+    assert.match(progressiveFormFlow, /form\?\.removeEventListener\('reset', handleFormReset\)/);
+});
+
+void test('progressive form motion stays compositor-friendly and respects reduced motion', () => {
+    assert.match(workspacePanelCss, /backdrop-filter: blur\(12px\) saturate\(128%\)/);
+    assert.match(workspacePanelCss, /-webkit-overflow-scrolling: touch/);
+    assert.match(workspacePanelCss, /transform: scaleX\(0\)/);
+    assert.match(workspacePanelCss, /transition: transform 420ms cubic-bezier/);
+    assert.match(workspacePanelCss, /animation: lenya-progressive-field-in 380ms cubic-bezier/);
+    assert.match(workspacePanelCss, /lenya-progressive-field-in-backward/);
+    assert.match(workspacePanelCss, /form\[aria-busy='true'\]/);
+    assert.match(workspacePanelCss, /lenya-progressive-spinner 720ms linear infinite/);
+    assert.match(workspacePanelCss, /@media \(prefers-reduced-motion: reduce\)/);
 });
