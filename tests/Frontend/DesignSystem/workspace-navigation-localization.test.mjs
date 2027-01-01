@@ -782,3 +782,10 @@ void test('active group, route, admin and workspace selection use the current sy
         /\.lenya-workspace-shell\[dir='ltr'\]:not\(\.is-sidebar-collapsed\)[\s\S]*?border-radius:\s*0 12px 12px 0/,
     );
 });
+
+
+void test('collapsed workspace group panels are hidden from assistive technology and keyboard focus', () => {
+    assert.match(workspaceNav, /aria-expanded=\{!collapsed && expanded\}/);
+    assert.match(workspaceNav, /aria-hidden=\{collapsed \|\| !expanded\}/);
+    assert.match(workspaceNav, /tabIndex=\{!collapsed && expanded \? 0 : -1\}/);
+});
