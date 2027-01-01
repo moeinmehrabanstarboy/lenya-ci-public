@@ -46,7 +46,7 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
     }
 
 
-    public function test_simple_workspace_inventory_snapshot_prefetches_data_in_one_model_pass(): void
+    public function test_simple_workspace_inventory_snapshot_returns_a_server_report_without_model_inference(): void
     {
         [$owner, $tenant, $workspace, $trustedContext] = $this->createBusinessContext();
         app(CurrentTenant::class)->set($tenant);
@@ -126,23 +126,26 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             false,
         );
 
-        $this->assertSame(1, $runtime->calls);
+        $this->assertSame(0, $runtime->calls);
         $this->assertSame(0, $contextProvider->calls);
-        $this->assertSame([], $runtime->options['tools'] ?? []);
-        $this->assertContains(
-            'extension.started',
-            array_map(
-                static fn (RuntimeChunk $chunk): string => $chunk->type === 'event' ? $chunk->eventName : '',
-                $chunks,
-            ),
+
+        $extensionEvent = collect($chunks)->first(
+            static fn (RuntimeChunk $chunk): bool => $chunk->type === 'event'
+                && $chunk->eventName === 'extension.started',
         );
-        $modelMessages = collect($runtime->messages)
-            ->pluck('content')
-            ->filter(static fn (mixed $value): bool => is_string($value))
+        $this->assertNotNull($extensionEvent);
+        $this->assertSame('در حال بررسی موجودی انبار', $extensionEvent->data['label'] ?? null);
+
+        $answer = collect($chunks)
+            ->filter(static fn (RuntimeChunk $chunk): bool => $chunk->type === 'text')
+            ->pluck('text')
             ->implode("\n");
-        $this->assertStringContainsString('The following server-executed read-only tool result', $modelMessages);
-        $this->assertStringContainsString('"tool_key":"store.inventory.read"', $modelMessages);
-        $this->assertStringContainsString('"total_stock_lines":0', $modelMessages);
+
+        $this->assertStringContainsString('گزارش موجودی انبار', $answer);
+        $this->assertStringContainsString('تعداد کالاهای ثبت‌شده: 0', $answer);
+        $this->assertStringContainsString('تعداد انبارها: 0', $answer);
+        $this->assertStringContainsString('تعداد ردیف‌های موجودی: 0', $answer);
+        $this->assertStringContainsString('هیچ ردیف موجودی برای نمایش ثبت نشده است.', $answer);
     }
 
     public function test_inventory_tax_and_payroll_reads_use_the_active_workspace_scope(): void

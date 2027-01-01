@@ -288,7 +288,15 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 
 - Strict single-domain inventory snapshot requests now bypass history, Memory, Knowledge/RAG and other context providers. The only required setup is the active Workspace's permission-filtered tool catalog and the Store inventory preview.
 - A private-scope stock snapshot request returns the Workspace-scope guidance before querying history, loading context providers, discovering tools or invoking the local model.
-- A Workspace stock snapshot request with no permitted \`store.inventory.read\` returns the missing-module/permission explanation before context preparation and model inference.
+- A Workspace stock snapshot request with no permitted `store.inventory.read` returns the missing-module/permission explanation before context preparation and model inference.
 - When the read tool is allowed, the existing direct preview still revalidates the cached provider permission, emits the inventory activity label, then sends a compact request and factual inventory result to one final model pass with no tool schemas.
-- CI on commit \`1a69949\` ran 2,479 tests; the inventory write-priority test failed because a broad \`operations.warehouse.create\` schema shared the same priority as \`operations.inventory.adjust.create\`. One Payroll error and two Payroll/BranchOperationTransfer failures also remained. The priority fix is now more specific: wording about stock/on-hand inventory prioritizes \`operations.inventory.*\` schemas above broader warehouse writes. Newest test run on \`484f09c\` was in progress; security audit succeeded.
+- CI on commit `1a69949` ran 2,479 tests; the inventory write-priority test failed because a broad `operations.warehouse.create` schema shared the same priority as `operations.inventory.adjust.create`. One Payroll error and two Payroll/BranchOperationTransfer failures also remained. The priority fix is now more specific: wording about stock/on-hand inventory prioritizes `operations.inventory.*` schemas above broader warehouse writes. Newest test run on `484f09c` was in progress; security audit succeeded.
 - Added assertions that both private fallback and allowed direct inventory reads skip unrelated context providers.
+
+
+## Deterministic stock report response — 2027-01-01
+
+- For the strict, single-domain inventory snapshot intent, the authorized Store provider result is now formatted directly into a Persian report. No model inference is needed to repeat server-computed counts and stock quantities.
+- The response includes workspace name, registered product/warehouse counts, stock-line count, up to 10 bounded product/warehouse balance rows, reserved and available quantities, and a truncation notice when applicable. It does not include financial amounts, internal IDs or customer data.
+- The read remains gated by the exact \`store.inventory.read\` permission-filtered definition and preview-time provider revalidation. Private, unfiltered/multi-domain and date/branch-filtered requests keep their distinct safe behavior or normal tool/model flow.
+- The Workspace integration test now asserts zero model calls and the deterministic report text. This is the lowest-latency path for this exact report; other AI requests continue using the local model and normal orchestration.
