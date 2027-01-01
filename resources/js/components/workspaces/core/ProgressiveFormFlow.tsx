@@ -566,6 +566,15 @@ export default function ProgressiveFormFlow({
         form.noValidate = true;
 
         const handleSubmit = (event: Event) => {
+            const submitter = (event as SubmitEvent).submitter;
+            if (
+                (submitter instanceof HTMLButtonElement ||
+                    submitter instanceof HTMLInputElement) &&
+                submitter.formNoValidate
+            ) {
+                return;
+            }
+
             const invalidField = fields.find((field) => {
                 const element = fieldRefs.current.get(field.index);
                 if (!element) return false;
