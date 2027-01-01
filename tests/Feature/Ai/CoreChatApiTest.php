@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Ai\Contracts\AiContextProvider;
 use App\Ai\Contracts\AiToolProvider;
 use App\Ai\Core\Gateway\ConversationRuntimeGate;
 use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Gateway\RuntimeConcurrencyGate;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Ai\Core\Runtime\UnavailableRuntime;
 use App\Ai\Flame\FlameExpressionToolProvider;
 use App\Models\AiConversation;
@@ -1407,7 +1409,7 @@ class CoreChatApiTest extends TestCase
         $response = $this->post(
             '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
             [
-                'content' => 'سلام',
+                'content' => 'گزارش ماهانه را آماده کن',
                 'client_request_id' => (string) Str::uuid(),
             ],
             ['Accept' => 'text/event-stream'],
@@ -1587,4 +1589,335 @@ class CoreChatApiTest extends TestCase
         $this->assertSame(1, AiRequest::query()->count());
         $this->assertSame(1, $runtime->calls);
     }
+
+    public function test_chat_falls_back_to_safe_text_response_when_ollama_rejects_tool_definitions(): void
+    {
+        $runtime = new class implements LocalModelRuntime {
+            public int $calls = 0;
+            public int $rejectedToolCount = 0;
+            public bool $receivedSafeFallback = false;
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->calls++;
+                $tools = is_array($options['tools'] ?? null) ? $options['tools'] : [];
+
+                if ($tools !== []) {
+                    $this->rejectedToolCount = count($tools);
+                    throw new RuntimeUnavailableException('runtime_request_rejected');
+                }
+
+                $systemText = is_string($messages[0]['content'] ?? null)
+                    ? $messages[0]['content']
+                    : '';
+                $this->receivedSafeFallback = str_contains($systemText, 'Never claim to have read live Lenya');
+
+                yield RuntimeChunk::text(
+                    'برای اطلاعات زنده یا انجام عملیات، ابزارها موقتاً در دسترس نیستند؛ اما می‌توانم به پرسش‌های عمومی پاسخ بدهم.'
+                );
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready'];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $toolProvider = new FakeAiToolProvider;
+        $this->app->instance($toolProvider::class, $toolProvider);
+        $this->app->tag($toolProvider::class, 'lenya.ai.tool-providers');
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'گزارش ماهانه را آماده کن',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: message.completed', $body);
+        $this->assertSame(2, $runtime->calls);
+        $this->assertGreaterThan(0, $runtime->rejectedToolCount);
+        $this->assertTrue($runtime->receivedSafeFallback);
+        $this->assertDatabaseHas('ai_requests', [
+            'conversation_id' => $conversation->getKey(),
+            'status' => 'succeeded',
+        ]);
+    }
+
+
+    public function test_exact_greeting_uses_quick_response_without_context_tools_or_model(): void
+    {
+        $runtime = new FakeAiRuntime;
+        $contextProvider = new class implements AiContextProvider {
+            public int $calls = 0;
+
+            public function buildContext(array $trustedContext): array
+            {
+                $this->calls++;
+
+                return [];
+            }
+        };
+        $toolProvider = new class implements AiToolProvider {
+            public int $definitionCalls = 0;
+
+            public function definitions(array $trustedContext): array
+            {
+                $this->definitionCalls++;
+
+                return [];
+            }
+
+            public function preview(string $toolKey, array $arguments, array $trustedContext): array
+            {
+                return [];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $this->app->instance('test.ai.quick-response.context-provider', $contextProvider);
+        $this->app->tag('test.ai.quick-response.context-provider', 'lenya.ai.context-providers');
+        $this->app->instance('test.ai.quick-response.tool-provider', $toolProvider);
+        $this->app->tag('test.ai.quick-response.tool-provider', 'lenya.ai.tool-providers');
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'سلام',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('سلام! چطور می‌توانم کمکتان کنم؟', $body);
+        $this->assertStringContainsString('event: message.completed', $body);
+        $this->assertSame(0, $runtime->calls);
+        $this->assertSame(0, $contextProvider->calls);
+        $this->assertSame(0, $toolProvider->definitionCalls);
+    }
+
+    public function test_general_capability_question_does_not_send_unrelated_tool_definitions(): void
+    {
+        $runtime = new class implements LocalModelRuntime {
+            /** @var array<int, int> */
+            public array $toolCounts = [];
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $tools = is_array($options['tools'] ?? null) ? $options['tools'] : [];
+                $this->toolCounts[] = count($tools);
+
+                yield RuntimeChunk::text('می‌توانم درباره امکانات لنیا راهنمایی بدهم و در حوزه‌های مجاز به خواندن گزارش‌ها و آماده‌سازی پیش‌نمایش‌ها کمک کنم.');
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready'];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $toolProvider = new FakeAiToolProvider;
+        $this->app->instance($toolProvider::class, $toolProvider);
+        $this->app->tag($toolProvider::class, 'lenya.ai.tool-providers');
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'چه کارهایی می‌توانی انجام بدهی؟',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: message.completed', $body);
+        $this->assertSame([0], $runtime->toolCounts);
+    }
+
+
+
+    public function test_private_inventory_snapshot_request_explains_workspace_scope_without_calling_the_model(): void
+    {
+        $contextProvider = new class implements AiContextProvider {
+            public int $calls = 0;
+
+            public function buildContext(array $trustedContext): array
+            {
+                $this->calls++;
+
+                return [];
+            }
+        };
+        $this->app->instance('test.ai.private-inventory.context-provider', $contextProvider);
+        $this->app->tag('test.ai.private-inventory.context-provider', 'lenya.ai.context-providers');
+
+        $runtime = new class implements LocalModelRuntime {
+            public int $calls = 0;
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->calls++;
+                yield RuntimeChunk::text('This model response must not be used.');
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready'];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'گزارش موجودی انبار رو چک کن',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: message.completed', $body);
+        $this->assertStringContainsString('این گفتگو خصوصی است', $body);
+        $this->assertStringContainsString('فضای کاری جاری', $body);
+        $this->assertStringNotContainsString('This model response must not be used.', $body);
+        $this->assertSame(0, $runtime->calls);
+        $this->assertSame(0, $contextProvider->calls);
+    }
+
+    public function test_private_inventory_request_does_not_expose_workspace_tools_or_invoke_model(): void
+    {
+        $runtime = new class implements LocalModelRuntime {
+            /** @var array<int, string> */
+            public array $toolNames = [];
+
+            public int $calls = 0;
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->calls++;
+                $this->toolNames = array_values(array_filter(array_map(
+                    static fn (array $tool): mixed => $tool['function']['name'] ?? null,
+                    $options['tools'] ?? [],
+                ), 'is_string'));
+
+                yield RuntimeChunk::text('وضعیت موجودی بررسی شد.');
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready'];
+            }
+        };
+
+        $provider = new class implements AiToolProvider {
+            public function definitions(array $trustedContext): array
+            {
+                $schema = [
+                    'type' => 'object',
+                    'properties' => [],
+                    'required' => [],
+                    'additionalProperties' => false,
+                ];
+
+                return [
+                    [
+                        'key' => 'workspace.inventory.read',
+                        'description' => 'Read the authorized inventory summary.',
+                        'operation' => 'read',
+                        'requires_approval' => false,
+                        'parameters' => $schema,
+                    ],
+                    [
+                        'key' => 'operations.inventory.adjust.create',
+                        'description' => 'Prepare an inventory adjustment.',
+                        'operation' => 'write',
+                        'requires_approval' => true,
+                        'parameters' => $schema,
+                    ],
+                ];
+            }
+
+            public function preview(string $toolKey, array $arguments, array $trustedContext): array
+            {
+                return [];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $this->app->instance($provider::class, $provider);
+        $this->app->tag($provider::class, 'lenya.ai.tool-providers');
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'موجودی انبار را بررسی کن.',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+
+        $body = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertStringContainsString('event: message.completed', $body);
+        $this->assertStringContainsString('این گفتگو خصوصی است', $body);
+        $this->assertSame(0, $runtime->calls);
+        $this->assertSame([], $runtime->toolNames);
+    }
+
 }

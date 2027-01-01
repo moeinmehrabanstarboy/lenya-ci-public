@@ -2573,6 +2573,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                     'product_id' => ['type' => 'integer', 'minimum' => 1],
                                     'product_name' => ['type' => 'string', 'maxLength' => 180],
                                     'sku' => ['type' => 'string', 'maxLength' => 100],
+                                    'unit' => ['type' => 'string', 'maxLength' => 40],
                                     'warehouse_id' => ['type' => 'integer', 'minimum' => 1],
                                     'warehouse_name' => ['type' => 'string', 'maxLength' => 180],
                                     'quantity' => ['type' => 'string', 'maxLength' => 40],
@@ -5581,6 +5582,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'product_id' => (int) $balance->product_id,
             'product_name' => (string) $balance->product_name,
             'sku' => (string) ($balance->sku ?? ''),
+            'unit' => (string) (($balance->unit_symbol ?? '') !== ''
+                ? $balance->unit_symbol
+                : ($balance->unit_name ?? '')),
             'warehouse_id' => (int) $balance->warehouse_id,
             'warehouse_name' => (string) $balance->warehouse_name,
             'quantity' => (string) $balance->quantity,

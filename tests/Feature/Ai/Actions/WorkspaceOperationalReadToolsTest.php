@@ -3,8 +3,14 @@
 namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Contracts\AiContextProvider;
 use App\Ai\Actions\Providers\ActionsToolProvider;
 use App\Ai\Actions\ToolRegistry;
+use App\Ai\Core\Orchestration\Orchestrator;
+use App\Ai\Core\Runtime\LocalModelRuntime;
+use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Models\AiConversation;
+use App\Models\AiMessage;
 use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\Tenant;
@@ -37,6 +43,141 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->workspaceContext = new CurrentWorkspace;
         app()->instance(CurrentWorkspace::class, $this->workspaceContext);
         app()->register(ActionsServiceProvider::class);
+    }
+
+
+    public function test_simple_workspace_inventory_snapshot_returns_a_server_report_without_model_inference(): void
+    {
+        [$owner, $tenant, $workspace, $trustedContext] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+
+        $productId = $this->createCatalogProduct(
+            $owner,
+            $workspace,
+            'AI-SNAPSHOT-001',
+            'کالای آزمایشی موجودی',
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه آزمایشی موجودی',
+        ]);
+        $operations = app(SharedOperationsService::class);
+        $warehouseId = $operations->storeWarehouse(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'name' => 'انبار آزمایشی موجودی',
+                'branch_id' => (int) $branch->getKey(),
+            ],
+        );
+        $operations->adjustInventory((int) $workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '12.0000',
+            'reason' => 'ورودی آزمایشی مسیر گزارش مستقیم',
+            'idempotency_key' => 'ai-stock-fast-path-0001',
+        ]);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+        ]);
+        $content = 'گزارش موجودی انبار رو چک کن';
+        $userMessage = AiMessage::query()->create([
+            'conversation_id' => $conversation->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'user',
+            'content' => $content,
+            'status' => 'completed',
+        ]);
+
+        $trustedContext = [
+            ...$trustedContext,
+            'request_id' => (string) Str::uuid(),
+            'user_id' => (int) $owner->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_tenant_id' => (int) $tenant->getKey(),
+            'conversation_workspace_id' => (int) $workspace->getKey(),
+            'conversation_id' => (string) $conversation->getKey(),
+            'conversation_scope' => 'workspace',
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'user_message' => $content,
+        ];
+
+        $contextProvider = new class implements AiContextProvider {
+            public int $calls = 0;
+
+            public function buildContext(array $trustedContext): array
+            {
+                $this->calls++;
+
+                return [];
+            }
+        };
+        $this->app->instance('test.ai.inventory.context-provider', $contextProvider);
+        $this->app->tag('test.ai.inventory.context-provider', 'lenya.ai.context-providers');
+
+        $runtime = new class implements LocalModelRuntime {
+            public int $calls = 0;
+
+            /** @var array<int, array<string, mixed>> */
+            public array $messages = [];
+
+            /** @var array<string, mixed> */
+            public array $options = [];
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->calls++;
+                $this->messages = $messages;
+                $this->options = $options;
+
+                yield RuntimeChunk::text('گزارش موجودی بر اساس اطلاعات واقعی فضای کاری آماده شد.');
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready'];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $chunks = iterator_to_array(
+            app(Orchestrator::class)->stream($conversation, $userMessage, $trustedContext),
+            false,
+        );
+
+        $this->assertSame(0, $runtime->calls);
+        $this->assertSame(0, $contextProvider->calls);
+
+        $extensionEvent = collect($chunks)->first(
+            static fn (RuntimeChunk $chunk): bool => $chunk->type === 'event'
+                && $chunk->eventName === 'extension.started',
+        );
+        $this->assertNotNull($extensionEvent);
+        $this->assertSame('در حال بررسی موجودی انبار', $extensionEvent->data['label'] ?? null);
+
+        $answer = collect($chunks)
+            ->filter(static fn (RuntimeChunk $chunk): bool => $chunk->type === 'text')
+            ->pluck('text')
+            ->implode("\n");
+
+        $this->assertStringContainsString('گزارش موجودی انبار', $answer);
+        $this->assertStringContainsString('تعداد کالاهای ثبت‌شده: 1', $answer);
+        $this->assertStringContainsString('تعداد انبارها: 1', $answer);
+        $this->assertStringContainsString('تعداد ردیف‌های موجودی: 1', $answer);
+        $this->assertStringContainsString('کالای آزمایشی موجودی', $answer);
+        $this->assertStringContainsString('انبار آزمایشی موجودی', $answer);
+        $this->assertStringContainsString('شعبه آزمایشی موجودی', $answer);
+        $this->assertStringContainsString('موجودی: 12.0000 عدد', $answer);
+        $this->assertStringContainsString('رزروشده: 0.0000 عدد', $answer);
+        $this->assertStringContainsString('قابل‌دسترس: 12.0000 عدد', $answer);
     }
 
     public function test_inventory_tax_and_payroll_reads_use_the_active_workspace_scope(): void

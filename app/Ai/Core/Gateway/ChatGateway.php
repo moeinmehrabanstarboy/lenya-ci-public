@@ -41,6 +41,7 @@ class ChatGateway
         AiConversation $conversation,
         string $content,
         string $clientRequestId,
+        ?string $prefetchId = null,
     ): Response {
         $isWorkspaceConversation = $conversation->scope === 'workspace';
         $tenantContext = $isWorkspaceConversation ? $this->currentTenant->get() : null;
@@ -210,6 +211,7 @@ class ChatGateway
                 $user,
                 $userMessage,
                 $assistantMessage,
+                $prefetchId,
             ): void {
                 $this->currentTenant->set($tenantContext);
                 $this->currentWorkspace->set($activeWorkspace);
@@ -223,6 +225,7 @@ class ChatGateway
                         $assistantMessage,
                         $activeTenantId,
                         $activeWorkspaceId,
+                        $prefetchId,
                     );
                 } finally {
                     $this->currentWorkspace->set(null);
@@ -389,6 +392,7 @@ class ChatGateway
         AiMessage $assistantMessage,
         ?int $activeTenantId,
         ?int $activeWorkspaceId,
+        ?string $prefetchId = null,
     ): void {
         $requestId = (string) $request->getKey();
         $startedAt = microtime(true);
@@ -421,6 +425,7 @@ class ChatGateway
                 'tenant' => $this->currentTenant->get(),
                 'workspace' => $this->currentWorkspace->get(),
                 'user_message' => $userMessage->content,
+                'prefetch_id' => $prefetchId,
             ];
 
             foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $chunk) {
@@ -1180,6 +1185,8 @@ class ChatGateway
             'tool_preview_failed' => 'ساخت پیش‌نمایش عملیات با خطا روبه‌رو شد.',
             'tool_preview_invalid' => 'خروجی پیش‌نمایش معتبر نیست.',
             'ai_context_invalid' => 'بافت دسترسی گفتگو معتبر نیست؛ دسترسی به Providerهای هوش مصنوعی مسدود شد.',
+            'runtime_authentication_failed' => 'سرویس مدل محلی دسترسی این درخواست را نپذیرفت؛ تنظیمات دسترسی Ollama را بررسی کنید.',
+            'runtime_request_rejected' => 'مدل محلی درخواست گفتگو را نپذیرفت؛ قالب پیام یا ابزارها با این مدل سازگار نیستند.',
             'runtime_unavailable' => 'هیچ موتور هوش مصنوعی در حال حاضر پاسخ‌گو نیست.',
             'runtime_model_unavailable' => 'مدل انتخاب‌شده در سرویس هوش مصنوعی در دسترس نیست.',
             'runtime_stream_interrupted' => 'ارتباط با موتور محلی هنگام تولید پاسخ قطع شد.',

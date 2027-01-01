@@ -5,6 +5,7 @@ namespace App\Ai\Core\Runtime;
 use GuzzleHttp\Psr7\Exception\TimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class OllamaChatRuntime implements LocalModelRuntime
 {
@@ -28,6 +29,7 @@ class OllamaChatRuntime implements LocalModelRuntime
             'model' => $model,
             'messages' => $messages,
             'stream' => true,
+            'keep_alive' => (string) config('ai.runtime.keep_alive', '10m'),
             'options' => [
                 'temperature' => (float) ($options['temperature'] ?? config('ai.runtime.temperature', 0.2)),
                 'num_predict' => max(1, (int) ($options['max_tokens'] ?? config('ai.runtime.max_tokens', 1024))),
@@ -43,6 +45,7 @@ class OllamaChatRuntime implements LocalModelRuntime
             $payload['tools'] = $options['tools'];
         }
 
+        $streamStartedAt = hrtime(true);
         $requestTimeout = max(
             1,
             min(300, (int) ($options['request_timeout_seconds'] ?? config('ai.runtime.timeout', 60))),
@@ -61,12 +64,48 @@ class OllamaChatRuntime implements LocalModelRuntime
                 ])
                 ->post($this->baseUrl().'/api/chat', $payload);
         } catch (ConnectionException) {
+            Log::notice('ai.runtime.connection_failed', [
+                'model' => $model,
+                'message_count' => count($messages),
+                'tool_count' => count($payload['tools'] ?? []),
+            ]);
+
             throw new RuntimeUnavailableException('runtime_unavailable');
         }
 
         if (! $response->successful()) {
+            $status = $response->status();
+            $encodedPayload = json_encode(
+                $payload,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
+            );
+
+            Log::notice('ai.runtime.http_failed', [
+                'http_status' => $status,
+                'model' => $model,
+                'message_count' => count($messages),
+                'tool_count' => count($payload['tools'] ?? []),
+                'payload_bytes' => is_string($encodedPayload) ? strlen($encodedPayload) : null,
+            ]);
+
+            if (in_array($status, [400, 413, 422], true)) {
+                Log::notice('ai.runtime.request_rejected', [
+                    'http_status' => $status,
+                    'model' => $model,
+                    'message_count' => count($messages),
+                    'tool_count' => count($payload['tools'] ?? []),
+                    'payload_bytes' => is_string($encodedPayload) ? strlen($encodedPayload) : null,
+                ]);
+
+                throw new RuntimeUnavailableException('runtime_request_rejected');
+            }
+
             throw new RuntimeUnavailableException(
-                $response->status() === 404 ? 'runtime_model_unavailable' : 'runtime_unavailable',
+                $status === 404
+                    ? 'runtime_model_unavailable'
+                    : (in_array($status, [401, 403], true)
+                        ? 'runtime_authentication_failed'
+                        : 'runtime_unavailable'),
             );
         }
 
@@ -102,6 +141,8 @@ class OllamaChatRuntime implements LocalModelRuntime
                     }
 
                     if (($decoded['done'] ?? false) === true) {
+                        $this->logTerminalMetrics($decoded, $model, count($messages), count($payload['tools'] ?? []), $streamStartedAt);
+
                         return;
                     }
                 }
@@ -124,6 +165,8 @@ class OllamaChatRuntime implements LocalModelRuntime
             }
 
             if (($decoded['done'] ?? false) === true) {
+                $this->logTerminalMetrics($decoded, $model, count($messages), count($payload['tools'] ?? []), $streamStartedAt);
+
                 return;
             }
         }
@@ -168,6 +211,61 @@ class OllamaChatRuntime implements LocalModelRuntime
 
             yield RuntimeChunk::toolCall($toolKey, $arguments);
         }
+    }
+
+
+    /**
+     * Log only numeric Ollama timing/token metadata. Message text, prompts,
+     * tool arguments and model output are deliberately excluded.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function logTerminalMetrics(
+        array $payload,
+        string $model,
+        int $messageCount,
+        int $toolCount,
+        int $streamStartedAt,
+    ): void {
+        $number = static function (string $key) use ($payload): ?float {
+            $value = $payload[$key] ?? null;
+
+            return (is_int($value) || is_float($value))
+                && is_finite((float) $value)
+                && $value >= 0
+                    ? (float) $value
+                    : null;
+        };
+        $milliseconds = static fn (?float $nanoseconds): ?float => $nanoseconds === null
+            ? null
+            : round($nanoseconds / 1_000_000, 2);
+        $tokensPerSecond = static function (?float $tokens, ?float $durationNs): ?float {
+            if ($tokens === null || $durationNs === null || $durationNs <= 0) {
+                return null;
+            }
+
+            return round($tokens / ($durationNs / 1_000_000_000), 2);
+        };
+
+        $promptTokens = $number('prompt_eval_count');
+        $promptDuration = $number('prompt_eval_duration');
+        $generatedTokens = $number('eval_count');
+        $generationDuration = $number('eval_duration');
+
+        Log::debug('ai.runtime.ollama.metrics', [
+            'model' => $model,
+            'message_count' => $messageCount,
+            'tool_count' => $toolCount,
+            'client_elapsed_ms' => round((hrtime(true) - $streamStartedAt) / 1_000_000, 2),
+            'total_duration_ms' => $milliseconds($number('total_duration')),
+            'load_duration_ms' => $milliseconds($number('load_duration')),
+            'prompt_eval_count' => $promptTokens,
+            'prompt_eval_duration_ms' => $milliseconds($promptDuration),
+            'prompt_eval_tokens_per_second' => $tokensPerSecond($promptTokens, $promptDuration),
+            'eval_count' => $generatedTokens,
+            'eval_duration_ms' => $milliseconds($generationDuration),
+            'eval_tokens_per_second' => $tokensPerSecond($generatedTokens, $generationDuration),
+        ]);
     }
 
     public function health(): array

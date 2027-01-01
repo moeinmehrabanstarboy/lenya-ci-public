@@ -339,3 +339,34 @@ void test('failed or interrupted streams rotate idempotency identity unless the 
         /controller\.signal\.aborted[\s\S]*?requestId: newId\(\)/,
     );
 });
+
+
+void test('floating assistant exposes actionable recovery and polished quick-start prompts', () => {
+    assert.match(chat, /assistant-floating-error/);
+    assert.match(chat, /data-ai-error-state="true"/);
+    assert.match(chat, /onClick=\{\(\) => void chat\.retry\(\)\}/);
+    assert.match(chat, /assistant-floating-suggestions/);
+    assert.match(chat, /handleSend\(suggestion\)/);
+    assert.match(panelStyles, /assistant-floating-error__retry/);
+    assert.match(panelStyles, /assistant-floating-suggestion/);
+    assert.match(panelStyles, /prefers-reduced-motion:\s*reduce/);
+});
+
+
+void test('floating welcome content and quick-start suggestions share a valid React fragment', () => {
+    const panelWelcome = chat.slice(
+        chat.indexOf("variant === 'panel' ? (", chat.indexOf('data-chat-messages')),
+        chat.indexOf('<div className="mx-auto flex min-h-full max-w-xl'),
+    );
+    assert.match(panelWelcome, /<>[\s\S]*lenya-ai-experience__welcome[\s\S]*assistant-floating-suggestions[\s\S]*<\/>/);
+});
+
+
+void test('assistant starts new conversations in the active workspace while preserving private mode without a workspace', () => {
+    assert.match(chat, /const chat = useAiChat\(currentWorkspace \? 'workspace' : 'private'\)/);
+    assert.match(chatHook, /export function useAiChat\(initialScope: AiScope = 'private'\)/);
+    assert.match(chatHook, /useState<AiScope>\(initialScope\)/);
+    assert.match(chat, /const currentWorkspace = lockPrivateScope\s*\? null/);
+    assert.match(chat, /value=\{chat\.scope\}/);
+    assert.match(chat, /changeScope\(event\.target\.value as AiScope\)/);
+});

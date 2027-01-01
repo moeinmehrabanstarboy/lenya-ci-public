@@ -22,6 +22,7 @@ type PendingRequest = {
     content: string;
     requestId: string;
     assistantMessageId: string;
+    prefetchId?: string;
 };
 
 function isRecord(value: unknown): value is UnknownRecord {
@@ -424,7 +425,7 @@ function assistantMessage(
     };
 }
 
-export function useAiChat() {
+export function useAiChat(initialScope: AiScope = 'private') {
     const [conversations, setConversations] = useState<AiConversation[]>([]);
     const [conversationSearch, setConversationSearch] = useState('');
     const [activeConversationId, setActiveConversationId] = useState<
@@ -434,7 +435,7 @@ export function useAiChat() {
     const [forms, setForms] = useState<AiFormCatalogItem[]>([]);
     const [formsLoading, setFormsLoading] = useState(false);
     const [formsError, setFormsError] = useState<string | null>(null);
-    const [scope, setScope] = useState<AiScope>('private');
+    const [scope, setScope] = useState<AiScope>(initialScope);
     const [loading, setLoading] = useState(false);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -1049,6 +1050,7 @@ export function useAiChat() {
                             );
                         }
                     },
+                    pending.prefetchId,
                 );
 
                 setMessages((current) =>
@@ -1127,6 +1129,7 @@ export function useAiChat() {
             content: string,
             onDelta?: (delta: string) => void,
             onComplete?: (serverMessageId: string) => void,
+            prefetchId?: string,
         ): Promise<string | null> => {
             const cleanContent = content.trim();
 
@@ -1149,6 +1152,7 @@ export function useAiChat() {
                     content: cleanContent,
                     requestId: newId(),
                     assistantMessageId: newId(),
+                    ...(prefetchId ? { prefetchId } : {}),
                 };
 
                 retryRef.current = pending;
@@ -1168,8 +1172,8 @@ export function useAiChat() {
     );
 
     const sendMessage = useCallback(
-        async (content: string): Promise<boolean> =>
-            (await submitMessage(content)) !== null,
+        async (content: string, prefetchId?: string): Promise<boolean> =>
+            (await submitMessage(content, undefined, undefined, prefetchId)) !== null,
         [submitMessage],
     );
 

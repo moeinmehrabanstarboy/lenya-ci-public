@@ -93,12 +93,12 @@ export default function AssistantChat({
         expression: AiFlameExpression | null,
     ) => void;
 }) {
-    const chat = useAiChat();
     const page = usePage<SharedProps>();
     const { tenancy } = page.props;
     const currentWorkspace = lockPrivateScope
         ? null
         : (tenancy?.currentWorkspace ?? null);
+    const chat = useAiChat(currentWorkspace ? 'workspace' : 'private');
     const handledPromptRequestRef = useRef<string | null>(null);
     const handledInitialConversationRef = useRef<string | null>(null);
     const handledFixedConversationRef = useRef<string | null>(null);
@@ -135,7 +135,7 @@ export default function AssistantChat({
     ]);
 
     const handleSend = useCallback(
-        async (content: string): Promise<boolean> => {
+        async (content: string, prefetchId?: string): Promise<boolean> => {
             if (
                 (initialConversationId &&
                     chat.activeConversationId !== initialConversationId) ||
@@ -144,7 +144,7 @@ export default function AssistantChat({
                 return false;
             }
 
-            const sent = await chat.sendMessage(content);
+            const sent = await chat.sendMessage(content, prefetchId);
             await onAfterSend?.();
 
             return sent;
@@ -874,7 +874,10 @@ export default function AssistantChat({
                 ) : null}
 
                 {hideHeader ? (
-                    <div className="flex shrink-0 items-start justify-between gap-2 border-b border-slate-800/80 bg-slate-950/75 px-3 py-2">
+                    <div
+                        className="assistant-floating-statusbar flex shrink-0 items-start justify-between gap-2 border-b border-slate-800/80 bg-slate-950/75 px-3 py-2"
+                        data-runtime-status={runtimeStatus}
+                    >
                         <div className="min-w-0 flex-1">
                             <p
                                 role="status"
@@ -1328,7 +1331,8 @@ export default function AssistantChat({
                             >
                                 {chat.messages.length === 0 ? (
                                     variant === 'panel' ? (
-                                        <div className="lenya-ai-experience__welcome">
+                                        <>
+                                            <div className="lenya-ai-experience__welcome">
                                             <div className="lenya-ai-experience__welcome-avatar">
                                                 <Sparkles
                                                     aria-hidden="true"
@@ -1372,6 +1376,29 @@ export default function AssistantChat({
                                                 )}
                                             </div>
                                         </div>
+                                            {experienceMode === 'text' ? (
+                                                <div
+                                                    className="assistant-floating-suggestions"
+                                                    aria-label="پیشنهادهای شروع گفتگو"
+                                                >
+                                                    {[
+                                                        'چه کارهایی می‌توانی انجام بدهی؟',
+                                                        'امکانات لنیا را معرفی کن',
+                                                        'برای شروع یک کار راهنمایی‌ام کن',
+                                                    ].map((suggestion) => (
+                                                        <button
+                                                            key={suggestion}
+                                                            type="button"
+                                                            onClick={() => void handleSend(suggestion)}
+                                                            disabled={chat.sending}
+                                                            className="assistant-floating-suggestion"
+                                                        >
+                                                            {suggestion}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            ) : null}
+                                        </>
                                     ) : (
                                         <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center py-8 text-center">
                                             <div className="flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -1440,20 +1467,46 @@ export default function AssistantChat({
                         </div>
 
                         {chat.error ? (
-                            <div
-                                className="mx-3 mb-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive sm:mx-4"
-                                role="alert"
-                            >
-                                {chat.error}
-                                <button
-                                    type="button"
-                                    onClick={() => void chat.retry()}
-                                    disabled={chat.sending}
-                                    className="mr-2 font-semibold underline underline-offset-2 disabled:opacity-50"
+                            variant === 'panel' ? (
+                                <div
+                                    className="assistant-floating-error mx-3 mb-3 sm:mx-4"
+                                    role="alert"
+                                    data-ai-error-state="true"
                                 >
-                                    تلاش دوباره
-                                </button>
-                            </div>
+                                    <div className="assistant-floating-error__copy">
+                                        <span className="assistant-floating-error__mark" aria-hidden="true">!</span>
+                                        <div className="min-w-0">
+                                            <p className="assistant-floating-error__title">پاسخ کامل دریافت نشد</p>
+                                            <p className="assistant-floating-error__message">{chat.error}</p>
+                                            <p className="assistant-floating-error__hint">می‌توانید بدون بستن پنجره دوباره تلاش کنید.</p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => void chat.retry()}
+                                        disabled={chat.sending}
+                                        className="assistant-floating-error__retry"
+                                    >
+                                        <RefreshCw aria-hidden="true" className="size-4" />
+                                        تلاش دوباره
+                                    </button>
+                                </div>
+                            ) : (
+                                <div
+                                    className="mx-3 mb-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive sm:mx-4"
+                                    role="alert"
+                                >
+                                    {chat.error}
+                                    <button
+                                        type="button"
+                                        onClick={() => void chat.retry()}
+                                        disabled={chat.sending}
+                                        className="mr-2 font-semibold underline underline-offset-2 disabled:opacity-50"
+                                    >
+                                        تلاش دوباره
+                                    </button>
+                                </div>
+                            )
                         ) : null}
 
                         <AssistantComposer
@@ -1467,6 +1520,8 @@ export default function AssistantChat({
                                 )
                             }
                             onSubmit={handleSend}
+                            scope={chat.scope}
+                            conversationId={chat.activeConversationId}
                             onVoiceSubmit={handleVoiceSend}
                             onBeforeVoiceSubmit={onBeforeSend}
                             onVoiceAudioReady={saveVoiceReplyAudio}

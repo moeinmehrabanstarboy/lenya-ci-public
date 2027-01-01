@@ -13,7 +13,7 @@ import {
 import { useLiveVoice, type LiveVoiceStatus } from '@/hooks/ai/use-live-voice';
 import { usePushToTalk } from '@/hooks/ai/use-push-to-talk';
 import { aiClient } from '@/lib/ai/client';
-import type { AiExperienceMode } from '@/lib/ai/types';
+import type { AiExperienceMode, AiScope } from '@/lib/ai/types';
 import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
 
 const liveStatusText: Record<LiveVoiceStatus, string> = {
@@ -41,11 +41,15 @@ export default function AssistantComposer({
     onLiveVoiceActiveChange,
     onAssistantStatusChange,
     experienceMode = 'text',
+    scope = 'private',
+    conversationId = null,
     onStop,
 }: {
     disabled?: boolean;
     sending: boolean;
-    onSubmit: (content: string) => Promise<boolean>;
+    onSubmit: (content: string, prefetchId?: string) => Promise<boolean>;
+    scope?: AiScope;
+    conversationId?: string | null;
     onVoiceSubmit: (
         content: string,
         onDelta?: (delta: string) => void,
@@ -60,6 +64,65 @@ export default function AssistantComposer({
     onStop: () => void;
 }) {
     const [draft, setDraft] = useState('');
+    const prefetchRef = useRef<{ content: string; token: string } | null>(null);
+    const lastPrefetchAtRef = useRef(0);
+
+    useEffect(() => {
+        if (sending) {
+            return;
+        }
+
+        const content = draft.trim();
+        if (
+            disabled ||
+            experienceMode !== 'text' ||
+            content.length < 12 ||
+            content.split(/\s+/u).length < 2
+        ) {
+            prefetchRef.current = null;
+            return;
+        }
+
+        prefetchRef.current = null;
+        const controller = new AbortController();
+        const delay = Math.max(
+            560,
+            1400 - (Date.now() - lastPrefetchAtRef.current),
+        );
+        const timeout = window.setTimeout(() => {
+            lastPrefetchAtRef.current = Date.now();
+            void aiClient
+                .prefetchToolCatalog<{ prefetch_id?: unknown }>(
+                    content,
+                    scope,
+                    conversationId,
+                    controller.signal,
+                )
+                .then((result) => {
+                    const token =
+                        typeof result === 'object' && result !== null
+                            ? (result as { prefetch_id?: unknown }).prefetch_id
+                            : null;
+
+                    if (
+                        !controller.signal.aborted &&
+                        typeof token === 'string' &&
+                        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)
+                    ) {
+                        prefetchRef.current = { content, token };
+                    }
+                })
+                .catch(() => {
+                    // Prefetch is best-effort and must never interrupt typing.
+                });
+        }, delay);
+
+        return () => {
+            window.clearTimeout(timeout);
+            controller.abort();
+        };
+    }, [conversationId, disabled, draft, experienceMode, scope, sending]);
+
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const experienceModeRef = useRef(experienceMode);
     experienceModeRef.current = experienceMode;
@@ -258,7 +321,10 @@ export default function AssistantComposer({
             return;
         }
 
-        const sent = await onSubmit(content);
+        const prefetched = prefetchRef.current;
+        const prefetchId = prefetched?.content === content ? prefetched.token : undefined;
+        prefetchRef.current = null;
+        const sent = await onSubmit(content, prefetchId);
         if (sent) {
             setDraft('');
             if (textareaRef.current) {
