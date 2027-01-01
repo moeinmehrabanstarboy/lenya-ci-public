@@ -18,7 +18,9 @@ final class LenyaClubController extends Controller
         abort_unless($user instanceof User, 403);
 
         $achievements->sync($user);
-        $missions = PlatformMission::query()->where('status', PlatformMission::STATUS_ACTIVE)
+        $missions = PlatformMission::query()
+            ->where('xp_reward', '>', 0)
+            ->where('status', PlatformMission::STATUS_ACTIVE)
             ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
             ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
             ->where(fn ($query) => $query->whereNull('target_user_ids')->orWhereJsonLength('target_user_ids', 0)->orWhereJsonContains('target_user_ids', $user->getKey()))
