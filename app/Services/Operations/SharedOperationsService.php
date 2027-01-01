@@ -4830,18 +4830,6 @@ class SharedOperationsService
                     ]);
                 }
 
-                $traceabilityAllocations = $this->inventoryTraceability->resolveReservationAllocations(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
-                    (int) $productId,
-                    $warehouseId,
-                    $quantity,
-                    [
-                        'lot_number' => $item['lot_number'],
-                        'serial_numbers' => $item['serial_numbers'],
-                    ],
-                );
-
                 $balance = DB::table('operations_stock_balances')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -4855,6 +4843,18 @@ class SharedOperationsService
                         'stock' => 'برای یکی از کالاها در این انبار موجودی ثبت نشده است.',
                     ]);
                 }
+
+                $traceabilityAllocations = $this->inventoryTraceability->resolveReservationAllocations(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $productId,
+                    $warehouseId,
+                    $quantity,
+                    [
+                        'lot_number' => $item['lot_number'],
+                        'serial_numbers' => $item['serial_numbers'],
+                    ],
+                );
 
                 $available = Decimal::subtract(
                     (string) $balance->quantity,
