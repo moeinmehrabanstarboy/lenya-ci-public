@@ -2842,6 +2842,7 @@
    dimensions, spacing, typography, control behavior or keyboard focus. */
 .dashboard-experience #workspaces > .dashboard-workspace-toolbar :where(*) {
     border-color: var(--lenya-color-border) !important;
+    background-color: transparent !important;
     background-image: none !important;
     box-shadow: none !important;
     text-shadow: none !important;
@@ -2852,6 +2853,10 @@
 }
 
 .dashboard-experience #workspaces > .dashboard-workspace-toolbar :where(*::before, *::after) {
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+    background: none !important;
     box-shadow: none !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -2881,6 +2886,12 @@
     box-shadow: none !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
+}
+
+.dashboard-experience #workspaces > .dashboard-workspace-toolbar .dashboard-filter-button > span {
+    background-color: var(--lenya-color-surface-secondary) !important;
+    background-image: none !important;
+    box-shadow: none !important;
 }
 
 .dashboard-experience #workspaces > .dashboard-workspace-toolbar .dashboard-filter-button:hover {
