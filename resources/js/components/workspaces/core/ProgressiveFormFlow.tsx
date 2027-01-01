@@ -200,7 +200,6 @@ function isFieldGroup(node: ReactNode): boolean {
 
     const props = propsOf(node);
     const isSelfContainedLabeledControl =
-        typeof node.type === 'function' &&
         isControl(node) &&
         (props.label !== undefined ||
             props['aria-label'] !== undefined ||
@@ -214,6 +213,7 @@ function isFieldGroup(node: ReactNode): boolean {
             ['div', 'fieldset', 'section', 'label'].includes(
                 node.type.toLowerCase(),
             )) ||
+        isSelfContainedLabeledControl ||
         /FormField/.test(componentName(node)) ||
         ['group', 'radiogroup'].includes(props.role ?? '') ||
         (typeof node.type === 'function' &&
