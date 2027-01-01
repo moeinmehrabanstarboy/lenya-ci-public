@@ -17,11 +17,11 @@ class MissionSubmissionServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_manual_submission_awards_points_and_assistant_xp_only_after_admin_approval(): void
+    public function test_manual_points_submission_awards_spendable_points_without_assistant_xp(): void
     {
         $user = User::factory()->create();
         $reviewer = User::factory()->create();
-        $mission = $this->mission();
+        $mission = $this->mission(['xp_reward' => 0]);
 
         $service = app(MissionSubmissionService::class);
         $submission = $service->submit($user, $mission, 'شرح انجام مأموریت', null, true);
@@ -34,12 +34,26 @@ class MissionSubmissionServiceTest extends TestCase
 
         $this->assertSame('completed', $reviewed->status);
         $this->assertSame(250, app(PointsLedgerService::class)->balance($user));
-        $this->assertSame(250, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
+        $this->assertSame(0, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
         $this->assertDatabaseHas('platform_mission_audit_events', [
             'actor_user_id' => $reviewer->getKey(),
             'subject_user_id' => $user->getKey(),
             'event_key' => 'mission.approved',
         ]);
+    }
+
+    public function test_a_manual_mission_can_award_both_tracks_only_when_both_rewards_are_configured(): void
+    {
+        $user = User::factory()->create();
+        $reviewer = User::factory()->create();
+        $mission = $this->mission(['points_reward' => 250, 'xp_reward' => 75]);
+
+        $service = app(MissionSubmissionService::class);
+        $submission = $service->submit($user, $mission, 'شرح انجام مأموریت دوگانه', null, true);
+        $service->review($submission, $reviewer, 'approve');
+
+        $this->assertSame(250, app(PointsLedgerService::class)->balance($user));
+        $this->assertSame(75, app(LenyaClubExperienceService::class)->profile($user)['totalXp']);
     }
 
     public function test_submission_requires_explicit_retention_consent_for_evidence_text(): void
