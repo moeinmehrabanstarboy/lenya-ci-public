@@ -14491,18 +14491,19 @@ NaN
 - Next: verify the exact-head CI results, then visually check icon spacing, click targets, top/bottom gap, open/close frame pacing, RTL/LTR and reduced-motion in the user's local WAMP browser. Do not merge, rebase, or alter `main` without explicit permission.
 
 
+
 ## Collapsed rail alignment and three-item recent shortcut stack — 2026-12-31
 
 - Branch: `feature/lenya-sidebar-fluid-expand-redesign`.
-- Implementation and contract-test commit: `8bbdb91f56f5b9a1a022f01e2ce28e66c58a29d0`.
-- Branch baseline before this refinement: `613fc2532d25f500add31ef1fefddbe688b0300e`.
-- Latest observed `development`: `00c345cc2ed8f91b665e0c5b18b85080782c2629`; the feature branch was 24 commits ahead and 2 behind before this pass. No merge or rebase was performed.
+- Implementation and contract-test commit: `ae7ea82ad375ab3e6e40490e926a5326efecbd33`.
+- Latest observed `development`: `00c345cc2ed8f91b665e0c5b18b85080782c2629`; branch was 24 commits ahead and 2 behind before this set of refinements. No merge or rebase was performed.
 - `main`: `0339f608ea3055254128e7008210a1311838a14d`; untouched.
 
 ### Delivered
-- In collapsed mode, the rail's vertical inset remains zero and its Y scale is 1, aligning its top edge with the first sticky navbar (`.lenya-app-nav`, `top: 0`) and keeping top and bottom clearances equal (both zero).
-- Added a 0.75rem compositor transform offset toward the content on the inline-start side: leftward for RTL and rightward for LTR. Expanded mode remains flush to the viewport edge.
-- Limited the recently used shortcuts section to the latest three eligible entries (excluding pinned and active destinations). Added small numbered activity markers and a restrained gradient/glass stack; markers and decoration are hidden in the collapsed icon rail so its controls remain centered.
+- The first navbar's fixed shell starts at the viewport top, and its glass surface begins at `padding-block-start: 0.7rem`. The closed sidebar now starts at that same 0.7rem line.
+- The closed rail preserves the exact same 0.7rem clearance at the bottom using a compositor transform with a viewport-relative Y scale; it does not animate `inset-block`.
+- Added a 0.75rem inline-start offset: leftward in RTL and rightward in LTR. The collapsed grid column and `--lenya-workspace-sidebar-width` both reserve `4.75rem + 0.75rem`, so the rail no longer overlaps the main content or first navbar. Expanded mode remains flush to the viewport edge.
+- Limited recent shortcuts to the latest three eligible destinations, retaining the existing pinned/active exclusions. Added numbered activity markers with a restrained gradient/glass stack; decorative markers are hidden when collapsed so icon alignment remains centered.
 - No route, permission check, or navigation destination was removed.
 
 ### Files changed
@@ -14512,7 +14513,7 @@ NaN
 - This checkpoint.
 
 ### Validation and next step
-- Added frontend contract assertions for the exact top/bottom alignment, mirrored 0.75rem RTL/LTR offset, three-item recent cap, ranked markers and collapsed-mode marker hiding.
-- Static source edits completed through GitHub; this remote session did not run the Node test suite or a local WAMP/browser visual check. Do not claim those tests passed.
-- Next: run `node --test tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs` locally and visually verify RTL/LTR alignment, recent stack spacing and focus outlines in WAMP; then inspect CI for the exact branch head.
+- Added frontend contract assertions for the navbar's 0.7rem inset, equal 0.7rem block clearances, mirrored inline offsets, reserved grid width, three-item cap, ranked markers and collapsed-mode hiding.
+- Static CSS brace-balance and source-structure checks passed after the first refinement. The Node test suite and local WAMP/browser visual check have not been executed in this remote session; do not claim a runtime test pass.
+- Next: run `node --test tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs` locally and visually verify RTL/LTR edge fit, top/bottom alignment, recent stack spacing and focus outlines; inspect CI for the exact branch head.
 - Preserve branch isolation. Do not merge/rebase, and do not alter `main` without explicit authorization.
