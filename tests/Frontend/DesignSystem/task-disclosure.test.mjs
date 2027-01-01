@@ -227,6 +227,8 @@ void test('progressive forms validate hidden steps before allowing the original 
     assert.match(progressiveFormFlow, /event\.stopPropagation\(\)/);
     assert.doesNotMatch(progressiveFormFlow, /stopImmediatePropagation/);
     assert.match(progressiveFormFlow, /const firstUnvisitedField = fields\.find/);
+    assert.match(progressiveFormFlow, /const nextSequentialField = fields\.find/);
+    assert.match(progressiveFormFlow, /activeStep < fields\.length - 1/);
     assert.match(progressiveFormFlow, /field\.index > highestVisitedStep/);
     assert.match(progressiveFormFlow, /const targetStep =/);
     assert.match(progressiveFormFlow, /invalidField && invalidField\.index <= highestVisitedStep/);
