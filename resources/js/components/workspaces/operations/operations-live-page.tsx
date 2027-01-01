@@ -251,6 +251,9 @@ type StocktakeLine = {
     unit_id?: string;
     counted_quantity: string;
     note: string;
+    lot_number: string;
+    serial_numbers_text: string;
+    expires_on: string;
     traceability?: {
         raw_value: string;
         quantity: string;
@@ -258,6 +261,14 @@ type StocktakeLine = {
     }[];
     traceability_kind?: 'lot' | 'serial';
     traceability_summary?: string;
+};
+
+type ManualReservationLine = {
+    key: number;
+    product_id: string;
+    quantity: string;
+    lot_number: string;
+    serial_numbers_text: string;
 };
 
 function Field({
@@ -1561,8 +1572,16 @@ export default function OperationsLivePage({
     const [storePriceListsLoaded, setStorePriceListsLoaded] = useState(false);
     const [selectedPosPriceList, setSelectedPosPriceList] = useState('');
     const [stocktakeLines, setStocktakeLines] = useState<StocktakeLine[]>([
-        { product_id: '', counted_quantity: '', note: '' },
+        {
+            product_id: '',
+            counted_quantity: '',
+            note: '',
+            lot_number: '',
+            serial_numbers_text: '',
+            expires_on: '',
+        },
     ]);
+    const manualReservationLineKey = useRef(1);
     const [scannerOpen, setScannerOpen] = useState(false);
     const [scannerTarget, setScannerTarget] = useState<
         | 'catalog'
@@ -3378,6 +3397,23 @@ export default function OperationsLivePage({
             send(path, build(), 'post', false, afterSuccess);
         };
 
+    const submitConfirmed =
+        (
+            path: string,
+            build: () => OperationPayload,
+            message: string,
+            afterSuccess?: () => void,
+        ) =>
+        (event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            if (processingRef.current || !window.confirm(message)) return;
+            if (afterSuccess) {
+                send(path, build(), 'post', false, afterSuccess);
+            } else {
+                send(path, build(), 'post');
+            }
+        };
+
     const closeCashShift = (shiftId: number): void => {
         if (!canManageFinancials || processingRef.current) return;
         const field = `cash.close.${shiftId}.closing_amount`;
@@ -3568,7 +3604,14 @@ export default function OperationsLivePage({
                     ]);
                     setSelectedPosPriceList('');
                     setStocktakeLines([
-                        { product_id: '', counted_quantity: '', note: '' },
+                        {
+                            product_id: '',
+                            counted_quantity: '',
+                            note: '',
+                            lot_number: '',
+                            serial_numbers_text: '',
+                            expires_on: '',
+                        },
                     ]);
                     setEditingProductId(null);
                     setEditingCategoryId(null);
@@ -6834,6 +6877,9 @@ export default function OperationsLivePage({
                                                 product_id: '',
                                                 counted_quantity: '',
                                                 note: '',
+                                                lot_number: '',
+                                                serial_numbers_text: '',
+                                                expires_on: '',
                                             },
                                         ]),
                                     'موجودی‌گیری ثبت شود؟ مقادیر شمارش‌شده جایگزین مانده فعلی می‌شوند و اختلاف‌ها ثبت خواهند شد.',
