@@ -8,7 +8,7 @@ const composer = await readFile(
 );
 const client = await readFile('resources/js/lib/ai/client.ts', 'utf8');
 
-test('assistant prefetch remains silent, debounced and cancellable', () => {
+void test('assistant prefetch remains silent, debounced and cancellable', () => {
     assert.match(composer, /prefetchToolCatalog/);
     assert.match(composer, /window\.setTimeout/);
     assert.match(composer, /controller\.abort\(\)/);
