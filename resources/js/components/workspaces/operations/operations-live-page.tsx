@@ -1581,6 +1581,17 @@ export default function OperationsLivePage({
             expires_on: '',
         },
     ]);
+    const [manualReservationLines, setManualReservationLines] = useState<
+        ManualReservationLine[]
+    >([
+        {
+            key: 0,
+            product_id: '',
+            quantity: '1',
+            lot_number: '',
+            serial_numbers_text: '',
+        },
+    ]);
     const manualReservationLineKey = useRef(1);
     const [scannerOpen, setScannerOpen] = useState(false);
     const [scannerTarget, setScannerTarget] = useState<
@@ -7378,6 +7389,431 @@ export default function OperationsLivePage({
                                 ]}
                             />
                             <Pager value={records.traceabilityBalances} />
+                        </>,
+                    )}
+                    {panel(
+                        'رزرو مستقل موجودی',
+                        'مقدار رزروشده از موجودی آزاد کسر می‌شود؛ می‌توانید بچ مشخص کنید یا شماره‌سریال دقیق را انتخاب کنید.',
+                        <>
+                            <form
+                                onSubmit={submitConfirmed(
+                                    '/inventory/reservations',
+                                    () => ({
+                                        warehouse_id: Number(
+                                            val(
+                                                'manual_reservation_warehouse_id',
+                                            ),
+                                        ),
+                                        reference:
+                                            val(
+                                                'manual_reservation_reference',
+                                            ) || null,
+                                        reason: val(
+                                            'manual_reservation_reason',
+                                        ),
+                                        items: manualReservationLines.map(
+                                            (line) => {
+                                                const trackingMode = String(
+                                                    products.find(
+                                                        (product) =>
+                                                            Number(
+                                                                product.id,
+                                                            ) ===
+                                                            Number(
+                                                                line.product_id,
+                                                            ),
+                                                    )?.tracking_mode ?? 'none',
+                                                );
+
+                                                return {
+                                                    product_id: Number(
+                                                        line.product_id,
+                                                    ),
+                                                    quantity: line.quantity,
+                                                    ...(trackingMode ===
+                                                        'lot' &&
+                                                    line.lot_number.trim() !==
+                                                        ''
+                                                        ? {
+                                                              lot_number:
+                                                                  line.lot_number.trim(),
+                                                          }
+                                                        : {}),
+                                                    ...(trackingMode ===
+                                                    'serial'
+                                                        ? {
+                                                              serial_numbers:
+                                                                  line.serial_numbers_text
+                                                                      .split(
+                                                                          /[,\r\n;]+/,
+                                                                      )
+                                                                      .map(
+                                                                          (
+                                                                              serial,
+                                                                          ) =>
+                                                                              serial.trim(),
+                                                                      )
+                                                                      .filter(
+                                                                          (
+                                                                              serial,
+                                                                          ) =>
+                                                                              serial !==
+                                                                              '',
+                                                                      ),
+                                                          }
+                                                        : {}),
+                                                };
+                                            },
+                                        ),
+                                        idempotency_key: key(),
+                                    }),
+                                    'اقلام انتخاب‌شده از موجودی آزاد انبار رزرو شوند؟',
+                                    () => {
+                                        setManualReservationLines([
+                                            {
+                                                key: 0,
+                                                product_id: '',
+                                                quantity: '1',
+                                                lot_number: '',
+                                                serial_numbers_text: '',
+                                            },
+                                        ]);
+                                        manualReservationLineKey.current = 1;
+                                        set('manual_reservation_reference', '');
+                                        set('manual_reservation_reason', '');
+                                        set(
+                                            'manual_reservation_warehouse_id',
+                                            '',
+                                        );
+                                    },
+                                )}
+                                className="space-y-3"
+                            >
+                                <div className="grid gap-3 md:grid-cols-3">
+                                    <SelectField
+                                        label="انبار"
+                                        value={val(
+                                            'manual_reservation_warehouse_id',
+                                        )}
+                                        onChange={(value) =>
+                                            set(
+                                                'manual_reservation_warehouse_id',
+                                                value,
+                                            )
+                                        }
+                                        options={optionRows(
+                                            inventoryWriteWarehouses,
+                                        )}
+                                        required
+                                    />
+                                    <Field
+                                        label="مرجع (اختیاری)"
+                                        value={val(
+                                            'manual_reservation_reference',
+                                        )}
+                                        onChange={(value) =>
+                                            set(
+                                                'manual_reservation_reference',
+                                                value,
+                                            )
+                                        }
+                                    />
+                                    <Field
+                                        label="علت رزرو"
+                                        value={val('manual_reservation_reason')}
+                                        onChange={(value) =>
+                                            set(
+                                                'manual_reservation_reason',
+                                                value,
+                                            )
+                                        }
+                                        required
+                                    />
+                                </div>
+                                {manualReservationLines.map((line, index) => {
+                                    const selectedProductIds =
+                                        manualReservationLines
+                                            .filter(
+                                                (other) =>
+                                                    other.key !== line.key,
+                                            )
+                                            .map((other) => other.product_id);
+                                    const eligibleProducts = products.filter(
+                                        (product) =>
+                                            product.status === 'active' &&
+                                            product.track_inventory &&
+                                            !selectedProductIds.includes(
+                                                String(product.id),
+                                            ),
+                                    );
+                                    const selectedProduct = products.find(
+                                        (product) =>
+                                            Number(product.id) ===
+                                            Number(line.product_id),
+                                    );
+                                    const trackingMode = String(
+                                        selectedProduct?.tracking_mode ??
+                                            'none',
+                                    );
+
+                                    return (
+                                        <div
+                                            key={line.key}
+                                            className="grid gap-3 rounded-xl border p-3 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1.5fr_auto]"
+                                        >
+                                            <SelectField
+                                                label={`کالا ${index + 1}`}
+                                                value={line.product_id}
+                                                onChange={(value) =>
+                                                    setManualReservationLines(
+                                                        (old) =>
+                                                            old.map((item) =>
+                                                                item.key ===
+                                                                line.key
+                                                                    ? {
+                                                                          ...item,
+                                                                          product_id:
+                                                                              value,
+                                                                          lot_number:
+                                                                              '',
+                                                                          serial_numbers_text:
+                                                                              '',
+                                                                      }
+                                                                    : item,
+                                                            ),
+                                                    )
+                                                }
+                                                options={optionRows(
+                                                    eligibleProducts,
+                                                )}
+                                                required
+                                            />
+                                            <Field
+                                                label="مقدار رزرو"
+                                                type="number"
+                                                min={0.0001}
+                                                step={0.0001}
+                                                value={line.quantity}
+                                                onChange={(value) =>
+                                                    setManualReservationLines(
+                                                        (old) =>
+                                                            old.map((item) =>
+                                                                item.key ===
+                                                                line.key
+                                                                    ? {
+                                                                          ...item,
+                                                                          quantity:
+                                                                              value,
+                                                                      }
+                                                                    : item,
+                                                            ),
+                                                    )
+                                                }
+                                                required
+                                            />
+                                            {trackingMode === 'lot' ? (
+                                                <Field
+                                                    label="شماره بچ/لات (اختیاری)"
+                                                    value={line.lot_number}
+                                                    placeholder="در صورت خالی بودن، FEFO اعمال می‌شود"
+                                                    onChange={(value) =>
+                                                        setManualReservationLines(
+                                                            (old) =>
+                                                                old.map(
+                                                                    (item) =>
+                                                                        item.key ===
+                                                                        line.key
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  lot_number:
+                                                                                      value,
+                                                                              }
+                                                                            : item,
+                                                                ),
+                                                        )
+                                                    }
+                                                />
+                                            ) : null}
+                                            {trackingMode === 'serial' ? (
+                                                <Field
+                                                    label="شماره‌سریال‌ها"
+                                                    value={
+                                                        line.serial_numbers_text
+                                                    }
+                                                    placeholder="SERIAL-001, SERIAL-002"
+                                                    required
+                                                    onChange={(value) =>
+                                                        setManualReservationLines(
+                                                            (old) =>
+                                                                old.map(
+                                                                    (item) =>
+                                                                        item.key ===
+                                                                        line.key
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  serial_numbers_text:
+                                                                                      value,
+                                                                              }
+                                                                            : item,
+                                                                ),
+                                                        )
+                                                    }
+                                                />
+                                            ) : null}
+                                            <div className="flex items-end">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    disabled={
+                                                        manualReservationLines.length ===
+                                                            1 || processing
+                                                    }
+                                                    onClick={() =>
+                                                        setManualReservationLines(
+                                                            (old) =>
+                                                                old.filter(
+                                                                    (item) =>
+                                                                        item.key !==
+                                                                        line.key,
+                                                                ),
+                                                        )
+                                                    }
+                                                >
+                                                    حذف قلم
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={
+                                            manualReservationLines.length >=
+                                                100 || processing
+                                        }
+                                        onClick={() =>
+                                            setManualReservationLines((old) => [
+                                                ...old,
+                                                {
+                                                    key: manualReservationLineKey.current++,
+                                                    product_id: '',
+                                                    quantity: '1',
+                                                    lot_number: '',
+                                                    serial_numbers_text: '',
+                                                },
+                                            ])
+                                        }
+                                    >
+                                        افزودن قلم
+                                    </Button>
+                                    <Button
+                                        disabled={
+                                            !canManageInventory || processing
+                                        }
+                                    >
+                                        ثبت رزرو
+                                    </Button>
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    حداکثر ۱۰۰ قلم در هر درخواست. برای کالای
+                                    بچ‌محور می‌توانید بچ مشخص کنید یا تخصیص FEFO
+                                    را به سیستم بسپارید؛ برای کالای سریالی باید
+                                    به تعداد واحدها، شماره‌سریال یکتا وارد شود.
+                                </p>
+                            </form>
+                            <DataTable
+                                data={manualReservations}
+                                empty="رزرو مستقلی ثبت نشده است."
+                                columns={[
+                                    { key: 'created_at', label: 'زمان ثبت' },
+                                    { key: 'product_name', label: 'کالا' },
+                                    { key: 'sku', label: 'کد کالا' },
+                                    { key: 'warehouse_name', label: 'انبار' },
+                                    { key: 'reference', label: 'مرجع' },
+                                    { key: 'quantity', label: 'مقدار' },
+                                    {
+                                        key: 'traceability_summary',
+                                        label: 'شناسه رهگیری',
+                                        render: (row) =>
+                                            String(
+                                                row.traceability_summary ??
+                                                    'بدون رهگیری',
+                                            ),
+                                    },
+                                    {
+                                        key: 'status',
+                                        label: 'وضعیت',
+                                        render: (row) =>
+                                            row.status === 'reserved'
+                                                ? 'رزرو فعال'
+                                                : row.status === 'consumed'
+                                                  ? 'مصرف‌شده'
+                                                  : 'آزادشده',
+                                    },
+                                    { key: 'reason', label: 'علت' },
+                                    {
+                                        key: 'actions',
+                                        label: 'عملیات',
+                                        render: (row) =>
+                                            row.status === 'reserved' ? (
+                                                <div className="flex flex-wrap gap-2">
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            !canManageInventory ||
+                                                            processing
+                                                        }
+                                                        onClick={() =>
+                                                            confirmAndSend(
+                                                                'رزرو آزاد شود و مقدار آن دوباره به موجودی آزاد برگردد؟',
+                                                                '/inventory/reservations/' +
+                                                                    row.id +
+                                                                    '/release',
+                                                                {
+                                                                    idempotency_key:
+                                                                        key(),
+                                                                },
+                                                            )
+                                                        }
+                                                    >
+                                                        آزادسازی
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        disabled={
+                                                            !canManageInventory ||
+                                                            processing
+                                                        }
+                                                        onClick={() =>
+                                                            confirmAndSend(
+                                                                'رزرو مصرف شود؟ یک خروج در دفتر گردش موجودی ثبت خواهد شد.',
+                                                                '/inventory/reservations/' +
+                                                                    row.id +
+                                                                    '/consume',
+                                                                {
+                                                                    idempotency_key:
+                                                                        key(),
+                                                                },
+                                                            )
+                                                        }
+                                                    >
+                                                        مصرف رزرو
+                                                    </Button>
+                                                </div>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">
+                                                    —
+                                                </span>
+                                            ),
+                                    },
+                                ]}
+                            />
+                            <Pager value={records.manualReservations} />
                         </>,
                     )}
                     {panel(
