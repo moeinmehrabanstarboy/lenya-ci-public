@@ -41,6 +41,7 @@ type ElementProps = {
 type FieldStep = {
     index: number;
     label: string;
+    identity: string;
 };
 
 type PageProps = {
@@ -274,6 +275,31 @@ function containsSubmit(node: ReactNode): boolean {
     return Children.toArray(propsOf(node).children).some(containsSubmit);
 }
 
+function findFieldIdentity(node: ReactNode): string {
+    if (!isValidElement(node)) {
+        return Array.isArray(node)
+            ? node.map(findFieldIdentity).filter(Boolean).join('|')
+            : '';
+    }
+
+    const props = propsOf(node);
+    if (isControl(node)) {
+        const name = componentName(node);
+        const tag = typeof node.type === 'string' ? node.type.toLowerCase() : '';
+        return [
+            name || tag,
+            props.id ?? '',
+            props.name ?? '',
+            props.type ?? '',
+        ].join(':');
+    }
+
+    return Children.toArray(props.children)
+        .map(findFieldIdentity)
+        .filter(Boolean)
+        .join('|');
+}
+
 function collectFields(children: ReactNode): FieldStep[] {
     const fields: FieldStep[] = [];
 
@@ -291,6 +317,7 @@ function collectFields(children: ReactNode): FieldStep[] {
                     findLabel(node) ??
                     findPlaceholder(node) ??
                     `مقدار ${index + 1}`,
+                identity: findFieldIdentity(node),
             });
             return;
         }
@@ -536,7 +563,7 @@ export default function ProgressiveFormFlow({
           };
     const fields = useMemo(() => collectFields(children), [children]);
     const fieldSignature = fields
-        .map((field) => `${field.index}:${field.label}`)
+        .map((field) => `${field.index}:${field.label}:${field.identity}`)
         .join('|');
     const previousFieldSignature = useRef(fieldSignature);
     const [activeStep, setActiveStep] = useState(0);
