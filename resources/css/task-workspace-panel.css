@@ -83,6 +83,7 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+    overflow-anchor: none;
     scrollbar-gutter: stable;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
@@ -354,7 +355,6 @@ body:has(.lenya-workspace-shell.is-sidebar-collapsed)
     min-width: 0;
     width: 100%;
     grid-column: 1 / -1;
-    contain: layout;
     animation: lenya-progressive-field-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
