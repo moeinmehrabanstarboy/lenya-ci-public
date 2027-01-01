@@ -15104,3 +15104,15 @@ NaN
 - Test-source review before CI: corrected escaped regular-expression delimiters in the new three-edge contract so the Node test inspects the declared CSS custom property and detects an accidental physical-left inset. No runtime CSS changed in this follow-up.
 
 - Follow-up source refinement: preserved the dark-mode translucent tint by allowing the shared dark surface token to supply its own background color, and included the compact glass icon tiles in reduced-transparency and unsupported-backdrop-filter fallbacks.
+
+## Current handoff — 2027-01-01
+
+- Feature branch HEAD before this handoff update: `63482c15589bb2e8c0c9469dd0054523fc1d77bf`.
+- Feature commits: `fdd59ca9f38b56e9102084b3ed9fa07ed6ee3fa9` (dashboard-wide sidebar glass rewrite), `ae328dc06e1a19d9a877f089c823ee15f5ab0318` (regression matcher correction), and `63482c15589bb2e8c0c9469dd0054523fc1d77bf` (dark tint and reduced-transparency fallback refinement).
+- `development` advanced concurrently from the branch base `fb4606b2cecac1f243fecac9580ebdf5ab9ad396` to `e07dd4564c6d21b844d26e765295ac6f22a20af0`; comparison is 3 commits ahead / 5 behind, with histories diverged. Its two Club CSS commits (`b48679835ba456f7395a6604aca721c788e77f4b`, `a1db5e9b0a7fe0a82981317158adb4e6f3bd03b3`) are formatter-only changes to the prior Club glass CSS; its other changes concern traceability CI/migration and checkpoint status. No merge, rebase or cherry-pick was performed.
+- Exact-head CI for `63482c15589bb2e8c0c9469dd0054523fc1d77bf`: Security Audit run `53211146939` completed successfully. Tests run `53211146957` remained pending with no jobs assigned at the last poll; no test pass is claimed.
+- Local repository clone was unavailable because the execution environment could not resolve `github.com`. Node/contract tests, TypeScript, build, and authenticated WAMP/browser review were not executed locally.
+- Source inspection confirms 6px blur, the three inset edges (top, bottom, physical right), no physical-left inset, Club coverage for all primary dashboard cards/sections, and dark/reduced-transparency fallbacks.
+- Current changed files remain `resources/css/lenya-club.css`, `tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, and this checkpoint.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; untouched. No PR, merge or promotion was created.
+- Next: check pending tests for the exact latest feature HEAD; run focused contract, full frontend contracts, typecheck/build and desktop/mobile light/dark WAMP review when the repository is available locally. Resolve the later development-history divergence only through an explicit synchronization decision.
