@@ -388,6 +388,7 @@ void test('runtime progressive summary masks sensitive values and keeps the orig
     assert.match(progressiveRuntimeFallback, /form\.noValidate=true/);
     assert.match(progressiveRuntimeFallback, /invalid\.reportValidity\(\)/);
     assert.match(progressiveRuntimeFallback, /aria-live="polite"/);
+    assert.match(progressiveRuntimeFallback, /style=\{\{transform:'scaleX\('/);
 });
 
 
