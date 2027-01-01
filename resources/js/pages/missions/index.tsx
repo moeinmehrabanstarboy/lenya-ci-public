@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 
 import { PageContextHeader } from '@/components/page-context-header';
 import {
@@ -15,6 +15,7 @@ import {
     X,
     Trophy,
     Wallet,
+    Palette,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 
@@ -783,6 +784,21 @@ export default function MissionsIndex({
                         </div>
                     </div>
                 </PageContextHeader>
+                <section className="flex flex-col gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                    <div className="min-w-0">
+                        <h2 className="font-bold">امتیازهایت را به پوسته تبدیل کن</h2>
+                        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                            پوسته‌های شخصی را ببین، قیمتشان را مقایسه کن و با امتیازهای کیف خودت آزادشان کن.
+                        </p>
+                    </div>
+                    <Link
+                        href="/settings/appearance"
+                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                        <Palette className="size-4" aria-hidden="true" />
+                        مشاهده فروشگاه پوسته‌ها
+                    </Link>
+                </section>
                 {campaignMissions.length > 0 && (
                     <section
                         aria-labelledby="start-30d-campaign-title"
