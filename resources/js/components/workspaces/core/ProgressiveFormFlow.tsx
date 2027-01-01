@@ -7,6 +7,7 @@ import {
     useRef,
     useState,
     type FormEventHandler,
+    type KeyboardEvent as ReactKeyboardEvent,
     type ReactElement,
     type ReactNode,
 } from 'react';
@@ -27,6 +28,7 @@ type ElementProps = {
     value?: unknown;
     defaultValue?: unknown;
     placeholder?: string;
+    onChange?: unknown;
     displayName?: string;
 };
 
@@ -68,14 +70,22 @@ function isControl(node: ReactNode): boolean {
 
     const name = componentName(node);
     if (
-        /^(Input|Textarea|SelectTrigger|Checkbox|Switch|RadioGroup|Combobox|DatePicker|DateInput|TimeInput|Autocomplete)$/.test(
+        /^(Input|Textarea|SelectTrigger|Checkbox|Switch|RadioGroup|Combobox|DatePicker|DateInput|TimeInput|PersianDateInput|CurrencyInput|MoneyInput|PhoneInput|Autocomplete|SearchableSelect)$/.test(
             name,
         )
     ) {
         return true;
     }
 
-    if (typeof node.type !== 'string') return false;
+    if (typeof node.type !== 'string') {
+        const props = propsOf(node);
+        return (
+            typeof props.id === 'string' &&
+            (typeof props.onChange === 'function' ||
+                props.value !== undefined ||
+                props.defaultValue !== undefined)
+        );
+    }
     const type = node.type.toLowerCase();
     if (type === 'input') {
         const inputType = (propsOf(node).type ?? 'text').toLowerCase();
@@ -125,6 +135,28 @@ function findLabel(node: ReactNode): string | null {
     return null;
 }
 
+function countLabels(node: ReactNode): number {
+    if (!isValidElement(node)) {
+        return Array.isArray(node)
+            ? node.reduce((total, child) => total + countLabels(child), 0)
+            : 0;
+    }
+
+    const name = componentName(node);
+    const isLabel =
+        (typeof node.type === 'string' &&
+            node.type.toLowerCase() === 'label') ||
+        /^(Label|FormLabel)$/.test(name);
+
+    return (
+        (isLabel ? 1 : 0) +
+        Children.toArray(propsOf(node).children).reduce(
+            (total, child) => total + countLabels(child),
+            0,
+        )
+    );
+}
+
 function findPlaceholder(node: ReactNode): string | null {
     if (!isValidElement(node)) return null;
 
@@ -154,7 +186,8 @@ function isFieldGroup(node: ReactNode): boolean {
 
     return (
         isContainer &&
-        countControls(node) === 1 &&
+        countControls(node) >= 1 &&
+        countLabels(node) === 1 &&
         findLabel(node) !== null &&
         !containsSubmit(node)
     );
@@ -294,9 +327,20 @@ function readFieldValue(element: HTMLDivElement | null): string {
                 if (control.type === 'password') {
                     return control.value ? '••••••' : '';
                 }
+                if (control.type === 'file') {
+                    return Array.from(control.files ?? [])
+                        .map((file) => file.name)
+                        .join('، ');
+                }
                 if (control.type === 'checkbox' || control.type === 'radio') {
                     if (!control.checked) return '';
-                    return control.value || 'انتخاب شده';
+                    const label = control.labels?.[0]?.textContent?.trim();
+                    return (
+                        label ||
+                        (control.value && control.value !== 'on'
+                            ? control.value
+                            : 'انتخاب شده')
+                    );
                 }
             }
 
@@ -313,17 +357,40 @@ function readFieldValue(element: HTMLDivElement | null): string {
 
     if (nativeValues.length) return nativeValues.join('، ');
 
-    const selectedValue = element.querySelector<HTMLElement>(
-        '[data-slot="select-value"]:not([data-placeholder])',
-    );
-    if (selectedValue?.textContent?.trim()) {
-        return selectedValue.textContent.trim();
-    }
+    const customValues = Array.from(
+        element.querySelectorAll<HTMLElement>(
+            '[role="combobox"], [role="checkbox"], [role="switch"]',
+        ),
+    )
+        .map((control) => {
+            if (
+                control.getAttribute('aria-checked') === 'true' ||
+                control.getAttribute('data-state') === 'checked'
+            ) {
+                return (
+                    control.getAttribute('aria-label') ||
+                    control.textContent?.trim() ||
+                    'انتخاب شده'
+                );
+            }
+            if (
+                control.getAttribute('aria-checked') === 'false' ||
+                control.getAttribute('data-state') === 'unchecked'
+            ) {
+                return '';
+            }
 
-    const combo = element.querySelector<HTMLElement>(
-        '[role="combobox"]:not([data-placeholder])',
-    );
-    return combo?.textContent?.trim() ?? '';
+            if (control.hasAttribute('data-placeholder')) return '';
+            return (
+                control.querySelector('[data-slot="select-value"]')
+                    ?.textContent?.trim() ||
+                control.textContent?.trim() ||
+                ''
+            );
+        })
+        .filter(Boolean);
+
+    return customValues.join('، ');
 }
 
 export default function ProgressiveFormFlow({
@@ -431,6 +498,20 @@ export default function ProgressiveFormFlow({
         setActiveStep((step) => Math.max(step - 1, 0));
     }
 
+    function handleEnterKey(event: ReactKeyboardEvent<HTMLDivElement>) {
+        if (event.key !== 'Enter' || activeStep >= lastStep) return;
+        const target = event.target;
+        if (
+            !(target instanceof HTMLInputElement) ||
+            ['checkbox', 'radio', 'button', 'submit'].includes(target.type)
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+        goNext();
+    }
+
     const renderedChildren = renderProgressiveChildren(
         children,
         activeStep,
@@ -445,6 +526,7 @@ export default function ProgressiveFormFlow({
             dir={direction}
             className="lenya-progressive-form"
             data-progressive-form
+            onKeyDown={handleEnterKey}
         >
             <section className="lenya-progressive-form__main">
                 <header className="lenya-progressive-form__header">
