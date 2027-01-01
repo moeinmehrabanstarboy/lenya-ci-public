@@ -72,7 +72,7 @@ jobs:
           printf 'development=%s\nfeature=%s\nmerge_base=%s\n' "$DEV_SHA" "$FEATURE_SHA" "$MERGE_BASE" | tee /tmp/merge-state.txt
           MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
           test -n "$MAIN_SHA"
-          printf 'main=%s\\n' "$MAIN_SHA" | tee -a /tmp/merge-state.txt
+          printf 'main=%s\n' "$MAIN_SHA" | tee -a /tmp/merge-state.txt
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/174/files?per_page=100" --jq '.[].filename' > /tmp/pr-files.txt
           grep -vFx '.github/workflows/industry-integration-dry-run.yml' /tmp/pr-files.txt > /tmp/pr-files-0.txt
           grep -vFx '.github/workflows/industry-contract-test-format.yml' /tmp/pr-files-0.txt > /tmp/pr-files-1.txt
@@ -2576,6 +2576,9 @@ jobs:
             app/Services/DataExchange/InventoryTraceabilityEventExportAdapter.php \
             tests/Feature/Workspaces/BranchOperationTransferTest.php \
             tests/Feature/Operations/ManualInventoryReservationTraceabilityTest.php
+            tests/Frontend/PlatformThemes/dashboard-theme.test.mjs \
+            tests/Frontend/AI/ai-tool-prefetch-contract.test.mjs \
+            tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs
           do
             git show "$DEV_SHA:$path" > "$path"
             git add "$path"
@@ -3045,7 +3048,7 @@ jobs:
           git rm -f .github/workflows/industry-integration-once.yml
           git diff --cached --check
           TREE_SHA="$(git write-tree)"
-          printf 'candidate_tree=%s\\n' "$TREE_SHA" | tee -a /tmp/merge-state.txt
+          printf 'candidate_tree=%s\n' "$TREE_SHA" | tee -a /tmp/merge-state.txt
 
           REMOTE_DEV_SHA="$(git ls-remote origin refs/heads/development | awk '{print $1}')"
           REMOTE_FEATURE_SHA="$(git ls-remote origin refs/heads/feature/lenya-industry-pack-platform | awk '{print $1}')"
@@ -3064,9 +3067,9 @@ jobs:
             exit 1
           fi
 
-          MERGE_SHA="$(printf '%s\\n' "Merge pull request #174 from moeinmehrabanstarboy/feature/lenya-industry-pack-platform" | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$TREE_SHA" -p "$DEV_SHA" -p "$FEATURE_SHA")"
-          printf 'merge_commit=%s\\n' "$MERGE_SHA" | tee -a /tmp/merge-state.txt
-          printf 'main_unchanged=%s\\n' "$REMOTE_MAIN_SHA" | tee -a /tmp/merge-state.txt
+          MERGE_SHA="$(printf '%s\n' "Merge pull request #174 from moeinmehrabanstarboy/feature/lenya-industry-pack-platform" | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$TREE_SHA" -p "$DEV_SHA" -p "$FEATURE_SHA")"
+          printf 'merge_commit=%s\n' "$MERGE_SHA" | tee -a /tmp/merge-state.txt
+          printf 'main_unchanged=%s\n' "$REMOTE_MAIN_SHA" | tee -a /tmp/merge-state.txt
 
           BASIC_AUTH="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
           git -c http.extraheader="AUTHORIZATION: basic $BASIC_AUTH" push origin "$MERGE_SHA:refs/heads/development"
