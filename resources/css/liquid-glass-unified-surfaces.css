@@ -71,7 +71,7 @@
     .personal-finance-brand,
     .personal-finance-page-header,
     .personal-finance-content > [role='note'],
-    section[class*='-section']:not([class*='-heading']),
+    section[class*='-section']:not([class*='-heading']):not(.dashboard-workspace-section),
     .financial-command-page > section:not([class*='grid']),
     .workspace-command-page > :is(
         [data-slot='card'],
@@ -2117,6 +2117,24 @@
 )::after {
         border-radius: 28px;
     }
+}
+
+/* One material owner for card shells.
+   Shared component and dashboard styles previously left their gradient paint and
+   backdrop blur active underneath this stylesheet's ::before rim and ::after
+   distortion layer. Clear those legacy paints so each card renders one surface. */
+:is(
+    .lenya-app-content,
+    .lenya-docs,
+    .lenya-public-article-shell,
+    .landing-page,
+    .lenya-auth-shell
+) [data-slot='card'] {
+    border: 0;
+    background: transparent;
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 /* Accessibility fallbacks: solid translucent shells when transparency is reduced
