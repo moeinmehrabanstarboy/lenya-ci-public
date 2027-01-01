@@ -633,7 +633,11 @@ void test('workspace sidebar distortion filter uses the approved SVG noise profi
     );
     assert.match(
         workspaceSidebarGlassCss,
-        /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?backdrop-filter:\s*blur\(6px\)[\s\S]*?filter:\s*url\(#lenya-glass-distortion\)/,
+        /\.lenya-workspace-sidebar::after\s*\{[\s\S]*?backdrop-filter:\s*blur\(6px\)[\s\S]*?filter:\s*none/,
+    );
+    assert.doesNotMatch(
+        workspaceSidebarGlassCss,
+        /filter:\s*url\(#lenya-glass-distortion\)/,
     );
 });
 
