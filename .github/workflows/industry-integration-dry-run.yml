@@ -1577,7 +1577,7 @@ jobs:
               throw new Error('SharedOperationsService constructor traceability dependency anchor is not unique.');
             }
 
-            target = target.replace(anchor, anchor + '\\n' + dependency);
+            target = target.replace(anchor, anchor + '\n' + dependency);
             fs.writeFileSync(path, target);
             execFileSync('git', ['add', path], { stdio: 'inherit' });
             execFileSync('php', ['-l', path], { stdio: 'inherit' });
