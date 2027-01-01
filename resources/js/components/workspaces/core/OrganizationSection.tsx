@@ -1,18 +1,9 @@
 import type { ReactNode } from 'react';
 
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-
 type Props = {
     title: string;
     description?: string;
     tourTarget?: string;
-    defaultOpen?: boolean;
     children: ReactNode;
 };
 
@@ -20,25 +11,25 @@ export default function OrganizationSection({
     title,
     description,
     tourTarget,
-    defaultOpen = false,
     children,
 }: Props) {
     return (
-        <Card
+        <section
             data-lenya-tour-target={tourTarget}
-            defaultOpen={defaultOpen}
-            forceCollapsible
-            className="workspace-onboarding-section space-y-5 rounded-xl border bg-card p-4 sm:p-6"
+            data-form-section="inline"
+            className="workspace-onboarding-section min-w-0 border-b border-border/60 pb-6 last:border-b-0 last:pb-0"
         >
-            <CardHeader className="p-0">
-                <CardTitle className="font-semibold">{title}</CardTitle>
-                {description && (
-                    <CardDescription className="mt-1 text-sm leading-6">
+            <header className="mb-4 min-w-0 space-y-1.5">
+                <h3 className="text-sm leading-6 font-semibold text-foreground sm:text-base">
+                    {title}
+                </h3>
+                {description ? (
+                    <p className="text-sm leading-6 text-muted-foreground">
                         {description}
-                    </CardDescription>
-                )}
-            </CardHeader>
-            <CardContent className="px-0">{children}</CardContent>
-        </Card>
+                    </p>
+                ) : null}
+            </header>
+            <div className="min-w-0">{children}</div>
+        </section>
     );
 }
