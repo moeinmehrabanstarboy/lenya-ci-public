@@ -6442,7 +6442,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspace->getKey())
                 ->where('id', $item->product_id)
                 ->lockForUpdate()
-                ->first(['id', 'tracking_mode', 'requires_expiry_date']);
+                ->first(['id', 'barcode', 'tracking_mode', 'requires_expiry_date']);
             if (! $product) {
                 throw ValidationException::withMessages(['item' => 'کالای این قلم دیگر در فضای کاری وجود ندارد.']);
             }
@@ -6457,8 +6457,11 @@ class SharedOperationsService
                 throw ValidationException::withMessages(['final_quantity' => 'مقدار نهایی نمی‌تواند منفی باشد.']);
             }
             $traceability = $this->normalizeStocktakeTraceability(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
                 $product,
-                Decimal::add($finalQuantity, '-'.(string) $item->system_quantity_snapshot),
+                (string) $item->system_quantity_snapshot,
+                $finalQuantity,
                 $data,
             );
 
@@ -6573,6 +6576,7 @@ class SharedOperationsService
                 'lot_number' => $traceability['lot_number'],
                 'serial_numbers' => $traceability['serial_numbers'],
                 'expires_on' => $traceability['expires_on'],
+                'traceability_scans' => $traceability['scans'],
                 'variance_difference' => $variance['difference'],
                 'variance_percentage' => $variance['percentage'],
                 'variance_threshold_percentage' => $session->variance_threshold_percentage === null ? null : (string) $session->variance_threshold_percentage,
@@ -6636,9 +6640,9 @@ class SharedOperationsService
                     : ($approvedEvent->payload ?? []);
                 if (isset($payload['item_id'])) {
                     $traceabilityByItem[(int) $payload['item_id']] = [
-                        'lot_number' => $payload['lot_number'] ?? null,
-                        'serial_numbers' => $payload['serial_numbers'] ?? [],
-                        'expires_on' => $payload['expires_on'] ?? null,
+                        'scans' => is_array($payload['traceability_scans'] ?? null)
+                            ? $payload['traceability_scans']
+                            : [],
                     ];
                 }
             }
@@ -6689,6 +6693,7 @@ class SharedOperationsService
                 ->pluck('last_movement_id', 'product_id')
                 ->map(static fn ($id): int => (int) $id);
 
+            $traceabilityPlans = [];
             foreach ($items as $item) {
                 $product = $products->get($item->product_id);
                 if ($product->status !== 'active' || $product->type !== 'product' || ! $product->track_inventory) {
@@ -6714,102 +6719,291 @@ class SharedOperationsService
                     ]);
                 }
 
-                $countDelta = Decimal::add((string) $item->final_quantity, '-'.$currentQuantity);
                 if (! array_key_exists((int) $item->id, $traceabilityByItem)) {
                     throw ValidationException::withMessages(['items' => 'اطلاعات تأیید شناسه رهگیری یکی از اقلام در تاریخچه جلسه پیدا نشد.']);
                 }
-                $traceabilityByItem[(int) $item->id] = $this->normalizeStocktakeTraceability(
-                    $product,
-                    $countDelta,
-                    $traceabilityByItem[(int) $item->id],
-                );
-                $this->inventoryTraceability->assertBalance(
+
+                $scans = $traceabilityByItem[(int) $item->id]['scans'];
+                if ($scans === [] && $this->inventoryTraceability->hasProductTraceabilityHistory(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    (int) $product->id,
+                )) {
+                    throw ValidationException::withMessages([
+                        'items' => 'این کالا سابقه رهگیری بچ یا سریال دارد؛ تمام شناسه‌های موجودی نهایی باید اسکن شوند.',
+                    ]);
+                }
+
+                $traceabilityPlans[(int) $item->id] = $this->inventoryTraceability->prepareStocktakeCounts(
                     (int) $tenant->getKey(),
                     (int) $workspace->getKey(),
                     (int) $product->id,
                     (int) $warehouse->id,
+                    $actor,
                     $currentQuantity,
+                    (string) $item->final_quantity,
+                    $scans,
                 );
             }
 
+            $stocktakeIdempotencyKey = hash('sha256', 'staged-stocktake:'.$sessionId);
+            $stocktakePayload = [
+                'tenant_id' => (int) $tenant->getKey(),
+                'workspace_id' => (int) $workspace->getKey(),
+                'session_id' => $sessionId,
+                'warehouse_id' => (int) $warehouse->id,
+                'reason' => (string) $session->reason,
+                'items' => $items->map(static fn ($item): array => [
+                    'item_id' => (int) $item->id,
+                    'product_id' => (int) $item->product_id,
+                    'system_quantity' => (string) $item->system_quantity_snapshot,
+                    'counted_quantity' => (string) $item->final_quantity,
+                    'scans' => $traceabilityByItem[(int) $item->id]['scans'],
+                ])->all(),
+            ];
+            $stocktakePayloadHash = hash('sha256', json_encode(
+                $stocktakePayload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+            ));
+            $existingStocktake = DB::table('operations_stocktakes')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $stocktakeIdempotencyKey)
+                ->lockForUpdate()
+                ->first(['id', 'payload_hash']);
+            if ($existingStocktake && ! hash_equals((string) $existingStocktake->payload_hash, $stocktakePayloadHash)) {
+                throw ValidationException::withMessages(['session' => 'این جلسه قبلاً با داده‌های متفاوت به موجودی‌گیری رسمی تبدیل شده است.']);
+            }
+
+            $now = now();
+            $stocktakeId = $existingStocktake
+                ? (int) $existingStocktake->id
+                : (int) DB::table('operations_stocktakes')->insertGetId([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'warehouse_id' => $warehouse->id,
+                    'reason' => (string) $session->reason,
+                    'idempotency_key' => $stocktakeIdempotencyKey,
+                    'payload_hash' => $stocktakePayloadHash,
+                    'created_by' => $actor->getKey(),
+                    'recorded_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+
+            $stocktakeItemIds = [];
+            foreach ($items as $item) {
+                $existingItem = DB::table('operations_stocktake_items')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('stocktake_id', $stocktakeId)
+                    ->where('product_id', $item->product_id)
+                    ->first(['id']);
+                $stocktakeItemIds[(int) $item->id] = $existingItem
+                    ? (int) $existingItem->id
+                    : (int) DB::table('operations_stocktake_items')->insertGetId([
+                        'tenant_id' => $tenant->getKey(),
+                        'workspace_id' => $workspace->getKey(),
+                        'stocktake_id' => $stocktakeId,
+                        'product_id' => $item->product_id,
+                        'system_quantity' => (string) $item->system_quantity_snapshot,
+                        'counted_quantity' => (string) $item->final_quantity,
+                        'difference_quantity' => Decimal::add(
+                            (string) $item->final_quantity,
+                            '-'.(string) $item->system_quantity_snapshot,
+                        ),
+                        'note' => (string) $item->final_note,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+            }
+
+            $adjustedCount = 0;
+            $traceabilityInitializedCount = 0;
             foreach ($items as $item) {
                 $product = $products->get($item->product_id);
                 $balance = $balances->get($item->product_id);
                 $currentQuantity = (string) ($balance->quantity ?? '0.0000');
-                $delta = Decimal::add((string) $item->final_quantity, '-'.$currentQuantity);
+                $difference = Decimal::add((string) $item->final_quantity, '-'.$currentQuantity);
+                $traceabilityPlan = $traceabilityPlans[(int) $item->id];
+                $movementIds = [];
+                $adjustments = [];
 
-                if (Decimal::compare($delta, '0') === 0) {
-                    continue;
+                if (($traceabilityPlan['baseline_initialization'] ?? false) === true) {
+                    if (($balance->average_unit_cost === null) !== ($balance->valuation_currency === null)) {
+                        throw ValidationException::withMessages([
+                            'unit_cost' => 'ارزش‌گذاری افتتاحیهٔ موجودی با ارز یا بهای ناقص قابل بازطبقه‌بندی نیست.',
+                        ]);
+                    }
+
+                    $openingUnitCost = $balance->average_unit_cost !== null
+                        ? (string) $balance->average_unit_cost
+                        : null;
+                    $openingCurrency = $balance->valuation_currency !== null
+                        ? (string) $balance->valuation_currency
+                        : null;
+                    $openingKey = hash('sha256', 'staged-stocktake:'.$sessionId.':'.$product->id.':traceability-opening');
+                    $this->applyStock(
+                        $tenant->getKey(),
+                        $workspace->getKey(),
+                        (int) $product->id,
+                        (int) $warehouse->id,
+                        $currentQuantity,
+                        $openingKey,
+                        $actor->getKey(),
+                        'stocktake_adjustment',
+                        'stocktake_traceability_opening',
+                        $stocktakeId,
+                        (string) $session->reason,
+                        $openingUnitCost,
+                        $openingCurrency,
+                        $currentQuantity,
+                        $product->unit_id === null ? null : (int) $product->unit_id,
+                        '1.0000000000',
+                        allowTraceabilityInflow: true,
+                    );
+
+                    $openingMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $openingKey)
+                        ->value('id');
+                    if ($openingMovementId < 1) {
+                        throw ValidationException::withMessages(['items' => 'گردش افتتاحیه ردیابی موجودی پیدا نشد.']);
+                    }
+
+                    $this->inventoryTraceability->attachStocktakeOpeningMovement(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        (int) $product->id,
+                        $openingMovementId,
+                        $stocktakeId,
+                        $actor,
+                        $traceabilityByItem[(int) $item->id]['scans'],
+                    );
+
+                    $offsetKey = hash('sha256', 'staged-stocktake:'.$sessionId.':'.$product->id.':traceability-offset');
+                    $this->applyStock(
+                        $tenant->getKey(),
+                        $workspace->getKey(),
+                        (int) $product->id,
+                        (int) $warehouse->id,
+                        '-'.$currentQuantity,
+                        $offsetKey,
+                        $actor->getKey(),
+                        'stocktake_adjustment',
+                        'stocktake_traceability_offset',
+                        $stocktakeId,
+                        (string) $session->reason,
+                        allowTraceabilityReconciliation: true,
+                    );
+
+                    $offsetMovementId = (int) DB::table('operations_inventory_movements')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('idempotency_key', $offsetKey)
+                        ->value('id');
+                    if ($offsetMovementId < 1) {
+                        throw ValidationException::withMessages(['items' => 'گردش جبرانی افتتاحیه ردیابی موجودی پیدا نشد.']);
+                    }
+
+                    $traceabilityInitializedCount++;
                 }
 
-                $positive = Decimal::compare($delta, '0') > 0;
-                $unitCost = $positive && $balance?->average_unit_cost !== null
-                    ? (string) $balance->average_unit_cost
-                    : null;
-                $currency = $positive && $balance?->valuation_currency !== null
-                    ? (string) $balance->valuation_currency
-                    : null;
+                if (($traceabilityPlan['tracked'] ?? false) === true) {
+                    foreach ($traceabilityPlan['units'] as $traceUnit) {
+                        if (Decimal::compare($traceUnit['difference_quantity'], '0') !== 0) {
+                            $adjustments[] = [
+                                'traceability_unit_id' => (int) $traceUnit['traceability_unit_id'],
+                                'difference_quantity' => (string) $traceUnit['difference_quantity'],
+                            ];
+                        }
+                    }
+                } elseif (Decimal::compare($difference, '0') !== 0) {
+                    $adjustments[] = [
+                        'traceability_unit_id' => null,
+                        'difference_quantity' => $difference,
+                    ];
+                }
 
-                $movementId = $this->applyStock(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
-                    (int) $product->id,
-                    (int) $warehouse->id,
-                    $delta,
-                    hash('sha256', 'staged-stocktake:'.$sessionId.':'.$product->id),
-                    (int) $actor->getKey(),
-                    'stocktake_adjustment',
-                    'operations_stocktake_session',
-                    $sessionId,
-                    (string) $session->reason,
-                    $unitCost,
-                    $currency,
-                    $delta,
-                    $product->unit_id === null ? null : (int) $product->unit_id,
-                    '1.0000000000',
+                usort(
+                    $adjustments,
+                    static fn (array $left, array $right): int =>
+                        (Decimal::compare($left['difference_quantity'], '0') > 0 ? 0 : 1)
+                        <=>
+                        (Decimal::compare($right['difference_quantity'], '0') > 0 ? 0 : 1),
                 );
-                $traceability = $traceabilityByItem[(int) $item->id] ?? [];
-                if ($positive) {
-                    $this->inventoryTraceability->registerInbound(
-                        (int) $tenant->getKey(),
-                        (int) $workspace->getKey(),
+
+                foreach ($adjustments as $adjustment) {
+                    $unitId = $adjustment['traceability_unit_id'];
+                    $delta = $adjustment['difference_quantity'];
+                    $movementKey = $unitId === null
+                        ? hash('sha256', 'staged-stocktake:'.$sessionId.':'.$product->id)
+                        : hash('sha256', 'staged-stocktake:'.$sessionId.':'.$product->id.':trace:'.$unitId);
+                    $isAddition = Decimal::compare($delta, '0') > 0;
+
+                    $this->applyStock(
+                        $tenant->getKey(),
+                        $workspace->getKey(),
                         (int) $product->id,
                         (int) $warehouse->id,
-                        $movementId,
                         $delta,
-                        $actor,
-                        'operations_stocktake_session_item',
-                        $sessionId,
-                        (int) $item->id,
-                        $traceability,
+                        $movementKey,
+                        $actor->getKey(),
+                        'stocktake_adjustment',
+                        'stocktake',
+                        $stocktakeId,
+                        (string) $session->reason,
+                        $isAddition && $balance->average_unit_cost !== null
+                            ? (string) $balance->average_unit_cost
+                            : null,
+                        $isAddition && $balance->valuation_currency !== null
+                            ? (string) $balance->valuation_currency
+                            : null,
+                        $delta,
+                        $product->unit_id === null ? null : (int) $product->unit_id,
+                        '1.0000000000',
+                        $unitId !== null,
+                        allowTraceabilityInflow: $unitId !== null,
                     );
-                } else {
-                    $filters = ['allow_expired' => true];
-                    if ($traceability['lot_number'] !== null) {
-                        $filters['lot_number'] = $traceability['lot_number'];
+
+                    if ($unitId !== null) {
+                        $movementId = (int) DB::table('operations_inventory_movements')
+                            ->where('tenant_id', $tenant->getKey())
+                            ->where('workspace_id', $workspace->getKey())
+                            ->where('idempotency_key', $movementKey)
+                            ->value('id');
+                        if ($movementId < 1) {
+                            throw ValidationException::withMessages(['items' => 'گردش اصلاحی بچ یا سریال برای موجودی‌گیری پیدا نشد.']);
+                        }
+                        $movementIds[$unitId] = $movementId;
                     }
-                    if ($traceability['serial_numbers'] !== []) {
-                        $filters['serial_numbers'] = $traceability['serial_numbers'];
-                    }
-                    $this->inventoryTraceability->consume(
+                    $adjustedCount++;
+                }
+
+                if (($traceabilityPlan['tracked'] ?? false) === true) {
+                    $this->inventoryTraceability->recordStocktakeSnapshot(
                         (int) $tenant->getKey(),
                         (int) $workspace->getKey(),
                         (int) $product->id,
-                        (int) $warehouse->id,
-                        $movementId,
-                        Decimal::subtract('0', $delta),
+                        $stocktakeId,
+                        $stocktakeItemIds[(int) $item->id],
                         $actor,
-                        'stocktake_adjustment_out',
-                        'operations_stocktake_session_item',
-                        $sessionId,
-                        (int) $item->id,
-                        $filters,
+                        $traceabilityPlan,
+                        $movementIds,
                     );
                 }
             }
 
+            $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.inventory.stocktake_recorded', 'operations_stocktake', $stocktakeId, [
+                'branch_ids' => $branchIds,
+                'item_count' => $items->count(),
+                'adjusted_count' => $adjustedCount,
+                'traceability_initialized_count' => $traceabilityInitializedCount,
+                'source' => 'staged_session',
+            ]);
+
             $revision = (int) $session->revision + 1;
-            $now = now();
             DB::table('operations_stocktake_sessions')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -6825,15 +7019,16 @@ class SharedOperationsService
             $this->recordStagedStocktakeEvent($sessionId, (int) $tenant->getKey(), (int) $workspace->getKey(), $actor, $revision, 'completed', [
                 'item_count' => (int) $session->item_count,
                 'approved_count' => (int) $session->approved_count,
+                'stocktake_id' => $stocktakeId,
             ]);
             $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'operations.inventory.staged_stocktake_completed', 'operations_stocktake_session', $sessionId, [
                 'branch_ids' => $branchIds,
                 'warehouse_id' => (int) $warehouse->id,
                 'item_count' => (int) $session->item_count,
+                'stocktake_id' => $stocktakeId,
             ]);
         });
     }
-
     public function cancelStagedStocktake(int $workspaceId, int $sessionId, User $actor, string $reason): void
     {
         DB::transaction(function () use ($workspaceId, $sessionId, $actor, $reason): void {
@@ -6893,86 +7088,264 @@ class SharedOperationsService
      * @param array<string,mixed> $input
      * @return array{lot_number:?string,serial_numbers:array<int,string>,expires_on:?string}
      */
-    private function normalizeStocktakeTraceability(object $product, string $delta, array $input): array
-    {
+    private function normalizeStocktakeTraceability(
+        int $tenantId,
+        int $workspaceId,
+        object $product,
+        string $systemQuantity,
+        string $finalQuantity,
+        array $input,
+    ): array {
         $mode = (string) ($product->tracking_mode ?? 'none');
         $lotNumber = filled($input['lot_number'] ?? null) ? trim((string) $input['lot_number']) : null;
         $expiresOn = filled($input['expires_on'] ?? null) ? trim((string) $input['expires_on']) : null;
         $serialInput = $input['serial_numbers'] ?? [];
+        $directScans = $input['traceability_scans'] ?? null;
 
         if (! is_array($serialInput)) {
             throw ValidationException::withMessages(['serial_numbers' => 'فهرست شماره‌سریال‌ها معتبر نیست.']);
+        }
+        if ($directScans !== null && ! is_array($directScans)) {
+            throw ValidationException::withMessages(['traceability_scans' => 'فهرست اسکن‌های GS1 معتبر نیست.']);
         }
 
         $serialNumbers = [];
         foreach ($serialInput as $serial) {
             $value = trim((string) $serial);
-            if ($value === '' || mb_strlen($value) > 100 || in_array($value, $serialNumbers, true)) {
+            if ($value === '' || mb_strlen($value) > 20 || in_array($value, $serialNumbers, true)) {
                 throw ValidationException::withMessages([
-                    'serial_numbers' => 'شماره‌سریال‌ها باید غیرخالی، یکتا و حداکثر ۱۰۰ نویسه باشند.',
+                    'serial_numbers' => 'شماره‌سریال‌ها باید غیرخالی، یکتا و حداکثر ۲۰ نویسه باشند.',
                 ]);
             }
             $serialNumbers[] = $value;
         }
         sort($serialNumbers, SORT_STRING);
 
-        $hasTraceInput = $lotNumber !== null || $serialNumbers !== [] || $expiresOn !== null;
         if (! in_array($mode, ['none', 'lot', 'serial'], true)) {
             throw ValidationException::withMessages(['tracking_mode' => 'روش رهگیری کالا معتبر نیست.']);
         }
 
+        $finalQuantity = Decimal::add($finalQuantity, '0');
+        if (Decimal::compare($finalQuantity, '0') < 0) {
+            throw ValidationException::withMessages(['final_quantity' => 'مقدار نهایی نمی‌تواند منفی باشد.']);
+        }
+
+        $hasDirectScans = is_array($directScans) && $directScans !== [];
+        $hasLegacyInput = $lotNumber !== null || $serialNumbers !== [] || $expiresOn !== null;
+
         if ($mode === 'none') {
-            if ($hasTraceInput) {
+            if ($hasLegacyInput || $hasDirectScans) {
                 throw ValidationException::withMessages([
-                    'tracking_mode' => 'برای کالای بدون رهگیری نباید شناسه بچ، سریال یا انقضا ثبت شود.',
+                    'tracking_mode' => 'برای کالای بدون رهگیری نباید شناسه بچ، سریال یا اسکن ثبت شود.',
                 ]);
             }
 
-            return ['lot_number' => null, 'serial_numbers' => [], 'expires_on' => null];
+            return [
+                'lot_number' => null,
+                'serial_numbers' => [],
+                'expires_on' => null,
+                'scans' => [],
+            ];
         }
 
-        $direction = Decimal::compare($delta, '0');
-        if ($direction === 0) {
-            if ($hasTraceInput) {
-                throw ValidationException::withMessages(['items' => 'برای قلم بدون اختلاف، اطلاعات رهگیری اضافی ثبت نکنید.']);
+        if ($hasDirectScans && $hasLegacyInput) {
+            throw ValidationException::withMessages([
+                'traceability_scans' => 'اسکن مستقیم GS1 را با فیلدهای دستی بچ یا سریال هم‌زمان ارسال نکنید.',
+            ]);
+        }
+
+        $scans = [];
+        if ($hasDirectScans) {
+            if (count($directScans) > 100) {
+                throw ValidationException::withMessages(['traceability_scans' => 'برای هر قلم حداکثر ۱۰۰ اسکن ردیابی مجاز است.']);
             }
 
-            return ['lot_number' => null, 'serial_numbers' => [], 'expires_on' => null];
-        }
+            $total = '0.0000';
+            $scanKinds = [];
+            foreach ($directScans as $scan) {
+                if (! is_array($scan)
+                    || ! is_string($scan['raw_value'] ?? null)
+                    || ! is_scalar($scan['quantity'] ?? null)
+                    || (isset($scan['format']) && ! is_string($scan['format']))) {
+                    throw ValidationException::withMessages(['traceability_scans' => 'ساختار اسکن GS1 معتبر نیست.']);
+                }
 
-        if ($mode === 'lot') {
+                try {
+                    $rawValue = BarcodeValue::assertValid(
+                        trim($scan['raw_value']),
+                        isset($scan['format']) ? trim($scan['format']) : null,
+                    );
+                    $attributes = BarcodeValue::parseGs1($rawValue);
+                    $quantity = Decimal::add(trim((string) $scan['quantity']), '0');
+                } catch (ValidationException|\InvalidArgumentException) {
+                    throw ValidationException::withMessages(['traceability_scans' => 'مقدار یا ساختار اسکن GS1 معتبر نیست.']);
+                }
+
+                $kind = isset($attributes['21']) ? 'serial' : (isset($attributes['10']) ? 'lot' : 'invalid');
+                if ($kind !== $mode) {
+                    throw ValidationException::withMessages([
+                        $mode === 'lot' ? 'lot_number' : 'serial_numbers' => 'نوع شناسه GS1 با روش رهگیری کالا سازگار نیست.',
+                    ]);
+                }
+                if (Decimal::compare($quantity, '0') <= 0
+                    || ($kind === 'serial' && Decimal::compare($quantity, '1.0000') !== 0)) {
+                    throw ValidationException::withMessages(['traceability_scans' => 'مقدار اسکن سریال باید دقیقاً یک و مقدار اسکن بچ باید مثبت باشد.']);
+                }
+
+                $scanKinds[$kind] = true;
+                $scans[] = [
+                    'raw_value' => $rawValue,
+                    'quantity' => $quantity,
+                    ...((isset($scan['format']) && $scan['format'] !== '') ? ['format' => $scan['format']] : []),
+                ];
+                $total = Decimal::add($total, $quantity);
+            }
+
+            if (count($scanKinds) !== 1 || Decimal::compare($total, $finalQuantity) !== 0) {
+                throw ValidationException::withMessages([
+                    'traceability_scans' => 'جمع مقدار اسکن‌های بچ یا سریال باید دقیقاً با مقدار نهایی شمارش برابر باشد.',
+                ]);
+            }
+            if ($mode === 'serial' && Decimal::compare($finalQuantity, (string) ((int) $finalQuantity)) !== 0) {
+                throw ValidationException::withMessages(['serial_numbers' => 'مقدار نهایی کالای سریالی باید عدد صحیح باشد.']);
+            }
+        } elseif ($mode === 'lot') {
             if ($serialNumbers !== []) {
                 throw ValidationException::withMessages(['serial_numbers' => 'این کالا با شماره بچ رهگیری می‌شود.']);
             }
-            if ($lotNumber === null || $lotNumber === '' || mb_strlen($lotNumber) > 100) {
-                throw ValidationException::withMessages([
-                    'lot_number' => 'برای تعدیل موجودی کالای بچ‌محور، شماره بچ الزامی است.',
-                ]);
+            if (Decimal::compare($finalQuantity, '0') > 0) {
+                if ($lotNumber === null || $lotNumber === '' || mb_strlen($lotNumber) > 20) {
+                    throw ValidationException::withMessages([
+                        'lot_number' => 'برای موجودی نهایی کالای بچ‌محور، شماره بچ الزامی است.',
+                    ]);
+                }
+                $scans[] = [
+                    'raw_value' => $this->stagedStocktakeGs1Value(
+                        $tenantId,
+                        $workspaceId,
+                        $product,
+                        'lot',
+                        $lotNumber,
+                        $expiresOn,
+                    ),
+                    'quantity' => $finalQuantity,
+                ];
             }
         } else {
-            if ($lotNumber !== null) {
+            if ($lotNumber !== null || $expiresOn !== null) {
                 throw ValidationException::withMessages(['lot_number' => 'این کالا با شماره‌سریال رهگیری می‌شود.']);
             }
-            $absoluteDelta = $direction > 0 ? $delta : Decimal::subtract('0', $delta);
-            if (Decimal::compare($absoluteDelta, (string) ((int) $absoluteDelta)) !== 0
-                || count($serialNumbers) !== (int) $absoluteDelta) {
+            if (Decimal::compare($finalQuantity, (string) ((int) $finalQuantity)) !== 0
+                || count($serialNumbers) !== (int) $finalQuantity) {
                 throw ValidationException::withMessages([
-                    'serial_numbers' => 'تعداد شماره‌سریال‌ها باید دقیقاً برابر تعداد صحیح واحدهای اختلاف موجودی باشد.',
+                    'serial_numbers' => 'تعداد شماره‌سریال‌ها باید دقیقاً برابر تعداد صحیح واحدهای موجودی نهایی باشد.',
                 ]);
             }
-        }
-
-        if ($direction > 0 && (bool) ($product->requires_expiry_date ?? false) && $expiresOn === null) {
-            throw ValidationException::withMessages(['expires_on' => 'برای ورود موجودی این کالا، تاریخ انقضا الزامی است.']);
+            foreach ($serialNumbers as $serial) {
+                $scans[] = [
+                    'raw_value' => $this->stagedStocktakeGs1Value(
+                        $tenantId,
+                        $workspaceId,
+                        $product,
+                        'serial',
+                        $serial,
+                        null,
+                    ),
+                    'quantity' => '1.0000',
+                ];
+            }
         }
 
         return [
             'lot_number' => $lotNumber,
             'serial_numbers' => $serialNumbers,
-            'expires_on' => $direction > 0 ? $expiresOn : null,
+            'expires_on' => $expiresOn,
+            'scans' => $scans,
         ];
     }
 
+    private function stagedStocktakeGs1Value(
+        int $tenantId,
+        int $workspaceId,
+        object $product,
+        string $kind,
+        string $identifier,
+        ?string $expiresOn,
+    ): string {
+        $barcode = BarcodeValue::normalize(trim((string) ($product->barcode ?? '')));
+        if (preg_match('/^\d{13}$/D', $barcode) === 1) {
+            $gtin = '0'.$barcode;
+        } elseif (preg_match('/^\d{14}$/D', $barcode) === 1) {
+            $gtin = $barcode;
+        } else {
+            throw ValidationException::withMessages([
+                'barcode' => 'برای تبدیل شناسه دستی به GS1، بارکد GTIN-13 یا GTIN-14 معتبر کالا لازم است.',
+            ]);
+        }
+        if (! BarcodeValue::hasValidMod10CheckDigit($gtin)) {
+            throw ValidationException::withMessages(['barcode' => 'رقم کنترل GTIN کالا معتبر نیست.']);
+        }
+
+        $unit = DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('product_id', (int) $product->id)
+            ->where('kind', $kind)
+            ->where('identifier_hash', hash('sha256', $identifier))
+            ->lockForUpdate()
+            ->first([
+                'identifier',
+                'lot_code',
+                'expiry_ai',
+                'production_ai',
+                'packaging_ai',
+                'best_before_ai',
+                'sell_by_ai',
+            ]);
+
+        if ($unit && (string) $unit->identifier !== $identifier) {
+            throw ValidationException::withMessages(['items' => 'شناسه ردیابی با یک شناسه تاریخی دیگر برخورد کرده است.']);
+        }
+
+        $requestedExpiryAi = null;
+        if ($expiresOn !== null) {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $expiresOn);
+            if (! $date || $date->format('Y-m-d') !== $expiresOn) {
+                throw ValidationException::withMessages(['expires_on' => 'تاریخ انقضا باید معتبر و به شکل YYYY-MM-DD باشد.']);
+            }
+            $requestedExpiryAi = $date->format('ymd');
+        }
+
+        $expiryAi = $unit?->expiry_ai === null ? $requestedExpiryAi : (string) $unit->expiry_ai;
+        if ($unit && $requestedExpiryAi !== null && $requestedExpiryAi !== $expiryAi) {
+            throw ValidationException::withMessages(['expires_on' => 'تاریخ انقضای شناسه تاریخی قابل تغییر نیست.']);
+        }
+        if (! $unit && $kind === 'lot' && (bool) ($product->requires_expiry_date ?? false) && $expiryAi === null) {
+            throw ValidationException::withMessages(['expires_on' => 'برای ثبت بچ جدید این کالا، تاریخ انقضا الزامی است.']);
+        }
+
+        $rawValue = '(01)'.$gtin;
+        if ($kind === 'lot') {
+            $lotCode = $unit?->lot_code !== null ? (string) $unit->lot_code : $identifier;
+            $rawValue .= '(10)'.$lotCode;
+        } else {
+            $rawValue .= '(21)'.$identifier;
+        }
+
+        foreach ([
+            '17' => $expiryAi,
+            '11' => $unit?->production_ai,
+            '13' => $unit?->packaging_ai,
+            '15' => $unit?->best_before_ai,
+            '16' => $unit?->sell_by_ai,
+        ] as $ai => $value) {
+            if ($value !== null && (string) $value !== '') {
+                $rawValue .= '('.$ai.')'.(string) $value;
+            }
+        }
+
+        return $rawValue;
+    }
     private function stagedStocktakeVariance(string $systemQuantity, string $countedQuantity, ?string $threshold): array
     {
         $difference = Decimal::compare($systemQuantity, $countedQuantity) >= 0
