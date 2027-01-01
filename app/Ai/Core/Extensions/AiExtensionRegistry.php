@@ -205,7 +205,35 @@ class AiExtensionRegistry
             }
 
             if (isset($this->toolProviderCacheByRequest[$requestId][$toolKey])) {
-                $matches[] = $this->toolProviderCacheByRequest[$requestId][$toolKey];
+                [$cachedProvider] = $this->toolProviderCacheByRequest[$requestId][$toolKey];
+                $currentDefinitions = [];
+
+                try {
+                    foreach ($cachedProvider->definitions($trustedContext) as $rawDefinition) {
+                        $currentDefinition = $this->normalizeToolDefinition($rawDefinition);
+
+                        if ($currentDefinition !== null && $currentDefinition['key'] === $toolKey) {
+                            $currentDefinitions[] = $currentDefinition;
+                        }
+                    }
+                } catch (Throwable $exception) {
+                    Log::notice('ai.tool_provider.revalidation_failed', [
+                        'provider' => $cachedProvider::class,
+                        'tool_key' => $toolKey,
+                        'request_id' => $requestId,
+                        'exception' => $exception::class,
+                    ]);
+
+                    throw new RuntimeUnavailableException('unknown_tool');
+                }
+
+                if (count($currentDefinitions) !== 1) {
+                    throw new RuntimeUnavailableException(
+                        count($currentDefinitions) === 0 ? 'unknown_tool' : 'ambiguous_tool',
+                    );
+                }
+
+                $matches[] = [$cachedProvider, $currentDefinitions[0]];
             }
         } else {
             foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {

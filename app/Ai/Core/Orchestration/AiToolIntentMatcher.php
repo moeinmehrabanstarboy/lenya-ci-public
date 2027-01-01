@@ -51,10 +51,10 @@ final class AiToolIntentMatcher
             $isWrite = $this->isWrite($definition);
             $matches = $this->matches($key, $prefixes);
 
-            if ($write && $key === 'forms.draft.create') {
+            if ($matches && $write && $isWrite && $key !== 'forms.draft.create') {
                 $priority = -20;
-            } elseif ($matches && $write && $isWrite) {
-                $priority = -10;
+            } elseif ($write && $key === 'forms.draft.create') {
+                $priority = 10;
             } elseif ($matches && ! $isWrite && $inventory && $key === 'store.inventory.read') {
                 $priority = -10;
             } elseif ($matches && ! $isWrite && $inventory
@@ -129,8 +129,9 @@ final class AiToolIntentMatcher
     public function fastReadToolKey(array $definitions, string $input): ?string
     {
         if ($this->requestsWrite($input)
-            || preg_match('/\s+و\s+|\b(?:and|both|compare|across)\b|مالی|حسابداری|درآمد|سود|فروش|خرید|مشتری|تأمین.?کننده|قیمت/iu', $input) === 1
-            || preg_match('/گزارش\s+موجودی\s+انبار|وضعیت\s+موجودی\s+انبار|(?:stock|inventory)\s+(?:balance|report)/iu', $input) !== 1) {
+            || preg_match('/\s+و\s+|\b(?:and|both|compare|across)\b|مالی|حسابداری|درآمد|سود|فروش|خرید|مشتری|تأمین.?کننده|قیمت|شعبه|branch/iu', $input) === 1
+            || preg_match('/\b(?:last|previous|this|today|yesterday|since|between|from|to)\b|از تاریخ|تا تاریخ|امروز|دیروز|هفته|ماه|سال|بازه|روز/iu', $input) === 1
+            || preg_match('/گزارش\s+موجودی\s+انبار|وضعیت\s+موجودی\s+انبار|موجودی\s+انبار\s+(?:رو|را)\s+(?:چک کن|بررسی کن)|(?:stock|inventory)\s+(?:balance|report)/iu', $input) !== 1) {
             return null;
         }
 

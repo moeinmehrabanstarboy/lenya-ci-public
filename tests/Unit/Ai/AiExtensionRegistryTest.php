@@ -140,7 +140,7 @@ class AiExtensionRegistryTest extends TestCase
         $this->assertSame(['store.inventory.balance.read'], array_column($definitions, 'key'));
     }
 
-    public function test_form_draft_is_prioritized_for_explicit_write_intent_under_catalog_limit(): void
+    public function test_matching_inventory_write_is_prioritized_over_form_helper_under_catalog_limit(): void
     {
         config(['ai.max_tool_definitions' => 1, 'ai.max_tool_definitions_bytes' => 20000]);
         $provider = new class implements AiToolProvider {
@@ -163,10 +163,10 @@ class AiExtensionRegistryTest extends TestCase
         $context['user_message'] = 'برای انبار یک اصلاح موجودی آماده کن';
         $definitions = app(AiExtensionRegistry::class)->toolDefinitions($context);
 
-        $this->assertSame(['forms.draft.create'], array_column($definitions, 'key'));
+        $this->assertSame(['operations.inventory.adjust.create'], array_column($definitions, 'key'));
     }
 
-    public function test_preview_reuses_the_current_request_tool_catalog(): void
+    public function test_preview_revalidates_only_the_cached_provider_for_current_access(): void
     {
         $provider = new class implements AiToolProvider {
             public int $definitionCalls = 0;
@@ -198,8 +198,57 @@ class AiExtensionRegistryTest extends TestCase
         $registry->toolDefinitions($context);
         $result = $registry->preview('test.inventory.read', [], $context);
 
-        $this->assertSame(1, $provider->definitionCalls);
+        $this->assertSame(2, $provider->definitionCalls);
         $this->assertTrue($result['result']['ok']);
+    }
+
+
+    public function test_preview_rejects_a_tool_when_provider_revokes_access_after_catalog_build(): void
+    {
+        $provider = new class implements AiToolProvider {
+            public bool $allowed = true;
+            public int $previewCalls = 0;
+
+            public function definitions(array $context): array
+            {
+                if (! $this->allowed) {
+                    return [];
+                }
+
+                return [[
+                    'key' => 'test.inventory.read',
+                    'description' => 'Read test inventory.',
+                    'operation' => 'read',
+                    'requires_approval' => false,
+                    'parameters' => ['type' => 'object', 'properties' => [], 'required' => []],
+                ]];
+            }
+
+            public function preview(string $key, array $arguments, array $context): array
+            {
+                $this->previewCalls++;
+
+                return ['ok' => true];
+            }
+        };
+
+        $this->app->instance('test.ai.revoked-provider', $provider);
+        $this->app->tag('test.ai.revoked-provider', 'lenya.ai.tool-providers');
+
+        $context = $this->trustedContext('private');
+        $context['user_message'] = 'inventory report';
+        $registry = app(AiExtensionRegistry::class);
+        $registry->toolDefinitions($context);
+        $provider->allowed = false;
+
+        try {
+            $registry->preview('test.inventory.read', [], $context);
+            $this->fail('A tool remained executable after its provider stopped authorizing it.');
+        } catch (RuntimeUnavailableException $exception) {
+            $this->assertSame('unknown_tool', $exception->stableCode());
+        }
+
+        $this->assertSame(0, $provider->previewCalls);
     }
 
     public function test_intent_matcher_prioritizes_stock_read_and_excludes_write_tools_for_read_queries(): void
@@ -469,6 +518,28 @@ class AiExtensionRegistryTest extends TestCase
         $this->assertNull(
             $matcher->fastReadToolKey([$definition('store.reports.read')], 'گزارش موجودی انبار رو چک کن'),
         );
+    }
+
+
+    public function test_fast_inventory_read_rejects_date_and_branch_filters_without_matching_tool_inputs(): void
+    {
+        $matcher = new AiToolIntentMatcher;
+        $definition = [
+            'key' => 'store.inventory.read',
+            'description' => 'Read stock balances.',
+            'operation' => 'read',
+            'requires_approval' => false,
+            'parameters' => ['type' => 'object', 'properties' => [], 'required' => []],
+        ];
+
+        $this->assertNull($matcher->fastReadToolKey(
+            [$definition],
+            'گزارش موجودی انبار در ماه گذشته را بررسی کن',
+        ));
+        $this->assertNull($matcher->fastReadToolKey(
+            [$definition],
+            'گزارش موجودی انبار شعبه مرکزی را بررسی کن',
+        ));
     }
 
     public function test_unknown_tool_preview_is_rejected(): void

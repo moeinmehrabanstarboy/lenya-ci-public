@@ -178,7 +178,9 @@ class Orchestrator
         if ($fastReadToolKey !== null) {
             $toolPreviewStartedAt = hrtime(true);
             yield RuntimeChunk::event('extension.started', [
+                'id' => $fastReadToolKey,
                 'tool_key' => $fastReadToolKey,
+                'label' => 'در حال بررسی موجودی انبار',
                 'status' => 'reading',
             ]);
 

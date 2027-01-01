@@ -5,6 +5,11 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\ActionsToolProvider;
 use App\Ai\Actions\ToolRegistry;
+use App\Ai\Core\Orchestration\Orchestrator;
+use App\Ai\Core\Runtime\LocalModelRuntime;
+use App\Ai\Core\Runtime\RuntimeChunk;
+use App\Models\AiConversation;
+use App\Models\AiMessage;
 use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\Tenant;
@@ -37,6 +42,92 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         $this->workspaceContext = new CurrentWorkspace;
         app()->instance(CurrentWorkspace::class, $this->workspaceContext);
         app()->register(ActionsServiceProvider::class);
+    }
+
+
+    public function test_simple_workspace_inventory_snapshot_prefetches_data_in_one_model_pass(): void
+    {
+        [$owner, $tenant, $workspace, $trustedContext] = $this->createBusinessContext();
+        app(CurrentTenant::class)->set($tenant);
+        $this->workspaceContext->set($workspace);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+        ]);
+        $content = 'گزارش موجودی انبار رو چک کن';
+        $userMessage = AiMessage::query()->create([
+            'conversation_id' => $conversation->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'user',
+            'content' => $content,
+            'status' => 'completed',
+        ]);
+
+        $trustedContext = [
+            ...$trustedContext,
+            'request_id' => (string) Str::uuid(),
+            'user_id' => (int) $owner->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_tenant_id' => (int) $tenant->getKey(),
+            'conversation_workspace_id' => (int) $workspace->getKey(),
+            'conversation_id' => (string) $conversation->getKey(),
+            'conversation_scope' => 'workspace',
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'user_message' => $content,
+        ];
+
+        $runtime = new class implements LocalModelRuntime {
+            public int $calls = 0;
+
+            /** @var array<int, array<string, mixed>> */
+            public array $messages = [];
+
+            /** @var array<string, mixed> */
+            public array $options = [];
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->calls++;
+                $this->messages = $messages;
+                $this->options = $options;
+
+                yield RuntimeChunk::text('گزارش موجودی بر اساس اطلاعات واقعی فضای کاری آماده شد.');
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready'];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+        $chunks = iterator_to_array(
+            app(Orchestrator::class)->stream($conversation, $userMessage, $trustedContext),
+            false,
+        );
+
+        $this->assertSame(1, $runtime->calls);
+        $this->assertSame([], $runtime->options['tools'] ?? []);
+        $this->assertContains(
+            'extension.started',
+            array_map(
+                static fn (RuntimeChunk $chunk): string => $chunk->type === 'event' ? $chunk->eventName : '',
+                $chunks,
+            ),
+        );
+        $modelMessages = collect($runtime->messages)
+            ->pluck('content')
+            ->filter(static fn (mixed $value): bool => is_string($value))
+            ->implode("\n");
+        $this->assertStringContainsString('The following server-executed read-only tool result', $modelMessages);
+        $this->assertStringContainsString('"tool_key":"store.inventory.read"', $modelMessages);
+        $this->assertStringContainsString('"total_stock_lines":0', $modelMessages);
     }
 
     public function test_inventory_tax_and_payroll_reads_use_the_active_workspace_scope(): void
