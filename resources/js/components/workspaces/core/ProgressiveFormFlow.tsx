@@ -691,6 +691,9 @@ export default function ProgressiveFormFlow({
                     ? targetStep.index
                     : null,
             );
+            setTransitionDirection(
+                targetStep.index < activeStep ? 'backward' : 'forward',
+            );
             setActiveStep(targetStep.index);
         };
 
