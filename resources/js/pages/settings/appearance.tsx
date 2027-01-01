@@ -3,6 +3,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { PageContextHeader } from '@/components/page-context-header';
 import AppearanceTabs from '@/components/appearance-tabs';
 import AppearancePalette from '@/components/appearance-palette';
+import AppearanceDashboardBackground from '@/components/appearance-dashboard-background';
 import AppearanceDensity from '@/components/appearance-density';
 import AppearanceLanguageSelector from '@/components/appearance-language-selector';
 import { normalizeLocale, localeDirection, translate } from '@/lib/locale';
@@ -32,6 +33,7 @@ export default function Appearance() {
                     aria-label={translate(locale, 'appearance.displayMode')}
                 />
                 <AppearancePalette />
+                <AppearanceDashboardBackground />
                 <AppearanceDensity />
                 <AppearanceLanguageSelector />
             </div>
