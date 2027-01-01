@@ -535,7 +535,12 @@ export default function ProgressiveFormFlow({
               value: 'values',
           };
     const fields = useMemo(() => collectFields(children), [children]);
+    const fieldSignature = fields
+        .map((field) => `${field.index}:${field.label}`)
+        .join('|');
+    const previousFieldSignature = useRef(fieldSignature);
     const [activeStep, setActiveStep] = useState(0);
+    const [highestVisitedStep, setHighestVisitedStep] = useState(0);
     const [pendingInvalidStep, setPendingInvalidStep] = useState<number | null>(
         null,
     );
@@ -660,6 +665,15 @@ export default function ProgressiveFormFlow({
     }, [fields, refreshValues]);
 
     useEffect(() => {
+        if (previousFieldSignature.current === fieldSignature) return;
+
+        previousFieldSignature.current = fieldSignature;
+        setActiveStep(0);
+        setHighestVisitedStep(0);
+        setValues({});
+    }, [fieldSignature]);
+
+    useEffect(() => {
         const invalidSteps = fields
             .filter((field) => {
                 const element = fieldRefs.current.get(field.index);
@@ -679,8 +693,14 @@ export default function ProgressiveFormFlow({
     }, [fields]);
 
     useEffect(() => {
-        setActiveStep((step) => Math.min(step, Math.max(fields.length - 1, 0)));
+        const lastField = Math.max(fields.length - 1, 0);
+        setActiveStep((step) => Math.min(step, lastField));
+        setHighestVisitedStep((step) => Math.min(step, lastField));
     }, [fields.length]);
+
+    useEffect(() => {
+        setHighestVisitedStep((step) => Math.max(step, activeStep));
+    }, [activeStep]);
 
     useEffect(() => {
         const current = fieldRefs.current.get(activeStep);
@@ -738,7 +758,7 @@ export default function ProgressiveFormFlow({
     if (fields.length < 2) return <>{children}</>;
 
     const lastStep = fields.length - 1;
-    const progress = ((activeStep + 1) / fields.length) * 100;
+    const progress = ((highestVisitedStep + 1) / fields.length) * 100;
     const hasSubmitAction = containsSubmit(children);
 
     function validateCurrentStep(): boolean {
@@ -899,7 +919,7 @@ export default function ProgressiveFormFlow({
                             {number.format(
                                 fields.filter(
                                     (field) =>
-                                        field.index <= activeStep &&
+                                        field.index <= highestVisitedStep &&
                                         Boolean(values[field.index]?.trim()),
                                 ).length,
                             )}{' '}
@@ -910,7 +930,7 @@ export default function ProgressiveFormFlow({
                 <ol className="lenya-progressive-form__summary-list">
                     {fields.map((field) => {
                         const value = values[field.index] ?? '';
-                        const visited = field.index <= activeStep;
+                        const visited = field.index <= highestVisitedStep;
                         const complete = visited && Boolean(value.trim());
 
                         return (
