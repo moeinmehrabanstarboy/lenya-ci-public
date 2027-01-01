@@ -204,7 +204,9 @@ void test('progressive form localizes its guidance and protects sensitive values
     assert.match(progressiveFormFlow, /control\.type === 'password'/);
     assert.match(progressiveFormFlow, /\$\{control\.name\} \$\{control\.id\}/);
     assert.match(progressiveFormFlow, /return control\.value\.trim\(\) \? '••••••' : ''/);
-    assert.match(progressiveFormFlow, /password\|secret\|token\|api\[_-\]\?key/);
+    assert.match(progressiveFormFlow, /maskLabel = \//);
+    assert.match(progressiveFormFlow, /رمز\(\?: عبور\)/);
+    assert.match(progressiveFormFlow, /customValues\.length && maskLabel/);
     assert.match(progressiveFormFlow, /data-placeholder/);
     assert.match(progressiveFormFlow, /fields\.length < 2\) return <>\{children\}<\/>/);
     assert.match(progressiveFormFlow, /focusable\.focus\(\{ preventScroll: true \}\)/);
@@ -240,8 +242,8 @@ void test('every submit control stays hidden until the last progressive step', (
 
 void test('progressive form shows live values beside the current field and preserves the original submit flow', () => {
     assert.match(progressiveFormFlow, /lenya-progressive-form__summary/);
-    assert.match(progressiveFormFlow, /مقادیر ثبت‌شده/);
-    assert.match(progressiveFormFlow, /readFieldValue\(element\)/);
+    assert.match(progressiveFormFlow, /مقادیر واردشده/);
+    assert.match(progressiveFormFlow, /next\[field\.index\] = readFieldValue\([\s\S]*field\.label/);
     assert.match(progressiveFormFlow, /new MutationObserver\(refreshValues\)/);
     assert.match(progressiveFormFlow, /onInput=\{onValueChange\}/);
     assert.match(progressiveFormFlow, /onChange=\{onValueChange\}/);
@@ -251,8 +253,19 @@ void test('progressive form shows live values beside the current field and prese
     assert.match(progressiveFormFlow, /type="submit"/);
     assert.match(progressiveFormFlow, /nativeInvalid\.reportValidity\(\)/);
     assert.match(progressiveFormFlow, /fields\.length < 2\) return <>\{children\}<\/>/);
-    assert.match(progressiveFormFlow, /aria-relevant="additions text"/);
+    assert.match(progressiveFormFlow, /<p aria-live="polite" aria-atomic="true">/);
+    assert.doesNotMatch(progressiveFormFlow, /<ol[\s\S]*aria-live=/);
     assert.match(progressiveFormFlow, /\[role="combobox"\], \[role="checkbox"\], \[role="radio"\]/);
+});
+
+void test('progressive summaries skip redundant rerenders and mask labeled custom secrets', () => {
+    assert.match(progressiveFormFlow, /const maskLabel = \/password/);
+    assert.match(progressiveFormFlow, /maskLabel \? '••••••' : nativeValues\.join/);
+    assert.match(progressiveFormFlow, /customValues\.length && maskLabel/);
+    assert.match(progressiveFormFlow, /setValues\(\(current\) => \{/);
+    assert.match(progressiveFormFlow, /currentKeys\.length === nextKeys\.length/);
+    assert.match(progressiveFormFlow, /return current;/);
+    assert.match(progressiveFormFlow, /\}, \[fields\]\);/);
 });
 
 void test('progressive summaries discard removed fields and observe custom control value changes', () => {
