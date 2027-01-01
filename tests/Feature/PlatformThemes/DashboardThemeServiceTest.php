@@ -195,6 +195,7 @@ class DashboardThemeServiceTest extends TestCase
             'test',
         );
         $themes->unlock($user, 'ink');
+        $themes->select($user, 'ink');
 
         $personalConfiguration = $themes->configurationFor($user);
         $this->assertSame(['#0f172a', '#1e293b', '#334155', '#64748b'], $personalConfiguration['colors']);
