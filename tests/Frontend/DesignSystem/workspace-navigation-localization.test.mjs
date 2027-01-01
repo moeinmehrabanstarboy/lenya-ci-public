@@ -625,8 +625,8 @@ void test('workspace sidebar distortion filter uses the approved SVG noise profi
     assert.match(workspaceNav, /baseFrequency="0\.025 0\.025"/);
     assert.match(workspaceNav, /numOctaves="2"/);
     assert.match(workspaceNav, /seed="92"/);
-    assert.match(workspaceNav, /stdDeviation="2"/);
-    assert.match(workspaceNav, /scale="65"/);
+    assert.match(workspaceNav, /stdDeviation="1.25"/);
+    assert.match(workspaceNav, /scale="28"/);
     assert.match(
         workspaceSidebarGlassCss,
         /\.lenya-workspace-sidebar::before\s*\{[\s\S]*?inset 0 0 12px -2px rgba\(255, 255, 255, 0\.7\)/,
@@ -665,7 +665,7 @@ void test('floating navigation surfaces keep spacing, rounded edges and clean se
 void test('collapsed workspace sidebar keeps controls inside its compact glass rail', () => {
     assert.ok(
         workspaceSidebarCss.includes(
-            'transition: clip-path 440ms cubic-bezier(0.22, 1, 0.36, 1)',
+            'transition: clip-path 620ms cubic-bezier(0.16, 1, 0.3, 1)',
         ),
     );
     assert.ok(
@@ -685,7 +685,7 @@ void test('expanded workspace sidebar transitions to a centered white layout wit
     assert.ok(workspaceSidebarGlassCss.includes('text-align: center;'));
     assert.ok(
         workspaceSidebarGlassCss.includes(
-            'animation: lenya-sidebar-open-content 420ms',
+            'animation: lenya-sidebar-open-content 560ms',
         ),
     );
     assert.ok(
@@ -694,4 +694,63 @@ void test('expanded workspace sidebar transitions to a centered white layout wit
         ),
     );
     assert.ok(workspaceSidebarGlassCss.includes('transition: none !important;'));
+});
+
+
+void test('collapsed workspace group shortcuts navigate to their active or first accessible destination', () => {
+    assert.match(
+        workspaceNav,
+        /function handleGroupTriggerClick\(group: \(typeof groups\)\[number\]\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /group\.items\.find\(\(item\) => isActive\(item\.href\)\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /group\.items\.find\(\(item\) => !needsBranchSetup\(item\)\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /if \(needsBranchSetup\(destination\)\)[\s\S]*?setBranchGuideOpen\(true\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /router\.visit\(destination\.href\)/,
+    );
+    assert.match(
+        workspaceNav,
+        /onClick=\{\(\) => handleGroupTriggerClick\(group\)\}/,
+    );
+});
+
+void test('sidebar expansion respects edge radii, collapsed vertical gutters, compact group controls, and palette selection', () => {
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell\.is-sidebar-collapsed \.lenya-workspace-sidebar[\s\S]*?inset-block:\s*0\.75rem/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-shell:not\(\.is-sidebar-collapsed\)[\s\S]*?border-radius:\s*12px 0 0 12px/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-group-trigger[\s\S]*?justify-content:\s*center[\s\S]*?gap:\s*0\.46rem/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-group-label[\s\S]*?flex:\s*0 0 auto/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-item\.is-active[\s\S]*?var\(--lenya-color-interactive\)/,
+    );
+    assert.doesNotMatch(
+        workspaceSidebarGlassCss,
+        /\.lenya-workspace-nav-item\.is-active[\s\S]*?#3b82f6/,
+    );
+    assert.match(
+        workspaceSidebarGlassCss,
+        /clip-path 620ms cubic-bezier\(0\.16, 1, 0\.3, 1\)/,
+    );
 });
