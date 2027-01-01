@@ -113,7 +113,6 @@ class ManualInventoryReservationTraceabilityTest extends TestCase
         ]);
 
         return (int) DB::table('operations_inventory_traceability_units')
-            ->where('tenant_id', app(CurrentTenant::class)->require()->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('product_id', $productId)
             ->where('kind', 'lot')
@@ -157,7 +156,6 @@ class ManualInventoryReservationTraceabilityTest extends TestCase
         ]);
 
         return DB::table('operations_inventory_traceability_units')
-            ->where('tenant_id', app(CurrentTenant::class)->require()->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('product_id', $productId)
             ->where('kind', 'serial')
