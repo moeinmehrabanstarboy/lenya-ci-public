@@ -756,9 +756,9 @@ export default function MissionsIndex({
                     title={<>هر قدم، یک امتیاز تازه.</>}
                     description={
                         <>
-                            مأموریت‌های این صفحه امتیاز قابل‌خرج می‌دهند؛
-                            آن‌ها را برای خرید پوسته یا دریافت اشتراک جایزه‌ای
-                            استفاده کن. XP دستیار در Lenya Club جداگانه پیش می‌رود.
+                            مأموریت‌های این صفحه امتیاز قابل‌خرج می‌دهند؛ آن‌ها را
+                            برای خرید پوسته یا دریافت اشتراک جایزه‌ای استفاده کن.
+                            XP دستیار در Lenya Club جداگانه پیش می‌رود.
                         </>
                     }
                 >
@@ -787,9 +787,12 @@ export default function MissionsIndex({
                 </PageContextHeader>
                 <section className="flex flex-col gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                     <div className="min-w-0">
-                        <h2 className="font-bold">امتیازهایت را به پوسته تبدیل کن</h2>
+                        <h2 className="font-bold">
+                            امتیازهایت را به پوسته تبدیل کن
+                        </h2>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                            قیمت پوسته‌های شخصی را ببین و گزینهٔ دلخواهت را با موجودی امتیاز قابل‌خرج آزاد کن.
+                            قیمت پوسته‌های شخصی را ببین و گزینهٔ دلخواهت را با
+                            موجودی امتیاز قابل‌خرج آزاد کن.
                         </p>
                     </div>
                     <Link
