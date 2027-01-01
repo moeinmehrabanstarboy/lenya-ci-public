@@ -1446,14 +1446,20 @@
 }
 
 
-/* Closed rail alignment: match the first sticky navbar's top edge and keep
-   the physical inline-start edge gently inset without changing layout flow. */
+/* Closed rail alignment: the first Liquid Glass navbar surface starts at
+   0.7rem. Match that exact top edge and preserve the same bottom clearance. */
 @media (min-width: 1280px) {
+    .lenya-workspace-shell.is-sidebar-collapsed {
+        --lenya-workspace-sidebar-width: calc(4.75rem + 0.75rem);
+        grid-template-columns: var(--lenya-workspace-sidebar-width) minmax(0, 1fr);
+    }
+
     .lenya-workspace-shell.is-sidebar-collapsed
         .lenya-workspace-sidebar {
         inset-block: 0;
         transform-origin: center;
-        transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+        transform: translate3d(0, 0.7rem, 0)
+            scale3d(1, calc((100dvh - 1.4rem) / 100dvh), 1);
         transition:
             clip-path 1240ms cubic-bezier(0.2, 0.72, 0.25, 1),
             transform 1240ms cubic-bezier(0.2, 0.72, 0.25, 1);
@@ -1461,12 +1467,14 @@
 
     .lenya-workspace-shell[dir='rtl'].is-sidebar-collapsed
         .lenya-workspace-sidebar {
-        transform: translate3d(-0.75rem, 0, 0) scale3d(1, 1, 1);
+        transform: translate3d(-0.75rem, 0.7rem, 0)
+            scale3d(1, calc((100dvh - 1.4rem) / 100dvh), 1);
     }
 
     .lenya-workspace-shell[dir='ltr'].is-sidebar-collapsed
         .lenya-workspace-sidebar {
-        transform: translate3d(0.75rem, 0, 0) scale3d(1, 1, 1);
+        transform: translate3d(0.75rem, 0.7rem, 0)
+            scale3d(1, calc((100dvh - 1.4rem) / 100dvh), 1);
     }
 }
 
