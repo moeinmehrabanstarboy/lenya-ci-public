@@ -13146,19 +13146,19 @@ NaN
 
 ## Dashboard workspace directory filters and motion polish — implementation (2026-12-30)
 
-- Work branch: \`feature/dashboard-workspace-filter-polish\`, created from the exact current \`development\` head \`ddbe15eb7d4f7dde95c2a5899056ef60c893c3a7\`.
+- Work branch: `feature/dashboard-workspace-filter-polish`, created from the exact current `development` head `ddbe15eb7d4f7dde95c2a5899056ef60c893c3a7`.
 - The latest development commit before this task was a checkpoint refresh following the workspace-profile merge PR #203.
-- \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\`; it was not modified.
-- Source review found the industrial filter count was derived from \`familyWorkspaces.industrial\`, which depends on the currently selected filter. The industrial count could therefore vary or become zero when another category was selected.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; it was not modified.
+- Source review found the industrial filter count was derived from `familyWorkspaces.industrial`, which depends on the currently selected filter. The industrial count could therefore vary or become zero when another category was selected.
 - The family resolver and category-count calculation are now consistent and independent of the active category. Collaborative workspaces remain in their dedicated shared filter instead of leaking into family categories.
 - Search input and workspace fields now use the same Unicode/Persian-aware normalization (NFKC, Arabic yeh/kaf normalization, diacritic/tatweel removal and whitespace compaction).
 - Workspace groups now have stable React keys. Workspace cards use FLIP position/entry animations with restrained staggering and a reduced-motion fallback. Filter controls and count chips have smoother transitions and pressed feedback.
 - Changed files:
-  - \`resources/js/pages/dashboard.tsx\`
-  - \`resources/css/dashboard-experience.css\`
-  - \`tests/Frontend/Dashboard/dashboard-localization.test.mjs\`
-  - \`docs/DEVELOPMENT_CHECKPOINT.md\`
-- Regression contracts were added to the existing dashboard localization test file, which is already included in \`npm run test:frontend:contracts\`.
+  - `resources/js/pages/dashboard.tsx`
+  - `resources/css/dashboard-experience.css`
+  - `tests/Frontend/Dashboard/dashboard-localization.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Regression contracts were added to the existing dashboard localization test file, which is already included in `npm run test:frontend:contracts`.
 - Validation status at commit time: pending; no local WAMP/browser, TypeScript or production-build validation is available in this GitHub-only session. Exact-head CI will be checked after the implementation commit.
 - No database, backend authorization, route, destructive operation, deployment, merge or PR merge is in scope. Implementation remains isolated on this feature branch.
 
@@ -13335,7 +13335,7 @@ NaN
 
 ## Dashboard production-build syntax correction (2026-12-30)
 
-- Reported local validation: `npm run build` failed in `resources/js/pages/dashboard.tsx:252` because the `transform` keyframe used an escaped template literal (`\\` and `\\${...}`) outside a string, which is invalid TypeScript/JavaScript syntax.
+- Reported local validation: `npm run build` failed in `resources/js/pages/dashboard.tsx:252` because the `transform` keyframe used an escaped template literal (`\` and `\\${...}`) outside a string, which is invalid TypeScript/JavaScript syntax.
 - Confirmed the malformed expression was present on `development` before this fix; the issue was not caused by the financial-account layout/toast merge.
 - Corrected only the malformed transform expression to a normal template literal: `translate3d(${deltaX}px, ${deltaY}px, 0)`.
 - Source commit on `development`: `489c4d7d36d4cbfd61f75b2f24f7811ccd608bd5`.
@@ -13956,31 +13956,31 @@ NaN
 
 ## Dashboard Paper Mesh Gradient — implementation on development (2026-12-31)
 
-- Work branch: \`development\`; code commit: \`1dc81babe2b0473856c17e112a01ea69997a4c0c\`.
-- Added \`@paper-design/shaders-react\` pinned to \`0.0.78\` and the matching \`@paper-design/shaders\` package in \`package-lock.json\`. The upstream project recommends pinning shader versions because breaking changes may ship within 0.0.x releases.
-- Added a lazy-loaded Paper \`MeshGradient\` behind the dashboard-only \`.dashboard-experience\` root. It follows the root \`.dark\` class, uses separate light/dark palettes, stops animation for \`prefers-reduced-motion\`, and caps the render pixel count.
-- Kept the shader decorative (\`aria-hidden\`, no pointer events); added a CSS gradient fallback for pre-mount/loading and a subdued wash to protect Liquid Glass readability.
-- Added \`tests/Frontend/Dashboard/mesh-gradient-background.test.mjs\` to \`test:frontend:contracts\`; checks mounting scope, appearance sync, reduced-motion/performance controls, and package-lock consistency.
-- Changed files: \`resources/js/components/dashboard/mesh-gradient-background.tsx\` (new), \`resources/js/pages/dashboard.tsx\`, \`resources/css/liquid-glass-dashboard.css\`, \`package.json\`, \`package-lock.json\`, and the focused dashboard contract test.
-- Exact code-commit Actions at checkpoint time: tests \`52944608411\` queued; frontend format \`52944608357\` pending and \`52944608361\` queued; dashboard navigation \`52944608497\` queued; security \`52944608420\` queued; UX131 \`52944608604\` queued; scanner browser \`52944608396\` in progress; workspace browser \`52944608384\` in progress; settings browser \`52944608522\` in progress; other unrelated validation workflows queued. No CI pass/failure is claimed yet. Combined commit status returned no status contexts.
-- No local WAMP build or test run was performed in this GitHub editing session. After pulling, run \`npm ci\`, \`npm run test:frontend:contracts\`, \`npm run types:check\`, and \`npm run build\` on the local machine.
-- \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\`; it was not modified.
-- Next: inspect exact-commit CI results, fix only confirmed regressions on \`development\`, and then sync the local WAMP checkout for visual testing.
+- Work branch: `development`; code commit: `1dc81babe2b0473856c17e112a01ea69997a4c0c`.
+- Added `@paper-design/shaders-react` pinned to `0.0.78` and the matching `@paper-design/shaders` package in `package-lock.json`. The upstream project recommends pinning shader versions because breaking changes may ship within 0.0.x releases.
+- Added a lazy-loaded Paper `MeshGradient` behind the dashboard-only `.dashboard-experience` root. It follows the root `.dark` class, uses separate light/dark palettes, stops animation for `prefers-reduced-motion`, and caps the render pixel count.
+- Kept the shader decorative (`aria-hidden`, no pointer events); added a CSS gradient fallback for pre-mount/loading and a subdued wash to protect Liquid Glass readability.
+- Added `tests/Frontend/Dashboard/mesh-gradient-background.test.mjs` to `test:frontend:contracts`; checks mounting scope, appearance sync, reduced-motion/performance controls, and package-lock consistency.
+- Changed files: `resources/js/components/dashboard/mesh-gradient-background.tsx` (new), `resources/js/pages/dashboard.tsx`, `resources/css/liquid-glass-dashboard.css`, `package.json`, `package-lock.json`, and the focused dashboard contract test.
+- Exact code-commit Actions at checkpoint time: tests `52944608411` queued; frontend format `52944608357` pending and `52944608361` queued; dashboard navigation `52944608497` queued; security `52944608420` queued; UX131 `52944608604` queued; scanner browser `52944608396` in progress; workspace browser `52944608384` in progress; settings browser `52944608522` in progress; other unrelated validation workflows queued. No CI pass/failure is claimed yet. Combined commit status returned no status contexts.
+- No local WAMP build or test run was performed in this GitHub editing session. After pulling, run `npm ci`, `npm run test:frontend:contracts`, `npm run types:check`, and `npm run build` on the local machine.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; it was not modified.
+- Next: inspect exact-commit CI results, fix only confirmed regressions on `development`, and then sync the local WAMP checkout for visual testing.
 
 
 ## Dashboard Paper Mesh Gradient — exact-code CI follow-up (2026-12-31)
 
-- Exact code commit remains \`1dc81babe2b0473856c17e112a01ea69997a4c0c\`; checkpoint head before this note: \`98342c7225892c389747a0c7b3db8d8efc9e48d3\`.
+- Exact code commit remains `1dc81babe2b0473856c17e112a01ea69997a4c0c`; checkpoint head before this note: `98342c7225892c389747a0c7b3db8d8efc9e48d3`.
 - Dependency installation using the updated lockfile completed successfully in the exact-code pinned-dashboard workflow and the UX131 browser workflow.
-- Exact-code frontend formatting workflow \`52944608361\`: **success**.
-- Exact-code security audit \`52944608420\`: **success**.
-- Growth Agent waiting UX \`52944608469\`: **success**; WAMP AI setup validation \`52944608463\`: **success**.
-- Pinned dashboard navigation workflow \`52944608497\`: **failure**, with two existing contract assertions failing in \`dashboard-localization.test.mjs\` and Feature Discovery async pin/copy busy-state coverage. These are outside this change's modified file set; the production build step was skipped after the contract step failed. Do not describe this workflow as passed.
-- Main tests workflow \`52944608411\`: **in progress** at the full SQLite PHPUnit suite; its frontend dependency install, TypeScript, full frontend contracts and build steps have not yet completed.
-- MySQL \`52944608394\`, scanner browser \`52944608396\`, workspace browser \`52944608384\`, Settings browser \`52944608522\`, UX131 \`52944608604\`, and Growth validation \`52944608414\` were still in progress at last poll.
+- Exact-code frontend formatting workflow `52944608361`: **success**.
+- Exact-code security audit `52944608420`: **success**.
+- Growth Agent waiting UX `52944608469`: **success**; WAMP AI setup validation `52944608463`: **success**.
+- Pinned dashboard navigation workflow `52944608497`: **failure**, with two existing contract assertions failing in `dashboard-localization.test.mjs` and Feature Discovery async pin/copy busy-state coverage. These are outside this change's modified file set; the production build step was skipped after the contract step failed. Do not describe this workflow as passed.
+- Main tests workflow `52944608411`: **in progress** at the full SQLite PHPUnit suite; its frontend dependency install, TypeScript, full frontend contracts and build steps have not yet completed.
+- MySQL `52944608394`, scanner browser `52944608396`, workspace browser `52944608384`, Settings browser `52944608522`, UX131 `52944608604`, and Growth validation `52944608414` were still in progress at last poll.
 - Combined commit statuses returned no status contexts. No local WAMP build, TypeScript check, or frontend contract run has been executed by the remote editing session.
-- The latest checkpoint update does not change application code. \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\` and is untouched.
-- Local test handoff: pull \`origin/development\` with fast-forward only, run \`npm ci\`, then \`npm run test:frontend:contracts\`, \`npm run types:check\`, and \`npm run build\`. No database migrations or PHP dependencies changed in this task.
+- The latest checkpoint update does not change application code. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and is untouched.
+- Local test handoff: pull `origin/development` with fast-forward only, run `npm ci`, then `npm run test:frontend:contracts`, `npm run types:check`, and `npm run build`. No database migrations or PHP dependencies changed in this task.
 
 
 ## Dashboard Mesh Gradient — visible layer correction (2026-12-31)
@@ -15077,17 +15077,20 @@ NaN
 
 ## Lenya Club hero and page-wide sidebar-matched glass redesign — 2027-01-01
 
-- Active branch: \`development\`; starting HEAD for this work: \`ff5be94516e471bd4e1b7339a82b6bf3da9bc374\`; \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\` and untouched.
+- Active branch: `development`; starting HEAD for this work: `ff5be94516e471bd4e1b7339a82b6bf3da9bc374`; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched.
 - Rebuilt the sparse Club hero as a compact two-column command panel: clear title and description, enabled/paused status, existing missions/guide/avatar actions, current-level/next-level panel, accessible XP progress meter, and live summary tiles for completed missions, earned badges, today's XP and activity streak. All values come from existing server props; no new endpoint, field or database state was added.
 - Standardized Club cards and inner mission/activity/tool/history surfaces against the workspace sidebar's light expanded and translucent dark/glass materials. Improved borders, inner highlights, shadows and foreground contrast while retaining the accent treatment for the current level and unlocked/locked icons.
 - Added mobile stacking, clear keyboard focus, reduced-motion, reduced-transparency and increased-contrast fallbacks.
 - Added a frontend source contract for the data-backed hero and its visual/accessibility safeguards.
-- Changed files: \`resources/js/pages/club/index.tsx\`, \`resources/css/lenya-club.css\`, \`tests/Frontend/LenyaClub/game-engine-contract.test.mjs\`, and this checkpoint.
-- No route, permission, workspace/sidebar behavior, user data or database state was changed. \`main\` and all feature branches remain untouched; no merge/rebase/cherry-pick or PR operation.
-- Commits for this change: hero \`b35ab92bbbc3932a8420e78ca3506506da51ba39\`; glass system \`5b2f3d5f7e6dfec6df14f560fab6fd3e084f4bf7\`; regression test \`10d5246032a163e415acd09f54ff98fe3fa62035\`.
-- Next: run \`node --test tests/Frontend/LenyaClub/game-engine-contract.test.mjs\`, the frontend contract suite, \`npm run types:check\`, and \`npm run build\`; visually inspect \`/club\` on desktop/mobile and in light/dark themes in WAMP.
+- Changed files: `resources/js/pages/club/index.tsx`, `resources/css/lenya-club.css`, `tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, and this checkpoint.
+- No route, permission, workspace/sidebar behavior, user data or database state was changed. `main` and all feature branches remain untouched; no merge/rebase/cherry-pick or PR operation.
+- Commits for this change: hero `b35ab92bbbc3932a8420e78ca3506506da51ba39`; glass system `5b2f3d5f7e6dfec6df14f560fab6fd3e084f4bf7`; regression test `10d5246032a163e415acd09f54ff98fe3fa62035`.
+- Next: run `node --test tests/Frontend/LenyaClub/game-engine-contract.test.mjs`, the frontend contract suite, `npm run types:check`, and `npm run build`; visually inspect `/club` on desktop/mobile and in light/dark themes in WAMP.
 
-- Verification follow-up at \`6fe6b35ee3032779849fb931b399a294c3c28160\`: Club page hero, derived data, CSS glass overrides, and regression contract remain present after repository Oxfmt. The formatter run \`53210803689\` completed successfully and created \`a1db5e9b0a7fe0a82981317158adb4e6f3bd03b3\` (\`style(frontend): apply repository Oxfmt\`).
-- Security audit run \`53210960744\` on the current development head completed successfully.
-- Browser workflows on the prior head \`b48679835ba456f7395a6604aca721c788e77f4b\` failed before application/browser checks because the unrelated product traceability migration \`2027_01_01_230000_add_traceability_settings_to_operations_products.php\` had a PHP syntax error at line 13. The migration was corrected/linted in subsequent concurrent commits (\`84e3a1984688b807f55601874b2349432ead48b6\`, \`6fe6b35ee3032779849fb931b399a294c3c28160\)); revalidation of the corrected latest baseline has not completed yet.
-- The full tests workflow \`53210931055\` and MySQL workflow \`53210931045\` were pending/in progress on the immediately prior baseline \`84e3a1984688b807f55601874b2349432ead48b6\` when checked. No completed runtime result for the Club regression test is available yet. Local WAMP visual inspection remains pending.
+- Verification follow-up at `6fe6b35ee3032779849fb931b399a294c3c28160`: Club page hero, derived data, CSS glass overrides, and regression contract remain present after repository Oxfmt. The formatter run `53210803689` completed successfully and created `a1db5e9b0a7fe0a82981317158adb4e6f3bd03b3` (`style(frontend): apply repository Oxfmt`).
+- Security audit run `53210960744` on the current development head completed successfully.
+- Browser workflows on the prior head `b48679835ba456f7395a6604aca721c788e77f4b` failed before application/browser checks because the unrelated product traceability migration `2027_01_01_230000_add_traceability_settings_to_operations_products.php` had a PHP syntax error at line 13. The migration was corrected/linted in subsequent concurrent commits (`84e3a1984688b807f55601874b2349432ead48b6`, `6fe6b35ee3032779849fb931b399a294c3c28160\)); revalidation of the corrected latest baseline has not completed yet.
+- The full tests workflow `53210931055` and MySQL workflow `53210931045` were pending/in progress on the immediately prior baseline `84e3a1984688b807f55601874b2349432ead48b6` when checked. No completed runtime result for the Club regression test is available yet. Local WAMP visual inspection remains pending.
+- Glass row finishing pass: added the same sidebar-inspired light glass material to non-card mission, activity, XP-history and tool-link surfaces, with matching dark translucent overrides. This closes the remaining solid/contrasting sub-surfaces inside the Club page.
+- Formatter/CI snapshot for this pass: `development-frontend-format` run `53211262439` succeeded and reported all changed frontend files already formatted; security audit `53211267446` succeeded for code head `882b32783e21bae0ddeef8242d8094f00e6e6812`. Full tests run `53211262378` was pending without an assigned job at the last check. Settings and workspace browser QA runs were still running; UX131 browser acceptance run `53211262405` was cancelled after a later unrelated `development` commit advanced the branch to `11a9aea12dcc0570b3c66c5237dc00ac760cd55a`. No runtime test result or WAMP visual inspection is being claimed.
+- The page markup/CSS, source regression contract and this checkpoint are present on current `development`; `main` is still `0339f608ea3055254128e7008210a1311838a14d` and untouched.
