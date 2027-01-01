@@ -294,6 +294,7 @@ await test('all workspace category group sections stay unframed at every group p
         assert.ok(groupLayer.includes(declaration), 'missing workspace group reset: ' + declaration);
     }
     assert.ok(!groupLayer.includes(':nth-child('), 'group styling must not depend on its current position');
-    assert.ok(groupLayer.includes('.dashboard-workspace-grid'));
+    assert.ok(unifiedGlass.includes('.dashboard-workspace-grid > .dashboard-workspace-card'));
+    assert.ok(unifiedGlass.includes('.dashboard-workspace-item'));
 });
 
