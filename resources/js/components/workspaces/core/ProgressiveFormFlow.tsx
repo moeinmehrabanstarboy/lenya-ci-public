@@ -546,8 +546,8 @@ export default function ProgressiveFormFlow({
     );
 
     const refreshValues = useCallback(() => {
-        setValues((current) => {
-            const next = { ...current };
+        setValues(() => {
+            const next: Record<number, string> = {};
             fieldRefs.current.forEach((element, step) => {
                 next[step] = readFieldValue(element);
             });
@@ -615,13 +615,22 @@ export default function ProgressiveFormFlow({
                 subtree: true,
                 characterData: true,
                 attributes: true,
-                attributeFilter: ['aria-invalid', 'data-state'],
+                attributeFilter: [
+                    'aria-invalid',
+                    'aria-checked',
+                    'aria-valuetext',
+                    'data-state',
+                    'data-placeholder',
+                    'data-value',
+                    'value',
+                    'checked',
+                ],
             });
         });
         refreshValues();
 
         return () => observer.disconnect();
-    }, [fields.length, refreshValues]);
+    }, [fields, refreshValues]);
 
     useEffect(() => {
         const invalidStep = fields.find((field) => {
@@ -657,7 +666,7 @@ export default function ProgressiveFormFlow({
         ) {
             focusable.focus({ preventScroll: true });
         }
-    }, [activeStep, fields.length]);
+    }, [activeStep, fields]);
 
     useEffect(() => {
         if (pendingInvalidStep === null || pendingInvalidStep !== activeStep) {
