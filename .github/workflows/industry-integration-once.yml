@@ -5,6 +5,7 @@ name: industry-integration-once
 # Final retry generation: verify zero-warning static checks on corrected tests and forms.
 # TS generation retry: complete merged stocktake and dependency types.
 # UI generation: include the actual standalone lot/serial reservation panel on the workspace operations page.
+# Type repair generation: preserve current navigation and fix stocktake/pack option contracts.
 # Test generation: execute the movement-ledger manual reservation regression suite.
 
 on:
@@ -2585,7 +2586,8 @@ jobs:
             tests/Frontend/PlatformThemes/dashboard-theme.test.mjs \
             tests/Frontend/PlatformAdmin/background-manager.test.mjs \
             tests/Frontend/AI/ai-tool-prefetch-contract.test.mjs \
-            tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs
+            tests/Frontend/DesignSystem/workspace-navigation-localization.test.mjs \
+            resources/js/components/app-top-navigation.tsx
           do
             git show "$DEV_SHA:$path" > "$path"
             git add "$path"
@@ -2714,6 +2716,106 @@ jobs:
           fs.writeFileSync(path, source);
           console.log('Merged stocktake selection now exposes tracking mode and expiry policy.');
           NODE
+      - name: Preserve current navigation and repair merged UI type contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          git show "$DEV_SHA:resources/js/components/app-top-navigation.tsx" > resources/js/components/app-top-navigation.tsx
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          const workspacePath = 'resources/js/pages/workspaces/create.tsx';
+          let workspace = fs.readFileSync(workspacePath, 'utf8');
+          const businessStart = workspace.indexOf('type BusinessForm = {');
+          const packStart = workspace.indexOf('type IndustryPackOption = {');
+          const moduleStart = workspace.indexOf('type ModuleOption = {');
+          if (businessStart < 0 || packStart < 0 || moduleStart < 0) {
+            throw new Error('Workspace create TypeScript option declarations are missing.');
+          }
+          const business = workspace.slice(businessStart, packStart);
+          const dependencyBlock = `    dependencies: {
+                  id: string;
+                  version?: string;
+                  minimum_version?: string;
+                  maximum_version?: string;
+              }[];
+          `;
+          if (business.includes('dependencies:')) {
+            workspace = workspace.replace(dependencyBlock, '');
+          }
+          const packStartAfter = workspace.indexOf('type IndustryPackOption = {');
+          const moduleStartAfter = workspace.indexOf('type ModuleOption = {');
+          const pack = workspace.slice(packStartAfter, moduleStartAfter);
+          if (!pack.includes('dependencies:')) {
+            const optionalModules = '    optional_modules: string[];\n';
+            const offset = workspace.indexOf(optionalModules, packStartAfter);
+            if (offset < 0) throw new Error('IndustryPackOption optional_modules field is missing.');
+            const insertion = offset + optionalModules.length;
+            workspace = workspace.slice(0, insertion) + dependencyBlock + workspace.slice(insertion);
+          }
+          fs.writeFileSync(workspacePath, workspace);
+
+          const operationsPath = 'resources/js/components/workspaces/operations/operations-live-page.tsx';
+          let operations = fs.readFileSync(operationsPath, 'utf8');
+          const objectPatterns = [
+            /\{ product_id: '', counted_quantity: '', note: '' \}/g,
+          ];
+          const fullDefault = `{
+              product_id: '',
+              counted_quantity: '',
+              note: '',
+              lot_number: '',
+              serial_numbers_text: '',
+              expires_on: '',
+          }`;
+          for (const pattern of objectPatterns) {
+            operations = operations.replace(pattern, fullDefault);
+          }
+          const newLineAnchor = `                        unit_id: scalarString(product?.unit_id),
+                                  counted_quantity: quantity,
+                                  note: '',
+          `;
+          if (operations.includes(newLineAnchor)
+              && !operations.includes('const newLine: StocktakeLine = {\n                        product_id: productId,\n                        unit_id: scalarString(product?.unit_id),\n                        counted_quantity: quantity,\n                        note: \'\',\n                        lot_number:')) {
+            operations = operations.replace(newLineAnchor, newLineAnchor + `                        lot_number: '',
+                                  serial_numbers_text: '',
+                                  expires_on: '',
+          `);
+          }
+          const choicesBlock = `                                    const choices = products.filter(
+                                          (product) =>
+                                              product.status === 'active' &&
+                                              product.track_inventory &&
+                                              !selected.includes(
+                                                  String(product.id),
+                                              ),
+                                      );
+          `;
+          if (operations.includes(choicesBlock)) {
+            const after = `                                    const selectedProduct = products.find(
+                                          (product) =>
+                                              String(product.id) ===
+                                              line.product_id,
+                                      );
+                                      const trackingMode =
+                                          selectedProduct?.tracking_mode ?? 'none';
+                                      const requiresExpiryDate =
+                                          selectedProduct?.requires_expiry_date === true ||
+                                          selectedProduct?.requires_expiry_date === 1 ||
+                                          selectedProduct?.requires_expiry_date === '1';
+          `;
+            const pos = operations.indexOf(choicesBlock) + choicesBlock.length;
+            const following = operations.slice(pos, pos + 500);
+            if (!following.includes('const trackingMode')) {
+              operations = operations.slice(0, pos) + after + operations.slice(pos);
+            }
+          }
+          fs.writeFileSync(operationsPath, operations);
+          NODE
+          git add resources/js/components/app-top-navigation.tsx resources/js/pages/workspaces/create.tsx resources/js/components/workspaces/operations/operations-live-page.tsx
+
       - name: Format and validate candidate PHP plus dependency security
         shell: bash
         run: |
