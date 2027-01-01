@@ -1712,6 +1712,11 @@ jobs:
                 methods: ['test_branch_scoped_inventory_balance_movement_and_event_exports_preserve_privacy'],
               },
               {
+                path: 'app/Services/DataExchange/InventoryExportAdapter.php',
+                imports: ['use App\\Support\\Operations\\Decimal;'],
+                methods: ['rows'],
+              },
+              {
                 path: 'tests/Unit/IndustryWorkflows/IndustryWorkflowCatalogTest.php',
                 methods: ['every_registered_domain_has_a_complete_status_graph_and_schema'],
               },
