@@ -986,7 +986,10 @@ export default function HospitalityLiveOperations() {
             const value = formData.get(name);
             return typeof value === 'string' ? value : '';
         };
-        const amenities = formText('amenities');
+        const amenities = formText('amenities')
+            .split(/\r?\n|,/)
+            .map((item: string) => item.trim())
+            .filter(Boolean);
 
         post(
             '/room-types',
@@ -995,9 +998,7 @@ export default function HospitalityLiveOperations() {
                 capacity: Number(formData.get('capacity') ?? 2),
                 bed_configuration: formText('bed_configuration'),
                 description: formText('description'),
-                amenities: amenities
-                    .map((item) => item.trim())
-                    .filter(Boolean),
+                amenities,
             },
             'نوع اتاق ثبت شد.',
             () => form.reset(),
