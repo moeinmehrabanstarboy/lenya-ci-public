@@ -241,8 +241,8 @@ void test('progressive forms validate hidden steps before allowing the original 
     assert.match(progressiveFormFlow, /Math\.floor\(invalidField\.index \/ FIELDS_PER_STEP\)/);
     assert.match(progressiveFormFlow, /step > highestVisitedStep/);
     assert.match(progressiveFormFlow, /const targetStep =/);
-    assert.match(progressiveFormFlow, /invalidField && invalidField\.index <= highestVisitedStep/);
-    assert.match(progressiveFormFlow, /setPendingInvalidStep\([\s\S]*targetStep\.index/);
+    assert.match(progressiveFormFlow, /invalidFieldStep !== null && invalidFieldStep <= highestVisitedStep/);
+    assert.match(progressiveFormFlow, /setPendingInvalidStep\([\s\S]*invalidFieldStep === targetStep/);
     assert.match(progressiveFormFlow, /aria-valuenow=\{highestVisitedStep \+ 1\}/);
     assert.match(progressiveFormFlow, /nativeInvalid\.reportValidity\(\)/);
 });
@@ -305,7 +305,7 @@ void test('progressive summary counts only reached values and keeps future value
 void test('going back preserves every previously visited step and its entered value', () => {
     assert.match(progressiveFormFlow, /const \[highestVisitedStep, setHighestVisitedStep\] = useState\(0\)/);
     assert.match(progressiveFormFlow, /setHighestVisitedStep\(\(step\) => Math\.max\(step, activeStep\)\)/);
-    assert.match(progressiveFormFlow, /const visited = Math\.floor\(field\.index \/ FIELDS_PER_STEP\) <= highestVisitedStep/);
+    assert.match(progressiveFormFlow, /const visited = fieldStep <= highestVisitedStep/);
     assert.match(progressiveFormFlow, /disabled=\{!visited\}/);
     assert.match(progressiveFormFlow, /setHighestVisitedStep\(0\)/);
     assert.match(progressiveFormFlow, /previousFieldSignature\.current === fieldSignature/);
@@ -445,7 +445,7 @@ void test('runtime progressive form uses directional transitions for next, back,
     assert.match(progressiveRuntimeFallback, /data-transition-direction=\{transitionDirection\}/);
     assert.match(progressiveRuntimeFallback, /setTransitionDirection\('forward'\)/);
     assert.match(progressiveRuntimeFallback, /setTransitionDirection\('backward'\)/);
-    assert.match(progressiveRuntimeFallback, /target\.index<current\?'backward':'forward'/);
+    assert.match(progressiveRuntimeFallback, /setTransitionDirection\(target<current\?'backward':'forward'\)/);
     assert.match(progressiveRuntimeFallback, /fieldStep<active\?'backward':'forward'/);
 });
 
