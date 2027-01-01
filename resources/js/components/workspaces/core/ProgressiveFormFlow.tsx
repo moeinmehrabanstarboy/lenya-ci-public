@@ -536,6 +536,7 @@ export default function ProgressiveFormFlow({
     );
     const [values, setValues] = useState<Record<number, string>>({});
     const fieldRefs = useRef(new Map<number, HTMLDivElement>());
+    const invalidFieldSignature = useRef('');
 
     const setFieldRef = useCallback(
         (step: number, element: HTMLDivElement | null) => {
@@ -633,16 +634,22 @@ export default function ProgressiveFormFlow({
     }, [fields, refreshValues]);
 
     useEffect(() => {
-        const invalidStep = fields.find((field) => {
-            const element = fieldRefs.current.get(field.index);
-            return Boolean(
-                element?.querySelector(
-                    '[aria-invalid="true"], [data-invalid="true"]',
-                ),
-            );
-        });
+        const invalidSteps = fields
+            .filter((field) => {
+                const element = fieldRefs.current.get(field.index);
+                return Boolean(
+                    element?.querySelector(
+                        '[aria-invalid="true"], [data-invalid="true"]',
+                    ),
+                );
+            })
+            .map((field) => field.index);
+        const signature = invalidSteps.join(',');
 
-        if (invalidStep) setActiveStep(invalidStep.index);
+        if (signature === invalidFieldSignature.current) return;
+
+        invalidFieldSignature.current = signature;
+        if (invalidSteps.length > 0) setActiveStep(invalidSteps[0]);
     }, [fields]);
 
     useEffect(() => {
