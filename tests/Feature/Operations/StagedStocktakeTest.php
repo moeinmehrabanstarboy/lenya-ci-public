@@ -87,13 +87,13 @@ class StagedStocktakeTest extends TestCase
         $barcode = (string) DB::table('operations_products')->where('id', $productId)->value('barcode');
         $gtin = strlen($barcode) === 13 ? '0'.$barcode : $barcode;
         $this->assertSame(14, strlen($gtin));
-        $this->assertTrue(\\App\\Services\\Operations\\BarcodeValue::hasValidMod10CheckDigit($gtin));
+        $this->assertTrue(\App\Services\Operations\BarcodeValue::hasValidMod10CheckDigit($gtin));
 
         $rawValue = '(01)'.$gtin;
         if ($kind === 'lot') {
             $rawValue .= '(10)'.$identifier;
             if ($expiresOn !== null) {
-                $date = \\DateTimeImmutable::createFromFormat('!Y-m-d', $expiresOn);
+                $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $expiresOn);
                 $this->assertNotFalse($date);
                 $rawValue .= '(17)'.$date->format('ymd');
             }
