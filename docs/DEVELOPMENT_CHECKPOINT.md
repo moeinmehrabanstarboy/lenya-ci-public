@@ -14728,3 +14728,5 @@ NaN
 
 - Contract refinement: action-state tests now assert that primary and destructive button variants are excluded from the neutral-glass override; the test checks their selector absence rather than expecting the class names to occur in the neutral rule. This guards semantic primary/destructive fills.
 - Test commit: `825272b05148340524c6635adb7390e8d885dcd6`. Focused contract count remains 15. Sidebar blob at this checkpoint: `c04fbe05b46fdf1a2675d9dbf8fac7c23bcca5b7`.
+
+- Test robustness follow-up: the seven added sample/form/dashboard contracts now use exact CSS declaration assertions via string inclusion rather than over-escaped regular expressions. Focused suite count remains 15. Exact test commit: `a72407488e86a6e2ae0404c3b60f6384b82ca18e`.
