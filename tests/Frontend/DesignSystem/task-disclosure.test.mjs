@@ -18,6 +18,9 @@ const progressiveFormFlow = read(
 const progressiveRuntimeFallback = read(
     'resources/js/components/workspaces/core/ProgressiveFormRuntimeFallback.tsx',
 );
+const progressiveFormSuccessToast = read(
+    'resources/js/lib/progressive-form-success-toast.ts',
+);
 const financialSection = read(
     'resources/js/components/workspaces/core/BusinessTaskSection.tsx',
 );
@@ -136,7 +139,7 @@ void test('workspace forms use one scroll surface and compact aligned controls',
     assert.match(workspacePanelCss, /border-radius: 0\.7rem/);
     assert.match(workspacePanelCss, /font-size: 0\.84rem/);
     assert.match(workspacePanelCss, /min-height: 5\.25rem !important/);
-    assert.match(workspacePanelCss, /form\[class~='grid'\][\s\S]*row-gap: 0\.9rem/);
+    assert.match(workspacePanelCss, /form\[class~='grid'\][\s\S]*row-gap: 0\.65rem/);
     assert.match(workspacePanelCss, /gap: 0\.4rem/);
     assert.match(workspacePanelCss, /align-items: start/);
     assert.match(disclosure, /lenya-task-workspace-panel__content/);
@@ -151,7 +154,7 @@ void test('workspace controls use consistent compact dimensions and single-colum
     assert.match(workspacePanelCss, /font-size: 0\.84rem/);
     assert.match(workspacePanelCss, /line-height: 1\.5/);
     assert.match(workspacePanelCss, /gap: 0\.4rem/);
-    assert.match(workspacePanelCss, /row-gap: 0\.9rem/);
+    assert.match(workspacePanelCss, /row-gap: 0\.65rem/);
     assert.match(workspacePanelCss, /scrollbar-gutter: stable/);
 });
 void test('workspace native forms are enhanced with a progressive one-field-at-a-time flow', () => {
@@ -164,10 +167,12 @@ void test('workspace native forms are enhanced with a progressive one-field-at-a
     assert.match(progressiveFormFlow, /findLabel\(node\) !== null/);
     assert.match(progressiveFormFlow, /data-progressive-field=\{step\}/);
     assert.match(progressiveFormFlow, /Children\.toArray\(node\)\.map/);
-    assert.match(progressiveFormFlow, /hidden=\{step !== activeStep\}/);
-    assert.match(progressiveFormFlow, /ثبت مقدار و ادامه/);
+    assert.match(progressiveFormFlow, /hidden=\{Math\.floor\(step \/ fieldsPerStep\) !== activeStep\}/);
+    assert.match(progressiveFormFlow, /next: 'ادامه'/);
+    assert.match(progressiveFormFlow, /const FIELDS_PER_STEP = 3/);
+    assert.match(progressiveFormFlow, /const stepCount = Math\.ceil\(fields.length \/ FIELDS_PER_STEP\)/);
     assert.match(progressiveFormFlow, /مرحله قبل/);
-    assert.match(progressiveFormFlow, /setActiveStep\(field\.index\)/);
+    assert.match(progressiveFormFlow, /setActiveStep\(fieldStep\)/);
     assert.match(progressiveFormFlow, /disabled=\{!visited\}/);
 });
 
@@ -230,10 +235,11 @@ void test('progressive forms validate hidden steps before allowing the original 
     assert.match(progressiveFormFlow, /event\.preventDefault\(\)/);
     assert.match(progressiveFormFlow, /event\.stopPropagation\(\)/);
     assert.doesNotMatch(progressiveFormFlow, /stopImmediatePropagation/);
-    assert.match(progressiveFormFlow, /const firstUnvisitedField = fields\.find/);
-    assert.match(progressiveFormFlow, /const nextSequentialField = fields\.find/);
-    assert.match(progressiveFormFlow, /activeStep < fields\.length - 1/);
-    assert.match(progressiveFormFlow, /field\.index > highestVisitedStep/);
+    assert.match(progressiveFormFlow, /const firstUnvisitedStep = Array\.from\(/);
+    assert.match(progressiveFormFlow, /const nextSequentialStep =/);
+    assert.match(progressiveFormFlow, /activeStep < stepCount - 1/);
+    assert.match(progressiveFormFlow, /Math\.floor\(invalidField\.index \/ FIELDS_PER_STEP\)/);
+    assert.match(progressiveFormFlow, /step > highestVisitedStep/);
     assert.match(progressiveFormFlow, /const targetStep =/);
     assert.match(progressiveFormFlow, /invalidField && invalidField\.index <= highestVisitedStep/);
     assert.match(progressiveFormFlow, /setPendingInvalidStep\([\s\S]*targetStep\.index/);
@@ -247,7 +253,7 @@ void test('every submit control stays hidden until the last progressive step', (
     assert.match(progressiveFormFlow, /control\.matches\(':disabled'\)/);
     assert.match(progressiveFormFlow, /key=\{node\.key \?\? 'progressive-form-submit'\}/);
     assert.match(progressiveFormFlow, /data-progressive-actions/);
-    assert.match(progressiveFormFlow, /hidden=\{activeStep !== fieldCount - 1\}/);
+    assert.match(progressiveFormFlow, /hidden=\{activeStep !== stepCount - 1\}/);
     assert.match(progressiveFormFlow, /if \(containsSubmit\(node\) && countControls\(node\) === 0\)/);
 });
 
@@ -259,7 +265,7 @@ void test('progressive form shows live values beside the current field and prese
     assert.match(progressiveFormFlow, /onInput=\{onValueChange\}/);
     assert.match(progressiveFormFlow, /onChange=\{onValueChange\}/);
     assert.match(progressiveFormFlow, /data-progressive-actions/);
-    assert.match(progressiveFormFlow, /hidden=\{activeStep !== fieldCount - 1\}/);
+    assert.match(progressiveFormFlow, /hidden=\{activeStep !== stepCount - 1\}/);
     assert.match(progressiveFormFlow, /hasSubmitAction/);
     assert.match(progressiveFormFlow, /type="submit"/);
     assert.match(progressiveFormFlow, /nativeInvalid\.reportValidity\(\)/);
@@ -290,7 +296,7 @@ void test('progressive summaries discard removed fields and observe custom contr
 });
 
 void test('progressive summary counts only reached values and keeps future values pending', () => {
-    assert.match(progressiveFormFlow, /field\.index <= highestVisitedStep/);
+    assert.match(progressiveFormFlow, /Math\.floor\(field\.index \/ FIELDS_PER_STEP\) <= highestVisitedStep/);
     assert.match(progressiveFormFlow, /Boolean\(values\[field\.index\]\?\.trim\(\)\)/);
     assert.match(progressiveFormFlow, /const complete = visited && Boolean\(value\.trim\(\)\)/);
     assert.match(progressiveFormFlow, /visited\s*\?\s*value \|\| copy\.empty\s*:\s*copy\.pending/);
@@ -299,12 +305,12 @@ void test('progressive summary counts only reached values and keeps future value
 void test('going back preserves every previously visited step and its entered value', () => {
     assert.match(progressiveFormFlow, /const \[highestVisitedStep, setHighestVisitedStep\] = useState\(0\)/);
     assert.match(progressiveFormFlow, /setHighestVisitedStep\(\(step\) => Math\.max\(step, activeStep\)\)/);
-    assert.match(progressiveFormFlow, /const visited = field\.index <= highestVisitedStep/);
+    assert.match(progressiveFormFlow, /const visited = Math\.floor\(field\.index \/ FIELDS_PER_STEP\) <= highestVisitedStep/);
     assert.match(progressiveFormFlow, /disabled=\{!visited\}/);
     assert.match(progressiveFormFlow, /setHighestVisitedStep\(0\)/);
     assert.match(progressiveFormFlow, /previousFieldSignature\.current === fieldSignature/);
     assert.match(progressiveFormFlow, /values\[field\.index\] \?\? ''/);
-    assert.match(progressiveFormFlow, /const progress = \(\(highestVisitedStep \+ 1\) \/ fields\.length\) \* 100/);
+    assert.match(progressiveFormFlow, /const progress = \(\(highestVisitedStep \+ 1\) \/ stepCount\) \* 100/);
 });
 
 void test('dynamic progressive fields are matched by stable control metadata, not just visible labels', () => {
@@ -374,12 +380,15 @@ void test('progressive form runtime discovers forms rendered inside nested child
 });
 
 void test('runtime form flow hides inactive DOM fields without unmounting their form controls', () => {
-    assert.match(progressiveRuntimeFallback, /field\.element\.hidden=index!==active/);
+    assert.match(progressiveRuntimeFallback, /field\.element\.hidden=Math\.floor\(index\/FIELDS_PER_STEP\)!==active/);
     assert.match(progressiveRuntimeFallback, /lenya-progressive-form__field/);
     assert.match(progressiveRuntimeFallback, /setActive\(step=>Math\.min\(step\+1,last\)\)/);
-    assert.match(progressiveRuntimeFallback, /setActive\(field\.index\)/);
+    assert.match(progressiveRuntimeFallback, /setActive\(fieldStep\)/);
     assert.match(progressiveRuntimeFallback, /furthest/);
     assert.match(progressiveRuntimeFallback, /form\.addEventListener\('submit',onSubmit,true\)/);
+    assert.match(progressiveRuntimeFallback, /const FIELDS_PER_STEP=3/);
+    assert.match(progressiveRuntimeFallback, /const stepCount=Math\.ceil\(fields\.length\/FIELDS_PER_STEP\)/);
+    assert.match(progressiveRuntimeFallback, /const invalidStep=invalid\?Math\.floor\(invalid\.index\/FIELDS_PER_STEP\):null/);
 });
 
 void test('runtime progressive summary masks sensitive values and keeps the original form validation gate', () => {
@@ -421,6 +430,7 @@ void test('progressive form motion stays compositor-friendly and respects reduce
     assert.match(workspacePanelCss, /form\[aria-busy='true'\]/);
     assert.match(workspacePanelCss, /lenya-progressive-spinner 720ms linear infinite/);
     assert.match(workspacePanelCss, /@media \(prefers-reduced-motion: reduce\)/);
+});
 
 void test('runtime progressive form updates only the changed field and batches DOM observation', () => {
     assert.match(progressiveRuntimeFallback, /const onValue=\(event:Event\)=>/);
@@ -436,7 +446,28 @@ void test('runtime progressive form uses directional transitions for next, back,
     assert.match(progressiveRuntimeFallback, /setTransitionDirection\('forward'\)/);
     assert.match(progressiveRuntimeFallback, /setTransitionDirection\('backward'\)/);
     assert.match(progressiveRuntimeFallback, /target\.index<current\?'backward':'forward'/);
-    assert.match(progressiveRuntimeFallback, /field\.index<active\?'backward':'forward'/);
+    assert.match(progressiveRuntimeFallback, /fieldStep<active\?'backward':'forward'/);
 });
 
+
+void test('business form submissions show success only after an Inertia visit succeeds', () => {
+    assert.match(progressiveFormFlow, /attachProgressiveFormSuccessToast\(form\)/);
+    assert.match(progressiveRuntimeFallback, /attachProgressiveFormSuccessToast\(form\)/);
+    assert.match(progressiveFormSuccessToast, /router\.on\('success'/);
+    assert.match(progressiveFormSuccessToast, /event\.defaultPrevented/);
+    assert.match(progressiveFormSuccessToast, /toast\.success\('ثبت با موفقیت انجام شد'/);
+    assert.match(progressiveFormSuccessToast, /flash\?\.toast/);
+    assert.match(progressiveFormSuccessToast, /requestStarted/);
+});
+
+void test('progressive business forms group three fields per page and retain validation', () => {
+    assert.match(progressiveFormFlow, /const FIELDS_PER_STEP = 3/);
+    assert.match(progressiveFormFlow, /const stepCount = Math\.ceil\(fields.length \/ FIELDS_PER_STEP\)/);
+    assert.match(progressiveFormFlow, /for \(const field of activeFields\)/);
+    assert.match(progressiveFormFlow, /Math\.floor\(invalidField.index \/ FIELDS_PER_STEP\)/);
+    assert.match(progressiveRuntimeFallback, /const FIELDS_PER_STEP=3/);
+    assert.match(progressiveRuntimeFallback, /const stepCount=Math\.ceil\(fields.length\/FIELDS_PER_STEP\)/);
+    assert.match(progressiveRuntimeFallback, /const invalidStep=invalid\?Math\.floor\(invalid.index\/FIELDS_PER_STEP\):null/);
+    assert.match(workspacePanelCss, /row-gap: 0\.65rem/);
+    assert.match(workspacePanelCss, /\.lenya-progressive-form__summary \{\s*display: none;/);
 });
