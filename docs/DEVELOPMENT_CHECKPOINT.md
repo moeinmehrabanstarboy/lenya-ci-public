@@ -14595,3 +14595,19 @@ NaN
 - The supplied `npm run build` output ends during Vite transformation; a final exit code or completion result was not included, so build status is unknown and is not marked successful.
 - Next validation: rerun `node --test tests/Frontend/SPA/navigation-contract.test.mjs` on the corrected head, then inspect the complete `npm run build` exit result. If the focused test passes, run the registered `npm run test:frontend:contracts` suite. Local authenticated WAMP visual review remains pending.
 - `main` last observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged. Active branch remains `development`; no merge/rebase or main modification.
+
+
+## Shared personalization XP unlock contract — 2027-01-01
+
+- Active branch: `development`. Starting HEAD: `bdcb2081b535894f482b61bf638831cbd21dec85`.
+- Implementation commits:
+  - `8046d511007567097dff781ea18694086bb9df35` — added `PersonalizationUnlockRules`, the shared non-consumptive XP unlock contract and dashboard theme XP thresholds.
+  - `2b09da7fc330b9909b781d63be0240bffb5c84c9` — routed Flame avatar display and server-side selection checks through the shared XP rule.
+  - `03960e3b3d912e579faa4bedb4684352fb197a99` — added regression coverage proving 100 cumulative XP qualifies both the Sprout assistant figure and Ink dashboard theme, and that checking/unlocking does not consume XP.
+- Shared theme thresholds: default 0 XP, ink 100 XP, purple 250 XP, beach 250 XP, aurora 500 XP, ember 1000 XP. These are eligibility thresholds against the same `LenyaClubExperienceService::profile()['totalXp']` balance, not debits.
+- Updated files: `app/Services/LenyaClub/PersonalizationUnlockRules.php` (new), `app/Http/Controllers/Settings/ProfileController.php`, `tests/Feature/Settings/FlameAvatarPreferenceTest.php`, and this checkpoint.
+- Source verification: refetched all three code files from `development`; shared helper references and the new regression test are present. This is source verification, not a local test pass.
+- Exact-head GitHub Actions for `03960e3b3d912e579faa4bedb4684352fb197a99`: Tests run `53192024885` pending; Operations MySQL run `53192024919` in progress; Security Audit run `53192024934` queued. No passing CI result is claimed. Local PHPUnit, frontend tests, typecheck/build and WAMP browser validation have not been executed in this remote session.
+- The separate branch `feature/lenya-personalized-background-guide-nav` remains unmodified and unmerged. Its current `DashboardThemeService` still consumes `PointsLedgerService` points; when that feature is integrated into development, its theme unlock path must be wired to `LenyaClubExperienceService::profile()['totalXp']` and `PersonalizationUnlockRules::dashboardThemeRequirements()`, removing the points debit. This work did not merge, rebase, cherry-pick or write to that feature branch.
+- `main` remains at `0339f608ea3055254128e7008210a1311838a14d`, untouched.
+- Next: finish CI on the exact development head; when the dashboard theme feature is brought onto development with explicit integration approval, switch its eligibility checks to shared XP and add service/controller tests proving XP is never deducted.
