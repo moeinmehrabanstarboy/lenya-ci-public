@@ -2643,24 +2643,124 @@ jobs:
           console.log('Preserved current development movement-ledger implementations: ' + methods.join(', '));
 
           const traceabilityPath = 'app/Services/Operations/InventoryTraceabilityService.php';
-          const traceability = fs.readFileSync(traceabilityPath, 'utf8');
+          const featureSha = execFileSync('git', ['rev-parse', 'origin/feature/lenya-industry-pack-platform'], { encoding: 'utf8' }).trim();
+          const featureTraceability = execFileSync('git', ['show', featureSha + ':' + traceabilityPath], { encoding: 'utf8' });
+          let traceability = fs.readFileSync(traceabilityPath, 'utf8');
+
+          const featureImports = [...featureTraceability.matchAll(/^use [^;]+;/gm)].map(match => match[0]);
+          const existingImports = new Set([...traceability.matchAll(/^use [^;]+;/gm)].map(match => match[0]));
+          const missingImports = featureImports.filter(line => !existingImports.has(line));
+          if (missingImports.length > 0) {
+            const currentImports = [...traceability.matchAll(/^use [^;]+;/gm)];
+            if (currentImports.length === 0) throw new Error('Cannot append industry traceability imports.');
+            const lastImport = currentImports[currentImports.length - 1];
+            const insertAt = lastImport.index + lastImport[0].length;
+            traceability = traceability.slice(0, insertAt)
+              + '\n' + missingImports.join('\n')
+              + traceability.slice(insertAt);
+          }
+
+          const pattern = /^[ \t]*(?:public|protected|private)\s+(?:(?:static|final|abstract|readonly)\s+)*function\s*&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/gm;
+          function declarationStart(source, offset) {
+            let start = source.lastIndexOf('\n', offset - 1) + 1;
+            let cursor = start;
+            while (cursor > 0) {
+              const previousEnd = cursor - 1;
+              const previousStart = source.lastIndexOf('\n', previousEnd - 1) + 1;
+              const line = source.slice(previousStart, previousEnd).trim();
+              if (line === '' || line.startsWith('/**') || line.startsWith('*') || line.startsWith('*/') || line.startsWith('#[')) {
+                start = previousStart;
+                cursor = previousStart;
+              } else break;
+            }
+            return start;
+          }
+          function methodLocations(source) {
+            const matches = [...source.matchAll(pattern)];
+            const classClose = source.lastIndexOf('\n}');
+            if (classClose < 0) throw new Error('InventoryTraceabilityService class closing brace not found.');
+            const locations = new Map();
+            for (let index = 0; index < matches.length; index += 1) {
+              const current = matches[index];
+              const next = matches[index + 1];
+              const start = declarationStart(source, current.index);
+              const end = next ? declarationStart(source, next.index) : classClose + 1;
+              if (!locations.has(current[1])) {
+                locations.set(current[1], { start, end, block: source.slice(start, end) });
+              }
+            }
+            return locations;
+          }
+
+          const candidateMethods = methodLocations(traceability);
+          const featureMethods = methodLocations(featureTraceability);
+          const industryOnlyMethods = [
+            'assertBalance',
+            'registerInbound',
+            'resolveReservationAllocations',
+            'reservedQuantitiesForUnits',
+            'consume',
+            'restoreSaleReturn',
+            'transfer',
+            'restoreMovementConsumption',
+            'assertMovement',
+            'insertUnit',
+            'event',
+            'product',
+            'expiry',
+            'assertPositiveQuantity',
+            'rejectUnexpectedTraceInput',
+          ];
+          const additions = [];
+          for (const name of industryOnlyMethods) {
+            const current = candidateMethods.get(name);
+            const featureMethod = featureMethods.get(name);
+            if (!featureMethod) throw new Error('Feature traceability service is missing required industry API: ' + name);
+            if (!current) additions.push({ name, start: featureMethod.start, block: featureMethod.block });
+          }
+
+          const featureConstant = featureTraceability.match(/^[ \t]*private const SUPPORTED_TRACEABILITY_AIS = \[[\s\S]*?^[ \t]*\];/m)?.[0];
+          if (featureConstant && !traceability.includes('const SUPPORTED_TRACEABILITY_AIS')) {
+            const classOpen = traceability.indexOf('{', traceability.indexOf('class InventoryTraceabilityService'));
+            if (classOpen < 0) throw new Error('Cannot locate InventoryTraceabilityService class body for industry constants.');
+            traceability = traceability.slice(0, classOpen + 1) + '\n\n    ' + featureConstant.trim()
+              + traceability.slice(classOpen + 1);
+          }
+
+          if (additions.length > 0) {
+            const insertionPoint = traceability.lastIndexOf('\n}');
+            if (insertionPoint < 0) throw new Error('InventoryTraceabilityService closing brace was not found.');
+            const blocks = additions
+              .sort((left, right) => left.start - right.start)
+              .map(item => item.block.trimEnd());
+            traceability = traceability.slice(0, insertionPoint)
+              + '\n\n' + blocks.join('\n\n') + '\n'
+              + traceability.slice(insertionPoint);
+          }
+
+          const mergedMethods = methodLocations(traceability);
           const requiredMethods = [
             'prepareStocktakeCounts',
             'recordStocktakeSnapshot',
             'hasProductTraceabilityHistory',
             'resolveReservationAllocations',
+            'reservedQuantitiesForUnits',
             'consume',
             'resolveBranchTransferAllocations',
             'mirrorBranchTransfer',
             'assertBalance',
           ];
           for (const method of requiredMethods) {
-            if (!traceability.includes('function ' + method + '(')) {
+            if (!mergedMethods.has(method)) {
               throw new Error('Merged traceability service is missing required API: ' + method);
             }
           }
+
+          fs.writeFileSync(traceabilityPath, traceability);
+          execFileSync('git', ['add', traceabilityPath], { stdio: 'inherit' });
           execFileSync('php', ['-l', traceabilityPath], { stdio: 'inherit' });
-          console.log('Verified both movement-ledger and industry reservation/branch-transfer traceability APIs.');
+          console.log('Preserved modern movement-ledger APIs and appended ' + additions.length + ' feature-only traceability methods.');
+
           NODE
 
       - name: Preserve current development workspace ownership contracts
