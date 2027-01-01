@@ -14611,3 +14611,10 @@ NaN
 - The separate branch `feature/lenya-personalized-background-guide-nav` remains unmodified and unmerged. Its current `DashboardThemeService` still consumes `PointsLedgerService` points; when that feature is integrated into development, its theme unlock path must be wired to `LenyaClubExperienceService::profile()['totalXp']` and `PersonalizationUnlockRules::dashboardThemeRequirements()`, removing the points debit. This work did not merge, rebase, cherry-pick or write to that feature branch.
 - `main` remains at `0339f608ea3055254128e7008210a1311838a14d`, untouched.
 - Next: finish CI on the exact development head; when the dashboard theme feature is brought onto development with explicit integration approval, switch its eligibility checks to shared XP and add service/controller tests proving XP is never deducted.
+
+
+### Shared XP unlock test import-order correction — 2027-01-01
+
+- Follow-up commit: `3e143f5d5d4c76a0355aec93eb22bf751b0555e6` reorders the new Flame avatar regression-test imports to the repository's normal namespace order; no runtime behavior changed.
+- Current development code head: `3e143f5d5d4c76a0355aec93eb22bf751b0555e6`.
+- Exact-head CI has to be read from this latest commit before claiming any tests passed. The preceding code-head runs were still pending/in progress when last inspected; no local test or build result is available.
