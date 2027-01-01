@@ -898,14 +898,20 @@ class StagedStocktakeTest extends TestCase
             '5.0000',
             ['lot_number' => 'LOT-STOCKTAKE-001', 'expires_on' => '2027-12-31'],
         );
-        $service->adjustInventory($workspace->getKey(), $owner, [
-            'product_id' => $productId,
+
+        $service->recordStocktake($workspace->getKey(), $owner, [
             'warehouse_id' => $warehouseId,
-            'direction' => 'in',
-            'quantity' => '3.0000',
-            'lot_number' => 'LOT-STOCKTAKE-002',
-            'expires_on' => '2028-12-31',
-            'idempotency_key' => 'staged-stocktake-opening-lot-second-001',
+            'reason' => 'ثبت بچ دوم پیش از شمارش',
+            'idempotency_key' => 'trace-quick-stocktake-second-lot-001',
+            'items' => [[
+                'product_id' => $productId,
+                'counted_quantity' => '8.0000',
+                'traceability' => [
+                    $this->traceabilityScan($productId, 'lot', 'LOT-STOCKTAKE-001', '5.0000', '2027-12-31'),
+                    $this->traceabilityScan($productId, 'lot', 'LOT-STOCKTAKE-002', '3.0000', '2028-12-31'),
+                ],
+                'note' => 'ثبت موجودی هر دو بچ',
+            ]],
         ]);
 
         try {
@@ -916,12 +922,12 @@ class StagedStocktakeTest extends TestCase
                 'items' => [[
                     'product_id' => $productId,
                     'counted_quantity' => '7.0000',
-                    'note' => 'شمارش فیزیکی',
+                    'note' => 'شمارش فیزیکی بدون شناسه',
                 ]],
             ]);
             $this->fail('Quick stocktake must not adjust a traceable product without lot identity.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('lot_number', $exception->errors());
+            $this->assertArrayHasKey('items', $exception->errors());
         }
 
         $this->assertSame(
@@ -933,22 +939,28 @@ class StagedStocktakeTest extends TestCase
                 ->where('warehouse_id', $warehouseId)
                 ->value('quantity'),
         );
-        $this->assertDatabaseCount('operations_stocktakes', 0);
+        $this->assertSame(2, DB::table('operations_stocktakes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
         $this->assertDatabaseHas('operations_inventory_traceability_units', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'product_id' => $productId,
-            'warehouse_id' => $warehouseId,
-            'lot_number' => 'LOT-STOCKTAKE-001',
-            'remaining_quantity' => '5.0000',
+            'kind' => 'lot',
+            'identifier' => 'LOT-STOCKTAKE-001',
+            'lot_code' => 'LOT-STOCKTAKE-001',
+            'expiry_ai' => '271231',
         ]);
         $this->assertDatabaseHas('operations_inventory_traceability_units', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'product_id' => $productId,
-            'warehouse_id' => $warehouseId,
-            'lot_number' => 'LOT-STOCKTAKE-002',
-            'remaining_quantity' => '3.0000',
+            'kind' => 'lot',
+            'identifier' => 'LOT-STOCKTAKE-002',
+            'lot_code' => 'LOT-STOCKTAKE-002',
+            'expiry_ai' => '281231',
         ]);
 
         $stocktakeId = $service->recordStocktake($workspace->getKey(), $owner, [
@@ -958,7 +970,10 @@ class StagedStocktakeTest extends TestCase
             'items' => [[
                 'product_id' => $productId,
                 'counted_quantity' => '7.0000',
-                'lot_number' => 'LOT-STOCKTAKE-001',
+                'traceability' => [
+                    $this->traceabilityScan($productId, 'lot', 'LOT-STOCKTAKE-001', '4.0000', '2027-12-31'),
+                    $this->traceabilityScan($productId, 'lot', 'LOT-STOCKTAKE-002', '3.0000', '2028-12-31'),
+                ],
                 'note' => 'اصلاح موجودی فقط از بچ مشخص',
             ]],
         ]);
@@ -977,23 +992,45 @@ class StagedStocktakeTest extends TestCase
                 ->where('warehouse_id', $warehouseId)
                 ->value('quantity'),
         );
-        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+
+        $lotOneId = (int) DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('kind', 'lot')
+            ->where('identifier', 'LOT-STOCKTAKE-001')
+            ->value('id');
+        $lotTwoId = (int) DB::table('operations_inventory_traceability_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('product_id', $productId)
+            ->where('kind', 'lot')
+            ->where('identifier', 'LOT-STOCKTAKE-002')
+            ->value('id');
+
+        $this->assertDatabaseHas('operations_stocktake_traceability_items', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'product_id' => $productId,
-            'warehouse_id' => $warehouseId,
-            'lot_number' => 'LOT-STOCKTAKE-001',
-            'remaining_quantity' => '4.0000',
+            'stocktake_id' => $stocktakeId,
+            'traceability_unit_id' => $lotOneId,
+            'system_quantity' => '5.0000',
+            'counted_quantity' => '4.0000',
+            'difference_quantity' => '-1.0000',
         ]);
-        $this->assertDatabaseHas('operations_inventory_traceability_units', [
+        $this->assertDatabaseHas('operations_stocktake_traceability_items', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'product_id' => $productId,
-            'warehouse_id' => $warehouseId,
-            'lot_number' => 'LOT-STOCKTAKE-002',
-            'remaining_quantity' => '3.0000',
+            'stocktake_id' => $stocktakeId,
+            'traceability_unit_id' => $lotTwoId,
+            'system_quantity' => '3.0000',
+            'counted_quantity' => '3.0000',
+            'difference_quantity' => '0.0000',
+            'adjustment_movement_id' => null,
         ]);
     }
+
 
     public function test_staged_stocktake_rejects_unidentified_serial_count_adjustments_without_completing_session(): void
     {
