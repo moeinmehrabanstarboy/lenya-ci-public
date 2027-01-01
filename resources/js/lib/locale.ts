@@ -308,7 +308,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.item.009.title': 'امنیت حساب',
         'workspace.item.010.title': 'ظاهر برنامه',
         'dashboardTheme.title': 'پس‌زمینه داشبورد',
-        'dashboardTheme.description': 'پوسته‌های پس‌زمینه را با امتیازهایی که از مأموریت‌ها و فعالیت‌های لنیا می‌گیری باز کن؛ همان فعالیت‌ها پیشرفت دستیار را هم افزایش می‌دهند.',
+        'dashboardTheme.description':
+            'پوسته‌های پس‌زمینه را با امتیازهایی که از مأموریت‌ها و فعالیت‌های لنیا می‌گیری باز کن؛ همان فعالیت‌ها پیشرفت دستیار را هم افزایش می‌دهند.',
         'dashboardTheme.balance': 'امتیاز قابل‌استفاده',
         'dashboardTheme.points': 'امتیاز',
         'dashboardTheme.free': 'رایگان',
@@ -317,7 +318,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboardTheme.selected': 'پوسته فعال',
         'dashboardTheme.processing': 'در حال ثبت…',
         'dashboardTheme.failed': 'عملیات پوسته انجام نشد؛ دوباره تلاش کن.',
-        'dashboardTheme.insufficient': 'امتیاز کافی برای بازکردن این پوسته نداری.',
+        'dashboardTheme.insufficient':
+            'امتیاز کافی برای بازکردن این پوسته نداری.',
         'dashboardTheme.tier.free': 'پایه',
         'dashboardTheme.tier.bronze': 'برنزی',
         'dashboardTheme.tier.silver': 'نقره‌ای',
@@ -4491,7 +4493,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.item.009.title': 'Account security',
         'workspace.item.010.title': 'Appearance',
         'dashboardTheme.title': 'Dashboard background',
-        'dashboardTheme.description': 'Earn Lenya points and assistant XP through the same missions, then spend points to unlock themes for your personal space.',
+        'dashboardTheme.description':
+            'Earn Lenya points and assistant XP through the same missions, then spend points to unlock themes for your personal space.',
         'dashboardTheme.balance': 'Available points',
         'dashboardTheme.points': 'points',
         'dashboardTheme.free': 'Free',
@@ -4500,7 +4503,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboardTheme.selected': 'Active theme',
         'dashboardTheme.processing': 'Saving…',
         'dashboardTheme.failed': 'The theme action failed. Please try again.',
-        'dashboardTheme.insufficient': 'You do not have enough points to unlock this theme.',
+        'dashboardTheme.insufficient':
+            'You do not have enough points to unlock this theme.',
         'dashboardTheme.tier.free': 'Base',
         'dashboardTheme.tier.bronze': 'Bronze',
         'dashboardTheme.tier.silver': 'Silver',
@@ -8821,7 +8825,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.item.009.title': '账户安全',
         'workspace.item.010.title': '外观设置',
         'dashboardTheme.title': '仪表盘背景',
-        'dashboardTheme.description': '通过同一项任务同时获得 Lenya 积分和助手经验值，再使用积分解锁个人空间主题。',
+        'dashboardTheme.description':
+            '通过同一项任务同时获得 Lenya 积分和助手经验值，再使用积分解锁个人空间主题。',
         'dashboardTheme.balance': '可用积分',
         'dashboardTheme.points': '积分',
         'dashboardTheme.free': '免费',
@@ -12738,7 +12743,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.item.009.title': 'Sécurité du compte',
         'workspace.item.010.title': 'Apparence',
         'dashboardTheme.title': 'Arrière-plan du tableau de bord',
-        'dashboardTheme.description': 'Gagnez des points Lenya et de l’XP pour l’assistant grâce aux mêmes missions, puis dépensez vos points pour débloquer des thèmes personnels.',
+        'dashboardTheme.description':
+            'Gagnez des points Lenya et de l’XP pour l’assistant grâce aux mêmes missions, puis dépensez vos points pour débloquer des thèmes personnels.',
         'dashboardTheme.balance': 'Points disponibles',
         'dashboardTheme.points': 'points',
         'dashboardTheme.free': 'Gratuit',
@@ -12746,8 +12752,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboardTheme.select': 'Utiliser ce thème',
         'dashboardTheme.selected': 'Thème actif',
         'dashboardTheme.processing': 'Enregistrement…',
-        'dashboardTheme.failed': 'L’opération sur le thème a échoué. Réessayez.',
-        'dashboardTheme.insufficient': 'Vous n’avez pas assez de points pour débloquer ce thème.',
+        'dashboardTheme.failed':
+            'L’opération sur le thème a échoué. Réessayez.',
+        'dashboardTheme.insufficient':
+            'Vous n’avez pas assez de points pour débloquer ce thème.',
         'dashboardTheme.tier.free': 'Base',
         'dashboardTheme.tier.bronze': 'Bronze',
         'dashboardTheme.tier.silver': 'Argent',
@@ -17288,7 +17296,8 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'workspace.item.009.title': 'Безопасность аккаунта',
         'workspace.item.010.title': 'Внешний вид',
         'dashboardTheme.title': 'Фон панели',
-        'dashboardTheme.description': 'Получайте очки Lenya и опыт помощника за одни и те же задания, а затем тратьте очки на темы личного пространства.',
+        'dashboardTheme.description':
+            'Получайте очки Lenya и опыт помощника за одни и те же задания, а затем тратьте очки на темы личного пространства.',
         'dashboardTheme.balance': 'Доступные очки',
         'dashboardTheme.points': 'очков',
         'dashboardTheme.free': 'Бесплатно',
@@ -17296,8 +17305,10 @@ const messages: Record<LenyaLocale, Dictionary> = {
         'dashboardTheme.select': 'Использовать тему',
         'dashboardTheme.selected': 'Активная тема',
         'dashboardTheme.processing': 'Сохранение…',
-        'dashboardTheme.failed': 'Не удалось изменить тему. Попробуйте ещё раз.',
-        'dashboardTheme.insufficient': 'Недостаточно очков для открытия этой темы.',
+        'dashboardTheme.failed':
+            'Не удалось изменить тему. Попробуйте ещё раз.',
+        'dashboardTheme.insufficient':
+            'Недостаточно очков для открытия этой темы.',
         'dashboardTheme.tier.free': 'Базовый',
         'dashboardTheme.tier.bronze': 'Бронза',
         'dashboardTheme.tier.silver': 'Серебро',

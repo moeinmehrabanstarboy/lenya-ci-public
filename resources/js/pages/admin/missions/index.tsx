@@ -417,7 +417,8 @@ function MissionRow({ item }: { item: Mission }) {
                             }
                         />
                         <small className="text-muted-foreground">
-                            این امتیاز وارد کیف مشترک مأموریت‌ها و پاداش‌های کاربر می‌شود.
+                            این امتیاز وارد کیف مشترک مأموریت‌ها و پاداش‌های کاربر
+                            می‌شود.
                         </small>
                     </label>
                     <label className="space-y-1 text-sm">
@@ -433,7 +434,8 @@ function MissionRow({ item }: { item: Mission }) {
                             }
                         />
                         <small className="text-muted-foreground">
-                            صفر یعنی این مأموریت XP ندارد؛ برای مأموریت امتیازی فقط همین فیلد را صفر بگذارید.
+                            صفر یعنی این مأموریت XP ندارد؛ برای مأموریت امتیازی
+                            فقط همین فیلد را صفر بگذارید.
                         </small>
                     </label>
                     <label className="space-y-1 text-sm sm:col-span-2">
@@ -1110,7 +1112,9 @@ export default function MissionsAdminIndex({
                                         }
                                     />
                                     <small className="text-muted-foreground">
-                                        صفر یعنی بدون XP. مأموریت فقط XP باید رویداد خودکار باشد و امتیاز قابل‌خرج آن صفر بماند.
+                                        صفر یعنی بدون XP. مأموریت فقط XP باید
+                                        رویداد خودکار باشد و امتیاز قابل‌خرج آن
+                                        صفر بماند.
                                     </small>
                                 </label>
                                 <label className="space-y-1 text-sm">
