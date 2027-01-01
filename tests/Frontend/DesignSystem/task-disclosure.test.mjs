@@ -171,6 +171,10 @@ void test('progressive flow supports composite and custom controls without split
     assert.match(progressiveFormFlow, /PersianDateInput/);
     assert.match(progressiveFormFlow, /CurrencyInput/);
     assert.match(progressiveFormFlow, /typeof props\.onChange === 'function'/);
+    assert.match(progressiveFormFlow, /typeof props\.name === 'string'/);
+    assert.match(progressiveFormFlow, /props\.label !== undefined/);
+    assert.match(progressiveFormFlow, /\['submit', 'image'\]/);
+    assert.match(progressiveFormFlow, /option\.value\.trim\(\)\.length > 0/);
     assert.match(progressiveFormFlow, /label\?: ReactNode/);
     assert.match(progressiveFormFlow, /isSelfContainedLabeledControl/);
     assert.match(progressiveFormFlow, /!propsOf\(node\)\.asChild/);
