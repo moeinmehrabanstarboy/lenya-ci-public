@@ -633,6 +633,19 @@ class Orchestrator
         $warehouses = is_array($result['warehouses'] ?? null)
             ? array_values(array_filter($result['warehouses'], 'is_array'))
             : [];
+        $warehouseInfoById = [];
+
+        foreach ($warehouses as $warehouse) {
+            $warehouseId = $count($warehouse['id'] ?? null);
+
+            if ($warehouseId > 0) {
+                $warehouseInfoById[$warehouseId] = [
+                    'name' => $safeLabel($warehouse['name'] ?? null, 120),
+                    'branch_name' => $safeLabel($warehouse['branch_name'] ?? null, 120, ''),
+                ];
+            }
+        }
+
         $lines = [
             'گزارش موجودی انبار — '.$workspaceName,
             'تعداد کالاهای ثبت‌شده: '.$totalProducts,
@@ -658,11 +671,22 @@ class Orchestrator
             foreach (array_slice($balances, 0, 10) as $index => $balance) {
                 $product = $safeLabel($balance['product_name'] ?? null);
                 $sku = $safeLabel($balance['sku'] ?? null, 100, '');
-                $warehouse = $safeLabel($balance['warehouse_name'] ?? null);
-                $branch = $safeLabel($balance['branch_name'] ?? null, 120, '');
-                $quantityLabel = $quantity($balance['quantity'] ?? null);
-                $reserved = $quantity($balance['reserved_quantity'] ?? null);
-                $available = $quantity($balance['available_quantity'] ?? null);
+                $warehouseId = $count($balance['warehouse_id'] ?? null);
+                $warehouseInfo = $warehouseInfoById[$warehouseId] ?? [];
+                $warehouse = $safeLabel(
+                    $balance['warehouse_name'] ?? $warehouseInfo['name'] ?? null,
+                    120,
+                );
+                $branch = $safeLabel(
+                    $balance['branch_name'] ?? $warehouseInfo['branch_name'] ?? null,
+                    120,
+                    '',
+                );
+                $unit = $safeLabel($balance['unit'] ?? null, 40, '');
+                $unitSuffix = $unit !== '' ? ' '.$unit : '';
+                $quantityLabel = $quantity($balance['quantity'] ?? null).$unitSuffix;
+                $reserved = $quantity($balance['reserved_quantity'] ?? null).$unitSuffix;
+                $available = $quantity($balance['available_quantity'] ?? null).$unitSuffix;
                 $productLabel = $sku !== '' ? $product.' (SKU: '.$sku.')' : $product;
                 $warehouseLabel = $branch !== '' ? $warehouse.' — '.$branch : $warehouse;
 

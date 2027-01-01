@@ -298,5 +298,14 @@ Latest implementation HEAD: `e238c21aeaf7195e967521438813fc305b214e74`.
 
 - For the strict, single-domain inventory snapshot intent, the authorized Store provider result is now formatted directly into a Persian report. No model inference is needed to repeat server-computed counts and stock quantities.
 - The response includes workspace name, registered product/warehouse counts, stock-line count, up to 10 bounded product/warehouse balance rows, reserved and available quantities, and a truncation notice when applicable. It does not include financial amounts, internal IDs or customer data.
-- The read remains gated by the exact \`store.inventory.read\` permission-filtered definition and preview-time provider revalidation. Private, unfiltered/multi-domain and date/branch-filtered requests keep their distinct safe behavior or normal tool/model flow.
+- The read remains gated by the exact `store.inventory.read` permission-filtered definition and preview-time provider revalidation. Private, unfiltered/multi-domain and date/branch-filtered requests keep their distinct safe behavior or normal tool/model flow.
 - The Workspace integration test now asserts zero model calls and the deterministic report text. This is the lowest-latency path for this exact report; other AI requests continue using the local model and normal orchestration.
+
+
+## Inventory report correctness hardening — 2027-01-01
+
+- The Store inventory provider now includes the product's authorized unit name/symbol in each bounded balance row and in its output schema.
+- The direct report formatter joins each balance row to the same scoped warehouse list using its internal warehouse selector on the server. It now prints the actual branch label associated with that warehouse, plus the stock unit on on-hand, reserved and available quantities.
+- The Workspace end-to-end integration fixture now creates a real product, branch and warehouse and posts a test-only inbound stock movement through SharedOperationsService. It asserts the zero-model-call report returns the actual product, warehouse, branch, 12.0000 on-hand, 0.0000 reserved and 12.0000 available values with the unit label.
+- The earlier empty-inventory path remains covered by the existing Store read-tool tests.
+- CI on 966f99a: security audit passed; Tests workflow remained queued and Operations-MySQL remained in progress at checkpoint update. No live WAMP/Ollama latency claim is made.

@@ -52,6 +52,33 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
         app(CurrentTenant::class)->set($tenant);
         $this->workspaceContext->set($workspace);
 
+        $productId = $this->createCatalogProduct(
+            $owner,
+            $workspace,
+            'AI-SNAPSHOT-001',
+            'کالای آزمایشی موجودی',
+        );
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه آزمایشی موجودی',
+        ]);
+        $operations = app(SharedOperationsService::class);
+        $warehouseId = $operations->storeWarehouse(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'name' => 'انبار آزمایشی موجودی',
+                'branch_id' => (int) $branch->getKey(),
+            ],
+        );
+        $operations->adjustInventory((int) $workspace->getKey(), $owner, [
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'direction' => 'in',
+            'quantity' => '12.0000',
+            'reason' => 'ورودی آزمایشی مسیر گزارش مستقیم',
+            'idempotency_key' => 'ai-stock-fast-path-0001',
+        ]);
+
         $conversation = AiConversation::query()->create([
             'user_id' => $owner->getKey(),
             'tenant_id' => $tenant->getKey(),
@@ -142,10 +169,15 @@ final class WorkspaceOperationalReadToolsTest extends TestCase
             ->implode("\n");
 
         $this->assertStringContainsString('گزارش موجودی انبار', $answer);
-        $this->assertStringContainsString('تعداد کالاهای ثبت‌شده: 0', $answer);
-        $this->assertStringContainsString('تعداد انبارها: 0', $answer);
-        $this->assertStringContainsString('تعداد ردیف‌های موجودی: 0', $answer);
-        $this->assertStringContainsString('هیچ ردیف موجودی برای نمایش ثبت نشده است.', $answer);
+        $this->assertStringContainsString('تعداد کالاهای ثبت‌شده: 1', $answer);
+        $this->assertStringContainsString('تعداد انبارها: 1', $answer);
+        $this->assertStringContainsString('تعداد ردیف‌های موجودی: 1', $answer);
+        $this->assertStringContainsString('کالای آزمایشی موجودی', $answer);
+        $this->assertStringContainsString('انبار آزمایشی موجودی', $answer);
+        $this->assertStringContainsString('شعبه آزمایشی موجودی', $answer);
+        $this->assertStringContainsString('موجودی: 12.0000 عدد', $answer);
+        $this->assertStringContainsString('رزروشده: 0.0000 عدد', $answer);
+        $this->assertStringContainsString('قابل‌دسترس: 12.0000 عدد', $answer);
     }
 
     public function test_inventory_tax_and_payroll_reads_use_the_active_workspace_scope(): void
