@@ -14584,3 +14584,14 @@ NaN
 - Exact-head GitHub Actions for `31fdb22abf8c344c1c094357428374d7307fbf3f` at checkpoint time: `development-frontend-format` pending; `tests` pending; `operations-mysql` in progress; `security-audit` in progress. No CI pass is claimed.
 - Local Node test execution, TypeScript/build, and authenticated WAMP/browser visual verification have not been run in this remote GitHub editing session.
 - Next: verify exact-head CI; then pull `origin/development`, run the focused navigation contract (and frontend contracts/build), and visually confirm that scrolling text is unreadable behind both bars in light/dark themes and RTL/LTR. Keep `main` untouched; do not merge any branch.
+
+## Local navigation contract failures reconciled — 2027-01-01
+
+- Starting local validation HEAD reported by the user: `2a0e45a4f7457dbdfd3fbe4eb295b003dae60db6` on `development`; local `git pull --ff-only origin development` completed successfully.
+- User ran `node --test tests/Frontend/SPA/navigation-contract.test.mjs`: 26 passed, 2 failed out of 28. The new dual-navbar frosted-glass contract passed.
+- Both failures were stale source-contract assertions after the sidebar redesign already merged to development: the group panel now uses `aria-hidden={collapsed || !expanded}`, `aria-expanded={!collapsed && expanded}`, and `tabIndex={!collapsed && expanded ? 0 : -1}`; featured destinations still receive `is-featured`, but the conditional is formatted across lines. These are deliberate current implementation behaviors, not runtime navigation failures.
+- Updated only `tests/Frontend/SPA/navigation-contract.test.mjs`: assert the actual stronger collapsed/closed accessibility state and use whitespace-tolerant matching for the featured class conditional. No app component or navigation behavior changed.
+- Test-contract correction commit: `a0b75fcef685ca145b9e6186c68f391eabb4deaf`.
+- The supplied `npm run build` output ends during Vite transformation; a final exit code or completion result was not included, so build status is unknown and is not marked successful.
+- Next validation: rerun `node --test tests/Frontend/SPA/navigation-contract.test.mjs` on the corrected head, then inspect the complete `npm run build` exit result. If the focused test passes, run the registered `npm run test:frontend:contracts` suite. Local authenticated WAMP visual review remains pending.
+- `main` last observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged. Active branch remains `development`; no merge/rebase or main modification.
