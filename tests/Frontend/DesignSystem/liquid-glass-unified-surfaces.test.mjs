@@ -252,3 +252,24 @@ await test('data-slot cards use one glass material instead of stacked legacy pai
     }
 });
 
+await test('workspace grid wrappers are transparent and only the inner card keeps glass', () => {
+    const wrapperLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Workspace grid items are layout wrappers'));
+    for (const declaration of [
+        '.dashboard-workspace-grid > .dashboard-workspace-card',
+        'border-radius: 0;',
+        'background: transparent;',
+        'background-image: none;',
+        'box-shadow: none;',
+        '-webkit-backdrop-filter: none;',
+        'backdrop-filter: none;',
+        '.dashboard-workspace-card::before',
+        '.dashboard-workspace-card::after',
+        'content: none;',
+        '.dashboard-workspace-item::before',
+        '.dashboard-workspace-item::after',
+        'border-radius: inherit;',
+    ]) {
+        assert.ok(wrapperLayer.includes(declaration), 'missing workspace wrapper reset: ' + declaration);
+    }
+});
+
