@@ -194,7 +194,7 @@ await test('neutral calendar and tab controls are glass without replacing semant
 });
 
 await test('outline buttons rendered as anchors use the explicit glass treatment on workspace pages', () => {
-    const actionLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Explicit glass variant for neutral action links'));
+    const actionLayer = unifiedGlass.slice(unifiedGlass.lastIndexOf('/* Explicit outline/neutral Button variants rendered as anchors or buttons.'));
     for (const selector of [
         "a[data-slot='button'].bg-background",
         "a[data-slot='button'].border-input",
