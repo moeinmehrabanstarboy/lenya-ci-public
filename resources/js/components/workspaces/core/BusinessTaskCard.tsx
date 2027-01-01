@@ -140,19 +140,6 @@ function renderDisclosureBody(node: ReactNode): ReactNode {
     if (!isValidElement(node)) return node;
 
     const contentProps = propsOf(node);
-    if (
-        typeof node.type === 'string' &&
-        node.type.toLowerCase() === 'form'
-    ) {
-        return cloneElement(
-            node,
-            undefined,
-            <ProgressiveFormFlow>
-                {renderDisclosureBody(contentProps.children)}
-            </ProgressiveFormFlow>,
-        );
-    }
-
     if (componentName(node) === 'CardContent') {
         return (
             <div
@@ -253,7 +240,7 @@ export default function BusinessTaskCard({
             forceOpen={forceOpen || hasInlineValidationError(children)}
             cardProps={cardProps}
         >
-            {body}
+            <ProgressiveFormFlow>{body}</ProgressiveFormFlow>
         </TaskDisclosure>
     );
 }

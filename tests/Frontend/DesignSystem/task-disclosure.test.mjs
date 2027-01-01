@@ -15,6 +15,9 @@ const taskCard = read(
 const progressiveFormFlow = read(
     'resources/js/components/workspaces/core/ProgressiveFormFlow.tsx',
 );
+const progressiveRuntimeFallback = read(
+    'resources/js/components/workspaces/core/ProgressiveFormRuntimeFallback.tsx',
+);
 const financialSection = read(
     'resources/js/components/workspaces/core/BusinessTaskSection.tsx',
 );
@@ -153,8 +156,8 @@ void test('workspace controls use consistent compact dimensions and single-colum
 });
 void test('workspace native forms are enhanced with a progressive one-field-at-a-time flow', () => {
     assert.match(taskCard, /import ProgressiveFormFlow from '@\/components\/workspaces\/core\/ProgressiveFormFlow'/);
-    assert.match(taskCard, /node\.type\.toLowerCase\(\) === 'form'/);
-    assert.match(taskCard, /<ProgressiveFormFlow>/);
+    assert.match(taskCard, /<ProgressiveFormFlow>\{body\}<\/ProgressiveFormFlow>/);
+    assert.match(progressiveFormFlow, /ProgressiveFormRuntimeFallback/);
     assert.match(progressiveFormFlow, /function isFieldGroup\(/);
     assert.match(progressiveFormFlow, /countControls\(node\) >= 1/);
     assert.match(progressiveFormFlow, /countLabels\(node\) === 1/);
@@ -359,4 +362,30 @@ void test('onboarding organization sections remain inline inside the parent form
     assert.match(organizationSection, /data-form-section="inline"/);
     assert.doesNotMatch(organizationSection, /<Card|Dialog|TaskDisclosure|forceCollapsible/);
     assert.match(organizationSection, /border-b border-border\/60/);
+});
+
+
+void test('progressive form runtime discovers forms rendered inside nested child components', () => {
+    assert.match(taskCard, /<ProgressiveFormFlow>\\{body\\}<\\/ProgressiveFormFlow>/);
+    assert.match(progressiveRuntimeFallback, /root\\.querySelectorAll<HTMLFormElement>\\('form'\\)/);
+    assert.match(progressiveRuntimeFallback, /new MutationObserver\\(scan\\)/);
+    assert.match(progressiveRuntimeFallback, /collectFields\\(candidate\\)/);
+    assert.match(progressiveRuntimeFallback, /data-progressive-runtime-host/);
+});
+
+void test('runtime form flow hides inactive DOM fields without unmounting their form controls', () => {
+    assert.match(progressiveRuntimeFallback, /field\\.element\\.hidden=index!==active/);
+    assert.match(progressiveRuntimeFallback, /lenya-progressive-form__field/);
+    assert.match(progressiveRuntimeFallback, /setActive\\(step=>Math\\.min\\(step\\+1,last\\)\\)/);
+    assert.match(progressiveRuntimeFallback, /setActive\\(field\\.index\\)/);
+    assert.match(progressiveRuntimeFallback, /furthest/);
+    assert.match(progressiveRuntimeFallback, /form\\.addEventListener\\('submit',onSubmit,true\\)/);
+});
+
+void test('runtime progressive summary masks sensitive values and keeps the original form validation gate', () => {
+    assert.match(progressiveRuntimeFallback, /sensitive=/);
+    assert.match(progressiveRuntimeFallback, /return values\\.length\\?\\(secret\\?'••••••'/);
+    assert.match(progressiveRuntimeFallback, /form\\.noValidate=true/);
+    assert.match(progressiveRuntimeFallback, /invalid\\.reportValidity\\(\\)/);
+    assert.match(progressiveRuntimeFallback, /aria-live="polite"/);
 });

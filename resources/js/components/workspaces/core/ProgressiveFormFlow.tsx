@@ -19,6 +19,7 @@ import { ArrowLeft, ArrowRight, Check, ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { localeDirection, normalizeLocale } from '@/lib/locale';
 import { cn } from '@/lib/utils';
+import ProgressiveFormRuntimeFallback from '@/components/workspaces/core/ProgressiveFormRuntimeFallback';
 
 type ElementProps = {
     children?: ReactNode;
@@ -801,7 +802,16 @@ export default function ProgressiveFormFlow({
         setPendingInvalidStep(null);
     }, [activeStep, pendingInvalidStep]);
 
-    if (fields.length < 2) return <>{children}</>;
+    if (fields.length < 2) {
+        return (
+            <ProgressiveFormRuntimeFallback
+                locale={locale}
+                direction={direction}
+            >
+                {children}
+            </ProgressiveFormRuntimeFallback>
+        );
+    }
 
     const lastStep = fields.length - 1;
     const progress = ((highestVisitedStep + 1) / fields.length) * 100;
