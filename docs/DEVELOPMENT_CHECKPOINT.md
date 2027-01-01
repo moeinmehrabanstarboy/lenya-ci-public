@@ -14662,3 +14662,12 @@ NaN
 - Exact-head CI status was not yet available in the workflow list for this latest commit at checkpoint time. The previous room-type implementation commit `0430af095c7553f5fe82181208a66e3d6f6d0bec` had Tests, Operations MySQL and Security Audit runs started; do not treat those as exact-head validation for the subsequent submit-guard fix.
 - Local WAMP browser interaction, focused Node test, TypeScript and Vite build still require verification after pulling the feature branch. Expected DOM change: the panel content should now contain a `.lenya-progressive-form` host with the active field, progress/navigation and side summary; inactive fields should be hidden, not removed.
 - No route/API/permissions/business logic/database/migration changes. No PR, merge, rebase or cherry-pick. `development` and `main` were not changed by this task.
+
+
+### Hospitality room-type test contract hardening — 2026-12-31
+
+- The focused Hospitality regression test was hardened to use direct source-string assertions instead of escape-sensitive regular expressions. It now locates the exact “تعریف نوع اتاق” TaskDisclosure block and verifies its progressive opt-in, original `createRoomType` submit callback, all five field labels, and the current-step submit-effect dependencies.
+- Test-only commit: `f683bf7ce98bce0ac8a40046ec811a2bfd741684`. This follows implementation commit `c78798914c08e9bdd286ab9851ff2adc5c33f4ca`.
+- The assertions are source contracts; no local Node process or browser was executed in this remote GitHub session.
+- Branch at this update: `126` ahead / `2` behind `development` `00c345cc2ed8f91b665e0c5b18b85080782c2629`; merge base remains `bf6b51ea873cbf3859a2901bdeb74a7865a67d75`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No merge or branch synchronization occurred.
+- Exact-head CI for `f683bf7ce98bce0ac8a40046ec811a2bfd741684` was not yet reported by GitHub Actions at checkpoint time. Prior implementation-head workflows are not treated as exact-head passes.
