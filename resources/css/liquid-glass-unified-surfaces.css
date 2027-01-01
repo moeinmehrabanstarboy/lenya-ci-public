@@ -2941,3 +2941,30 @@
     display: none !important;
 }
 
+/* Activity statistics wrapper is layout-only; each direct .uac-stat owns its glass surface. */
+.dashboard-experience .uac-card > .uac-stats {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
+.dashboard-experience .uac-card > .uac-stats::before,
+.dashboard-experience .uac-card > .uac-stats::after {
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+}
+
