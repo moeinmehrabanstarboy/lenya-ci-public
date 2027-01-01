@@ -228,6 +228,7 @@ jobs:
             'app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php',
             'app/Services/Procurement/WorkspaceProcurementService.php',
             'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php',
+            'tests/Feature/Payroll/RevisePayrollContractTest.php',
             'app/Services/Workspaces/ManageBranchMembers.php',
           ];
 
@@ -299,7 +300,10 @@ jobs:
             const target = fs.readFileSync(path, 'utf8');
             const feature = execFileSync('git', ['show', featureRef + ':' + path], { encoding: 'utf8' });
 
-            if (path === 'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php') {
+            if ([
+              'tests/Feature/IndustryWorkflows/WorkspaceIndustryWorkflowTest.php',
+              'tests/Feature/Payroll/RevisePayrollContractTest.php',
+            ].includes(path)) {
               const developmentMethods = methodBlocks(target, path);
               const featureMethods = methodBlocks(feature, path);
               const developmentOnly = [...developmentMethods.entries()].filter(([name]) => !featureMethods.has(name));
@@ -2563,6 +2567,82 @@ jobs:
           NODE
           git add bootstrap/app.php
 
+      - name: Preserve development movement-ledger inventory methods
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
+          test -n "$DEV_SHA"
+          export DEV_SHA
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const path = 'app/Services/Operations/SharedOperationsService.php';
+          let candidate = fs.readFileSync(path, 'utf8');
+          const development = execFileSync('git', ['show', process.env.DEV_SHA + ':' + path], { encoding: 'utf8' });
+          const pattern = /^[ \\t]*(?:public|protected|private)\\s+(?:(?:static|final|abstract|readonly)\\s+)*function\\s*&?\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(/gm;
+          function declarationStart(source, offset) {
+            let start = source.lastIndexOf('\\n', offset - 1) + 1;
+            let cursor = start;
+            while (cursor > 0) {
+              const previousEnd = cursor - 1;
+              const previousStart = source.lastIndexOf('\\n', previousEnd - 1) + 1;
+              const line = source.slice(previousStart, previousEnd).trim();
+              if (line === '' || line.startsWith('/**') || line.startsWith('*') || line.startsWith('*/') || line.startsWith('#[')) {
+                start = previousStart;
+                cursor = previousStart;
+              } else break;
+            }
+            return start;
+          }
+          function methodLocations(source) {
+            const matches = [...source.matchAll(pattern)];
+            const classClose = source.lastIndexOf('\\n}');
+            if (classClose < 0) throw new Error('SharedOperationsService class closing brace not found.');
+            const locations = new Map();
+            for (let index = 0; index < matches.length; index += 1) {
+              const current = matches[index];
+              const next = matches[index + 1];
+              const start = declarationStart(source, current.index);
+              const end = next ? declarationStart(source, next.index) : classClose + 1;
+              if (!locations.has(current[1])) {
+                locations.set(current[1], { start, end, block: source.slice(start, end) });
+              }
+            }
+            return locations;
+          }
+          const methods = [
+            'consumeManufacturingStock',
+            'receiveManufacturingStock',
+            'reverseManufacturingOutputStock',
+            'reverseManufacturingIssueStock',
+            'transitionRestaurantOrderIngredients',
+            'adjustInventory',
+            'transferInventory',
+            'recordStocktake',
+            'applyBranchTransferInventory',
+            'receivePurchase',
+            'postSale',
+            'returnPurchase',
+            'returnSale',
+          ];
+          const candidateMethods = methodLocations(candidate);
+          const developmentMethods = methodLocations(development);
+          const replacements = methods.map((name) => {
+            const current = candidateMethods.get(name);
+            const latest = developmentMethods.get(name);
+            if (!current || !latest) throw new Error('Cannot preserve current development inventory method: ' + name);
+            return { name, ...current, block: latest.block };
+          }).sort((a, b) => b.start - a.start);
+          for (const replacement of replacements) {
+            candidate = candidate.slice(0, replacement.start) + replacement.block + candidate.slice(replacement.end);
+          }
+          fs.writeFileSync(path, candidate);
+          execFileSync('git', ['add', path], { stdio: 'inherit' });
+          execFileSync('php', ['-l', path], { stdio: 'inherit' });
+          console.log('Preserved current development movement-ledger implementations: ' + methods.join(', '));
+          NODE
+
       - name: Lint merged industry PHP and expose syntax context
         shell: bash
         run: |
@@ -2578,15 +2658,45 @@ jobs:
             exit 1
           }
           printf '%s\\n' "$lint_output"
-      - name: Preserve current development bootstrap and locale middleware
+      - name: Preserve current development bootstrap and shared background configuration
         shell: bash
         run: |
           set -euo pipefail
           DEV_SHA="$(sed -n 's/^development=//p' /tmp/merge-state.txt | head -n 1)"
           test -n "$DEV_SHA"
+          export DEV_SHA
           git show "$DEV_SHA:bootstrap/app.php" > bootstrap/app.php
           php -l bootstrap/app.php
           git add bootstrap/app.php
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const path = 'app/Http/Middleware/HandleInertiaRequests.php';
+          const development = execFileSync('git', ['show', process.env.DEV_SHA + ':' + path], { encoding: 'utf8' });
+          let candidate = fs.readFileSync(path, 'utf8');
+          const importLine = development.match(/^use App\\Support\\Backgrounds\\DashboardBackgroundConfiguration;$/m)?.[0];
+          if (!importLine) throw new Error('Current development background configuration import was not found.');
+          if (!candidate.includes(importLine)) {
+            const imports = [...candidate.matchAll(/^use [^;]+;/gm)];
+            if (imports.length === 0) throw new Error('Cannot preserve background configuration without an import block.');
+            const last = imports[imports.length - 1];
+            const insertAt = last.index + last[0].length;
+            candidate = candidate.slice(0, insertAt) + '\\n' + importLine + candidate.slice(insertAt);
+          }
+          const property = development.match(/^[ \\t]*'dashboardBackground' => fn \\(\\) => \\$user !== null\\n[ \\t]*\\? DashboardBackgroundConfiguration::current\\(\\)\\n[ \\t]*: DashboardBackgroundConfiguration::defaults\\(\\),/m)?.[0];
+          if (!property) throw new Error('Current development dashboardBackground share was not found.');
+          if (!candidate.includes("'dashboardBackground' =>")) {
+            const anchor = "'name' => config('app.name'),";
+            const index = candidate.indexOf(anchor);
+            if (index < 0) throw new Error('Cannot preserve dashboardBackground share: app name share anchor is missing.');
+            const insertAt = index + anchor.length;
+            candidate = candidate.slice(0, insertAt) + '\\n' + property + candidate.slice(insertAt);
+          }
+          fs.writeFileSync(path, candidate);
+          execFileSync('git', ['add', path], { stdio: 'inherit' });
+          execFileSync('php', ['-l', path], { stdio: 'inherit' });
+          console.log('Preserved dashboardBackground from exact development baseline.');
+          NODE
 
       - name: Install PHP and frontend dependencies
         run: |
@@ -2815,9 +2925,22 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
           php artisan migrate --force
-          php artisan test
           php artisan migrate:rollback --step=2 --force
           php artisan migrate --force
+
+      - name: Run full PHP regression suite on MySQL 8.4
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: lenya
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+        run: php artisan test
 
       - name: Capture exact-development frontend contract baseline
         shell: bash
