@@ -386,8 +386,10 @@ function renderProgressiveChildren(
     );
 }
 
-function readFieldValue(element: HTMLDivElement | null): string {
+function readFieldValue(element: HTMLDivElement | null, label = ''): string {
     if (!element) return '';
+
+    const maskLabel = /password|passcode|secret|token|api[_ -]?key|private[_ -]?key|access[_ -]?key|رمز(?: عبور)?|گذرواژه|توکن|کلید خصوصی|کلید دسترسی/i.test(label);
 
     const controls = Array.from(
         element.querySelectorAll<
@@ -437,7 +439,9 @@ function readFieldValue(element: HTMLDivElement | null): string {
         })
         .filter(Boolean);
 
-    if (nativeValues.length) return nativeValues.join('، ');
+    if (nativeValues.length) {
+        return maskLabel ? '••••••' : nativeValues.join('، ');
+    }
 
     const customValues = Array.from(
         element.querySelectorAll<HTMLElement>(
@@ -480,6 +484,7 @@ function readFieldValue(element: HTMLDivElement | null): string {
         })
         .filter(Boolean);
 
+    if (customValues.length && maskLabel) return '••••••';
     return customValues.join('، ');
 }
 
@@ -505,7 +510,7 @@ export default function ProgressiveFormFlow({
               next: 'ثبت مقدار و ادامه',
               ready: 'همه مقادیر آماده ثبت هستند',
               submit: 'ثبت اطلاعات',
-              summary: 'مقادیر ثبت‌شده',
+              summary: 'مقادیر واردشده',
               empty: 'هنوز مقداری وارد نشده',
               pending: 'در انتظار تکمیل',
               hint: 'برای اصلاح هر مقدار، مورد موردنظر را از این فهرست انتخاب کنید.',
@@ -547,14 +552,26 @@ export default function ProgressiveFormFlow({
     );
 
     const refreshValues = useCallback(() => {
-        setValues(() => {
-            const next: Record<number, string> = {};
-            fieldRefs.current.forEach((element, step) => {
-                next[step] = readFieldValue(element);
-            });
+        const next: Record<number, string> = {};
+        fields.forEach((field) => {
+            next[field.index] = readFieldValue(
+                fieldRefs.current.get(field.index) ?? null,
+                field.label,
+            );
+        });
+
+        setValues((current) => {
+            const currentKeys = Object.keys(current);
+            const nextKeys = Object.keys(next);
+            if (
+                currentKeys.length === nextKeys.length &&
+                nextKeys.every((key) => current[Number(key)] === next[Number(key)])
+            ) {
+                return current;
+            }
             return next;
         });
-    }, []);
+    }, [fields]);
 
     useLayoutEffect(() => {
         if (fields.length < 2) return;
@@ -735,10 +752,21 @@ export default function ProgressiveFormFlow({
             HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
         >('input:invalid, select:invalid, textarea:invalid');
 
-        const invalid = customInvalid ?? nativeInvalid;
+        const customFocusTarget =
+            customInvalid?.matches(
+                'input, select, textarea, button, [tabindex], [role="combobox"], [role="checkbox"], [role="radio"]',
+            )
+                ? customInvalid
+                : customInvalid?.querySelector<HTMLElement>(
+                      'input, select, textarea, button, [tabindex], [role="combobox"], [role="checkbox"], [role="radio"]',
+                  );
+        const invalid = nativeInvalid ?? customFocusTarget;
         if (invalid) {
             invalid.focus();
-            if (nativeInvalid && nativeInvalid === invalid) {
+            if (
+                nativeInvalid &&
+                invalid === nativeInvalid
+            ) {
                 nativeInvalid.reportValidity();
             }
             return false;
@@ -879,11 +907,7 @@ export default function ProgressiveFormFlow({
                         </p>
                     </div>
                 </header>
-                <ol
-                    className="lenya-progressive-form__summary-list"
-                    aria-live="polite"
-                    aria-relevant="additions text"
-                >
+                <ol className="lenya-progressive-form__summary-list">
                     {fields.map((field) => {
                         const value = values[field.index] ?? '';
                         const visited = field.index <= activeStep;
